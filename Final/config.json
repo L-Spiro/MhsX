@@ -619,60 +619,52 @@
             ]
         },
         "HexEditor" : {
-            "Left" : 147,
-            "Top" : -1,
-            "Right" : 1623,
-            "Bottom" : 998,
+            "Left" : 101,
+            "Top" : 0,
+            "Right" : 1577,
+            "Bottom" : 999,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
                 "Dist" : 500,
                 "Far" : false,
-                "Split" : 0,
+                "Split" : 1,
                 "Children" : [
                     {
-                        "Layer" : true,
-                        "Dist" : 500,
+                        "Layer" : false,
+                        "Dist" : 352,
                         "Far" : false,
-                        "Split" : 1,
+                        "Widgets" : [
+                            6900
+                        ],
+                        "Selected" : 0
+                    },
+                    {
+                        "Layer" : true,
+                        "Dist" : 1158,
+                        "Far" : false,
+                        "Split" : 0,
                         "Children" : [
                             {
-                                "Layer" : true,
+                                "Layer" : false,
                                 "Dist" : 1463,
                                 "Far" : false,
-                                "Split" : 0,
-                                "Children" : [
-                                    {
-                                        "Layer" : false,
-                                        "Dist" : 1463,
-                                        "Far" : false,
-                                        "Widgets" : [
-                                            3955
-                                        ],
-                                        "Selected" : 0
-                                    }
-                                ]
-                            },
-                            {
-                                "Layer" : false,
-                                "Dist" : 0,
-                                "Far" : false,
                                 "Widgets" : [
-                                    3000,
-                                    3100
+                                    3955
                                 ],
-                                "Selected" : 1
+                                "Selected" : 0
                             }
                         ]
                     },
                     {
                         "Layer" : false,
-                        "Dist" : 180,
-                        "Far" : true,
+                        "Dist" : 273,
+                        "Far" : false,
                         "Widgets" : [
-                            6900
+                            3000,
+                            3100
                         ],
-                        "Selected" : 0
+                        "Selected" : 1
                     }
                 ]
             },
@@ -695,6 +687,10 @@
             ]
         },
         "RecentFiles" : [
+            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.html",
+            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.md",
+            "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",
+            "C:\u005cflac-1.5.0-win\u005cWin64\u005clibFLAC++.dll",
             "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cThe Silence of the Daylight (NES, Famicom).wav",
             "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cTracks.txt",
             "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav",

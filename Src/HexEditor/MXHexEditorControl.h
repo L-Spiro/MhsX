@@ -1609,6 +1609,7 @@ namespace mx {
 		MX_EDIT_STATE								m_esEdit;												/**< The edit box. */
 		CHexEditorInterface::CBuffer				m_bEditBuffer;											/**< The displayed data with the edit box's bytes in place. */
 		bool										m_bRtUndoOpen = false;									/**< An Undo group collecting real-time edits is open. */
+		bool										m_bTypeInserts = false;									/**< Typing inserts even in Overwrite mode (it replaced a selection). */
 		MX_SELECTION								m_sRtOldSel {};											/**< The selection before the real-time edits in the open Undo group. */
 		MX_SELECT_GESTURE							m_sgRtOldGesture {};									/**< The caret and anchors before the real-time edits in the open Undo group. */
 		CUtilities::MX_TIMER						m_tRtUndo;												/**< Ends the real-time Undo group shortly after typing stops. */
@@ -1796,6 +1797,22 @@ namespace mx {
 		 * \param _c32Cp The character.
 		 **/
 		void										TypeFirst( char32_t _c32Cp );
+
+		/**
+		 * Deletes the selection because typing replaces it.  The caret is left where the selection started.
+		 *
+		 * \param _bRealTimeGroup If true, the deletion joins the Undo group of real-time edits (the typing that follows is part of the
+		 *	same Undo step); otherwise it is an Undo step of its own.
+		 * \return Returns true if the selection was deleted.
+		 **/
+		bool										DeleteSelectionForTyping( bool _bRealTimeGroup );
+
+		/**
+		 * Determines whether typing inserts (Insert mode, or typing that replaced a selection) rather than typing over.
+		 *
+		 * \return Returns true if typed bytes are inserted.
+		 **/
+		bool										TypingInserts() const;
 
 		/**
 		 * Determines whether typing in a given format changes the data as each character is typed.

@@ -748,7 +748,7 @@ namespace mx {
 					::GetCapture() != _hWnd ) {
 					piwThis->BeginEdit( iHit );
 				}
-				else if ( iHit >= 0 && iHit != iSelBefore && !(_wParam & (MK_SHIFT | MK_CONTROL)) ) {
+				else if ( iHit >= 0 && (iHit != iSelBefore || htiHit.iSubItem == 0) && !(_wParam & (MK_SHIFT | MK_CONTROL)) ) {
 					piwThis->SelectInHexEditor( iHit );
 				}
 				return lrRet;

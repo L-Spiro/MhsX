@@ -5309,6 +5309,7 @@ namespace mx {
 		m_tRtUndo.Stop();
 		if ( !m_bRtUndoOpen ) { return; }
 		m_bRtUndoOpen = false;
+		m_bTypeInserts = false;
 		if ( m_pheiTarget ) {
 			m_pheiTarget->EndUndo();
 			// One selection-Undo item for the whole group, restoring the caret from before the first edit in it.
@@ -5431,6 +5432,26 @@ namespace mx {
 		const MX_DATA_FMT dfFmt = bRight ? stAll.dfRightNumbersFmt : stAll.dfLeftNumbersFmt;
 		const MX_EDIT_KIND ekKind = EditKindForFormat( dfFmt );
 
+		if ( !m_bRtUndoOpen ) { m_bTypeInserts = false; }
+		if ( HasSelection() && !m_pheiTarget->OverwriteOnly() ) {
+			bool bAccepted = true;
+			switch ( ekKind ) {
+				case MX_EK_DIGITS : {
+					bAccepted = DigitValue( _c32Cp, RadixForFormat( dfFmt ) ) >= 0;
+					break;
+				}
+				case MX_EK_VALUES : {
+					bAccepted = ValueCharValid( dfFmt, _c32Cp, true );
+					break;
+				}
+				default : {}
+			}
+			// A character that would be skipped does not delete anything.
+			if ( !bAccepted ) { return; }
+			if ( !DeleteSelectionForTyping( RealTimeFor( dfFmt ) && ekKind != MX_EK_VALUES ) ) { return; }
+			m_bTypeInserts = true;
+		}
+
 		// Typing starts at the start of the selection, or at the caret, aligned to the format's values.
 		uint64_t ui64Addr = HasSelection() ? m_sSel.LowerLeftAddress() : m_sgSelGesture.ui64CaretAddr;
 		int32_t i32Idx = HasSelection() ? 0 : m_sgSelGesture.i32CaretIdx;
@@ -5477,6 +5498,68 @@ namespace mx {
 	}
 
 	/**
+	 * Deletes the selection because typing replaces it.  The caret is left where the selection started.
+	 *
+	 * \param _bRealTimeGroup If true, the deletion joins the Undo group of real-time edits (the typing that follows is part of the
+	 *	same Undo step); otherwise it is an Undo step of its own.
+	 * \return Returns true if the selection was deleted.
+	 **/
+	bool CHexEditorControl::DeleteSelectionForTyping( bool _bRealTimeGroup ) {
+		if ( !m_pheiTarget || !HasSelection() || m_pheiTarget->ReadOnly() || m_pheiTarget->OverwriteOnly() ) { return false; }
+		const MX_SELECTION sOldSel = m_sSel;
+		const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
+		uint64_t ui64Low = UINT64_MAX;
+		bool bOk = true;
+		try {
+			auto fDelete = [&]() {
+				std::vector<MX_SEL_RANGE> vRanges;
+				uint64_t ui64Idx = 0;
+				do {
+					if ( !m_sSel.GatherSelected_HighToLow( CurStyle()->uiBytesPerRow, vRanges, 1024ULL * 1024ULL, ui64Idx++ ) ) {
+						bOk = false;
+						break;
+					}
+					for ( const auto & srThis : vRanges ) {
+						uint64_t ui64Deleted = 0;
+						if ( !m_pheiTarget->Delete( srThis.ui64Start, srThis.ui64Size, ui64Deleted ) ) { bOk = false; }
+						if ( ui64Deleted ) { ShiftChanges( srThis.ui64Start, ui64Deleted, false ); }
+						ui64Low = std::min( ui64Low, srThis.ui64Start );
+					}
+				} while ( bOk && vRanges.size() );
+			};
+			if ( _bRealTimeGroup ) {
+				BeginRealTimeUndo( sOldSel, sgOldGesture );
+				fDelete();
+			}
+			else {
+				FlushRealTimeUndo();
+				CHexEditorInterface::MX_UNDO uUndo( m_pheiTarget );
+				fDelete();
+			}
+		}
+		catch ( ... ) { bOk = false; }
+		ClearSelection();
+		if ( ui64Low != UINT64_MAX ) { SetCaretAddr( ui64Low, 0, false, false ); }
+		if ( !_bRealTimeGroup ) { AddSelectionUndo( sOldSel, sgOldGesture ); }
+		UpdateScrollbars();
+		if ( m_pwHexParent ) {
+			m_pwHexParent->UpdateStatusBar_Size();
+			m_pwHexParent->UpdateStatusBar_PosValue_StartSize();
+		}
+		::InvalidateRect( Wnd(), nullptr, FALSE );
+		return bOk;
+	}
+
+	/**
+	 * Determines whether typing inserts (Insert mode, or typing that replaced a selection) rather than typing over.
+	 *
+	 * \return Returns true if typed bytes are inserted.
+	 **/
+	bool CHexEditorControl::TypingInserts() const {
+		return m_pheiTarget && !m_pheiTarget->OverwriteOnly() && (m_bTypeInserts || !IsOverwriteMode());
+	}
+
+	/**
 	 * Determines whether typing in a given format changes the data as each character is typed.
 	 *
 	 * \param _dfFmt The format being typed.
@@ -5512,7 +5595,8 @@ namespace mx {
 			m_esEdit.dfFmt = _dfFmt;
 			m_esEdit.ekKind = EditKindForFormat( _dfFmt );
 			m_esEdit.ui64Start = _ui64Addr;
-			m_esEdit.bInsert = !IsOverwriteMode() && m_pheiTarget && !m_pheiTarget->OverwriteOnly();
+			m_esEdit.bInsert = TypingInserts();
+			if ( !_bAutoCommit ) { m_bTypeInserts = false; }
 			m_esEdit.sOldSel = m_sSel;
 			m_esEdit.sgOldGesture = m_sgSelGesture;
 			ClearSelection();
@@ -6723,7 +6807,7 @@ namespace mx {
 			const uint32_t ui32Radix = RadixForFormat( _dfFmt );
 			const uint32_t ui32Idx = uint32_t( std::clamp<int32_t>( _i32Idx, 0, int32_t( ui32Digits ) - 1 ) );
 			// A new byte is inserted when typing its first digit in Insert mode, or past the end of the data.
-			const bool bInsert = _ui64Addr >= Size() || (!IsOverwriteMode() && !m_pheiTarget->OverwriteOnly() && ui32Idx == 0);
+			const bool bInsert = _ui64Addr >= Size() || (TypingInserts() && ui32Idx == 0);
 			uint32_t ui32Val = 0;
 			if ( !bInsert ) {
 				CHexEditorInterface::CBuffer bTmp;
@@ -6761,7 +6845,7 @@ namespace mx {
 			std::vector<uint8_t> vBytes;
 			EncodeText( std::u32string( 1, _c32Cp ), vBytes );
 			if ( vBytes.empty() ) { return; }
-			const bool bInsert = _ui64Addr >= Size() || (!IsOverwriteMode() && !m_pheiTarget->OverwriteOnly());
+			const bool bInsert = _ui64Addr >= Size() || TypingInserts();
 
 			const MX_SELECTION sOldSel = m_sSel;
 			const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
