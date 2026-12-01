@@ -5,6 +5,7 @@
 #include "../Layouts/MXExpressionEvaluatorLayout.h"
 #include "../Layouts/MXFindResultsLayout.h"
 #include "../Layouts/MXPasteSpecialLayout.h"
+#include "../Layouts/MXFindStringsLayout.h"
 #include "../Layouts/MXFontDialogLayout.h"
 #include "../Layouts/MXNumberInputLayout.h"
 #include "../Layouts/MXOpenProcessLayout.h"
@@ -810,6 +811,26 @@ namespace mx {
 			}
 			case Layout::MX_M_FIND_FIND_PREV : {
 				FindAgain( true );
+				break;
+			}
+			case Layout::MX_M_FIND_REPLACE : {
+				ShowFind( true );
+				break;
+			}
+			case Layout::MX_M_FIND_REPLACE_NEXT : {
+				ReplaceAgain( false );
+				break;
+			}
+			case Layout::MX_M_FIND_REPLACE_PREV : {
+				ReplaceAgain( true );
+				break;
+			}
+			case Layout::MX_M_FIND_FIND_STRINGS : {
+				ShowFindStrings();
+				break;
+			}
+			case Layout::MX_M_FIND_GOTO_AGAIN : {
+				GoToAgain();
 				break;
 			}
 
@@ -3263,9 +3284,11 @@ namespace mx {
 	}
 
 	/**
-	 * Shows the Find dialog, which searches the current tab while it is open.
+	 * Shows the Find dialog, which searches the current tab while it is open, or the Replace dialog, which also replaces.
+	 *
+	 * \param _bReplace If true, the Replace dialog is shown.
 	 **/
-	void CDeusHexMachinaWindow::ShowFind() {
+	void CDeusHexMachinaWindow::ShowFind( bool _bReplace ) {
 		auto phecControl = CurrentEditor();
 		const size_t sTab = CurrentTab();
 		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
@@ -3282,12 +3305,22 @@ namespace mx {
 			CFindLayout::MX_FIND_DIALOG_PARMS fdpParms;
 			fdpParms.pfpParms = &m_fpFindParms;
 			fdpParms.pvHistory = &m_vFindHistory;
+			fdpParms.bReplace = _bReplace;
+			fdpParms.pswsReplace = &m_swsReplaceText;
+			fdpParms.pvReplaceHistory = &m_vReplaceHistory;
 			fdpParms.bHasSelection = phecControl->HasSelection() && !phecControl->SelectionIsColumn();
 			fdpParms.ui64SelStart = phecControl->GetSelctStartOrCaret();
 			fdpParms.ui64SelSize = fdpParms.bHasSelection ? phecControl->GetTotalSelectedBytes() : 0;
 			fdpParms.fAction = [this, pheiSource]( CFindLayout::MX_FIND_ACTION _faAction, CSecureWString &_swsStatus ) {
 				m_pheiFindLock = m_fpFindParms.bLockToSelection ? pheiSource : nullptr;
-				const bool bFound = DoFind( m_fpFindParms, _faAction, _swsStatus );
+				bool bFound;
+				if ( _faAction == CFindLayout::MX_FA_REPLACE || _faAction == CFindLayout::MX_FA_REPLACE_ALL ) {
+					bFound = DoReplace( _faAction, m_fpFindParms.bUp, _swsStatus );
+					SetStatusBarText( _swsStatus.c_str(), !bFound );
+				}
+				else {
+					bFound = DoFind( m_fpFindParms, _faAction, _swsStatus );
+				}
 				UpdateStatusBar_PosValue_StartSize();
 				return bFound;
 			};
@@ -3340,6 +3373,423 @@ namespace mx {
 		}
 	}
 
+	CDeusHexMachinaWindow::MX_FIND_WAIT::~MX_FIND_WAIT() {
+		for ( auto hWnd : vDisabled ) { ::EnableWindow( hWnd, TRUE ); }
+		delete pwDialog;
+		if ( bPumping && hActive && ::IsWindow( hActive ) ) { ::SetActiveWindow( hActive ); }
+		if ( pwOwner ) { ::SetCursor( hOldCursor ); }
+	}
+
+	/**
+	 * Starts waiting: the wait cursor is shown.
+	 *
+	 * \param _pwOwner The Hex Editor window.
+	 **/
+	void CDeusHexMachinaWindow::MX_FIND_WAIT::Begin( CWidget * _pwOwner ) {
+		pwOwner = _pwOwner;
+		hOwner = _pwOwner ? _pwOwner->Wnd() : NULL;
+		ullStart = ullLastPump = ::GetTickCount64();
+		hOldCursor = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+	}
+
+	/**
+	 * Called as the search progresses.
+	 *
+	 * \param _dProgress How far the search has gone (0 to 1).
+	 * \return Returns false to stop the search.
+	 **/
+	bool CDeusHexMachinaWindow::MX_FIND_WAIT::Progress( double _dProgress ) {
+		if ( ::GetAsyncKeyState( VK_ESCAPE ) & 0x8000 ) { bCancel = true; }
+		if ( bCancel ) { return false; }
+		const ULONGLONG ullNow = ::GetTickCount64();
+		const ULONGLONG ullElapsed = ullNow - ullStart;
+		if ( ullElapsed < 1000 ) { return true; }
+		if ( !bPumping ) {
+			bPumping = true;
+			hActive = ::GetActiveWindow();
+			const HWND hWnds[] = { ::GetAncestor( hOwner, GA_ROOTOWNER ), ::GetAncestor( hOwner, GA_ROOT ), ::GetActiveWindow() };
+			for ( HWND hThis : hWnds ) {
+				if ( hThis && ::IsWindowEnabled( hThis ) && std::find( vDisabled.begin(), vDisabled.end(), hThis ) == vDisabled.end() ) {
+					::EnableWindow( hThis, FALSE );
+					vDisabled.push_back( hThis );
+				}
+			}
+		}
+		if ( !pwDialog && ullElapsed >= 10000 ) {
+			fppParms.pbCancel = &bCancel;
+			pwDialog = CFindLayout::CreateFindProgress( pwOwner, fppParms );
+		}
+		if ( ullNow - ullLastPump < 50 ) { return true; }
+		ullLastPump = ullNow;
+		if ( pwDialog ) { static_cast<CFindProgressDialog *>(pwDialog)->SetProgress( _dProgress ); }
+		MSG mMsg;
+		while ( ::PeekMessageW( &mMsg, NULL, 0, 0, PM_REMOVE ) ) {
+			if ( mMsg.message == WM_QUIT ) {
+				::PostQuitMessage( int( mMsg.wParam ) );
+				bCancel = true;
+				break;
+			}
+			if ( pwDialog && pwDialog->Wnd() && ::IsDialogMessageW( pwDialog->Wnd(), &mMsg ) ) { continue; }
+			::TranslateMessage( &mMsg );
+			::DispatchMessageW( &mMsg );
+		}
+		return !bCancel;
+	}
+
+	/**
+	 * Replaces the selected match of the last search and finds the next or previous one (Find -> Replace Next/Replace Previous).
+	 *
+	 * \param _bUp Searches backward.
+	 **/
+	void CDeusHexMachinaWindow::ReplaceAgain( bool _bUp ) {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
+		if ( m_fpFindParms.swsQuery.empty() ) {
+			ShowFind( true );
+			return;
+		}
+		CSecureWString swsStatus;
+		const bool bDone = DoReplace( CFindLayout::MX_FA_REPLACE, _bUp, swsStatus );
+		UpdateStatusBar_PosValue_StartSize();
+		SetStatusBarText( swsStatus.c_str(), !bDone );
+	}
+
+	/**
+	 * Replaces in the current tab with the last search and replacement.  Replace replaces the selection if it is a match and
+	 *	selects the next match; Replace All replaces every match.
+	 *
+	 * \param _faAction MX_FA_REPLACE or MX_FA_REPLACE_ALL.
+	 * \param _bUp Replace searches backward.
+	 * \param _swsStatus Receives a description of the result.
+	 * \return Returns true if something was replaced or a match was selected.
+	 **/
+	bool CDeusHexMachinaWindow::DoReplace( CFindLayout::MX_FIND_ACTION _faAction, bool _bUp, CSecureWString &_swsStatus ) {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return false; }
+		try {
+			std::shared_ptr<CHexEditorInterface> spSource = m_vTabs[sTab].pheiInterface;
+			phecControl->FlushRealTimeUndo();
+			if ( spSource->ReadOnly() ) {
+				_swsStatus = _DEC_WS_D4FFE2E0_File_is_Read_Only;
+				return false;
+			}
+
+			CHexFind::MX_FIND_PARMS fpParms = m_fpFindParms;
+			fpParms.csCharSet = phecControl->GetCharacterSet();
+			fpParms.bBigEndian = phecControl->IsBigEndian();
+			fpParms.bUp = _bUp;
+			CHexFind hfFind;
+			if ( !hfFind.Compile( fpParms, _swsStatus ) ) { return false; }
+			std::vector<uint8_t> vReplacement;
+			if ( !CHexFind::EncodeReplacement( fpParms, hfFind.Type(), m_swsReplaceText, vReplacement, _swsStatus ) ) { return false; }
+
+			const uint64_t ui64Size = spSource->Size();
+			const bool bLocked = fpParms.bLockToSelection && m_pheiFindLock == spSource.get();
+			uint64_t ui64Start = 0, ui64End = ui64Size;
+			if ( bLocked ) {
+				ui64Start = std::min( fpParms.ui64LockStart, ui64Size );
+				ui64End = std::min( ui64Size - ui64Start, fpParms.ui64LockSize ) + ui64Start;
+			}
+			CHexEditorInterface * pheiSource = spSource.get();
+			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
+				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
+			};
+			auto fControl = [&]() -> CHexEditorControl * {
+				for ( const auto & htTab : m_vTabs ) {
+					if ( htTab.pheiInterface == spSource ) { return htTab.phecWidget; }
+				}
+				return nullptr;
+			};
+			auto fAdjustLock = [&]( const std::vector<CHexFind::MX_FIND_MATCH> &_vReplaced ) {
+				if ( !bLocked ) { return; }
+				int64_t i64Size = int64_t( m_fpFindParms.ui64LockSize );
+				for ( const auto & fmThis : _vReplaced ) { i64Size += int64_t( vReplacement.size() ) - int64_t( fmThis.ui64Size ); }
+				m_fpFindParms.ui64LockSize = uint64_t( std::max<int64_t>( i64Size, 0 ) );
+			};
+
+			if ( _faAction == CFindLayout::MX_FA_REPLACE_ALL ) {
+				MX_FIND_WAIT fwWait;
+				fwWait.Begin( this );
+				CHexFind::CProgress pProgress = [&fwWait]( double _dProgress ) { return fwWait.Progress( _dProgress ); };
+				std::vector<CHexFind::MX_FIND_MATCH> vMatches;
+				bool bTooMany = false;
+				if ( (!hfFind.FindAll( rReader, ui64Start, ui64End, fpParms.bLimit ? fpParms.ui64Limit : 0, vMatches, bTooMany, pProgress ) && !bTooMany) ||
+					fwWait.bCancel ) {
+					_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
+					return false;
+				}
+				phecControl = fControl();
+				if ( !phecControl ) { return false; }
+				if ( vMatches.empty() ) {
+					_swsStatus = _DEC_WS_01A4AED5_Not_found_;
+					return false;
+				}
+				uint64_t ui64Replaced = 0;
+				CHexFind::CProgress pEscape = []( double ) { return (::GetAsyncKeyState( VK_ESCAPE ) & 0x8000) == 0; };
+				const bool bOk = phecControl->ReplaceMatches( vMatches, vReplacement, ui64Replaced, pEscape, _swsStatus );
+				if ( ui64Replaced ) {
+					fAdjustLock( std::vector<CHexFind::MX_FIND_MATCH>( vMatches.end() - ptrdiff_t( ui64Replaced ), vMatches.end() ) );
+				}
+				if ( !bOk ) { return ui64Replaced != 0; }
+				_swsStatus = std::to_wstring( ui64Replaced );
+				_swsStatus += (ui64Replaced == 1) ? _DEC_WS_2025F0B9__occurrence_replaced_ : _DEC_WS_5411155D__occurrences_replaced_;
+				if ( bTooMany ) { _swsStatus += _DEC_WS_817D7866___The_limit_was_reached__so_there_may_be_more_; }
+				return true;
+			}
+
+			bool bReplaced = false;
+			if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
+				const uint64_t ui64SelStart = phecControl->GetSelctStartOrCaret();
+				const uint64_t ui64SelSize = phecControl->GetTotalSelectedBytes();
+				if ( ui64SelStart >= ui64Start && ui64SelStart <= ui64End && ui64SelSize <= ui64End - ui64SelStart ) {
+					CHexFind::MX_FIND_MATCH fmMatch;
+					bool bWrapped = false;
+					if ( hfFind.FindNext( rReader, ui64Start, ui64SelStart + ui64SelSize, ui64SelStart, false, false, fmMatch, CHexFind::CProgress(), bWrapped ) &&
+						fmMatch.ui64Addr == ui64SelStart && fmMatch.ui64Size == ui64SelSize ) {
+						const std::vector<CHexFind::MX_FIND_MATCH> vOne = { fmMatch };
+						uint64_t ui64Replaced = 0;
+						if ( !phecControl->ReplaceMatches( vOne, vReplacement, ui64Replaced, CHexFind::CProgress(), _swsStatus ) ) { return false; }
+						bReplaced = ui64Replaced != 0;
+						if ( bReplaced ) {
+							fAdjustLock( vOne );
+							if ( _bUp ) { phecControl->SetCaretAddr( ui64SelStart ); }
+						}
+					}
+				}
+			}
+
+			CSecureWString swsFind;
+			CHexFind::MX_FIND_PARMS fpFind = m_fpFindParms;
+			fpFind.bUp = _bUp;
+			const bool bFound = DoFind( fpFind, _bUp ? CFindLayout::MX_FA_PREV : CFindLayout::MX_FA_NEXT, swsFind );
+			if ( !bReplaced ) {
+				_swsStatus = swsFind;
+				return bFound;
+			}
+			_swsStatus = _DEC_WS_A212B7A0_Replaced_1_occurrence_;
+			if ( !bFound ) { _swsStatus += _DEC_WS_631775BE___No_more_were_found_; }
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
+	 * Shows the Find Strings dialog and finds the strings in the current tab (Find -> Find Strings...).  The strings are shown in
+	 *	the Find Results.
+	 **/
+	void CDeusHexMachinaWindow::ShowFindStrings() {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+		phecControl->FlushRealTimeUndo();
+		CFindStringsLayout::MX_FIND_STRINGS_PARMS fspParms;
+		fspParms.ppParms = &m_fspStringsParms;
+		fspParms.bHasSelection = phecControl->HasSelection() && !phecControl->SelectionIsColumn();
+		if ( !CFindStringsLayout::CreateFindStringsDialog( this, fspParms ) ) { return; }
+		CSecureWString swsStatus;
+		const bool bDone = DoFindStrings( swsStatus );
+		UpdateStatusBar_PosValue_StartSize();
+		SetStatusBarText( swsStatus.c_str(), !bDone );
+	}
+
+	/**
+	 * Finds strings in the current tab with the settings in m_fspStringsParms and stores them in the Find Results.
+	 *
+	 * \param _swsStatus Receives a description of the result.
+	 * \return Returns true if the search was done (even if nothing was found).
+	 **/
+	bool CDeusHexMachinaWindow::DoFindStrings( CSecureWString &_swsStatus ) {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return false; }
+		try {
+			std::shared_ptr<CHexEditorInterface> spSource = m_vTabs[sTab].pheiInterface;
+			CFindStrings fsFind;
+			if ( !fsFind.Prepare( m_fspStringsParms, _swsStatus ) ) { return false; }
+
+			const uint64_t ui64Size = spSource->Size();
+			uint64_t ui64Start = 0, ui64End = ui64Size;
+			if ( m_fspStringsParms.bSelection && phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
+				ui64Start = std::min( phecControl->GetSelctStartOrCaret(), ui64Size );
+				ui64End = std::min( ui64Size - ui64Start, phecControl->GetTotalSelectedBytes() ) + ui64Start;
+			}
+
+			std::vector<CFindStrings::MX_ENCODING> vEncodings;
+			const CFindStrings::MX_ENCODING eUtf16 = phecControl->IsBigEndian() ? CFindStrings::MX_E_UTF16BE : CFindStrings::MX_E_UTF16LE;
+			switch ( m_fspStringsParms.stType ) {
+				case CFindStrings::MX_ST_UTF8 : { vEncodings.push_back( CFindStrings::MX_E_UTF8 ); break; }
+				case CFindStrings::MX_ST_UNICODE : { vEncodings.push_back( eUtf16 ); break; }
+				case CFindStrings::MX_ST_ASCII_UNICODE : {
+					vEncodings.push_back( CFindStrings::MX_E_ANSI );
+					vEncodings.push_back( eUtf16 );
+					break;
+				}
+				default : { vEncodings.push_back( CFindStrings::MX_E_ANSI ); }
+			}
+
+			CHexEditorInterface * pheiSource = spSource.get();
+			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
+				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
+			};
+			MX_FIND_WAIT fwWait;
+			fwWait.Begin( this );
+
+			std::vector<CFindResults::MX_FIND_SET> vSets;
+			bool bTooMany = false;
+			uint64_t ui64Found = 0;
+			const uint64_t ui64Limit = m_fpFindParms.bLimit ? m_fpFindParms.ui64Limit : 0;
+			for ( size_t I = 0; I < vEncodings.size(); ++I ) {
+				const double dBase = double( I ) / double( vEncodings.size() );
+				const double dScale = 1.0 / double( vEncodings.size() );
+				CHexFind::CProgress pProgress = [&fwWait, dBase, dScale]( double _dProgress ) { return fwWait.Progress( dBase + _dProgress * dScale ); };
+				CFindResults::MX_FIND_SET fsSet;
+				bool bSetTooMany = false;
+				const uint64_t ui64Left = ui64Limit ? (ui64Limit - std::min( ui64Limit, ui64Found )) : 0;
+				if ( (!fsFind.Find( vEncodings[I], rReader, ui64Start, ui64End, ui64Left, fsSet.vMatches, bSetTooMany, pProgress ) && !bSetTooMany) ||
+					fwWait.bCancel ) {
+					_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
+					return false;
+				}
+				ui64Found += fsSet.vMatches.size();
+				const bool bWide = vEncodings[I] == CFindStrings::MX_E_UTF16LE || vEncodings[I] == CFindStrings::MX_E_UTF16BE;
+				fsSet.swsQuery = CFindStrings::TypeName( bWide ? CFindStrings::MX_ST_UNICODE :
+					(vEncodings[I] == CFindStrings::MX_E_UTF8 ? CFindStrings::MX_ST_UTF8 : CFindStrings::MX_ST_ASCII) );
+				fsSet.ftType = bWide ? CHexFind::MX_FT_UNICODE : CHexFind::MX_FT_ASCII;
+				fsSet.bStrings = true;
+				fsSet.ui32StringEncoding = uint32_t( vEncodings[I] );
+				fsSet.wpSource = spSource;
+				fsSet.swsSourceName = spSource->TabString();
+				fsSet.ui64RangeStart = ui64Start;
+				fsSet.ui64RangeEnd = ui64End;
+				fsSet.bTooMany = bSetTooMany;
+				vSets.push_back( std::move( fsSet ) );
+				if ( bSetTooMany ) {
+					bTooMany = true;
+					break;
+				}
+			}
+
+			bool bFirst = true;
+			bool bHaveFirst = false;
+			CHexFind::MX_FIND_MATCH fmFirst;
+			for ( auto & fsThis : vSets ) {
+				if ( fsThis.vMatches.size() && (!bHaveFirst || fsThis.vMatches[0].ui64Addr < fmFirst.ui64Addr) ) {
+					fmFirst = fsThis.vMatches[0];
+					bHaveFirst = true;
+				}
+				m_frFindResults.Add( std::move( fsThis ), bFirst ? m_fpFindParms.bMultipleRanges : true );
+				bFirst = false;
+			}
+			ShowFindResults();
+
+			_swsStatus = std::to_wstring( ui64Found );
+			_swsStatus += (ui64Found == 1) ? _DEC_WS_3003BC6D__string_found_ : _DEC_WS_4CD36451__strings_found_;
+			if ( bTooMany ) { _swsStatus += _DEC_WS_817D7866___The_limit_was_reached__so_there_may_be_more_; }
+			for ( const auto & htTab : m_vTabs ) {
+				if ( htTab.pheiInterface == spSource && htTab.phecWidget && bHaveFirst ) {
+					htTab.phecWidget->SelectRange( fmFirst.ui64Addr, fmFirst.ui64Size );
+				}
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
+	 * Repeats the last Go To (Find -> Goto Again).  A relative Go To ("+100" or "-100") moves by the same amount again.
+	 **/
+	void CDeusHexMachinaWindow::GoToAgain() {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+		if ( !m_bHaveGoTo ) {
+			ShowGoTo();
+			return;
+		}
+		const uint64_t ui64Size = phecControl->Size();
+		const uint64_t ui64Bias = phecControl->StartingAddress();
+		uint64_t ui64Target;
+		if ( m_bGoToRelative ) {
+			const uint64_t ui64Caret = phecControl->GetCaretAddr();
+			const uint64_t ui64Dist = (m_i64GoToDelta < 0) ? (uint64_t( 0 ) - uint64_t( m_i64GoToDelta )) : uint64_t( m_i64GoToDelta );
+			if ( m_i64GoToDelta < 0 ? (ui64Dist > ui64Caret) : (ui64Dist > ui64Size - std::min( ui64Caret, ui64Size )) ) {
+				SetStatusBarText( _DEC_WS_D08434A5_Address_out_of_range_.c_str(), true );
+				return;
+			}
+			ui64Target = (m_i64GoToDelta < 0) ? (ui64Caret - ui64Dist) : (ui64Caret + ui64Dist);
+		}
+		else {
+			if ( m_ui64GoToShown < ui64Bias || m_ui64GoToShown - ui64Bias > ui64Size ) {
+				SetStatusBarText( _DEC_WS_D08434A5_Address_out_of_range_.c_str(), true );
+				return;
+			}
+			ui64Target = m_ui64GoToShown - ui64Bias;
+		}
+		phecControl->SetCaretAddr( ui64Target );
+		phecControl->EnsureVisible( ui64Target );
+		UpdateStatusBar_PosValue_StartSize();
+	}
+
+	/**
+	 * Works out where a Go To goes.  An expression that starts with '+' or '-' moves from the caret; any other is an address as
+	 *	shown (with the starting address added).
+	 *
+	 * \param _swsExpression The expression as typed.
+	 * \param _rResult The value of the expression.
+	 * \param _ui64Target Receives the address to go to.
+	 * \param _bRelative Receives true if the Go To is relative to the caret.
+	 * \param _i64Delta Receives how far a relative Go To moves.
+	 * \param _swsError Receives a description of the problem on failure.
+	 * \return Returns true if the address is in the data.
+	 **/
+	bool CDeusHexMachinaWindow::GoToTarget( const CSecureWString &_swsExpression, const ee::CExpEvalContainer::EE_RESULT &_rResult,
+		uint64_t &_ui64Target, bool &_bRelative, int64_t &_i64Delta, CSecureWString &_swsError ) {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) {
+			_swsError = _DEC_WS_1468A1DF_Internal_error_;
+			return false;
+		}
+		size_t sFirst = 0;
+		while ( sFirst < _swsExpression.size() && std::iswspace( _swsExpression[sFirst] ) ) { ++sFirst; }
+		_bRelative = sFirst < _swsExpression.size() && (_swsExpression[sFirst] == L'+' || _swsExpression[sFirst] == L'-');
+		_i64Delta = 0;
+		const uint64_t ui64Size = phecControl->Size();
+		if ( _bRelative ) {
+			const auto rSigned = ee::CExpEvalContainer::ConvertResult( _rResult, ee::EE_NC_SIGNED );
+			if ( rSigned.ncType != ee::EE_NC_SIGNED ) {
+				_swsError = _DEC_WS_7F39CD8B_The_given_expression_must_evaluate_to_an_integer_;
+				return false;
+			}
+			_i64Delta = rSigned.u.i64Val;
+			const uint64_t ui64Caret = std::min( phecControl->GetCaretAddr(), ui64Size );
+			const uint64_t ui64Dist = (_i64Delta < 0) ? (uint64_t( 0 ) - uint64_t( _i64Delta )) : uint64_t( _i64Delta );
+			if ( _i64Delta < 0 ? (ui64Dist > ui64Caret) : (ui64Dist > ui64Size - ui64Caret) ) {
+				_swsError = _DEC_WS_D08434A5_Address_out_of_range_;
+				return false;
+			}
+			_ui64Target = (_i64Delta < 0) ? (ui64Caret - ui64Dist) : (ui64Caret + ui64Dist);
+			return true;
+		}
+		const auto rCast = ee::CExpEvalContainer::ConvertResult( _rResult, ee::EE_NC_UNSIGNED );
+		if ( rCast.ncType != ee::EE_NC_UNSIGNED ) {
+			_swsError = _DEC_WS_16D063D0_The_given_expression_must_evaluate_to_an_unsigned_integer_;
+			return false;
+		}
+		const uint64_t ui64Bias = phecControl->StartingAddress();
+		if ( rCast.u.ui64Val < ui64Bias || rCast.u.ui64Val - ui64Bias > ui64Size ) {
+			_swsError = _DEC_WS_D08434A5_Address_out_of_range_;
+			return false;
+		}
+		_ui64Target = rCast.u.ui64Val - ui64Bias;
+		return true;
+	}
+
 	/**
 	 * Searches the current tab.  Find Next/Previous selects the match; Find All stores the matches in the Find results.
 	 *
@@ -3374,80 +3824,8 @@ namespace mx {
 			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
 				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
 			};
-			struct MX_FIND_WAIT {
-				~MX_FIND_WAIT() {
-					// The windows are enabled before the dialog goes, so that one of them is activated.
-					for ( auto hWnd : vDisabled ) { ::EnableWindow( hWnd, TRUE ); }
-					delete pwDialog;
-					// The window that was active (the Find dialog, perhaps) is active again.
-					if ( bPumping && hActive && ::IsWindow( hActive ) ) { ::SetActiveWindow( hActive ); }
-					::SetCursor( hOldCursor );
-				}
-
-				/**
-				 * Called as the search progresses.
-				 *
-				 * \param _dProgress How far the search has gone (0 to 1).
-				 * \return Returns false to stop the search.
-				 **/
-				bool												Progress( double _dProgress ) {
-					if ( ::GetAsyncKeyState( VK_ESCAPE ) & 0x8000 ) { bCancel = true; }
-					if ( bCancel ) { return false; }
-					const ULONGLONG ullNow = ::GetTickCount64();
-					const ULONGLONG ullElapsed = ullNow - ullStart;
-					if ( ullElapsed < 1000 ) { return true; }
-					if ( !bPumping ) {
-						bPumping = true;
-						hActive = ::GetActiveWindow();
-						const HWND hWnds[] = { ::GetAncestor( hOwner, GA_ROOTOWNER ), ::GetAncestor( hOwner, GA_ROOT ), ::GetActiveWindow() };
-						for ( HWND hThis : hWnds ) {
-							if ( hThis && ::IsWindowEnabled( hThis ) && std::find( vDisabled.begin(), vDisabled.end(), hThis ) == vDisabled.end() ) {
-								::EnableWindow( hThis, FALSE );
-								vDisabled.push_back( hThis );
-							}
-						}
-					}
-					if ( !pwDialog && ullElapsed >= 10000 ) {
-						fppParms.pbCancel = &bCancel;
-						pwDialog = CFindLayout::CreateFindProgress( pwOwner, fppParms );
-					}
-					// Messages are handled every 50 milliseconds.
-					if ( ullNow - ullLastPump < 50 ) { return true; }
-					ullLastPump = ullNow;
-					if ( pwDialog ) { static_cast<CFindProgressDialog *>(pwDialog)->SetProgress( _dProgress ); }
-					MSG mMsg;
-					while ( ::PeekMessageW( &mMsg, NULL, 0, 0, PM_REMOVE ) ) {
-						if ( mMsg.message == WM_QUIT ) {
-							// Put back for the main loop.
-							::PostQuitMessage( int( mMsg.wParam ) );
-							bCancel = true;
-							break;
-						}
-						if ( pwDialog && pwDialog->Wnd() && ::IsDialogMessageW( pwDialog->Wnd(), &mMsg ) ) { continue; }
-						::TranslateMessage( &mMsg );
-						::DispatchMessageW( &mMsg );
-					}
-					return !bCancel;
-				}
-
-
-				// == Members.
-				CWidget *											pwOwner = nullptr;							/**< The Hex Editor window. */
-				HWND												hOwner = NULL;								/**< Its window. */
-				HWND												hActive = NULL;								/**< The window that was active when messages began to be handled. */
-				ULONGLONG											ullStart = 0;								/**< When the search started. */
-				ULONGLONG											ullLastPump = 0;							/**< When messages were last handled. */
-				HCURSOR												hOldCursor = NULL;							/**< The cursor before the search. */
-				bool												bCancel = false;							/**< The search is to stop. */
-				bool												bPumping = false;							/**< Messages are being handled. */
-				std::vector<HWND>									vDisabled;									/**< The windows disabled during the search. */
-				CFindLayout::MX_FIND_PROGRESS_PARMS					fppParms;									/**< The parameters of the dialog. */
-				CWidget *											pwDialog = nullptr;							/**< The dialog that can stop the search. */
-			} fwWait;
-			fwWait.pwOwner = this;
-			fwWait.hOwner = Wnd();
-			fwWait.ullStart = fwWait.ullLastPump = ::GetTickCount64();
-			fwWait.hOldCursor = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+			MX_FIND_WAIT fwWait;
+			fwWait.Begin( this );
 			CHexFind::CProgress pProgress = [&fwWait]( double _dProgress ) { return fwWait.Progress( _dProgress ); };
 
 			// While messages were handled, the tab may have been closed (a process that ended); the control is found again.
@@ -4670,9 +5048,22 @@ namespace mx {
 		}
 
 		if ( TRUE == CNumberInputLayout::CreateNumberInputDialog( this, ndpParms ) ) {
-			// Addresses are entered as shown (with the custom starting address added).
-			const auto rCast = ee::CExpEvalContainer::ConvertResult( ndpParms.rResult, ee::EE_NC_UNSIGNED );
-			phecControl->SetCaretAddr( rCast.u.ui64Val - phecControl->StartingAddress() );
+			uint64_t ui64Target = 0;
+			bool bRelative = false;
+			int64_t i64Delta = 0;
+			CSecureWString swsError;
+			phecControl = CurrentEditor();
+			if ( !phecControl || !GoToTarget( ndpParms.swsExpression, ndpParms.rResult, ui64Target, bRelative, i64Delta, swsError ) ) {
+				if ( swsError.size() ) { SetStatusBarText( swsError.c_str(), true ); }
+				return;
+			}
+			phecControl->SetCaretAddr( ui64Target );
+			phecControl->EnsureVisible( ui64Target );
+			UpdateStatusBar_PosValue_StartSize();
+			m_bHaveGoTo = true;
+			m_bGoToRelative = bRelative;
+			m_i64GoToDelta = i64Delta;
+			m_ui64GoToShown = ui64Target + phecControl->StartingAddress();
 			if ( m_pmhMemHack ) {
 				auto oOptions = m_pmhMemHack->Options();
 				CUtilities::AddOrMove( oOptions.heHexEditorOptions.vGoToHistory, ndpParms.swsExpression );
@@ -5267,6 +5658,17 @@ namespace mx {
 					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | (m_pfrwFindResults ? MF_CHECKED : MF_UNCHECKED) );
 					break;
 				}
+				case Layout::MX_M_FIND_REPLACE : {}									MX_FALLTHROUGH
+				case Layout::MX_M_FIND_REPLACE_NEXT : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_REPLACE_PREV : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((phecControl && phecControl->CanWrite()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FIND_FIND_STRINGS : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_GOTO_AGAIN : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (phecControl ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
 				case Layout::MX_M_EDIT_PASTE_SPECIAL : {
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((phecControl && phecControl->CanWrite() && ::CountClipboardFormats() > 0) ? MF_ENABLED : MF_GRAYED) );
 					break;
@@ -5346,12 +5748,12 @@ namespace mx {
 					break;
 				}
 				case Layout::MX_M_VIEW_EDIT_AS_SCRIPT : {
-					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetViewType() == CHexEditorControl::MX_EA_SCRIPT) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( MFS_GRAYED | ((phecControl && phecControl->GetViewType() == CHexEditorControl::MX_EA_SCRIPT) ? MFS_CHECKED : MFS_UNCHECKED) ) };
 					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
 					break;
 				}
 				case Layout::MX_M_VIEW_EDIT_AS_TEMPLATE : {
-					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetViewType() == CHexEditorControl::MX_EA_TEMPLATE) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( MFS_GRAYED | ((phecControl && phecControl->GetViewType() == CHexEditorControl::MX_EA_TEMPLATE) ? MFS_CHECKED : MFS_UNCHECKED) ) };
 					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
 					break;
 				}
@@ -6135,20 +6537,13 @@ namespace mx {
 
 	bool CDeusHexMachinaWindow::GoTo_Verify( void * _pvThis, const mx::CNumberInputLayout::MX_NUMBER_DIALOG_PARMS &_ndpParms ) {
 		auto pdhmwThis = static_cast<CDeusHexMachinaWindow *>(_pvThis);
-		auto rCastResult = ee::CExpEvalContainer::ConvertResult( _ndpParms.rResult, ee::EE_NC_UNSIGNED );
-		if ( rCastResult.ncType != ee::EE_NC_UNSIGNED ) {
+		if ( !pdhmwThis->CurrentEditor() ) { return true; }
+		uint64_t ui64Target = 0;
+		bool bRelative = false;
+		int64_t i64Delta = 0;
+		CSecureWString swsError;
+		if ( !pdhmwThis->GoToTarget( _ndpParms.swsExpression, _ndpParms.rResult, ui64Target, bRelative, i64Delta, swsError ) ) {
 			auto swsTitle = _DEC_WS_9607671B_Invalid_Expression;
-			auto swsError = _DEC_WS_16D063D0_The_given_expression_must_evaluate_to_an_unsigned_integer_;
-			lsw::CBase::MessageBoxError( _ndpParms.pwThis->Wnd(), swsError.c_str(), swsTitle.c_str() );
-			return false;
-		}
-		auto phecControl = pdhmwThis->CurrentEditor();
-		if ( !phecControl ) { return true; }	// Internal error but unrecoverable here.
-		// Addresses are entered as shown (with the custom starting address added).
-		const uint64_t ui64Bias = phecControl->StartingAddress();
-		if ( rCastResult.u.ui64Val < ui64Bias || rCastResult.u.ui64Val - ui64Bias > phecControl->Size() ) {
-			auto swsTitle = _DEC_WS_9607671B_Invalid_Expression;
-			auto swsError = _DEC_WS_D08434A5_Address_out_of_range_;
 			lsw::CBase::MessageBoxError( _ndpParms.pwThis->Wnd(), swsError.c_str(), swsTitle.c_str() );
 			return false;
 		}

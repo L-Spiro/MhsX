@@ -51,6 +51,21 @@ namespace mx {
 					::SendMessageW( pcbTypes->Wnd(), CB_SETMINVISIBLE, static_cast<WPARAM>(CHexFind::MX_FT_TOTAL), 0 );
 				}
 
+				if ( IsReplace() ) {
+					SetTextW( _DEC_WS_C3201DD9_Replace.c_str() );
+					auto pwReplace = FindChild( CFindLayout::MX_FI_FIND );
+					if ( pwReplace ) { pwReplace->SetTextW( _DEC_WS_344A1D4D_R_eplace.c_str() ); }
+					auto pwReplaceAll = FindChild( CFindLayout::MX_FI_FIND_ALL );
+					if ( pwReplaceAll ) { pwReplaceAll->SetTextW( _DEC_WS_80A296D3_Replace__All.c_str() ); }
+					auto pcbReplace = static_cast<lsw::CComboBox *>(FindChild( CFindLayout::MX_FI_REPLACE_COMBO ));
+					if ( pcbReplace ) {
+						if ( m_pfdpParms->pvReplaceHistory ) {
+							for ( const auto & swsThis : (*m_pfdpParms->pvReplaceHistory) ) { pcbReplace->AddString( swsThis.c_str() ); }
+						}
+						if ( m_pfdpParms->pswsReplace ) { pcbReplace->SetTextW( m_pfdpParms->pswsReplace->c_str() ); }
+					}
+				}
+
 				auto pwTol = FindChild( CFindLayout::MX_FI_TOLERANCE_EDIT );
 				if ( pwTol ) {
 					std::wostringstream wossTol;
@@ -135,7 +150,10 @@ namespace mx {
 			}
 			case IDOK : {}												MX_FALLTHROUGH
 			case CFindLayout::MX_FI_FIND : {
-				// The same as pressing Enter in 010 Editor's Find Bar.
+				if ( IsReplace() ) {
+					DoAction( CFindLayout::MX_FA_REPLACE );
+					break;
+				}
 				if ( Checked( CFindLayout::MX_FI_FIND_ALL_OCCURRENCES ) ) { DoAction( CFindLayout::MX_FA_ALL ); }
 				else { DoAction( Checked( CFindLayout::MX_FI_UP ) ? CFindLayout::MX_FA_PREV : CFindLayout::MX_FA_NEXT ); }
 				break;
@@ -149,7 +167,7 @@ namespace mx {
 				break;
 			}
 			case CFindLayout::MX_FI_FIND_ALL : {
-				DoAction( CFindLayout::MX_FA_ALL );
+				DoAction( IsReplace() ? CFindLayout::MX_FA_REPLACE_ALL : CFindLayout::MX_FA_ALL );
 				break;
 			}
 			case IDCANCEL : {}											MX_FALLTHROUGH
@@ -193,6 +211,10 @@ namespace mx {
 		}
 		// Incremental searches are not added to the history (every letter typed would be).
 		if ( _faAction != CFindLayout::MX_FA_INCREMENTAL ) { AddHistory( m_pfdpParms->pfpParms->swsQuery ); }
+		if ( (_faAction == CFindLayout::MX_FA_REPLACE || _faAction == CFindLayout::MX_FA_REPLACE_ALL) && m_pfdpParms->pswsReplace &&
+			m_pfdpParms->pvReplaceHistory ) {
+			AddToHistory( (*m_pfdpParms->pswsReplace), (*m_pfdpParms->pvReplaceHistory), CFindLayout::MX_FI_REPLACE_COMBO );
+		}
 		if ( _faAction == CFindLayout::MX_FA_INCREMENTAL && m_pfdpParms->pfpParms->swsQuery.empty() ) {
 			SetStatus( CSecureWString() );
 			return;
@@ -216,8 +238,9 @@ namespace mx {
 		CHexFind::MX_FIND_PARMS & fpParms = (*m_pfdpParms->pfpParms);
 		try {
 			fpParms.swsQuery = FindText();
+			if ( IsReplace() && m_pfdpParms->pswsReplace ) { (*m_pfdpParms->pswsReplace) = ComboText( CFindLayout::MX_FI_REPLACE_COMBO ); }
 			fpParms.ftType = SelectedType();
-			fpParms.bFindAll = Checked( CFindLayout::MX_FI_FIND_ALL_OCCURRENCES );
+			if ( !IsReplace() ) { fpParms.bFindAll = Checked( CFindLayout::MX_FI_FIND_ALL_OCCURRENCES ); }
 			fpParms.bMatchCase = Checked( CFindLayout::MX_FI_MATCH_CASE );
 			fpParms.bWholeWord = Checked( CFindLayout::MX_FI_WHOLE_WORD );
 			fpParms.bRegex = Checked( CFindLayout::MX_FI_REGEX );
@@ -283,23 +306,33 @@ namespace mx {
 	 * \param _swsText The text.
 	 **/
 	void CFindDialog::AddHistory( const CSecureWString &_swsText ) {
-		if ( _swsText.empty() || !m_pfdpParms || !m_pfdpParms->pvHistory ) { return; }
-		try {
-			auto & vHistory = (*m_pfdpParms->pvHistory);
-			auto aFound = std::find( vHistory.begin(), vHistory.end(), _swsText );
-			if ( aFound == vHistory.begin() ) { return; }
-			if ( aFound != vHistory.end() ) { vHistory.erase( aFound ); }
-			vHistory.insert( vHistory.begin(), _swsText );
-			if ( vHistory.size() > MX_FD_HISTORY ) { vHistory.resize( MX_FD_HISTORY ); }
+		if ( !m_pfdpParms || !m_pfdpParms->pvHistory ) { return; }
+		AddToHistory( _swsText, (*m_pfdpParms->pvHistory), CFindLayout::MX_FI_FIND_COMBO );
+	}
 
-			// The list shows the new order; the text being edited stays as it is.
-			auto pcbFind = static_cast<lsw::CComboBox *>(FindChild( CFindLayout::MX_FI_FIND_COMBO ));
-			if ( pcbFind ) {
-				const std::wstring wsText = FindText();
+	/**
+	 * Adds a text to the top of a history and shows the new order in a combo box (the text being edited stays as it is).
+	 *
+	 * \param _swsText The text.
+	 * \param _vHistory The history.
+	 * \param _wCombo The ID of the combo box.
+	 **/
+	void CFindDialog::AddToHistory( const CSecureWString &_swsText, std::vector<CSecureWString> &_vHistory, WORD _wCombo ) {
+		if ( _swsText.empty() ) { return; }
+		try {
+			auto aFound = std::find( _vHistory.begin(), _vHistory.end(), _swsText );
+			if ( aFound == _vHistory.begin() ) { return; }
+			if ( aFound != _vHistory.end() ) { _vHistory.erase( aFound ); }
+			_vHistory.insert( _vHistory.begin(), _swsText );
+			if ( _vHistory.size() > MX_FD_HISTORY ) { _vHistory.resize( MX_FD_HISTORY ); }
+
+			auto pcbCombo = static_cast<lsw::CComboBox *>(FindChild( _wCombo ));
+			if ( pcbCombo ) {
+				const std::wstring wsText = ComboText( _wCombo );
 				m_bFilling = true;
-				pcbFind->ResetContent();
-				for ( const auto & swsThis : vHistory ) { pcbFind->AddString( swsThis.c_str() ); }
-				pcbFind->SetTextW( wsText.c_str() );
+				pcbCombo->ResetContent();
+				for ( const auto & swsThis : _vHistory ) { pcbCombo->AddString( swsThis.c_str() ); }
+				pcbCombo->SetTextW( wsText.c_str() );
 				m_bFilling = false;
 			}
 		}
@@ -324,7 +357,12 @@ namespace mx {
 		Enable( CFindLayout::MX_FI_TOLERANCE_LABEL, bFloat );
 		Enable( CFindLayout::MX_FI_TOLERANCE_EDIT, bFloat );
 
-		const bool bCustom = Checked( CFindLayout::MX_FI_CUSTOM_COLOR );
+		const bool bFindAll = !IsReplace();
+		const bool bCustom = bFindAll && Checked( CFindLayout::MX_FI_CUSTOM_COLOR );
+		Enable( CFindLayout::MX_FI_FIND_ALL_OCCURRENCES, bFindAll );
+		Enable( CFindLayout::MX_FI_MULTIPLE_RANGES, bFindAll );
+		Enable( CFindLayout::MX_FI_HIDE_AFTER, bFindAll );
+		Enable( CFindLayout::MX_FI_CUSTOM_COLOR, bFindAll );
 		Enable( CFindLayout::MX_FI_FORE_CHECK, bCustom );
 		Enable( CFindLayout::MX_FI_FORE_COLOR, bCustom && Checked( CFindLayout::MX_FI_FORE_CHECK ) );
 		Enable( CFindLayout::MX_FI_BACK_LABEL, bCustom );
@@ -398,12 +436,22 @@ namespace mx {
 	 * \return Returns the text.
 	 **/
 	std::wstring CFindDialog::FindText() {
-		auto pwFind = FindChild( CFindLayout::MX_FI_FIND_COMBO );
-		if ( !pwFind || !pwFind->Wnd() ) { return std::wstring(); }
-		const int iLen = ::GetWindowTextLengthW( pwFind->Wnd() );
+		return ComboText( CFindLayout::MX_FI_FIND_COMBO );
+	}
+
+	/**
+	 * Gets the text in a combo box with an edit box (what is typed).
+	 *
+	 * \param _wId The ID of the combo box.
+	 * \return Returns the text.
+	 **/
+	std::wstring CFindDialog::ComboText( WORD _wId ) {
+		auto pwCombo = FindChild( _wId );
+		if ( !pwCombo || !pwCombo->Wnd() ) { return std::wstring(); }
+		const int iLen = ::GetWindowTextLengthW( pwCombo->Wnd() );
 		if ( iLen <= 0 ) { return std::wstring(); }
 		std::wstring wsText( size_t( iLen ) + 1, L'\0' );
-		const int iGot = ::GetWindowTextW( pwFind->Wnd(), wsText.data(), iLen + 1 );
+		const int iGot = ::GetWindowTextW( pwCombo->Wnd(), wsText.data(), iLen + 1 );
 		wsText.resize( size_t( std::clamp( iGot, 0, iLen ) ) );
 		return wsText;
 	}

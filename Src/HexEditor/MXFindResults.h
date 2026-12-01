@@ -32,6 +32,8 @@ namespace mx {
 			COLORREF												crFore = 0;										/**< The custom text color. */
 			COLORREF												crBack = 0;										/**< The custom background color. */
 			bool													bTooMany = false;								/**< The search stopped at the limit. */
+			bool													bStrings = false;								/**< The matches are strings (Find Strings); their text is shown. */
+			uint32_t												ui32StringEncoding = 0;							/**< How the strings are stored (a CFindStrings::MX_ENCODING). */
 			std::vector<CHexFind::MX_FIND_MATCH>					vMatches;										/**< The matches, in order. */
 		};
 

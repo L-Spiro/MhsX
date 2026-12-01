@@ -655,6 +655,15 @@
     <ClCompile Include="Src\Options\MXUiState.cpp">
       <Filter>Source Files\Options</Filter>
     </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXFindStrings.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXFindStringsDialog.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXFindStringsLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\HexEditor\MXMiniMapOptionsDialog.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
@@ -1096,6 +1105,15 @@
     </ClInclude>
     <ClInclude Include="Src\Options\MXUiState.h">
       <Filter>Header Files\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXFindStrings.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXFindStringsDialog.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXFindStringsLayout.h">
+      <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXMiniMapOptionsDialog.h">
       <Filter>Header Files\HexEditor</Filter>

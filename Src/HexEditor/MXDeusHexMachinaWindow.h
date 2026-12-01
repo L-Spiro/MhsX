@@ -16,6 +16,7 @@
 #include "MXFindResultsWindow.h"
 #include "MXInspectorWindow.h"
 #include "../Layouts/MXEditBytesLayout.h"
+#include "../Layouts/MXFindStringsLayout.h"
 #include "../Options/MXUiState.h"
 
 #include <ImageList/LSWImageList.h>
@@ -459,9 +460,63 @@ namespace mx {
 		void										ShowSetStartingAddress();
 
 		/**
-		 * Shows the Find dialog, which searches the current tab while it is open.
+		 * Shows the Find dialog, which searches the current tab while it is open, or the Replace dialog, which also replaces.
+		 *
+		 * \param _bReplace If true, the Replace dialog is shown.
 		 **/
-		void										ShowFind();
+		void										ShowFind( bool _bReplace = false );
+
+		/**
+		 * Replaces the selected match of the last search and finds the next or previous one (Find -> Replace Next/Replace Previous).
+		 *
+		 * \param _bUp Searches backward.
+		 **/
+		void										ReplaceAgain( bool _bUp );
+
+		/**
+		 * Replaces in the current tab with the last search and replacement.  Replace replaces the selection if it is a match and
+		 *	selects the next match; Replace All replaces every match.
+		 *
+		 * \param _faAction MX_FA_REPLACE or MX_FA_REPLACE_ALL.
+		 * \param _bUp Replace searches backward.
+		 * \param _swsStatus Receives a description of the result.
+		 * \return Returns true if something was replaced or a match was selected.
+		 **/
+		bool										DoReplace( CFindLayout::MX_FIND_ACTION _faAction, bool _bUp, CSecureWString &_swsStatus );
+
+		/**
+		 * Shows the Find Strings dialog and finds the strings in the current tab (Find -> Find Strings...).  The strings are shown in
+		 *	the Find Results.
+		 **/
+		void										ShowFindStrings();
+
+		/**
+		 * Finds strings in the current tab with the settings in m_fspStringsParms and stores them in the Find Results.
+		 *
+		 * \param _swsStatus Receives a description of the result.
+		 * \return Returns true if the search was done (even if nothing was found).
+		 **/
+		bool										DoFindStrings( CSecureWString &_swsStatus );
+
+		/**
+		 * Repeats the last Go To (Find -> Goto Again).  A relative Go To ("+100" or "-100") moves by the same amount again.
+		 **/
+		void										GoToAgain();
+
+		/**
+		 * Works out where a Go To goes.  An expression that starts with '+' or '-' moves from the caret; any other is an address as
+		 *	shown (with the starting address added).
+		 *
+		 * \param _swsExpression The expression as typed.
+		 * \param _rResult The value of the expression.
+		 * \param _ui64Target Receives the address to go to.
+		 * \param _bRelative Receives true if the Go To is relative to the caret.
+		 * \param _i64Delta Receives how far a relative Go To moves.
+		 * \param _swsError Receives a description of the problem on failure.
+		 * \return Returns true if the address is in the data.
+		 **/
+		bool										GoToTarget( const CSecureWString &_swsExpression, const ee::CExpEvalContainer::EE_RESULT &_rResult,
+			uint64_t &_ui64Target, bool &_bRelative, int64_t &_i64Delta, CSecureWString &_swsError );
 
 		/**
 		 * Finds the next or previous match of the last search (Find -> Find Next/Find Previous).  With Quick Find Next/Previous,
@@ -481,6 +536,45 @@ namespace mx {
 		 *	was found).
 		 **/
 		bool										DoFind( const CHexFind::MX_FIND_PARMS &_fpParms, CFindLayout::MX_FIND_ACTION _faAction, CSecureWString &_swsStatus );
+
+		/**
+		 * Keeps the Hex Editor usable while a long search or replacement runs: after a second messages are handled (with the
+		 *	windows disabled) and after 10 seconds a dialog with a Cancel button is shown.  Escape stops the search.
+		 **/
+		struct MX_FIND_WAIT {
+			~MX_FIND_WAIT();
+
+
+			// == Functions.
+			/**
+			 * Starts waiting: the wait cursor is shown.
+			 *
+			 * \param _pwOwner The Hex Editor window.
+			 **/
+			void									Begin( CWidget * _pwOwner );
+
+			/**
+			 * Called as the search progresses.
+			 *
+			 * \param _dProgress How far the search has gone (0 to 1).
+			 * \return Returns false to stop the search.
+			 **/
+			bool									Progress( double _dProgress );
+
+
+			// == Members.
+			CWidget *								pwOwner = nullptr;							/**< The Hex Editor window. */
+			HWND									hOwner = NULL;								/**< Its window. */
+			HWND									hActive = NULL;								/**< The window that was active when messages began to be handled. */
+			ULONGLONG								ullStart = 0;								/**< When the search started. */
+			ULONGLONG								ullLastPump = 0;							/**< When messages were last handled. */
+			HCURSOR									hOldCursor = NULL;							/**< The cursor before the search. */
+			bool									bCancel = false;							/**< The search is to stop. */
+			bool									bPumping = false;							/**< Messages are being handled. */
+			std::vector<HWND>						vDisabled;									/**< The windows disabled during the search. */
+			CFindLayout::MX_FIND_PROGRESS_PARMS		fppParms;									/**< The parameters of the dialog. */
+			CWidget *								pwDialog = nullptr;							/**< The dialog that can stop the search. */
+		};
 
 		/**
 		 * Gets the results of the Find All searches.
@@ -842,6 +936,20 @@ namespace mx {
 		DWORD										m_dwLastImportFilter = 1;
 		/** The Find settings last used. */
 		CHexFind::MX_FIND_PARMS						m_fpFindParms;
+		/** What matches were last replaced with. */
+		CSecureWString								m_swsReplaceText;
+		/** What matches were replaced with (most recent first). */
+		std::vector<CSecureWString>					m_vReplaceHistory;
+		/** The Find Strings settings last used. */
+		CFindStrings::MX_PARMS						m_fspStringsParms;
+		/** Was there a Go To (for Goto Again)? */
+		bool										m_bHaveGoTo = false;
+		/** Was the last Go To relative to the caret? */
+		bool										m_bGoToRelative = false;
+		/** How far the last relative Go To moved. */
+		int64_t										m_i64GoToDelta = 0;
+		/** Where the last Go To went (as shown, with the starting address added). */
+		uint64_t									m_ui64GoToShown = 0;
 		/** What was searched for (most recent first). */
 		std::vector<CSecureWString>					m_vFindHistory;
 		/** The results of Find All. */

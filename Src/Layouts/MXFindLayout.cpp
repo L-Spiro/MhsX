@@ -762,6 +762,42 @@ namespace mx {
 		},
 	};
 
+	// The row the Replace dialog adds under the Find box.
+	LSW_WIDGET_LAYOUT CFindLayout::m_wlReplaceRow[] = {
+		{
+			LSW_LT_LABEL,							// ltType
+			MX_FI_REPLACE_LABEL,					// wId
+			WC_STATICW,								// lpwcClass
+			TRUE,									// bEnabled
+			FALSE,									// bActive
+			MX_FD_L,								// iLeft
+			MX_FD_ROW1_T + 2,						// iTop
+			MX_FD_LABEL_W,							// dwWidth
+			MX_DEF_STATIC_HEIGHT,					// dwHeight
+			MX_STATICSTYLE,							// dwStyle
+			0,										// dwStyleEx
+			MX_MAKE_WCHAR( _T_87DEB954_Wit_h_ ),	// pwcText
+			_LEN_87DEB954,							// sTextLen
+			MX_FI_DIALOG,							// dwParentId
+		},
+		{
+			LSW_LT_COMBOBOX,						// ltType
+			MX_FI_REPLACE_COMBO,					// wId
+			WC_COMBOBOXW,							// lpwcClass
+			TRUE,									// bEnabled
+			FALSE,									// bActive
+			MX_FD_CTRL_L,							// iLeft
+			MX_FD_ROW1_T,							// iTop
+			MX_FD_W - MX_FD_L - MX_FD_CTRL_L,		// dwWidth
+			MX_DEF_COMBO_HEIGHT,					// dwHeight
+			MX_COMBOSTYLE | WS_VSCROLL,				// dwStyle
+			MX_COMBOSTYLEEX_LIST,					// dwStyleEx
+			nullptr,								// pwcText
+			0,										// sTextLen
+			MX_FI_DIALOG,							// dwParentId
+		},
+	};
+
 	// == Functions.
 	/**
 	 * Creates the modeless dialog shown while a long search runs (it has a progress bar and a Cancel button).  The caller
@@ -786,23 +822,40 @@ namespace mx {
 	}
 
 	/**
-	 * Shows the Find dialog.  Makes an in-memory copy of the LSW_WIDGET_LAYOUT's so it can decode strings etc.
+	 * Shows the Find dialog, or the Replace dialog if _fdpParms.bReplace is set (the Find dialog with a Replace With box).  Makes an
+	 *	in-memory copy of the LSW_WIDGET_LAYOUT's so it can decode strings etc.
 	 *
 	 * \param _pwParent The parent window.
 	 * \param _fdpParms The settings and the function that searches.
 	 * \return Returns the dialog result.
 	 **/
 	DWORD CFindLayout::CreateFindDialog( CWidget * _pwParent, MX_FIND_DIALOG_PARMS &_fdpParms ) {
+		std::vector<LSW_WIDGET_LAYOUT> vSource;
+		try {
+			vSource.assign( m_wlFindDialog, m_wlFindDialog + std::size( m_wlFindDialog ) );
+			if ( _fdpParms.bReplace ) {
+				constexpr INT iRow = MX_FD_ROW1_T - MX_FD_ROW0_T;
+				for ( auto & wlThis : vSource ) {
+					if ( wlThis.wId == MX_FI_DIALOG ) { wlThis.dwHeight += iRow; }
+					else if ( wlThis.dwParentId == MX_FI_DIALOG && wlThis.iTop >= MX_FD_ROW1_T ) { wlThis.iTop += iRow; }
+				}
+				auto aFind = std::find_if( vSource.begin(), vSource.end(), []( const LSW_WIDGET_LAYOUT &_wlThis ) { return _wlThis.wId == MX_FI_FIND_COMBO; } );
+				if ( aFind != vSource.end() ) { ++aFind; }
+				vSource.insert( aFind, m_wlReplaceRow, m_wlReplaceRow + std::size( m_wlReplaceRow ) );
+			}
+		}
+		catch ( ... ) { return FALSE; }
+
 		std::vector<CSecureString> sStrings;
 		std::vector<CSecureWString> sStringsW;
 		std::vector<LSW_WIDGET_LAYOUT> vLayouts;
-		CLayoutManager::UnencryptLayouts( m_wlFindDialog, std::size( m_wlFindDialog ),
+		CLayoutManager::UnencryptLayouts( vSource.data(), vSource.size(),
 			vLayouts,
 			sStringsW,
 			sStrings );
 
 		mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
-		INT_PTR ipProc = plmLayout->DialogBoxX( &vLayouts[0], std::size( m_wlFindDialog ), _pwParent, reinterpret_cast<uint64_t>(&_fdpParms) );
+		INT_PTR ipProc = plmLayout->DialogBoxX( &vLayouts[0], vLayouts.size(), _pwParent, reinterpret_cast<uint64_t>(&_fdpParms) );
 		CLayoutManager::CleanEncryptedStrings( sStringsW, sStrings );
 		return ipProc > 0 ? TRUE : FALSE;
 	}

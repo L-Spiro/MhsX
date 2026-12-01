@@ -56,6 +56,7 @@ namespace mx {
 		MX_PASTE_SPECIAL,
 		MX_FIND_RESULTS,
 		MX_FIND_RESULTS_LIST,
+		MX_FIND_STRINGS,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

@@ -1162,6 +1162,118 @@ namespace mx {
 	}
 
 	/**
+	 * Replaces matches with the same bytes, as one Undo step (Replace, Replace All).  Matches of the same size as the replacement
+	 *	are written over; others are deleted and the replacement inserted.  Afterwards nothing is selected and the caret is after
+	 *	the replacement of the first match.
+	 *
+	 * \param _vMatches The matches, in order of address, not overlapping.
+	 * \param _vReplacement The bytes that replace each match (empty to delete the matches).
+	 * \param _ui64Replaced Receives the number of matches replaced.
+	 * \param _pProgress Optional progress callback; returning false stops the replacing (what was replaced stays replaced).
+	 * \param _swsStatus Receives an error message on failure.
+	 * \return Returns true if every match was replaced.
+	 **/
+	bool CHexEditorControl::ReplaceMatches( const std::vector<CHexFind::MX_FIND_MATCH> &_vMatches, const std::vector<uint8_t> &_vReplacement,
+		uint64_t &_ui64Replaced, const CHexFind::CProgress &_pProgress, CSecureWString &_swsStatus ) {
+		_ui64Replaced = 0;
+		try {
+			CancelEdit();
+			FlushRealTimeUndo();
+			if ( !m_pheiTarget ) {
+				_swsStatus = _DEC_WS_1468A1DF_Internal_error_;
+				return false;
+			}
+			if ( m_pheiTarget->ReadOnly() ) {
+				_swsStatus = _DEC_WS_D4FFE2E0_File_is_Read_Only;
+				return false;
+			}
+			if ( _vMatches.empty() ) { return true; }
+			if ( m_pheiTarget->OverwriteOnly() ) {
+				for ( const auto & fmThis : _vMatches ) {
+					if ( fmThis.ui64Size != _vReplacement.size() ) {
+						_swsStatus = _DEC_WS_3266690F_The_size_of_this_data_cannot_change__so_the_replacement_must_be_the_same_size_as_what_it_replaces_;
+						return false;
+					}
+				}
+			}
+
+			const MX_SELECTION sOldSel = m_sSel;
+			const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
+			const uint64_t ui64OldSize = Size();
+			bool bOk = true;
+			bool bStopped = false;
+			uint64_t ui64First = _vMatches[0].ui64Addr;
+			{
+				CHexEditorInterface::MX_UNDO uUndo( m_pheiTarget );
+				const size_t sTotal = _vMatches.size();
+				for ( size_t I = sTotal; I--; ) {
+					const CHexFind::MX_FIND_MATCH & fmThis = _vMatches[I];
+					const uint64_t ui64Size = Size();
+					if ( fmThis.ui64Addr > ui64Size || fmThis.ui64Size > ui64Size - fmThis.ui64Addr ) { continue; }
+					if ( fmThis.ui64Size == _vReplacement.size() ) {
+						if ( _vReplacement.size() ) {
+							if ( !m_pheiTarget->Overwrite( fmThis.ui64Addr, _vReplacement.data(), _vReplacement.size() ) ) {
+								bOk = false;
+								break;
+							}
+							MarkChanged( fmThis.ui64Addr, _vReplacement.size() );
+						}
+					}
+					else {
+						if ( fmThis.ui64Size ) {
+							uint64_t ui64Deleted = 0;
+							const bool bDeleted = m_pheiTarget->Delete( fmThis.ui64Addr, fmThis.ui64Size, ui64Deleted ) && ui64Deleted == fmThis.ui64Size;
+							if ( ui64Deleted ) { ShiftChanges( fmThis.ui64Addr, ui64Deleted, false ); }
+							if ( !bDeleted ) {
+								bOk = false;
+								break;
+							}
+						}
+						if ( _vReplacement.size() ) {
+							uint64_t ui64Inserted = 0;
+							const bool bInserted = m_pheiTarget->Insert( fmThis.ui64Addr, _vReplacement, ui64Inserted ) && ui64Inserted == _vReplacement.size();
+							if ( ui64Inserted ) { ShiftChanges( fmThis.ui64Addr, ui64Inserted, true ); }
+							if ( !bInserted ) {
+								bOk = false;
+								break;
+							}
+						}
+					}
+					ui64First = fmThis.ui64Addr;
+					++_ui64Replaced;
+					if ( _pProgress && (_ui64Replaced & 0xFF) == 0 && !_pProgress( double( _ui64Replaced ) / double( sTotal ) ) ) {
+						bStopped = true;
+						break;
+					}
+				}
+			}
+			ClearSelection();
+			SetCaretAddr( ui64First + (_ui64Replaced ? _vReplacement.size() : 0), 0, false, false );
+			AddSelectionUndo( sOldSel, sgOldGesture );
+			if ( Size() != ui64OldSize ) {
+				UpdateScrollbars();
+				if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_Size(); }
+			}
+			if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+			EnsureVisible( m_sgSelGesture.ui64CaretAddr, FALSE );
+			::InvalidateRect( Wnd(), nullptr, FALSE );
+			if ( !bOk ) {
+				_swsStatus = _DEC_WS_58763A46_Failed_to_write_to_the_target_;
+				return false;
+			}
+			if ( bStopped ) {
+				_swsStatus = _DEC_WS_34DBC7C3_The_replacing_was_stopped_;
+				return false;
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
 	 * Changes the size of the data as one Undo step: bytes are removed from the end or added to it (Set File Size).
 	 * 
 	 * \param _ui64Size The new size.

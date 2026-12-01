@@ -168,6 +168,21 @@ namespace mx {
 		 **/
 		static inline bool											IsText( MX_FIND_TYPE _ftType ) { return _ftType <= MX_FT_EBCDIC && _ftType != MX_FT_HEX; }
 
+		/**
+		 * Converts the text to replace matches with into bytes (Replace).  Text is converted to the character set of the search, hex
+		 *	bytes are read as bytes, and numbers are written in the byte order of the view.  A type specifier (",h", ",i32", etc.) in the
+		 *	text changes the type if type specifiers are allowed.
+		 *
+		 * \param _fpParms The search (the character set, byte order, and whether type specifiers are allowed).
+		 * \param _ftType The type that was searched for (after any type specifier of the search).
+		 * \param _swsText The text to replace matches with.
+		 * \param _vBytes Receives the bytes.  Empty text and hex give no bytes (matches are deleted).
+		 * \param _swsError Receives a description of the problem on failure.
+		 * \return Returns true if the text was converted.
+		 **/
+		static bool													EncodeReplacement( const MX_FIND_PARMS &_fpParms, MX_FIND_TYPE _ftType, const CSecureWString &_swsText,
+			std::vector<uint8_t> &_vBytes, CSecureWString &_swsError );
+
 
 	protected :
 		// == Enumerations.

@@ -10,6 +10,7 @@
 #include "MXHexEditorColors.h"
 #include "MXHexEditorControlHost.h"
 #include "MXHexEditorInterface.h"
+#include "MXHexFind.h"
 #include "MXMiniMap.h"
 #include "MXSelection.h"
 
@@ -844,6 +845,21 @@ namespace mx {
 		 * \return Returns false if the message should be treated as a warning.
 		 **/
 		bool										FillBytes( uint64_t _ui64Addr, uint64_t _ui64Size, uint8_t _ui8Value, bool _bInsert, CSecureWString &_swsStatus );
+
+		/**
+		 * Replaces matches with the same bytes, as one Undo step (Replace, Replace All).  Matches of the same size as the replacement
+		 *	are written over; others are deleted and the replacement inserted.  Afterwards nothing is selected and the caret is after
+		 *	the replacement of the first match.
+		 *
+		 * \param _vMatches The matches, in order of address, not overlapping.
+		 * \param _vReplacement The bytes that replace each match (empty to delete the matches).
+		 * \param _ui64Replaced Receives the number of matches replaced.
+		 * \param _pProgress Optional progress callback; returning false stops the replacing (what was replaced stays replaced).
+		 * \param _swsStatus Receives an error message on failure.
+		 * \return Returns true if every match was replaced.
+		 **/
+		bool										ReplaceMatches( const std::vector<CHexFind::MX_FIND_MATCH> &_vMatches, const std::vector<uint8_t> &_vReplacement,
+			uint64_t &_ui64Replaced, const CHexFind::CProgress &_pProgress, CSecureWString &_swsStatus );
 
 		/**
 		 * Changes the size of the data as one Undo step: bytes are removed from the end or added to it (Set File Size).

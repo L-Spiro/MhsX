@@ -167,6 +167,75 @@ namespace mx {
 	}
 
 	/**
+	 * Converts the text to replace matches with into bytes (Replace).  Text is converted to the character set of the search, hex
+	 *	bytes are read as bytes, and numbers are written in the byte order of the view.  A type specifier (",h", ",i32", etc.) in the
+	 *	text changes the type if type specifiers are allowed.
+	 *
+	 * \param _fpParms The search (the character set, byte order, and whether type specifiers are allowed).
+	 * \param _ftType The type that was searched for (after any type specifier of the search).
+	 * \param _swsText The text to replace matches with.
+	 * \param _vBytes Receives the bytes.  Empty text and hex give no bytes (matches are deleted).
+	 * \param _swsError Receives a description of the problem on failure.
+	 * \return Returns true if the text was converted.
+	 **/
+	bool CHexFind::EncodeReplacement( const MX_FIND_PARMS &_fpParms, MX_FIND_TYPE _ftType, const CSecureWString &_swsText,
+		std::vector<uint8_t> &_vBytes, CSecureWString &_swsError ) {
+		_vBytes.clear();
+		try {
+			CSecureWString swsText = _swsText;
+			if ( _fpParms.bTypeSpecifiers ) { SplitTypeSpecifier( swsText, _ftType ); }
+			if ( IsText( _ftType ) ) {
+				if ( !Encode( swsText, _ftType, _fpParms.csCharSet, _fpParms.bBigEndian, _vBytes ) ) {
+					_swsError = _DEC_WS_E67818BF_The_text_cannot_be_represented_in_the_character_set_;
+					return false;
+				}
+				return true;
+			}
+			const bool bBlank = std::all_of( swsText.begin(), swsText.end(), []( wchar_t _wcChar ) { return std::iswspace( _wcChar ) != 0; } );
+			if ( _ftType == MX_FT_HEX ) {
+				if ( bBlank ) { return true; }
+				CHexFind hfHex;
+				if ( !hfHex.CompileHex( swsText, false, _swsError ) ) { return false; }
+				for ( const auto & eThis : hfHex.m_vPattern ) { _vBytes.push_back( eThis.ui8Val0 ); }
+				return true;
+			}
+			if ( bBlank ) {
+				_swsError = _DEC_WS_CCC9456C_Enter_a_number_to_replace_with_;
+				return false;
+			}
+			CHexFind hfNum;
+			hfNum.m_ftType = _ftType;
+			MX_FIND_PARMS fpNum = _fpParms;
+			fpNum.dTolerance = 0.0;
+			if ( !hfNum.CompileNumber( fpNum, swsText, _swsError ) ) { return false; }
+			if ( hfNum.m_mkKind == MX_MK_FLOAT || hfNum.m_mkKind == MX_MK_DOUBLE ) {
+				uint8_t ui8Bytes[sizeof( double )];
+				size_t sSize;
+				if ( hfNum.m_mkKind == MX_MK_FLOAT ) {
+					const float fVal = float( hfNum.m_dValue );
+					sSize = sizeof( fVal );
+					std::memcpy( ui8Bytes, &fVal, sSize );
+				}
+				else {
+					const double dVal = hfNum.m_dValue;
+					sSize = sizeof( dVal );
+					std::memcpy( ui8Bytes, &dVal, sSize );
+				}
+				if ( _fpParms.bBigEndian ) { std::reverse( ui8Bytes, ui8Bytes + sSize ); }
+				_vBytes.assign( ui8Bytes, ui8Bytes + sSize );
+				return true;
+			}
+			for ( const auto & eThis : hfNum.m_vPattern ) { _vBytes.push_back( eThis.ui8Val0 ); }
+			return true;
+		}
+		catch ( ... ) {
+			_vBytes.clear();
+			_swsError = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
 	 * Gets the name of a type ("Hex Bytes (h)", etc.).
 	 *
 	 * \param _ftType The type.

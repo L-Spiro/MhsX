@@ -130,13 +130,13 @@ namespace mx {
 						lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), swsTitle.c_str() );
 						break;
 					}
+					m_pndpParms->swsExpression = pwCombo->GetTextW();
 					if ( m_pndpParms->pfVerifyFunc ) {
 						m_pndpParms->pwThis = this;
 						if ( !m_pndpParms->pfVerifyFunc( m_pndpParms->pvVerifyParm, (*m_pndpParms) ) ) {
 							break;
 						}
 					}
-					m_pndpParms->swsExpression = pwCombo->GetTextW();
 					::EndDialog( Wnd(), TRUE );
 				}
 				break;

@@ -5,6 +5,7 @@
 #include "../Layouts/MXUiIds.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Strings/MXStringMacros.h"
+#include "MXFindStrings.h"
 
 #include <Base/LSWBase.h>
 #include <Helpers/LSWHelpers.h>
@@ -379,6 +380,16 @@ namespace mx {
 		}
 		if ( _iColumn == 1 ) {
 			if ( !spSource ) { return true; }
+			if ( rRow.pfsSet->bStrings ) {
+				constexpr size_t sMaxText = 520;
+				CHexEditorInterface::CBuffer vText;
+				const size_t sText = size_t( std::min<uint64_t>( fmMatch.ui64Size, sMaxText ) );
+				if ( !sText || !spSource->Read( fmMatch.ui64Addr, vText, sText ) ) { return true; }
+				vText.resize( std::min( vText.size(), sText ) );
+				CFindStrings::Decode( CFindStrings::MX_ENCODING( rRow.pfsSet->ui32StringEncoding ), vText, _wsText );
+				if ( fmMatch.ui64Size > sText ) { _wsText.append( 3, L'.' ); }
+				return true;
+			}
 			const size_t sRead = size_t( std::min<uint64_t>( fmMatch.ui64Size, MX_FIND_RESULTS_VALUE_BYTES ) );
 			CHexEditorInterface::CBuffer vBytes;
 			if ( !sRead || !spSource->Read( fmMatch.ui64Addr, vBytes, sRead ) ) { return true; }

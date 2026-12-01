@@ -295,6 +295,9 @@
     <ClCompile Include="Src\HexEditor\MXHexEditorFile.cpp" />
     <ClCompile Include="Src\HexEditor\MXSelectRangeDialog.cpp" />
     <ClCompile Include="Src\HexEditor\MXMiniMapOptionsDialog.cpp" />
+    <ClCompile Include="Src\Layouts\MXFindStringsLayout.cpp" />
+    <ClCompile Include="Src\HexEditor\MXFindStringsDialog.cpp" />
+    <ClCompile Include="Src\HexEditor\MXFindStrings.cpp" />
     <ClCompile Include="Src\Options\MXUiState.cpp" />
     <ClCompile Include="Src\Layouts\MXFindResultsLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXPasteSpecialLayout.cpp" />
@@ -477,6 +480,9 @@
     <ClInclude Include="Src\HexEditor\MXHexEditorFile.h" />
     <ClInclude Include="Src\HexEditor\MXSelectRangeDialog.h" />
     <ClInclude Include="Src\HexEditor\MXMiniMapOptionsDialog.h" />
+    <ClInclude Include="Src\Layouts\MXFindStringsLayout.h" />
+    <ClInclude Include="Src\HexEditor\MXFindStringsDialog.h" />
+    <ClInclude Include="Src\HexEditor\MXFindStrings.h" />
     <ClInclude Include="Src\Options\MXUiState.h" />
     <ClInclude Include="Src\Layouts\MXFindResultsLayout.h" />
     <ClInclude Include="Src\Layouts\MXPasteSpecialLayout.h" />
