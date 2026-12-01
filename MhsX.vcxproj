@@ -427,6 +427,7 @@
     <ClCompile Include="Src\Search\MXSearcher.cpp" />
     <ClCompile Include="Src\Search\MXSearchProgressWindow.cpp" />
     <ClCompile Include="Src\Search\MXSearchBackupWaitWindow.cpp" />
+    <ClCompile Include="Src\Search\MXSearchResultStream.cpp" />
     <ClCompile Include="Src\Search\MXSearchResult1.cpp" />
     <ClCompile Include="Src\Search\MXSearchResult2.cpp" />
     <ClCompile Include="Src\Search\MXSearchResultBase.cpp" />
@@ -580,6 +581,7 @@
     <ClInclude Include="Src\Search\MXSearcher.h" />
     <ClInclude Include="Src\Search\MXSearchProgressWindow.h" />
     <ClInclude Include="Src\Search\MXSearchBackupWaitWindow.h" />
+    <ClInclude Include="Src\Search\MXSearchResultStream.h" />
     <ClInclude Include="Src\Search\MXSearchResult1.h" />
     <ClInclude Include="Src\Search\MXSearchResult2.h" />
     <ClInclude Include="Src\Search\MXSearchResultBase.h" />

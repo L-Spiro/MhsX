@@ -207,42 +207,54 @@ namespace mx {
 		return ui64Count;
 	}
 
+#pragma pack( push, 1 )
+	/** The header of a CSearchResult2 backup. */
+	struct MX_SR2_FILE_HEADER {
+		uint64_t							ui64Total;								/**< The total number of results. */
+		uint64_t							ui64Lists;								/**< The number of chunks that follow. */
+	};
+
+	/** The header of each chunk in a CSearchResult2 backup. */
+	struct MX_SR2_FILE_LIST {
+		uint64_t							ui64Address;							/**< The address of the chunk. */
+		uint64_t							ui64Entries;							/**< The number of entries. */
+		uint64_t							ui64AllocSize;							/**< The number of bytes of data. */
+		uint16_t							ui16SizeOfValues;						/**< The size of each value. */
+		uint16_t							ui16Align;								/**< The distance between entries. */
+	};
+#pragma pack( pop )
+
 	/**
 	 * Gets the number of bytes SaveToFile() writes.
 	 *
 	 * \return Returns the number of bytes SaveToFile() writes.
 	 **/
 	uint64_t CSearchResult2::SaveSize() const {
-		uint64_t ui64Size = sizeof( uint64_t ) * 2;
+		uint64_t ui64Size = sizeof( MX_SR2_FILE_HEADER );
 		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
 			if ( !m_vAddressLists[I] ) { continue; }
-			ui64Size += sizeof( uint64_t ) * 3 + sizeof( uint16_t ) * 2 + m_vAddressLists[I]->ui64AllocSize;
+			ui64Size += sizeof( MX_SR2_FILE_LIST ) + m_vAddressLists[I]->ui64AllocSize;
 		}
 		return ui64Size;
 	}
 
 	/**
-	 * Writes the results to a file.  The results must not change while they are written.
+	 * Writes the results to a backup stream.  The results must not change while they are written.
 	 *
-	 * \param _fFile The file, opened for writing.
-	 * \param _pi64Progress If not nullptr, the number of bytes written is added to it as they are written.
+	 * \param _srsStream The stream, opened for writing.
 	 * \return Returns true if the results were written.
 	 **/
-	bool CSearchResult2::SaveToFile( CFile &_fFile, volatile LONG64 * _pi64Progress ) const {
-		uint64_t ui64Lists = 0;
+	bool CSearchResult2::SaveToFile( CSearchResultStream &_srsStream ) const {
+		MX_SR2_FILE_HEADER fhHeader = { m_ui64Total, 0 };
 		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
-			if ( m_vAddressLists[I] ) { ++ui64Lists; }
+			if ( m_vAddressLists[I] ) { ++fhHeader.ui64Lists; }
 		}
-		if ( !WriteValue( _fFile, m_ui64Total, _pi64Progress ) || !WriteValue( _fFile, ui64Lists, _pi64Progress ) ) { return false; }
+		if ( !_srsStream.WriteValue( fhHeader ) ) { return false; }
 		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
 			const MX_ADDRESS_ARRAY * paaArray = m_vAddressLists[I];
 			if ( !paaArray ) { continue; }
-			if ( !WriteValue( _fFile, paaArray->ui64Address, _pi64Progress ) ||
-				!WriteValue( _fFile, paaArray->ui64NumberOfEntries, _pi64Progress ) ||
-				!WriteValue( _fFile, paaArray->ui16SizeOfValues, _pi64Progress ) ||
-				!WriteValue( _fFile, paaArray->ui16Align, _pi64Progress ) ||
-				!WriteValue( _fFile, paaArray->ui64AllocSize, _pi64Progress ) ||
-				!WriteBytes( _fFile, paaArray->pui8Values, paaArray->ui64AllocSize, _pi64Progress ) ) { return false; }
+			const MX_SR2_FILE_LIST flList = { paaArray->ui64Address, paaArray->ui64NumberOfEntries, paaArray->ui64AllocSize, paaArray->ui16SizeOfValues, paaArray->ui16Align };
+			if ( !_srsStream.WriteValue( flList ) || !_srsStream.Write( paaArray->pui8Values, paaArray->ui64AllocSize ) ) { return false; }
 		}
 		return true;
 	}
@@ -250,42 +262,40 @@ namespace mx {
 	/**
 	 * Replaces the results with results written by SaveToFile().
 	 *
-	 * \param _fFile The file, opened for reading and positioned at the results.
+	 * \param _srsStream The stream, opened for reading and positioned at the results.
 	 * \return Returns true if the results were read.  On failure the object holds no results or partial results and should be discarded.
 	 **/
-	bool CSearchResult2::LoadFromFile( CFile &_fFile ) {
+	bool CSearchResult2::LoadFromFile( CSearchResultStream &_srsStream ) {
 		Reset();
 		lsw::CCriticalSection::CEnterCrit ecCrit( m_csCrit );
 		try {
-			uint64_t ui64Total = 0, ui64Lists = 0;
-			if ( !ReadValue( _fFile, ui64Total ) || !ReadValue( _fFile, ui64Lists ) ) { return false; }
-			constexpr uint64_t ui64HeaderSize = sizeof( uint64_t ) * 3 + sizeof( uint16_t ) * 2;
-			if ( ui64Lists > Remaining( _fFile ) / ui64HeaderSize ) { return false; }
+			MX_SR2_FILE_HEADER fhHeader;
+			if ( !_srsStream.ReadValue( fhHeader ) ) { return false; }
+			if ( fhHeader.ui64Lists > _srsStream.Remaining() / sizeof( MX_SR2_FILE_LIST ) ) { return false; }
+			m_vAddressLists.reserve( static_cast<size_t>(fhHeader.ui64Lists) );
 			uint64_t ui64Count = 0;
-			for ( uint64_t I = 0; I < ui64Lists; ++I ) {
-				uint64_t ui64Address = 0, ui64Entries = 0, ui64Alloc = 0;
-				uint16_t ui16Size = 0, ui16Align = 0;
-				if ( !ReadValue( _fFile, ui64Address ) || !ReadValue( _fFile, ui64Entries ) || !ReadValue( _fFile, ui16Size ) ||
-					!ReadValue( _fFile, ui16Align ) || !ReadValue( _fFile, ui64Alloc ) ) { return false; }
-				if ( !ui64Entries || !ui16Size || !ui16Align ) { return false; }
-				if ( ui64Alloc > Remaining( _fFile ) || ui64Alloc > SIZE_MAX ) { return false; }
-				if ( (ui64Entries - 1) > (ui64Alloc / ui16Align) ) { return false; }
-				if ( (ui64Entries - 1) * ui16Align + ui16Size != ui64Alloc ) { return false; }
+			for ( uint64_t I = 0; I < fhHeader.ui64Lists; ++I ) {
+				MX_SR2_FILE_LIST flList;
+				if ( !_srsStream.ReadValue( flList ) ) { return false; }
+				if ( !flList.ui64Entries || !flList.ui16SizeOfValues || !flList.ui16Align ) { return false; }
+				if ( flList.ui64AllocSize > _srsStream.Remaining() || flList.ui64AllocSize > SIZE_MAX ) { return false; }
+				if ( (flList.ui64Entries - 1) > (flList.ui64AllocSize / flList.ui16Align) ) { return false; }
+				if ( (flList.ui64Entries - 1) * flList.ui16Align + flList.ui16SizeOfValues != flList.ui64AllocSize ) { return false; }
 				std::unique_ptr<MX_ADDRESS_ARRAY> paaArray = std::make_unique<MX_ADDRESS_ARRAY>();
-				paaArray->pui8Values = new ( std::nothrow ) uint8_t[static_cast<size_t>(ui64Alloc)];
+				paaArray->pui8Values = new ( std::nothrow ) uint8_t[static_cast<size_t>(flList.ui64AllocSize)];
 				if ( !paaArray->pui8Values ) { return false; }
-				paaArray->ui64AllocSize = ui64Alloc;
-				paaArray->ui64Address = ui64Address;
-				paaArray->ui64NumberOfEntries = ui64Entries;
-				paaArray->ui16SizeOfValues = ui16Size;
-				paaArray->ui16Align = ui16Align;
-				if ( !ReadBytes( _fFile, paaArray->pui8Values, ui64Alloc ) ) { return false; }
+				paaArray->ui64AllocSize = flList.ui64AllocSize;
+				paaArray->ui64Address = flList.ui64Address;
+				paaArray->ui64NumberOfEntries = flList.ui64Entries;
+				paaArray->ui16SizeOfValues = flList.ui16SizeOfValues;
+				paaArray->ui16Align = flList.ui16Align;
+				if ( !_srsStream.Read( paaArray->pui8Values, flList.ui64AllocSize ) ) { return false; }
 				m_vAddressLists.push_back( paaArray.get() );
 				paaArray.release();
-				ui64Count += ui64Entries;
+				ui64Count += flList.ui64Entries;
 			}
-			if ( ui64Count != ui64Total ) { return false; }
-			m_ui64Total = ui64Total;
+			if ( ui64Count != fhHeader.ui64Total ) { return false; }
+			m_ui64Total = fhHeader.ui64Total;
 			return true;
 		}
 		catch ( ... ) { return false; }

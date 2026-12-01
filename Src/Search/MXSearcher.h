@@ -404,6 +404,8 @@ namespace mx {
 		size_t								m_sFlushRecord = 0;
 		/** 0 = pending, 1 = success, -1 = failure. */
 		volatile LONG						m_lFlushResult = 0;
+		/** Non-zero when the backup thread should leave background mode and finish quickly. */
+		volatile LONG						m_lFlushHurry = 0;
 		/** The number of bytes the backup has written. */
 		volatile LONG64						m_i64FlushWritten = 0;
 		/** The number of bytes the backup writes. */
@@ -451,12 +453,28 @@ namespace mx {
 		void								FinishFlush();
 
 		/**
-		 * Replaces the results in RAM with the backed-up results of a search record.
+		 * Replaces the results in RAM with the backed-up results of a search record.  If the current results are also backed up, they are
+		 *	released first so that both sets of results are never in RAM at once; if loading fails, they are loaded back.
 		 *
 		 * \param _sIdx The index of the record to load.
 		 * \return Returns true if the results were loaded.
 		 **/
 		bool								LoadSearchRecord( size_t _sIdx );
+
+		/**
+		 * Replaces the results in RAM with empty results to free their memory.
+		 *
+		 * \return Returns true if the results were released.
+		 **/
+		bool								ReleaseResults();
+
+		/**
+		 * Reads the backup file of a search record and makes its results the current results.
+		 *
+		 * \param _sIdx The index of the record to load.
+		 * \return Returns true if the results were loaded.
+		 **/
+		bool								LoadSearchRecordFile( size_t _sIdx );
 
 		/**
 		 * The backup thread: writes the results to the backup file of a record.

@@ -78,21 +78,20 @@ namespace mx {
 		virtual uint64_t					SaveSize() const;
 
 		/**
-		 * Writes the results to a file.  The results must not change while they are written.
+		 * Writes the results to a backup stream.  The results must not change while they are written.
 		 *
-		 * \param _fFile The file, opened for writing.
-		 * \param _pi64Progress If not nullptr, the number of bytes written is added to it as they are written.
+		 * \param _srsStream The stream, opened for writing.
 		 * \return Returns true if the results were written.
 		 **/
-		virtual bool						SaveToFile( CFile &_fFile, volatile LONG64 * _pi64Progress ) const;
+		virtual bool						SaveToFile( CSearchResultStream &_srsStream ) const;
 
 		/**
 		 * Replaces the results with results written by SaveToFile().
 		 *
-		 * \param _fFile The file, opened for reading and positioned at the results.
+		 * \param _srsStream The stream, opened for reading and positioned at the results.
 		 * \return Returns true if the results were read.  On failure the object holds no results or partial results and should be discarded.
 		 **/
-		virtual bool						LoadFromFile( CFile &_fFile );
+		virtual bool						LoadFromFile( CSearchResultStream &_srsStream );
 
 
 	protected :

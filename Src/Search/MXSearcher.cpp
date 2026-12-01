@@ -685,6 +685,7 @@ namespace mx {
 	 **/
 	void CSearcher::HurryFlush() {
 		LSW_ENT_CRIT( m_csFlush );
+		::InterlockedExchange( &m_lFlushHurry, 1 );
 		if ( m_hFlushThread ) { ::SetThreadPriority( m_hFlushThread, THREAD_PRIORITY_ABOVE_NORMAL ); }
 	}
 
@@ -783,7 +784,10 @@ namespace mx {
 	void CSearcher::ShutDownBackups() {
 		{
 			LSW_ENT_CRIT( m_csFlush );
-			if ( m_hFlushThread ) { ::InterlockedExchange64( &m_i64FlushWritten, INT64_MIN / 2 ); }
+			if ( m_hFlushThread ) {
+				::InterlockedExchange64( &m_i64FlushWritten, INT64_MIN / 2 );
+				::InterlockedExchange( &m_lFlushHurry, 1 );
+			}
 		}
 		WaitForFlush();
 		ClearBackups();
@@ -852,6 +856,7 @@ namespace mx {
 		m_psrbFlushSource = m_psrbSearchResults;
 		m_sFlushRecord = sIdx;
 		m_lFlushResult = 0;
+		m_lFlushHurry = 0;
 		m_i64FlushWritten = 0;
 		m_i64FlushTotal = static_cast<LONG64>(std::min<uint64_t>( m_psrbFlushSource->SaveSize(), INT64_MAX ));
 		DWORD dwId = 0;
@@ -869,6 +874,18 @@ namespace mx {
 		}
 	}
 
+#pragma pack( push, 1 )
+	/** The header of a search-results backup file. */
+	struct MX_BACKUP_FILE_HEADER {
+		uint8_t								ui8Magic[4];							/**< Identifies the file. */
+		uint32_t							ui32Version;							/**< The version of the file. */
+		uint32_t							ui32Type;								/**< The kind of results (CSearchResultBase::MX_RESULT_TYPES). */
+	};
+#pragma pack( pop )
+
+	/** The version of search-results backup files. */
+	static constexpr uint32_t				MX_BACKUP_FILE_VERSION = 2;
+
 	/**
 	 * The backup thread: writes the results to the backup file of a record.
 	 *
@@ -883,17 +900,16 @@ namespace mx {
 			std::error_code ecErr;
 			if ( psThis->m_psrbFlushSource && !pPath.empty() ) {
 				std::filesystem::create_directories( psThis->m_pBackupDir, ecErr );
-				CFile fFile;
-				if ( fFile.CreateNewFile( pPath.c_str(), FALSE ) ) {
-					const uint8_t ui8Magic[4] = { 'M', 'X', 'S', 'B' };
-					const uint32_t ui32Version = 1;
-					const uint32_t ui32Type = psThis->m_psrbFlushSource->ResultType();
-					bOk = CSearchResultBase::WriteBytes( fFile, ui8Magic, sizeof( ui8Magic ), nullptr ) &&
-						CSearchResultBase::WriteValue( fFile, ui32Version, nullptr ) &&
-						CSearchResultBase::WriteValue( fFile, ui32Type, nullptr ) &&
-						ui32Type != CSearchResultBase::MX_RT_NONE &&
-						psThis->m_psrbFlushSource->SaveToFile( fFile, &psThis->m_i64FlushWritten );
-					fFile.Close();
+				CSearchResultStream srsStream;
+				srsStream.SetBackgroundMode( &psThis->m_lFlushHurry );
+				if ( srsStream.OpenForWrite( pPath.c_str() ) ) {
+					srsStream.SetProgress( &psThis->m_i64FlushWritten );
+					MX_BACKUP_FILE_HEADER bfhHeader = { { 'M', 'X', 'S', 'B' }, MX_BACKUP_FILE_VERSION, psThis->m_psrbFlushSource->ResultType() };
+					bOk = bfhHeader.ui32Type != CSearchResultBase::MX_RT_NONE &&
+						srsStream.WriteValue( bfhHeader ) &&
+						psThis->m_psrbFlushSource->SaveToFile( srsStream ) &&
+						srsStream.Finish();
+					srsStream.Close();
 				}
 			}
 		}
@@ -903,7 +919,8 @@ namespace mx {
 	}
 
 	/**
-	 * Replaces the results in RAM with the backed-up results of a search record.
+	 * Replaces the results in RAM with the backed-up results of a search record.  If the current results are also backed up, they are
+	 *	released first so that both sets of results are never in RAM at once; if loading fails, they are loaded back.
 	 *
 	 * \param _sIdx The index of the record to load.
 	 * \return Returns true if the results were loaded.
@@ -911,26 +928,66 @@ namespace mx {
 	bool CSearcher::LoadSearchRecord( size_t _sIdx ) {
 		WaitForFlush();
 		MX_SEARCH_RECORD srRecord;
+		if ( !SearchRecord( _sIdx, srRecord ) || !srRecord.bOnDisk ) { return false; }
+		const size_t sPrev = CurrentSearchRecord();
+		if ( sPrev == _sIdx ) { return true; }
+		MX_SEARCH_RECORD srPrev;
+		const bool bPrevOnDisk = sPrev != SIZE_MAX && SearchRecord( sPrev, srPrev ) && srPrev.bOnDisk;
+		const bool bReleased = bPrevOnDisk && ReleaseResults();
+		if ( LoadSearchRecordFile( _sIdx ) ) { return true; }
+		if ( bReleased ) { LoadSearchRecordFile( sPrev ); }
+		return false;
+	}
+
+	/**
+	 * Replaces the results in RAM with empty results to free their memory.
+	 *
+	 * \return Returns true if the results were released.
+	 **/
+	bool CSearcher::ReleaseResults() {
+		CSearchResultBase * psrbEmpty = new ( std::nothrow ) CSearchResult1();
+		if ( !psrbEmpty ) { return false; }
+		{
+			LSW_ENT_CRIT( m_csCrit );
+			CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
+			m_psrbSearchResults = psrbEmpty;
+			delete psrbDeleteMe;
+		}
+		{
+			LSW_ENT_CRIT( m_csRecords );
+			m_sCurRecord = SIZE_MAX;
+		}
+		return true;
+	}
+
+	/**
+	 * Reads the backup file of a search record and makes its results the current results.
+	 *
+	 * \param _sIdx The index of the record to load.
+	 * \return Returns true if the results were loaded.
+	 **/
+	bool CSearcher::LoadSearchRecordFile( size_t _sIdx ) {
+		MX_SEARCH_RECORD srRecord;
 		MX_SEARCH_RECORD srBase;
 		if ( !SearchRecord( _sIdx, srRecord ) || !srRecord.bOnDisk ) { return false; }
 		const bool bHaveBase = srRecord.bSubsearch && SearchRecord( srRecord.sBase, srBase );
 		try {
-			CFile fFile;
-			if ( !fFile.OpenFile( BackupPath( _sIdx ).c_str(), TRUE ) ) { return false; }
-			uint8_t ui8Magic[4] = {};
-			uint32_t ui32Version = 0, ui32Type = 0;
-			if ( !CSearchResultBase::ReadBytes( fFile, ui8Magic, sizeof( ui8Magic ) ) || ui8Magic[0] != 'M' || ui8Magic[1] != 'X' || ui8Magic[2] != 'S' || ui8Magic[3] != 'B' ) { return false; }
-			if ( !CSearchResultBase::ReadValue( fFile, ui32Version ) || ui32Version != 1 ) { return false; }
-			if ( !CSearchResultBase::ReadValue( fFile, ui32Type ) ) { return false; }
 			std::unique_ptr<CSearchResultBase> psrbLoaded;
-			switch ( ui32Type ) {
-				case CSearchResultBase::MX_RT_ADDRESS_VALUE : { psrbLoaded = std::make_unique<CSearchResult1>(); break; }
-				case CSearchResultBase::MX_RT_CHUNKS : { psrbLoaded = std::make_unique<CSearchResult2>(); break; }
-				case CSearchResultBase::MX_RT_REFERENCES : { psrbLoaded = std::make_unique<CSearchResultRef>(); break; }
-				default : { return false; }
+			{
+				CSearchResultStream srsStream;
+				if ( !srsStream.OpenForRead( BackupPath( _sIdx ).c_str() ) ) { return false; }
+				MX_BACKUP_FILE_HEADER bfhHeader;
+				if ( !srsStream.ReadValue( bfhHeader ) ) { return false; }
+				if ( bfhHeader.ui8Magic[0] != 'M' || bfhHeader.ui8Magic[1] != 'X' || bfhHeader.ui8Magic[2] != 'S' || bfhHeader.ui8Magic[3] != 'B' ||
+					bfhHeader.ui32Version != MX_BACKUP_FILE_VERSION ) { return false; }
+				switch ( bfhHeader.ui32Type ) {
+					case CSearchResultBase::MX_RT_ADDRESS_VALUE : { psrbLoaded = std::make_unique<CSearchResult1>(); break; }
+					case CSearchResultBase::MX_RT_CHUNKS : { psrbLoaded = std::make_unique<CSearchResult2>(); break; }
+					case CSearchResultBase::MX_RT_REFERENCES : { psrbLoaded = std::make_unique<CSearchResultRef>(); break; }
+					default : { return false; }
+				}
+				if ( !psrbLoaded->LoadFromFile( srsStream ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
 			}
-			if ( !psrbLoaded->LoadFromFile( fFile ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
-			fFile.Close();
 
 			{
 				LSW_ENT_CRIT( m_csCrit );
