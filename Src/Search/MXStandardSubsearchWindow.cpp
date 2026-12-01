@@ -61,6 +61,7 @@ namespace mx {
 			CSecureWString sTemp;
 			CUtilities::SearchTypeToString( m_pmhMemHack->Searcher().LastSearchParms().stType, sTemp );
 			switch ( m_pmhMemHack->Searcher().LastSearchParms().stType ) {
+				case CUtilities::MX_ST_POINTER_SEARCH : {}
 				case CUtilities::MX_ST_DATATYPE_SEARCH : {
 					sTemp += L", ";
 					CUtilities::EvaluationTypeToString( static_cast<CUtilities::MX_EVAL_TYPES>(m_pmhMemHack->Searcher().LastSearchParms().i32EvalType), sTemp );
@@ -87,6 +88,7 @@ namespace mx {
 		if ( pcbStatic ) {
 			CSecureWString sTemp;
 			switch ( m_pmhMemHack->Searcher().LastSearchParms().stType ) {
+				case CUtilities::MX_ST_POINTER_SEARCH : {}
 				case CUtilities::MX_ST_DATATYPE_SEARCH : {
 					if ( m_pmhMemHack->Searcher().LastSearchWasSubsearch() ) {
 						// A subsearch has been performed.  Previous results differ from current results.

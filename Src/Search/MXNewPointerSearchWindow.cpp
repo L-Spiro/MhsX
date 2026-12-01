@@ -1,6 +1,6 @@
 #include "MXNewPointerSearchWindow.h"
 #include "../Layouts/MXMainWindowLayout.h"
-#include "../Layouts/MXNewDataTypeSearchLayout.h"
+#include "../Layouts/MXNewPointerSearchLayout.h"
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../System/MXSystem.h"
@@ -11,6 +11,7 @@
 #include <Button/LSWButton.h>
 #include <CheckButton/LSWCheckButton.h>
 #include <ComboBox/LSWComboBox.h>
+#include <Expressions/LSWExpression.h>
 #include <Object/EEObject.h>
 #include <Static/LSWStatic.h>
 
@@ -18,165 +19,157 @@
 namespace mx {
 
 	// == Members.
-	CNewPointerSearchWindow::MX_SEARCH_WIN_DATA CNewPointerSearchWindow::m_swdData = {
-		CUtilities::MX_DT_UINT32,				// uiDataType
-		CUtilities::MX_ET_EXACT,				// uiEvalType
-	};
+	/** The values of the dialog that are kept between uses. */
+	CNewPointerSearchWindow::MX_SEARCH_WIN_DATA CNewPointerSearchWindow::m_swdData;
 
 	CNewPointerSearchWindow::CNewPointerSearchWindow( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget, HMENU _hMenu, uint64_t _ui64Data ) :
 		CMainWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data ),
-		m_pmhMemHack( reinterpret_cast<CMemHack *>(_ui64Data) ) {
+		m_pmhMemHack( reinterpret_cast<CMemHack *>(_ui64Data) ),
+		m_bLastTypeExpressionWasEmpty( true ) {
 	}
 
 	// == Functions.
-	// WM_INITDIALOG.
+	/**
+	 * The WM_INITDIALOG handler.
+	 *
+	 * \return Returns an LSW_HANDLED code.
+	 **/
 	CWidget::LSW_HANDLED CNewPointerSearchWindow::InitDialog() {
-		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_DATA_TYPE_COMBO ));
-		
-		if ( pcbCombo ) {
-			static const CUtilities::MX_DATA_TYPES dtTypes[] = {
-				CUtilities::MX_DT_INT8,
-				CUtilities::MX_DT_UINT8,
-				CUtilities::MX_DT_INT16,
-				CUtilities::MX_DT_UINT16,
-				CUtilities::MX_DT_INT32,
-				CUtilities::MX_DT_UINT32,
-				CUtilities::MX_DT_INT64,
-				CUtilities::MX_DT_UINT64,
-				CUtilities::MX_DT_FLOAT,
-				CUtilities::MX_DT_DOUBLE
-			};
-			for ( size_t I = 0; I < std::size( dtTypes ); ++I ) {
-				CSecureWString sTemp;
-				CUtilities::PrintDataType( sTemp, dtTypes[I] );
-				INT iIndex = pcbCombo->AddString( sTemp.c_str() );
-				pcbCombo->SetItemData( iIndex, dtTypes[I] );
-			}
-			pcbCombo->AutoSetMinListWidth();
-
-			pcbCombo->SetCurSelByItemData( m_swdData.uiDataType );
-		}
-
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO ));
-		if ( pcbCombo ) {
-			static const CUtilities::MX_EVAL_TYPES stTypes[] = {
-				CUtilities::MX_ET_EXACT,
-				CUtilities::MX_ET_GREATER_THAN,
-				CUtilities::MX_ET_LESS_THAN,
-				CUtilities::MX_ET_RANGE,
-				CUtilities::MX_ET_UNKNOWN,
-			};
-			for ( size_t I = 0; I < std::size( stTypes ); ++I ) {
-				CSecureWString sTemp;
-				CUtilities::EvaluationTypeToString( stTypes[I], sTemp );
-				INT iIndex = pcbCombo->AddString( sTemp.c_str() );
-				pcbCombo->SetItemData( iIndex, stTypes[I] );
-			}
-			pcbCombo->AutoSetMinListWidth();
-
-			pcbCombo->SetCurSelByItemData( m_swdData.uiEvalType );
-		}
-		
-		if ( m_pmhMemHack ) {
-			CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_ALIGNED ));
-			if ( pcbCheck ) {
-				pcbCheck->CheckButton( m_pmhMemHack->Options().bAligned ? BST_CHECKED : BST_UNCHECKED );
+		try {
+			CWidget * pwLabel = FindChild( CNewPointerSearchLayout::MX_NPSI_PTR_SIZE_VAL_LABEL );
+			if ( pwLabel ) {
+				CSecureWString swsType;
+				CUtilities::PrintDataType( swsType, PointerSize() == sizeof( uint32_t ) ? CUtilities::MX_DT_UINT32 : CUtilities::MX_DT_UINT64,
+					CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
+				pwLabel->SetTextW( swsType.c_str() );
 			}
 
-			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_SAO_CHECK ));
-			if ( pcbCheck ) {
-				pcbCheck->CheckButton( m_pmhMemHack->Options().bSameAsOriginal ? BST_CHECKED : BST_UNCHECKED );
-			}
-
-			pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_FROM_COMBO ));
+			CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EVALUATION_TYPE_COMBO ));
 			if ( pcbCombo ) {
-				for ( size_t I = 0; I < m_pmhMemHack->Options().vFromHistory.size(); ++I ) {
-					pcbCombo->AddString( m_pmhMemHack->Options().vFromHistory[I].c_str() );
+				static const CUtilities::MX_EVAL_TYPES etTypes[] = {
+					CUtilities::MX_ET_EXACT,
+					CUtilities::MX_ET_NOT_EQUAL_TO,
+					CUtilities::MX_ET_RANGE,
+					CUtilities::MX_ET_GREATER_THAN,
+					CUtilities::MX_ET_LESS_THAN,
+					CUtilities::MX_ET_UNKNOWN,
+					CUtilities::MX_ET_QUICK_EXP,
+				};
+				for ( size_t I = 0; I < std::size( etTypes ); ++I ) {
+					CSecureWString swsTmp;
+					CUtilities::EvaluationTypeToString( etTypes[I], swsTmp );
+					INT iIndex = pcbCombo->AddString( swsTmp.c_str() );
+					pcbCombo->SetItemData( iIndex, etTypes[I] );
 				}
-				if ( m_pmhMemHack->Options().wsFromText.size() == 0 ) {
-					uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
-					std::string sTemp = CUtilities::ToHex( uiptrTemp, 4 );
-					pcbCombo->SetTextA( sTemp.c_str() );
+				pcbCombo->AutoSetMinListWidth();
+				if ( pcbCombo->SetCurSelByItemData( m_swdData.uiEvalType ) == CB_ERR ) {
+					pcbCombo->SetCurSelByItemData( CUtilities::MX_ET_EXACT );
 				}
-				else {
-					pcbCombo->SetTextW( m_pmhMemHack->Options().wsFromText.c_str() );
-				}
-				pcbCombo->SetTreatAsHex( TRUE );
-				pcbCombo->SetFocus();
+			}
 
+			if ( m_pmhMemHack ) {
+				CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_SAO_CHECK ));
+				if ( pcbCheck ) {
+					pcbCheck->CheckButton( m_pmhMemHack->Options().bSameAsOriginal ? BST_CHECKED : BST_UNCHECKED );
+				}
+
+				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
+				if ( pcbCombo ) {
+					CUtilities::FillComboWithStrings( pcbCombo, m_pmhMemHack->Options().vFromHistory, 0 );
+					if ( m_pmhMemHack->Options().wsFromText.size() == 0 ) {
+						uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
+						std::string sTemp = CUtilities::ToHex( uiptrTemp, 4 );
+						pcbCombo->SetTextA( sTemp.c_str() );
+					}
+					else {
+						pcbCombo->SetTextW( m_pmhMemHack->Options().wsFromText.c_str() );
+					}
+					pcbCombo->SetTreatAsHex( TRUE );
+					pcbCombo->AutoSetMinListWidth();
+				}
+
+				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_TO_COMBO ));
+				if ( pcbCombo ) {
+					for ( size_t I = 0; I < m_pmhMemHack->Options().vToHistory.size(); ++I ) {
+						pcbCombo->AddString( m_pmhMemHack->Options().vToHistory[I].c_str() );
+					}
+					if ( m_pmhMemHack->Options().wsToText.size() == 0 ) {
+						uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
+						std::string sTemp = CUtilities::ToHex( uiptrTemp + 1ULL, 4 );
+						pcbCombo->SetTextA( sTemp.c_str() );
+					}
+					else {
+						pcbCombo->SetTextW( m_pmhMemHack->Options().wsToText.c_str() );
+					}
+					pcbCombo->SetTreatAsHex( TRUE );
+					pcbCombo->AutoSetMinListWidth();
+				}
+			}
+
+			CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_INVERT ));
+			if ( pcbCheck ) { pcbCheck->CheckButton( m_swdData.bInvertResults ? BST_CHECKED : BST_UNCHECKED ); }
+			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_STATIC_ONLY ));
+			if ( pcbCheck ) { pcbCheck->CheckButton( m_swdData.bStaticOnly ? BST_CHECKED : BST_UNCHECKED ); }
+			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_MISALIGNED ));
+			if ( pcbCheck ) { pcbCheck->CheckButton( m_swdData.bMisaligned ? BST_CHECKED : BST_UNCHECKED ); }
+
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO ));
+			if ( pcbCombo ) {
+				for ( size_t I = 0; I < m_swdData.vRValHistory.size(); ++I ) {
+					pcbCombo->AddString( m_swdData.vRValHistory[I].c_str() );
+				}
+				pcbCombo->SetTextW( m_swdData.wsRValText.c_str() );
+				pcbCombo->SetTreatAsHex( TRUE );
 				pcbCombo->AutoSetMinListWidth();
 			}
 
-			pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_TO_COMBO ));
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EXP_COMBO ));
 			if ( pcbCombo ) {
-				for ( size_t I = 0; I < m_pmhMemHack->Options().vToHistory.size(); ++I ) {
-					pcbCombo->AddString( m_pmhMemHack->Options().vToHistory[I].c_str() );
+				for ( size_t I = 0; I < m_swdData.vExpHistory.size(); ++I ) {
+					pcbCombo->AddString( m_swdData.vExpHistory[I].c_str() );
 				}
-				if ( m_pmhMemHack->Options().wsToText.size() == 0 ) {
-					uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
-					std::string sTemp = CUtilities::ToHex( uiptrTemp + 1ULL, 4 );
-					pcbCombo->SetTextA( sTemp.c_str() );
-				}
-				else {
-					pcbCombo->SetTextW( m_pmhMemHack->Options().wsToText.c_str() );
-				}
-				pcbCombo->SetTreatAsHex( TRUE );
-				pcbCombo->SetFocus();
-
+				pcbCombo->SetTextW( m_swdData.wsExpText.c_str() );
 				pcbCombo->AutoSetMinListWidth();
 			}
-		}
-		
-		CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_INVERT ));
-		if ( pcbCheck ) {
-			pcbCheck->CheckButton( m_swdData.bInvertResults ? BST_CHECKED : BST_UNCHECKED );
-		}
-		
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO ));
-		if ( pcbCombo ) {
-			for ( size_t I = 0; I < m_swdData.vLValHistory.size(); ++I ) {
-				pcbCombo->AddString( m_swdData.vLValHistory[I].c_str() );
+
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO ));
+			if ( pcbCombo ) {
+				for ( size_t I = 0; I < m_swdData.vLValHistory.size(); ++I ) {
+					pcbCombo->AddString( m_swdData.vLValHistory[I].c_str() );
+				}
+				pcbCombo->SetTextW( m_swdData.wsLValText.c_str() );
+				pcbCombo->SetTreatAsHex( TRUE );
+				pcbCombo->AutoSetMinListWidth();
+				pcbCombo->SetFocus();
 			}
-			pcbCombo->SetTextW( m_swdData.wsLValText.c_str() );
-			pcbCombo->SetFocus();
 
-			pcbCombo->AutoSetMinListWidth();
+			CWidget * pwButton = FindChild( CNewPointerSearchLayout::MX_NPSI_GENERAL_SEARCH_OPTIONS_BUTTON );
+			if ( pwButton ) { pwButton->SetEnabled( m_pmhMemHack != nullptr ); }
+
+			UpdateDialog();
 		}
-
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO ));
-		if ( pcbCombo ) {
-			for ( size_t I = 0; I < m_swdData.vRValHistory.size(); ++I ) {
-				pcbCombo->AddString( m_swdData.vRValHistory[I].c_str() );
-			}
-			pcbCombo->SetTextW( m_swdData.wsRValText.c_str() );
-			//pcbCombo->SetFocus();
-
-			pcbCombo->AutoSetMinListWidth();
-		}
-
-		
-
-
-		CButton * pbButton = static_cast<CButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_GENERAL_SEARCH_OPTIONS_BUTTON ));
-		if ( pbButton ) {
-			pbButton->SetEnabled( m_pmhMemHack != nullptr );
-		}
-
-		UpdateDialog();
+		catch ( ... ) {}
 		return CMainWindow::InitDialog();
 	}
 
-	// WM_COMMAND from control.
-	CWidget::LSW_HANDLED CNewPointerSearchWindow::Command( WORD _wCtrlCode, WORD _Id, CWidget * _pwSrc ) {
-		switch ( _Id ) {
-			case CNewDataTypeSearchLayout::MX_NDSI_CANCEL : {
+	/**
+	 * The WM_COMMAND handler.
+	 *
+	 * \param _wCtrlCode 0 = from menu, 1 = from accelerator, otherwise it is a Control-defined notification code.
+	 * \param _wId The ID of the control if _wCtrlCode is not 0 or 1.
+	 * \param _pwSrc The source control if _wCtrlCode is not 0 or 1.
+	 * \return Returns an LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CNewPointerSearchWindow::Command( WORD _wCtrlCode, WORD _wId, CWidget * _pwSrc ) {
+		switch ( _wId ) {
+			case CNewPointerSearchLayout::MX_NPSI_CANCEL : {
 				return Close();
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_OK : {
-				CSecureWString wsError;
+			case CNewPointerSearchLayout::MX_NPSI_OK : {
+				CSecureWString swsError;
 				CSearcher::MX_SEARCH_PARMS spParms;
-				if ( !DialogContentsAreValid( wsError, spParms ) ) {
-					lsw::CBase::MessageBoxError( Wnd(), wsError.c_str() );
+				if ( !DialogContentsAreValid( swsError, spParms ) ) {
+					lsw::CBase::MessageBoxError( Wnd(), swsError.c_str() );
 					break;
 				}
 				SaveDialogData( m_swdData );
@@ -186,7 +179,7 @@ namespace mx {
 				}
 				return Close();
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_GENERAL_SEARCH_OPTIONS_BUTTON : {
+			case CNewPointerSearchLayout::MX_NPSI_GENERAL_SEARCH_OPTIONS_BUTTON : {
 				CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
 				if ( pmmwMain ) {
 					pmmwMain->ShowOptions( pmmwMain->SearchOptionsPage() );
@@ -194,484 +187,565 @@ namespace mx {
 				}
 				break;
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_ALIGNED : {
-				if ( _wCtrlCode == STN_CLICKED ) {
-					UpdateDialog();
-				}
+			case CNewPointerSearchLayout::MX_NPSI_STATIC_ONLY : {}
+			case CNewPointerSearchLayout::MX_NPSI_MISALIGNED : {}
+			case CNewPointerSearchLayout::MX_NPSI_INVERT : {
+				if ( _wCtrlCode == BN_CLICKED ) { UpdateDialog(); }
 				break;
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_INVERT : {
-				if ( _wCtrlCode == STN_CLICKED ) {
-					UpdateDialog();
-				}
-				break;
-			}
-			case CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO : {
+			case CNewPointerSearchLayout::MX_NPSI_EXP_COMBO : {
 				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) {
+					CComboBox * pcbExpCombo = static_cast<CComboBox *>(FindChild( _wId ));
+					if ( pcbExpCombo ) {
+						m_bLastTypeExpressionWasEmpty = pcbExpCombo->GetTextW().size() == 0;
+					}
 					UpdateDialog();
 				}
 				break;
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO : {
-				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateDialog();
-				}
+			case CNewPointerSearchLayout::MX_NPSI_EVALUATION_TYPE_COMBO : {
+				if ( _wCtrlCode == CBN_SELCHANGE ) { UpdateDialog(); }
 				break;
 			}
-			case CNewDataTypeSearchLayout::MX_NDSI_DATA_TYPE_COMBO : {
-				if ( _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateDialog();
-				}
-				break;
-			}
-			case CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO : {
-				if ( _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateDialog();
-				}
-				break;
-			}
-			case CNewDataTypeSearchLayout::MX_NDSI_FROM_COMBO : {
-				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateDialog();
-				}
-				break;
-			}
-			case CNewDataTypeSearchLayout::MX_NDSI_TO_COMBO : {
-				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateDialog();
-				}
+			case CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO : {}
+			case CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO : {}
+			case CNewPointerSearchLayout::MX_NPSI_FROM_COMBO : {}
+			case CNewPointerSearchLayout::MX_NPSI_TO_COMBO : {
+				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) { UpdateDialog(); }
 				break;
 			}
 		}
-		return CMainWindow::Command( _wCtrlCode, _Id, _pwSrc );
+		return CMainWindow::Command( _wCtrlCode, _wId, _pwSrc );
 	}
 
-	// WM_CLOSE.
+	/**
+	 * The WM_CLOSE handler.
+	 *
+	 * \return Returns an LSW_HANDLED code.
+	 **/
 	CWidget::LSW_HANDLED CNewPointerSearchWindow::Close() {
 		::EndDialog( Wnd(), 0 );
 		return LSW_H_HANDLED;
 	}
 
-	// Saves the current dialog values to an MX_SEARCH_WIN_DATA structure.
+	/**
+	 * Saves the current dialog values.
+	 *
+	 * \param _swdData Receives the values.
+	 **/
 	void CNewPointerSearchWindow::SaveDialogData( MX_SEARCH_WIN_DATA &_swdData ) {
-		CComboBox * pcbCombo;
-		if ( m_pmhMemHack ) {
-			MX_OPTIONS oOpts = m_pmhMemHack->Options();
-			CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_ALIGNED ));
-			if ( pcbCheck ) {
-				oOpts.bAligned = pcbCheck->IsChecked();
-			}
-			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_SAO_CHECK ));
-			if ( pcbCheck ) {
-				oOpts.bSameAsOriginal = pcbCheck->IsChecked();
+		try {
+			CComboBox * pcbCombo;
+			if ( m_pmhMemHack ) {
+				MX_OPTIONS oOpts = m_pmhMemHack->Options();
+				CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_SAO_CHECK ));
+				if ( pcbCheck ) { oOpts.bSameAsOriginal = pcbCheck->IsChecked(); }
+
+				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
+				if ( pcbCombo ) {
+					oOpts.wsFromText = pcbCombo->GetTextW();
+					CUtilities::AddOrMove( oOpts.vFromHistory, oOpts.wsFromText );
+				}
+				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_TO_COMBO ));
+				if ( pcbCombo ) {
+					oOpts.wsToText = pcbCombo->GetTextW();
+					CUtilities::AddOrMove( oOpts.vToHistory, oOpts.wsToText );
+				}
+				m_pmhMemHack->SetOptions( oOpts );
 			}
 
-			pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_FROM_COMBO ));
+			CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_INVERT ));
+			_swdData.bInvertResults = pcbCheck && pcbCheck->IsChecked();
+			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_STATIC_ONLY ));
+			_swdData.bStaticOnly = pcbCheck && pcbCheck->IsChecked();
+			pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_MISALIGNED ));
+			_swdData.bMisaligned = pcbCheck && pcbCheck->IsChecked();
+
+			LPARAM lpEval = CUtilities::MX_ET_EXACT;
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EVALUATION_TYPE_COMBO ));
 			if ( pcbCombo ) {
-				oOpts.wsFromText = pcbCombo->GetTextW();
-				if ( oOpts.wsFromText.size() ) {
-					auto aFound = std::find( oOpts.vFromHistory.begin(), oOpts.vFromHistory.end(), oOpts.wsFromText );
-					if ( aFound != oOpts.vFromHistory.end() ) {
-						oOpts.vFromHistory.erase( aFound );
-					}
-					oOpts.vFromHistory.insert( oOpts.vFromHistory.begin(), oOpts.wsFromText );
-				}
+				lpEval = pcbCombo->GetCurSelItemData();
+				_swdData.uiEvalType = static_cast<uint32_t>(lpEval);
 			}
-			pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_TO_COMBO ));
+
+			auto AddHistory = []( std::vector<std::wstring> &_vHistory, const std::wstring &_wsText ) {
+				if ( _wsText.empty() ) { return; }
+				auto aFound = std::find( _vHistory.begin(), _vHistory.end(), _wsText );
+				if ( aFound != _vHistory.end() ) { _vHistory.erase( aFound ); }
+				_vHistory.insert( _vHistory.begin(), _wsText );
+				if ( _vHistory.size() > 100 ) { _vHistory.resize( 100 ); }
+			};
+
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO ));
 			if ( pcbCombo ) {
-				oOpts.wsToText = pcbCombo->GetTextW();
-				if ( oOpts.wsToText.size() ) {
-					auto aFound = std::find( oOpts.vToHistory.begin(), oOpts.vToHistory.end(), oOpts.wsToText );
-					if ( aFound != oOpts.vToHistory.end() ) {
-						oOpts.vToHistory.erase( aFound );
-					}
-					oOpts.vToHistory.insert( oOpts.vToHistory.begin(), oOpts.wsToText );
+				_swdData.wsLValText = pcbCombo->GetTextW();
+				AddHistory( _swdData.vLValHistory, _swdData.wsLValText );
+			}
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO ));
+			if ( pcbCombo ) {
+				_swdData.wsRValText = pcbCombo->GetTextW();
+				AddHistory( _swdData.vRValHistory, _swdData.wsRValText );
+			}
+			pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EXP_COMBO ));
+			if ( pcbCombo ) {
+				_swdData.wsExpText = pcbCombo->GetTextW();
+				if ( !m_bLastTypeExpressionWasEmpty || lpEval == CUtilities::MX_ET_QUICK_EXP ) {
+					AddHistory( _swdData.vExpHistory, _swdData.wsExpText );
 				}
 			}
-
-			m_pmhMemHack->SetOptions( oOpts );
 		}
-
-		CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_INVERT ));
-		_swdData.bInvertResults = pcbCheck && pcbCheck->IsChecked();
-
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_DATA_TYPE_COMBO ));
-		if ( pcbCombo ) {
-			_swdData.uiDataType = pcbCombo->GetItemData( pcbCombo->GetCurSel() );
-		}
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO ));
-		if ( pcbCombo ) {
-			_swdData.uiEvalType = pcbCombo->GetItemData( pcbCombo->GetCurSel() );
-		}
-
-
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO ));
-		if ( pcbCombo ) {
-			_swdData.wsLValText = pcbCombo->GetTextW();
-			if ( _swdData.wsLValText.size() ) {
-				auto aFound = std::find( _swdData.vLValHistory.begin(), _swdData.vLValHistory.end(), _swdData.wsLValText );
-				if ( aFound != _swdData.vLValHistory.end() ) {
-					_swdData.vLValHistory.erase( aFound );
-				}
-				_swdData.vLValHistory.insert( _swdData.vLValHistory.begin(), _swdData.wsLValText );
-			}
-		}
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO ));
-		if ( pcbCombo ) {
-			_swdData.wsRValText = pcbCombo->GetTextW();
-			if ( _swdData.wsRValText.size() ) {
-				auto aFound = std::find( _swdData.vRValHistory.begin(), _swdData.vRValHistory.end(), _swdData.wsRValText );
-				if ( aFound != _swdData.vRValHistory.end() ) {
-					_swdData.vRValHistory.erase( aFound );
-				}
-				_swdData.vRValHistory.insert( _swdData.vRValHistory.begin(), _swdData.wsRValText );
-			}
-		}
-		
+		catch ( ... ) {}
 	}
 
-	// Validates the dialog box.
+	/**
+	 * Validates the dialog and creates the search parameters.
+	 *
+	 * \param _wsError Receives the error if the dialog is not valid.
+	 * \param _spParmsIfValid Receives the search parameters if the dialog is valid.
+	 * \return Returns true if the dialog is valid.
+	 **/
 	bool CNewPointerSearchWindow::DialogContentsAreValid( CSecureWString &_wsError, CSearcher::MX_SEARCH_PARMS &_spParmsIfValid ) {
-		_spParmsIfValid.stType = CUtilities::MX_ST_DATATYPE_SEARCH;
+		_spParmsIfValid.stType = CUtilities::MX_ST_POINTER_SEARCH;
 		_spParmsIfValid.pbAbort = nullptr;
 		_spParmsIfValid.iThreadPriority = THREAD_PRIORITY_NORMAL;
 		::ZeroMemory( &_spParmsIfValid.dtLVal, sizeof( _spParmsIfValid.dtLVal ) );
 		::ZeroMemory( &_spParmsIfValid.dtRVal, sizeof( _spParmsIfValid.dtRVal ) );
+		_spParmsIfValid.ssExpression.clear();
+		_spParmsIfValid.dtLVal.dtType = PointerSize() == sizeof( uint32_t ) ? CUtilities::MX_DT_UINT32 : CUtilities::MX_DT_UINT64;
+		_spParmsIfValid.dtRVal.dtType = _spParmsIfValid.dtLVal.dtType;
+		_spParmsIfValid.bAligned = true;
 
-
-
-		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_DATA_TYPE_COMBO ));
-		if ( !pcbCombo || pcbCombo->GetCurSel() == -1 ) {
-			_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_7F534810_No_data_type_has_been_selected_ );
+		if ( !m_pmhMemHack || !m_pmhMemHack->Process().ProcIsOpened() ) {
+			_wsError = _DEC_WS_6079DD97_No_process_is_open_;
 			return false;
 		}
-		CUtilities::MX_DATA_TYPES dtDataType = static_cast<CUtilities::MX_DATA_TYPES>(pcbCombo->GetCurSelItemData());
-		_spParmsIfValid.dtLVal.dtType = dtDataType;
 
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO ));
+		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EVALUATION_TYPE_COMBO ));
 		if ( !pcbCombo || pcbCombo->GetCurSel() == -1 ) {
-			_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_9A641D40_No_evaluation_type_has_been_selected_ );
+			_wsError = _DEC_WS_9A641D40_No_evaluation_type_has_been_selected_;
 			return false;
 		}
-		LRESULT lrEvalType = pcbCombo->GetCurSelItemData();
-		_spParmsIfValid.i32EvalType = static_cast<int32_t>(lrEvalType);
+		const LPARAM lpEvalType = pcbCombo->GetCurSelItemData();
+		_spParmsIfValid.i32EvalType = static_cast<int32_t>(lpEvalType);
 
-
-		BOOL bIsValid;
-		ee::CExpEvalContainer::EE_RESULT rRes;
-		// Check for valid left value.
-		switch ( lrEvalType ) {
+		const uint64_t ui64Max = PointerSize() == sizeof( uint32_t ) ? UINT32_MAX : UINT64_MAX;
+		switch ( lpEvalType ) {
 			case CUtilities::MX_ET_EXACT : {}
+			case CUtilities::MX_ET_NOT_EQUAL_TO : {}
 			case CUtilities::MX_ET_GREATER_THAN : {}
 			case CUtilities::MX_ET_LESS_THAN : {}
 			case CUtilities::MX_ET_RANGE : {
-				pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO ));
-				if ( !pcbCombo ) {
-					_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
+				uint64_t ui64Val = 0;
+				if ( !GetTarget( CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO, ui64Val, _wsError, false ) ) { return false; }
+				if ( ui64Val > ui64Max ) {
+					_wsError = _DEC_WS_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_;
 					return false;
 				}
-				
-				BOOL bParsed = pcbCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-				if ( !bParsed ) {
-					_wsError = bIsValid ? mx::CStringDecoder::DecodeToWString( _T_LEN_BDC62AA7_The_specified_value_is_invalid_ ) :
-						mx::CStringDecoder::DecodeToWString( _T_LEN_3A9BBB6B_No_search_value_has_been_specified_ );
+				_spParmsIfValid.dtLVal.u.UInt64 = ui64Val;
+				if ( lpEvalType == CUtilities::MX_ET_EXACT && !IsValidTarget( ui64Val ) ) {
+					_wsError = _DEC_WS_7648826C_The_target_address_is_not_allocated_memory_in_the_target_process_;
 					return false;
 				}
-				_spParmsIfValid.dtLVal = CUtilities::ExpEvalResultToDataType( rRes, dtDataType );
+				if ( lpEvalType == CUtilities::MX_ET_RANGE ) {
+					if ( !GetTarget( CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO, ui64Val, _wsError, true ) ) { return false; }
+					if ( ui64Val > ui64Max ) {
+						_wsError = _DEC_WS_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_;
+						return false;
+					}
+					_spParmsIfValid.dtRVal.u.UInt64 = ui64Val;
+				}
+				break;
+			}
+			case CUtilities::MX_ET_UNKNOWN : { break; }
+			case CUtilities::MX_ET_QUICK_EXP : {
+				CSecureString ssExp;
+				if ( !VerifyExpression( ssExp, _wsError ) ) { return false; }
+				_spParmsIfValid.ssExpression = ssExp;
+				break;
+			}
+			default : {
+				_wsError = _DEC_WS_9A641D40_No_evaluation_type_has_been_selected_;
+				return false;
 			}
 		}
 
-
-		// Check for valid right value.
-		switch ( lrEvalType ) {
-			case CUtilities::MX_ET_RANGE : {
-				pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO ));
-				if ( !pcbCombo ) {
-					_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-					return false;
-				}
-				BOOL bParsed = pcbCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-				if ( !bParsed ) {
-					_wsError = bIsValid ? mx::CStringDecoder::DecodeToWString( _T_LEN_BDC62AA7_The_specified_value_is_invalid_ ) :
-						mx::CStringDecoder::DecodeToWString( _T_LEN_14F91708_The_range_of_values_to_find_is_incomplete_ );
-					return false;
-				}
-				_spParmsIfValid.dtRVal = CUtilities::ExpEvalResultToDataType( rRes, dtDataType );
-			}
-		}
-
-
-		// Starting address.
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_FROM_COMBO ));
+		BOOL bIsValid;
+		ee::CExpEvalContainer::EE_RESULT rRes;
+		pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
 		if ( !pcbCombo || !pcbCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid ) ) {
-			_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_F94C43F0_The_specified_search_range_is_invalid_ );
+			_wsError = _DEC_WS_F94C43F0_The_specified_search_range_is_invalid_;
 			return false;
 		}
 		_spParmsIfValid.ui64AddressFrom = CUtilities::ExpEvalResultToDataType( rRes, CUtilities::MX_DT_UINT64 ).u.UInt64;
-		// Ending search address.
-		pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_TO_COMBO ));
+		pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_TO_COMBO ));
 		if ( !pcbCombo || !pcbCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid ) ) {
-			_wsError = mx::CStringDecoder::DecodeToWString( _T_LEN_F94C43F0_The_specified_search_range_is_invalid_ );
+			_wsError = _DEC_WS_F94C43F0_The_specified_search_range_is_invalid_;
 			return false;
 		}
 		_spParmsIfValid.ui64AddressTo = CUtilities::ExpEvalResultToDataType( rRes, CUtilities::MX_DT_UINT64 ).u.UInt64;
 
-
-		CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_ALIGNED ));
-		if ( pcbCheck ) {
-			_spParmsIfValid.bAligned = pcbCheck->IsChecked();
-		}
-		else { _spParmsIfValid.bAligned = false; }
-
-		pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_INVERT ));
-		if ( pcbCheck ) {
-			_spParmsIfValid.bInvertResults = pcbCheck->IsChecked();
-		}
-		else { _spParmsIfValid.bInvertResults = false; }
-
+		CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_INVERT ));
+		_spParmsIfValid.bInvertResults = pcbCheck && pcbCheck->IsChecked() && lpEvalType != CUtilities::MX_ET_UNKNOWN;
+		pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_STATIC_ONLY ));
+		_spParmsIfValid.bPtrStaticOnly = pcbCheck && pcbCheck->IsChecked();
+		pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_MISALIGNED ));
+		_spParmsIfValid.bPtrAllowMisaligned = pcbCheck && pcbCheck->IsChecked();
 		return true;
 	}
 
-	// Updates the dialog.
+	/**
+	 * Verifies the Quick Expression.
+	 *
+	 * \param _sExpression Receives the expression if it is valid.
+	 * \param _wsError Receives the error if it is not valid.
+	 * \return Returns true if the expression is valid.
+	 **/
+	bool CNewPointerSearchWindow::VerifyExpression( CSecureString &_sExpression, CSecureWString &_wsError ) {
+		try {
+			CComboBox * pcbExpCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EXP_COMBO ));
+			if ( !pcbExpCombo ) {
+				_wsError = _DEC_WS_02BBA31E_Invalid_expression_;
+				return false;
+			}
+			std::string sText = pcbExpCombo->GetTextA();
+			if ( sText.empty() ) {
+				_wsError = _DEC_WS_02BBA31E_Invalid_expression_;
+				return false;
+			}
+			CExpression eExp;
+			if ( !eExp.SetExpression( sText.c_str() ) || !eExp.GetContainer() ) {
+				_wsError = _DEC_WS_02BBA31E_Invalid_expression_;
+				return false;
+			}
+			if ( !eExp.GetContainer()->HasAccessToUserData() ) {
+				_wsError = _DEC_WS_3CF0B31C_Expression_Must_Use___;
+				return false;
+			}
+			_sExpression = sText;
+			return true;
+		}
+		catch ( ... ) {
+			_wsError = _DEC_WS_02BBA31E_Invalid_expression_;
+			return false;
+		}
+	}
+
+	/**
+	 * Reads a target address from a combo box.
+	 *
+	 * \param _wId The ID of the combo box.
+	 * \param _ui64Value Receives the address.
+	 * \param _wsError Receives the error if the address cannot be read.
+	 * \param _bIncomplete If true, an empty combo box is reported as an incomplete range.
+	 * \return Returns true if the address was read.
+	 **/
+	bool CNewPointerSearchWindow::GetTarget( WORD _wId, uint64_t &_ui64Value, CSecureWString &_wsError, bool _bIncomplete ) {
+		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( _wId ));
+		if ( !pcbCombo ) {
+			_wsError = _DEC_WS_83B9CBC3_Invalid_Data;
+			return false;
+		}
+		BOOL bIsValid = FALSE;
+		ee::CExpEvalContainer::EE_RESULT rRes;
+		if ( !pcbCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid ) ) {
+			if ( bIsValid ) { _wsError = _DEC_WS_BDC62AA7_The_specified_value_is_invalid_; }
+			else if ( _bIncomplete ) { _wsError = _DEC_WS_14F91708_The_range_of_values_to_find_is_incomplete_; }
+			else { _wsError = _DEC_WS_3A9BBB6B_No_search_value_has_been_specified_; }
+			return false;
+		}
+		_ui64Value = CUtilities::ExpEvalResultToDataType( rRes, CUtilities::MX_DT_UINT64 ).u.UInt64;
+		return true;
+	}
+
+	/**
+	 * Updates the labels, the enabled controls, the Quick Expression, and the description.
+	 **/
 	void CNewPointerSearchWindow::UpdateDialog() {
-		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO ));
-		
-		CSecureWString wsTemp;
-		if ( pcbCombo ) {
-			LRESULT lrRes = pcbCombo->GetCurSelItemData();
-			CWidget * pcbLabel = static_cast<CWidget *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_LABEL ));
-			if ( pcbLabel ) {				
-				bool bEnabled = false;
-				if ( lrRes == CUtilities::MX_ET_RANGE ) {
-					wsTemp = mx::CStringDecoder::DecodeToWString( _T_B09DF1A4_To_, _LEN_B09DF1A4 );
-					bEnabled = true;
-				}
-				pcbLabel->SetTextW( wsTemp.c_str() );
+		try {
+			CComboBox * pcbEvalCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EVALUATION_TYPE_COMBO ));
+			const LPARAM lpEval = pcbEvalCombo ? pcbEvalCombo->GetCurSelItemData() : CUtilities::MX_ET_EXACT;
+			CCheckButton * pcbInvert = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_INVERT ));
+			CCheckButton * pcbStatic = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_STATIC_ONLY ));
+			CCheckButton * pcbMisaligned = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_MISALIGNED ));
+			const bool bInvert = pcbInvert && pcbInvert->IsChecked() && lpEval != CUtilities::MX_ET_UNKNOWN;
+			const bool bStatic = pcbStatic && pcbStatic->IsChecked();
+			const bool bMisaligned = pcbMisaligned && pcbMisaligned->IsChecked();
+			const uint32_t ui32PtrSize = PointerSize();
 
-				CComboBox * pcbRValCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO ));
-				if ( pcbRValCombo ) {
-					pcbRValCombo->SetEnabled( bEnabled );
+			CSecureWString swsLeft, swsRight;
+			bool bLeftEnabled = true, bRightEnabled = false;
+			switch ( lpEval ) {
+				case CUtilities::MX_ET_EXACT : { swsLeft = _DEC_WS_6FFEDEBB_Target_; break; }
+				case CUtilities::MX_ET_NOT_EQUAL_TO : { swsLeft = _DEC_WS_7269432B_Targets_Other_Than_; break; }
+				case CUtilities::MX_ET_RANGE : {
+					swsLeft = _DEC_WS_DB9D8D46_Target_From_;
+					swsRight = _DEC_WS_B09DF1A4_To_;
+					bRightEnabled = true;
+					break;
 				}
+				case CUtilities::MX_ET_GREATER_THAN : { swsLeft = _DEC_WS_41B44A0F_Find_Targets_Greater_Than_; break; }
+				case CUtilities::MX_ET_LESS_THAN : { swsLeft = _DEC_WS_D63E3478_Find_Targets_Lower_Than_; break; }
+				case CUtilities::MX_ET_UNKNOWN : {
+					swsLeft = _DEC_WS_00C08F50_Let_Me_Handle_This;
+					bLeftEnabled = false;
+					break;
+				}
+				case CUtilities::MX_ET_QUICK_EXP : {
+					swsLeft = _DEC_WS_6FFEDEBB_Target_;
+					bLeftEnabled = false;
+					break;
+				}
+				default : {}
 			}
+			CWidget * pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_LVAL_LABEL );
+			if ( pwTmp ) { pwTmp->SetTextW( swsLeft.c_str() ); }
+			pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_RVAL_LABEL );
+			if ( pwTmp ) { pwTmp->SetTextW( swsRight.c_str() ); }
+			pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO );
+			if ( pwTmp ) { pwTmp->SetEnabled( bLeftEnabled ); }
+			pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO );
+			if ( pwTmp ) { pwTmp->SetEnabled( bRightEnabled ); }
+			pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_EXP_COMBO );
+			if ( pwTmp ) { pwTmp->SetEnabled( lpEval == CUtilities::MX_ET_QUICK_EXP ); }
+			if ( pcbInvert ) { pcbInvert->SetEnabled( lpEval != CUtilities::MX_ET_UNKNOWN ); }
 
-			CComboBox * pcbLValCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO ));
-			if ( pcbLValCombo ) {
-				pcbLValCombo->SetEnabled( lrRes != CUtilities::MX_ET_UNKNOWN );
-				pcbLabel = static_cast<CWidget *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_LABEL ));
-				if ( pcbLabel ) {
-					switch ( lrRes ) {
-						case CUtilities::MX_ET_EXACT : {
-							wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_8C044A93_Value_to_Find_ );
+
+			CSecureWString swsText;
+			WCHAR wszBuffer[512];
+			uint64_t ui64Low = 0, ui64High = 0;
+			bool bValuesValid = true;
+			switch ( lpEval ) {
+				case CUtilities::MX_ET_EXACT : {}
+				case CUtilities::MX_ET_NOT_EQUAL_TO : {}
+				case CUtilities::MX_ET_GREATER_THAN : {}
+				case CUtilities::MX_ET_LESS_THAN : {}
+				case CUtilities::MX_ET_RANGE : {
+					CSecureWString swsError;
+					if ( !GetTarget( CNewPointerSearchLayout::MX_NPSI_LVAL_COMBO, ui64Low, swsError, false ) ||
+						(lpEval == CUtilities::MX_ET_RANGE && !GetTarget( CNewPointerSearchLayout::MX_NPSI_RVAL_COMBO, ui64High, swsError, true )) ) {
+						swsText = swsError;
+						bValuesValid = false;
+						break;
+					}
+					if ( ui32PtrSize == sizeof( uint32_t ) && (ui64Low > UINT32_MAX || ui64High > UINT32_MAX) ) {
+						swsText = _DEC_WS_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_;
+						bValuesValid = false;
+						break;
+					}
+					if ( lpEval == CUtilities::MX_ET_RANGE && ui64Low > ui64High ) { std::swap( ui64Low, ui64High ); }
+					std::wstring wsLow, wsHigh;
+					CUtilities::ToHex( ui64Low, wsLow, ui32PtrSize * 2 );
+					CUtilities::ToHex( ui64High, wsHigh, ui32PtrSize * 2 );
+
+					const bool bEqual = (lpEval == CUtilities::MX_ET_EXACT) != bInvert;
+					CSecureWString swsFormat;
+					switch ( lpEval ) {
+						case CUtilities::MX_ET_EXACT : {}
+						case CUtilities::MX_ET_NOT_EQUAL_TO : {
+							swsFormat = bEqual ? _DEC_WS_E2DD1F49_Find_pointers_that_point_to__s_ : _DEC_WS_D873C7F1_Find_pointers_that_point_anywhere_except__s_;
 							break;
 						}
 						case CUtilities::MX_ET_GREATER_THAN : {
-							wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_D7A9ADE0_Find_Values_Greater_Than_ );
+							swsFormat = bInvert ? _DEC_WS_86DDFBFA_Find_pointers_that_point_to__s_or_below_ : _DEC_WS_1904148E_Find_pointers_that_point_above__s_;
 							break;
 						}
 						case CUtilities::MX_ET_LESS_THAN : {
-							wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_98033164_Find_Values_Lower_Than_ );
+							swsFormat = bInvert ? _DEC_WS_CBDF1286_Find_pointers_that_point_to__s_or_above_ : _DEC_WS_255DAC7E_Find_pointers_that_point_below__s_;
 							break;
 						}
-						case CUtilities::MX_ET_RANGE : {
-							wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_857372A6_From_ );
-							break;
-						}
-						case CUtilities::MX_ET_UNKNOWN : {
-							wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_00C08F50_Let_Me_Handle_This );
-							break;
+						default : {
+							swsFormat = bInvert ? _DEC_WS_9F10C31C_Find_pointers_that_point_outside_of__s_to__s_ : _DEC_WS_65EBF10E_Find_pointers_that_point_to_an_address_from__s_to__s_;
 						}
 					}
-					pcbLabel ->SetTextW( wsTemp.c_str() );
+					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormat.c_str(), wsLow.c_str(), wsHigh.c_str() );
+					swsText = wszBuffer;
+
+					if ( lpEval == CUtilities::MX_ET_EXACT ) {
+						if ( !IsValidTarget( ui64Low ) ) {
+							swsText.push_back( L' ' );
+							swsText += _DEC_WS_7648826C_The_target_address_is_not_allocated_memory_in_the_target_process_;
+						}
+						else if ( !bMisaligned && (ui64Low & 3ULL) ) {
+							swsText.push_back( L' ' );
+							swsText += _DEC_WS_575138FA_The_target_address_is_not_a_multiple_of_4__so_Include_Pointers_to_Misaligned_Addresses_must_be_checked_to_find_it_;
+						}
+					}
+					break;
 				}
-			}
-		}
-
-
-		// Update the description label.
-		CStatic * plLabel = static_cast<CStatic *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_DESC_LABEL ));
-		CCheckButton * pcbInvertCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_INVERT ));
-		if ( plLabel ) {
-			CUtilities::MX_DATA_TYPES dtDataType = CUtilities::MX_DT_VOID;
-			CSecureWString wText;
-			CComboBox * pcbEvalCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_EVALUATION_TYPE_COMBO ));
-			if ( pcbEvalCombo ) {
-				LRESULT lrEvalType = pcbEvalCombo->GetCurSelItemData();
-				CComboBox * pcbDataTypeCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_DATA_TYPE_COMBO ));
-				if ( pcbDataTypeCombo ) {
-					dtDataType = static_cast<CUtilities::MX_DATA_TYPES>(pcbDataTypeCombo->GetCurSelItemData());
-
-					CComboBox * pcbLValCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_LVAL_COMBO ));
-					INT iSel = pcbLValCombo->GetCurSel();
-					CComboBox * pcbRValCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_RVAL_COMBO ));
-					ee::CExpEvalContainer::EE_RESULT rRes;
-					BOOL bIsValid;
-					
-					switch ( lrEvalType ) {
-						case CUtilities::MX_ET_EXACT : {
-							CSecureWString wsStr0, wsStr1;
-							BOOL bParsed = pcbLValCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-							if ( !bIsValid ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-							}
-							else if ( !bParsed ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_3A9BBB6B_No_search_value_has_been_specified_ );
-							}
-							else {
-								CSecureWString wsNegation = pcbInvertCheck && pcbInvertCheck->IsChecked() ? mx::CStringDecoder::DecodeToWString( _T_LEN_C90B4F0B_not_ ) : L"";
-								wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_3048B35F_Find__s_values__sequal_to__s_ );
-								CSecureWString wsLeft, wsRight;
-								CUtilities::PrintDataType( wsLeft, dtDataType, CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
-
-								CUtilities::ToDataTypeString( rRes, dtDataType, wsRight );
-								WCHAR wszBuffer[512];
-								std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wsLeft.c_str(), wsNegation.c_str(), wsRight.c_str() );
-
-								wText = wszBuffer;
-							}
-							break;
-						}
-						case CUtilities::MX_ET_GREATER_THAN : {
-							CSecureWString wsStr0, wsStr1;
-							BOOL bParsed = pcbLValCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-							if ( !bIsValid ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-							}
-							else if ( !bParsed ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_3A9BBB6B_No_search_value_has_been_specified_ );
-							}
-							else {
-								CSecureWString wsNegation = pcbInvertCheck && pcbInvertCheck->IsChecked() ? mx::CStringDecoder::DecodeToWString( _T_LEN_C90B4F0B_not_ ) : L"";
-								wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_9E378ADB_Find__s_values__sgreater_than__s_ );
-								CSecureWString wsLeft, wsRight;
-								CUtilities::PrintDataType( wsLeft, dtDataType, CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
-
-								CUtilities::ToDataTypeString( rRes, dtDataType, wsRight );
-								WCHAR wszBuffer[512];
-								std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wsLeft.c_str(), wsNegation.c_str(), wsRight.c_str() );
-
-								wText = wszBuffer;
-							}
-							break;
-						}
-						case CUtilities::MX_ET_LESS_THAN : {
-							CSecureWString wsStr0, wsStr1;
-							BOOL bParsed = pcbLValCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-							if ( !bIsValid ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-							}
-							else if ( !bParsed ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_3A9BBB6B_No_search_value_has_been_specified_ );
-							}
-							else {
-								CSecureWString wsNegation = pcbInvertCheck && pcbInvertCheck->IsChecked() ? mx::CStringDecoder::DecodeToWString( _T_LEN_C90B4F0B_not_ ) : L"";
-								wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_88096E3E_Find__s_values__slower_than__s_ );
-								CSecureWString wsLeft, wsRight;
-								CUtilities::PrintDataType( wsLeft, dtDataType, CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
-
-								CUtilities::ToDataTypeString( rRes, dtDataType, wsRight );
-								WCHAR wszBuffer[512];
-								std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wsLeft.c_str(), wsNegation.c_str(), wsRight.c_str() );
-
-								wText = wszBuffer;
-							}
-							break;
-						}
-						case CUtilities::MX_ET_RANGE : {
-							CSecureWString wsStr0, wsStr1, wsStr2;
-							BOOL bParsed = pcbLValCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-							if ( !bIsValid ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_3A9BBB6B_No_search_value_has_been_specified_ );
-							}
-							else if ( !bParsed ) {
-								wText = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-							}
-							else {
-								CUtilities::ToDataTypeString( rRes, dtDataType, wsStr1 );
-
-								if ( !pcbRValCombo ) {
-									wText = mx::CStringDecoder::DecodeToWString( _T_LEN_14F91708_The_range_of_values_to_find_is_incomplete_ );
-								}
-								else {
-									bParsed = pcbRValCombo->GetTextAsExpression( rRes, ee::CObject::EE_TF_NONE, &bIsValid );
-									if ( !bIsValid ) {
-										wText = mx::CStringDecoder::DecodeToWString( _T_LEN_14F91708_The_range_of_values_to_find_is_incomplete_ );
-									}
-									else if ( !bParsed ) {
-										wText = mx::CStringDecoder::DecodeToWString( _T_LEN_83B9CBC3_Invalid_Data );
-									}
-									else {
-										CSecureWString wsNegation = pcbInvertCheck && pcbInvertCheck->IsChecked() ? mx::CStringDecoder::DecodeToWString( _T_LEN_C90B4F0B_not_ ) : L"";
-										wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_837BF7A2_Find__s_values__sequal_to_or_between__s_and__s_ );
-										CUtilities::PrintDataType( wsStr0, dtDataType, CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
-										CUtilities::ToDataTypeString( rRes, dtDataType, wsStr2 );
-
-										WCHAR wszBuffer[512];
-										std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wsStr0.c_str(), wsNegation.c_str(), wsStr1.c_str(), wsStr2.c_str() );
-
-										wText = wszBuffer;
-									}
-								}
-							}
-							break;
-						}
-						case CUtilities::MX_ET_UNKNOWN : {
-							wsTemp = pcbInvertCheck && pcbInvertCheck->IsChecked() ? mx::CStringDecoder::DecodeToWString( _T_LEN_B6D4D1A0_Find_no__s_values_ ) :
-								mx::CStringDecoder::DecodeToWString( _T_LEN_2FF885A4_Find_all__s_values_ );
-							CSecureWString wsLeft;
-							CUtilities::PrintDataType( wsLeft, dtDataType, CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
-
-							WCHAR wszBuffer[512];
-							std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wsLeft.c_str() );
-
-							wText = wszBuffer;
-							break;
-						}
+				case CUtilities::MX_ET_UNKNOWN : {
+					swsText = _DEC_WS_6C511A56_Find_all_pointers_;
+					break;
+				}
+				case CUtilities::MX_ET_QUICK_EXP : {
+					CSecureString ssExp;
+					CSecureWString swsError;
+					if ( !VerifyExpression( ssExp, swsError ) ) {
+						swsText = swsError;
+						bValuesValid = false;
 					}
+					else {
+						swsText = bInvert ? _DEC_WS_4D9B69FA_Expression_returns_0_to_add_an_address_ : _DEC_WS_EB543D9B_Expression_returns_non_0_to_add_an_address_;
+					}
+					break;
+				}
+				default : {}
+			}
+
+			if ( m_bLastTypeExpressionWasEmpty && bValuesValid && lpEval != CUtilities::MX_ET_QUICK_EXP ) {
+				CComboBox * pcbExpCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_EXP_COMBO ));
+				if ( pcbExpCombo ) {
+					CSecureString ssExp;
+					CreateExpression( ssExp, lpEval, ui64Low, ui64High );
+					pcbExpCombo->SetTextA( ssExp.c_str() );
 				}
 			}
 
+			{
+				swsText.push_back( L'\r' );
+				swsText.push_back( L'\n' );
+				CSecureWString swsType;
+				CUtilities::PrintDataType( swsType, ui32PtrSize == sizeof( uint32_t ) ? CUtilities::MX_DT_UINT32 : CUtilities::MX_DT_UINT64,
+					CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES );
+				CSecureWString swsFormat = _DEC_WS_5FA8C8E8_Each_pointer_is_a__s_and_must_point_to_allocated_memory_in_the_target_process;
+				std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormat.c_str(), swsType.c_str() );
+				swsText += wszBuffer;
+				if ( !bMisaligned ) { swsText += _DEC_WS_B9A3B811___at_an_address_that_is_a_multiple_of_4; }
+				swsText.push_back( L'.' );
+			}
 
-			CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_ALIGNED ));
-			if ( pcbCheck ) {
-				WCHAR wszBuffer[512];
-				DWORD dwSearchStride = CUtilities::DataTypeAlign( dtDataType );
-				if ( dwSearchStride != 1 && pcbCheck->IsChecked() ) {
-					wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_3646A145_Searches_every__u_bytes__aligned_ );
-					std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), dwSearchStride );
-					wsTemp = wszBuffer;
-				}
-				else {
-					wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_A4101CB6_Searches_every_byte );
-				}
-				
-				if ( wText.size() ) {
-					wText += L"\r\n";
-				}
-				wText += wsTemp;
+			{
+				swsText.push_back( L'\r' );
+				swsText.push_back( L'\n' );
+				CSecureWString swsFormat = bStatic ? _DEC_WS_D71C01DC_Searches_only_static_memory__modules__every__u_bytes : _DEC_WS_3646A145_Searches_every__u_bytes__aligned_;
+				std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormat.c_str(), ui32PtrSize );
+				swsText += wszBuffer;
 
-
-				// Address.
+				bool bCapped = false;
 				ee::CExpEvalContainer::EE_RESULT rFrom, rTo;
-				pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_FROM_COMBO ));
-				if ( pcbCombo && pcbCombo->GetTextAsExpression( rFrom, ee::CObject::EE_TF_NONE ) ) {
-					pcbCombo = static_cast<CComboBox *>(FindChild( CNewDataTypeSearchLayout::MX_NDSI_TO_COMBO ));
-					if ( pcbCombo && pcbCombo->GetTextAsExpression( rTo, ee::CObject::EE_TF_NONE ) ) {
-						rFrom = ee::CExpEvalContainer::ConvertResult( rFrom, ee::EE_NC_UNSIGNED );
-						rTo = ee::CExpEvalContainer::ConvertResult( rTo, ee::EE_NC_UNSIGNED );
-						CSecureWString wFrom, wTo;
-						CUtilities::ToHex( rFrom.u.ui64Val, wFrom, 1 );
-						CUtilities::ToHex( rTo.u.ui64Val, wTo, 1 );
-						wText.pop_back();
-						wText += L" ";
-						wsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_19729486_from__s_to__s_ );
-						std::swprintf( wszBuffer, std::size( wszBuffer ), wsTemp.c_str(), wFrom.c_str(), wTo.c_str() );
-						wText += wszBuffer;
-					}
+				CComboBox * pcbFrom = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
+				CComboBox * pcbTo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_TO_COMBO ));
+				if ( pcbFrom && pcbTo && pcbFrom->GetTextAsExpression( rFrom, ee::CObject::EE_TF_NONE ) && pcbTo->GetTextAsExpression( rTo, ee::CObject::EE_TF_NONE ) ) {
+					rFrom = ee::CExpEvalContainer::ConvertResult( rFrom, ee::EE_NC_UNSIGNED );
+					rTo = ee::CExpEvalContainer::ConvertResult( rTo, ee::EE_NC_UNSIGNED );
+					std::wstring wsFrom, wsTo;
+					CUtilities::ToHex( rFrom.u.ui64Val, wsFrom, 1 );
+					CUtilities::ToHex( rTo.u.ui64Val, wsTo, 1 );
+					swsFormat = _DEC_WS_19729486_from__s_to__s_;
+					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormat.c_str(), wsFrom.c_str(), wsTo.c_str() );
+					swsText.push_back( L' ' );
+					swsText += wszBuffer;
+					bCapped = true;
 				}
+				if ( !bCapped ) { swsText.push_back( L'.' ); }
 			}
+			::SecureZeroMemory( wszBuffer, sizeof( wszBuffer ) );
 
-			plLabel->SetTextW( wText.c_str() );
+			pwTmp = FindChild( CNewPointerSearchLayout::MX_NPSI_DESC_LABEL );
+			if ( pwTmp ) { pwTmp->SetTextW( swsText.c_str() ); }
 		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Gets the size of a pointer in the target process.
+	 *
+	 * \return Returns 4 for a 32-bit process or 8 for a 64-bit process.
+	 **/
+	uint32_t CNewPointerSearchWindow::PointerSize() const {
+		if ( m_pmhMemHack && m_pmhMemHack->Process().ProcIsOpened() ) {
+			return m_pmhMemHack->Process().Is32Bit() ? sizeof( uint32_t ) : sizeof( uint64_t );
+		}
+		return CSystem::Is32Bit() ? sizeof( uint32_t ) : sizeof( uint64_t );
+	}
+
+	/**
+	 * Determines whether an address is allocated, accessible memory in the target process.
+	 *
+	 * \param _ui64Address The address to check.
+	 * \return Returns true if a pointer to the address can be dereferenced.
+	 **/
+	bool CNewPointerSearchWindow::IsValidTarget( uint64_t _ui64Address ) const {
+		if ( !m_pmhMemHack || !m_pmhMemHack->Process().ProcIsOpened() ) { return false; }
+		if ( PointerSize() == sizeof( uint32_t ) && _ui64Address > UINT32_MAX ) { return false; }
+		MEMORY_BASIC_INFORMATION64 mbiInfo = {};
+		if ( !m_pmhMemHack->Process().VirtualQueryEx( _ui64Address, &mbiInfo ) ) { return false; }
+		if ( _ui64Address < mbiInfo.BaseAddress || _ui64Address - mbiInfo.BaseAddress >= mbiInfo.RegionSize ) { return false; }
+		return mbiInfo.State == MEM_COMMIT && mbiInfo.Protect != 0 && !(mbiInfo.Protect & (PAGE_NOACCESS | PAGE_GUARD));
+	}
+
+	/**
+	 * Creates the Quick Expression that matches an evaluation type and its values.
+	 *
+	 * \param _sExpression Receives the expression.
+	 * \param _lpEvalType The evaluation type.
+	 * \param _ui64Low The target (or the low end of the range).
+	 * \param _ui64High The high end of the range.
+	 **/
+	void CNewPointerSearchWindow::CreateExpression( CSecureString &_sExpression, LPARAM _lpEvalType, uint64_t _ui64Low, uint64_t _ui64High ) {
+		_sExpression.clear();
+		switch ( _lpEvalType ) {
+			case CUtilities::MX_ET_EXACT : {
+				_sExpression = _DEC_S_BA988A07_______;
+				AppendHex( _sExpression, _ui64Low );
+				break;
+			}
+			case CUtilities::MX_ET_NOT_EQUAL_TO : {
+				_sExpression = _DEC_S_AFA4D013_______;
+				AppendHex( _sExpression, _ui64Low );
+				break;
+			}
+			case CUtilities::MX_ET_GREATER_THAN : {
+				_sExpression = _DEC_S_0FFD4DE8______;
+				AppendHex( _sExpression, _ui64Low );
+				break;
+			}
+			case CUtilities::MX_ET_LESS_THAN : {
+				_sExpression = _DEC_S_3DCB2F6A______;
+				AppendHex( _sExpression, _ui64Low );
+				break;
+			}
+			case CUtilities::MX_ET_RANGE : {
+				_sExpression = _DEC_S_68223D78________;
+				AppendHex( _sExpression, std::min( _ui64Low, _ui64High ) );
+				_sExpression.append( _DEC_S_C4C57451_____________ );
+				AppendHex( _sExpression, std::max( _ui64Low, _ui64High ) );
+				_sExpression.push_back( ')' );
+				break;
+			}
+			case CUtilities::MX_ET_UNKNOWN : {
+				_sExpression = _DEC_S_AFA4D013_______;
+				_sExpression.push_back( '0' );
+				break;
+			}
+			default : {}
+		}
+	}
+
+	/**
+	 * Appends an address to a string as a hexadecimal number the expression evaluator reads (with a 0x prefix).
+	 *
+	 * \param _sString The string to which to append the address.
+	 * \param _ui64Value The address.
+	 **/
+	void CNewPointerSearchWindow::AppendHex( CSecureString &_sString, uint64_t _ui64Value ) {
+		CHAR szBuffer[32];
+		CUtilities::ToHex( _ui64Value, szBuffer, std::size( szBuffer ), 1, false );
+		_sString.push_back( '0' );
+		_sString.push_back( 'x' );
+		_sString.append( szBuffer );
+	}
+
+	/**
+	 * The user-variable (??) handler used when verifying expressions.
+	 *
+	 * \param _uiptrData A pointer to the result to return.
+	 * \param _peecContainer The expression container.
+	 * \param _rResult Receives the value of ??.
+	 * \return Returns true.
+	 **/
+	bool __stdcall CNewPointerSearchWindow::UserVarHandler( uintptr_t _uiptrData, ee::CExpEvalContainer *, ee::CExpEvalContainer::EE_RESULT &_rResult ) {
+		::memcpy( &_rResult, reinterpret_cast<const void *>(_uiptrData), sizeof( _rResult ) );
+		return true;
 	}
 
 }	// namespace mx

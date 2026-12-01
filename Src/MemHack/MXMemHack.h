@@ -73,6 +73,15 @@ namespace mx {
 		 */
 		void								ReattachFailed( DWORD _dwId );
 
+		/**
+		 * Finds a running process by the full path of its executable.  Only processes with the same file name are opened (with
+		 *	PROCESS_QUERY_LIMITED_INFORMATION access) to check their paths.
+		 *
+		 * \param _wsPath The full path of the executable.
+		 * \return Returns the ID of the first matching process or DWINVALID if there is none.
+		 */
+		static DWORD						FindProcessByPath( const std::wstring &_wsPath );
+
 		// Gets the options.
 		const MX_OPTIONS &					Options() const;
 

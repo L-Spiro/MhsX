@@ -88,8 +88,14 @@ namespace mx {
 		spParmsCopy.ui64AddressFrom = std::min( _spParms.ui64AddressFrom, _spParms.ui64AddressTo );
 		spParmsCopy.ui64AddressTo = std::max( _spParms.ui64AddressFrom, _spParms.ui64AddressTo );
 
+		DWORD dwRegions = _spParms.dwRegions;
+		if ( _spParms.stType == CUtilities::MX_ST_POINTER_SEARCH ) {
+			spParmsCopy.bsByteSwapping = CUtilities::MX_BS_NONE;
+			if ( _spParms.bPtrStaticOnly ) { dwRegions = MEM_IMAGE; }
+		}
+
 		CAddressChunkList aclChunks;
-		if ( !GenerateChunks( aclChunks, _spParms.dwRegions, _spParms.ui64MaxChunkLen, spParmsCopy.ui64AddressFrom, spParmsCopy.ui64AddressTo ) ) {
+		if ( !GenerateChunks( aclChunks, dwRegions, _spParms.ui64MaxChunkLen, spParmsCopy.ui64AddressFrom, spParmsCopy.ui64AddressTo ) ) {
 			return false;
 		}
 
@@ -288,6 +294,10 @@ namespace mx {
 					}
 					break;
 				}
+				case CUtilities::MX_ST_POINTER_SEARCH : {
+					bRet = PointerSearch( spParmsCopy, aclChunks, _hProgressUpdate );
+					break;
+				}
 				case CUtilities::MX_ST_EXP_SEARCH : {
 					switch ( _spParms.esqmExpSearchType ) {
 						case CUtilities::MX_ESQM_ADDRESS : {
@@ -412,6 +422,7 @@ namespace mx {
 		{
 			lsw::LSW_THREAD_PRIORITY tpThreadPri( spParmsCopy.iThreadPriority );
 			switch ( spParmsCopy.stInitialType ) {
+				case CUtilities::MX_ST_POINTER_SEARCH : {}
 				case CUtilities::MX_ST_DATATYPE_SEARCH : {
 					switch ( spParmsCopy.i32EvalType ) {
 						case CUtilities::MX_SET_EXACT : {
@@ -2175,6 +2186,124 @@ namespace mx {
 #endif	// #ifndef MX_SINGLE_THREAD_SEARCH
 
 		return bAllPass;
+	}
+
+	/**
+	 * Searches for pointers: pointer-sized values at pointer-aligned addresses that point to committed, accessible memory in the
+	 *	target process and that pass the evaluation in the search parameters.
+	 *
+	 * \param _spParms The search parameters.  The data type is set to the pointer type of the target process.
+	 * \param _aclChunks The chunks to search.
+	 * \param _hProgressUpdate The progress bar to update, or NULL.
+	 * \return Returns true if the search finished without errors.
+	 **/
+	bool CSearcher::PointerSearch( MX_SEARCH_PARMS &_spParms, const CAddressChunkList &_aclChunks, HWND _hProgressUpdate ) {
+		delete m_psrbCurTmpSearchResults;
+		m_psrbCurTmpSearchResults = new ( std::nothrow ) CSearchResult1();
+		if ( !m_psrbCurTmpSearchResults ) { return false; }
+
+		const uint32_t ui32Size = m_ppProcess->Is32Bit() ? sizeof( uint32_t ) : sizeof( uint64_t );
+		_spParms.dtLVal.dtType = (ui32Size == sizeof( uint32_t )) ? CUtilities::MX_DT_UINT32 : CUtilities::MX_DT_UINT64;
+		_spParms.dtRVal.dtType = _spParms.dtLVal.dtType;
+		_spParms.bAligned = true;
+		_spParms.ui32Alignment = static_cast<int32_t>(ui32Size);
+		_spParms.bsByteSwapping = CUtilities::MX_BS_NONE;
+		if ( ui32Size == sizeof( uint32_t ) ) {
+			_spParms.dtLVal.u.UInt64 &= UINT32_MAX;
+			_spParms.dtRVal.u.UInt64 &= UINT32_MAX;
+		}
+		switch ( _spParms.i32EvalType ) {
+			case CUtilities::MX_ET_EXACT : {}
+			case CUtilities::MX_ET_NOT_EQUAL_TO : {}
+			case CUtilities::MX_ET_GREATER_THAN : {}
+			case CUtilities::MX_ET_LESS_THAN : {}
+			case CUtilities::MX_ET_QUICK_EXP : {
+				_spParms.bInvertResults = _spParms.bInvertResults ? true : false;
+				break;
+			}
+			case CUtilities::MX_ET_RANGE : {
+				const uint64_t ui64Low = std::min( _spParms.dtLVal.u.UInt64, _spParms.dtRVal.u.UInt64 );
+				const uint64_t ui64High = std::max( _spParms.dtLVal.u.UInt64, _spParms.dtRVal.u.UInt64 );
+				_spParms.dtLVal.u.UInt64 = ui64Low;
+				_spParms.dtRVal.u.UInt64 = ui64High;
+				_spParms.bInvertResults = _spParms.bInvertResults ? true : false;
+				break;
+			}
+			case CUtilities::MX_ET_UNKNOWN : {
+				_spParms.bInvertResults = false;
+				break;
+			}
+			default : { return false; }
+		}
+		if ( _spParms.i32EvalType == CUtilities::MX_ET_QUICK_EXP && _spParms.ssExpression.empty() ) { return false; }
+
+		std::vector<MX_PTR_RANGE> vRanges;
+		if ( !GatherPointerTargets( vRanges ) ) { return false; }
+		if ( vRanges.empty() ) { return true; }
+
+
+		bool bAllPass = true;
+		const size_t stThreads = 8;
+		struct {
+			CThread						tThread;
+			CSearchResult1				srResults;
+			MX_PTR_SEARCH_THREAD		pstSearchThreadParms;
+		} aThreadStruct[stThreads];
+		LONG lProgTotal = 0;
+		size_t stMax = std::min( _aclChunks.Chunks().size(), stThreads );
+		for ( size_t I = 0; I < stMax; ++I ) {
+			aThreadStruct[I].pstSearchThreadParms.hProgressUpdate = _hProgressUpdate;
+			aThreadStruct[I].pstSearchThreadParms.paclChunks = &_aclChunks;
+			aThreadStruct[I].pstSearchThreadParms.pvRanges = &vRanges;
+			aThreadStruct[I].pstSearchThreadParms.pspParms = &_spParms;
+			aThreadStruct[I].pstSearchThreadParms.psrbResults = &aThreadStruct[I].srResults;
+			aThreadStruct[I].pstSearchThreadParms.ppProcess = m_ppProcess;
+			aThreadStruct[I].pstSearchThreadParms.stStartIdx = (_aclChunks.Chunks().size() * I / stMax);
+			aThreadStruct[I].pstSearchThreadParms.stEndIdx = (_aclChunks.Chunks().size() * (I + 1) / stMax);
+			aThreadStruct[I].pstSearchThreadParms.ui32Size = ui32Size;
+			aThreadStruct[I].pstSearchThreadParms.i32Result = 0;
+			aThreadStruct[I].pstSearchThreadParms.plProgress = &lProgTotal;
+
+			if ( !aThreadStruct[I].tThread.CreateThread( PointerSearchThreadProc, &aThreadStruct[I].pstSearchThreadParms ) ) {
+				aThreadStruct[I].pstSearchThreadParms.i32Result = -1;
+			}
+		}
+		MX_THREADED_GATHER( CSearchResult1 );
+
+		return bAllPass;
+	}
+
+	/**
+	 * Gathers the ranges of committed, accessible memory in the target process, sorted by address, with touching ranges joined.
+	 *
+	 * \param _vRanges Receives the ranges.
+	 * \return Returns true if the ranges were gathered.
+	 **/
+	bool CSearcher::GatherPointerTargets( std::vector<MX_PTR_RANGE> &_vRanges ) const {
+		_vRanges.clear();
+		try {
+			const uint64_t ui64Max = m_ppProcess->Is32Bit() ? (static_cast<uint64_t>(UINT32_MAX) + 1ULL) : (1ULL << 57);
+			uint64_t ui64Addr = 0;
+			MEMORY_BASIC_INFORMATION64 mbiInfo;
+			for ( size_t I = 0; I < 4 * 1024 * 1024 && ui64Addr < ui64Max; ++I ) {
+				if ( !m_ppProcess->VirtualQueryEx( ui64Addr, &mbiInfo ) ) { break; }
+				const uint64_t ui64Start = std::max( static_cast<uint64_t>(mbiInfo.BaseAddress), ui64Addr );
+				const uint64_t ui64End = static_cast<uint64_t>(mbiInfo.BaseAddress) + static_cast<uint64_t>(mbiInfo.RegionSize);
+				if ( ui64End <= ui64Addr ) { break; }
+				const bool bAccessible = (mbiInfo.State == MEM_COMMIT) && mbiInfo.Protect != 0 &&
+					!(mbiInfo.Protect & (PAGE_NOACCESS | PAGE_GUARD));
+				if ( bAccessible ) {
+					if ( _vRanges.size() && _vRanges.back().ui64End == ui64Start ) { _vRanges.back().ui64End = ui64End; }
+					else { _vRanges.push_back( MX_PTR_RANGE{ ui64Start, ui64End } ); }
+				}
+				ui64Addr = ui64End;
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_vRanges.clear();
+			return false;
+		}
 	}
 
 	// An Expression Search where ?? is an address.
@@ -4088,6 +4217,124 @@ namespace mx {
 			if ( ppstParms->pspParms->pbAbort && (*ppstParms->pspParms->pbAbort) ) { break; }
 		}
 
+		ppstParms->i32Result = 1;
+		return true;
+	}
+
+	/**
+	 * Searches a part of the chunk list for pointers.
+	 *
+	 * \param _lpParameter A pointer to an MX_PTR_SEARCH_THREAD structure.
+	 * \return Returns true if the search finished without errors.
+	 **/
+	DWORD WINAPI CSearcher::PointerSearchThreadProc( LPVOID _lpParameter ) {
+		MX_PTR_SEARCH_THREAD * ppstParms = static_cast<MX_PTR_SEARCH_THREAD *>(_lpParameter);
+		try {
+			CSearchResultLocker srlSearchLock( ppstParms->psrbResults );
+			lsw::LSW_THREAD_PRIORITY tpThreadPri( ppstParms->pspParms->iThreadPriority );
+			const MX_SEARCH_PARMS & spParms = (*ppstParms->pspParms);
+			const std::vector<MX_PTR_RANGE> & vRanges = (*ppstParms->pvRanges);
+			const uint32_t ui32Size = ppstParms->ui32Size;
+			const uint64_t ui64Low = spParms.dtLVal.u.UInt64;
+			const uint64_t ui64High = spParms.dtRVal.u.UInt64;
+			const bool bInvert = spParms.bInvertResults;
+			const bool bMisaligned = spParms.bPtrAllowMisaligned;
+			const uint64_t ui64MinTarget = vRanges.size() ? vRanges.front().ui64Start : 0;
+			const uint64_t ui64MaxTarget = vRanges.size() ? vRanges.back().ui64End : 0;
+
+			std::unique_ptr<CExpression> peExp;
+			ee::CExpEvalContainer::EE_RESULT rRes;
+			rRes.ncType = ee::EE_NC_UNSIGNED;
+			rRes.u.ui64Val = 0;
+			if ( spParms.i32EvalType == CUtilities::MX_ET_QUICK_EXP ) {
+				peExp = std::make_unique<CExpression>();
+				if ( !peExp->SetExpression( spParms.ssExpression.c_str() ) || !peExp->GetContainer() || !peExp->GetContainer()->HasAccessToUserData() ) {
+					ppstParms->i32Result = -1;
+					return false;
+				}
+				peExp->GetContainer()->SetAddressHandler( ExpAddressHandler, reinterpret_cast<uintptr_t>(ppstParms->ppProcess) );
+				peExp->GetContainer()->SetUserHandler( UserVarHandler, reinterpret_cast<uintptr_t>(&rRes) );
+			}
+
+			std::vector<uint8_t> vBuffer;
+			uint64_t uiLargestChunk = std::max( ppstParms->paclChunks->LargestChunk( ppstParms->stStartIdx, ppstParms->stEndIdx ), static_cast<uint64_t>(ui32Size) );
+			while ( !vBuffer.size() ) {
+				try {
+					vBuffer.resize( static_cast<size_t>(uiLargestChunk) );
+				}
+				catch ( const std::bad_alloc & ) {}
+				if ( vBuffer.size() ) { break; }
+				uiLargestChunk = std::max( uiLargestChunk, 1024ULL * 1024ULL ) - 1024ULL * 1024ULL;
+				if ( uiLargestChunk < ui32Size ) {
+					ppstParms->i32Result = -1;
+					return false;
+				}
+			}
+
+			for ( size_t I = ppstParms->stStartIdx; I < ppstParms->stEndIdx; ++I ) {
+				const uint64_t ui64ChunkStart = ppstParms->paclChunks->Chunks()[I].ui64Start;
+				const uint64_t ui64ChunkLen = ppstParms->paclChunks->Chunks()[I].ui64Len;
+				for ( uint64_t J = 0; J < ui64ChunkLen; ) {
+					size_t sSize = static_cast<size_t>(std::min( ui64ChunkLen - J, static_cast<uint64_t>(vBuffer.size()) ));
+					if ( sSize < ui32Size ) { break; }
+					const uint64_t ui64ReadAddr = ui64ChunkStart + J;
+					if ( !ppstParms->ppProcess->ReadProcessMemory( ui64ReadAddr, vBuffer.data(), sSize, nullptr ) ) { break; }
+
+					const size_t sEnd = sSize - ui32Size;
+					for ( size_t K = static_cast<size_t>((ui32Size - (ui64ReadAddr % ui32Size)) % ui32Size); K <= sEnd; K += ui32Size ) {
+						uint64_t ui64Target = 0;
+						if ( ui32Size == sizeof( uint32_t ) ) {
+							uint32_t ui32Tmp;
+							std::memcpy( &ui32Tmp, &vBuffer[K], sizeof( ui32Tmp ) );
+							ui64Target = ui32Tmp;
+						}
+						else {
+							std::memcpy( &ui64Target, &vBuffer[K], sizeof( ui64Target ) );
+						}
+						if ( !bMisaligned && (ui64Target & 3ULL) ) { continue; }
+						if ( ui64Target < ui64MinTarget || ui64Target >= ui64MaxTarget ) { continue; }
+						if ( !AddressInPointerTargets( ui64Target, vRanges ) ) { continue; }
+
+						bool bMatch = false;
+						switch ( spParms.i32EvalType ) {
+							case CUtilities::MX_ET_EXACT : { bMatch = ui64Target == ui64Low; break; }
+							case CUtilities::MX_ET_NOT_EQUAL_TO : { bMatch = ui64Target != ui64Low; break; }
+							case CUtilities::MX_ET_GREATER_THAN : { bMatch = ui64Target > ui64Low; break; }
+							case CUtilities::MX_ET_LESS_THAN : { bMatch = ui64Target < ui64Low; break; }
+							case CUtilities::MX_ET_RANGE : { bMatch = ui64Target >= ui64Low && ui64Target <= ui64High; break; }
+							case CUtilities::MX_ET_UNKNOWN : { bMatch = true; break; }
+							case CUtilities::MX_ET_QUICK_EXP : {
+								rRes.ncType = ee::EE_NC_UNSIGNED;
+								rRes.u.ui64Val = ui64Target;
+								ee::CExpEvalContainer::EE_RESULT rThisRes;
+								if ( !peExp->GetContainer()->Resolve( rThisRes ) ) { continue; }
+								rThisRes = ee::CExpEvalContainer::ConvertResult( rThisRes, ee::EE_NC_UNSIGNED );
+								bMatch = rThisRes.u.ui64Val != 0;
+								break;
+							}
+							default : { break; }
+						}
+						if ( bMatch != bInvert ) {
+							if ( !ppstParms->psrbResults->Add( ui64ReadAddr + K, &vBuffer[K], ui32Size ) ) {
+								ppstParms->i32Result = -1;
+								return false;
+							}
+						}
+					}
+					J += sSize;
+				}
+
+				if ( !((*ppstParms->plProgress) & 0x7) && ppstParms->hProgressUpdate ) {
+					::SendNotifyMessageW( ppstParms->hProgressUpdate, PBM_SETPOS, static_cast<WPARAM>((((*ppstParms->plProgress) + 1.0) / ppstParms->paclChunks->Chunks().size()) * 100.0), 0L );
+				}
+				::InterlockedIncrement( ppstParms->plProgress );
+				if ( spParms.pbAbort && (*spParms.pbAbort) ) { break; }
+			}
+		}
+		catch ( ... ) {
+			ppstParms->i32Result = -1;
+			return false;
+		}
 		ppstParms->i32Result = 1;
 		return true;
 	}

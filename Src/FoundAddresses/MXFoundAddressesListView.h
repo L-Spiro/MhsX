@@ -37,6 +37,17 @@ namespace mx {
 		// Gets the display text for a data-type search result.
 		bool								GetDataTypeSearchValue( LPWSTR _pwStr, int _iMaxLen, uint32_t _ui32Type, const uint8_t * _pui8Value ) const;
 
+		/**
+		 * Gets the display text for a pointer search result (the pointer in hexadecimal).
+		 *
+		 * \param _pwStr The buffer to receive the text.
+		 * \param _iMaxLen The size of the buffer in characters.
+		 * \param _ui32Type The type of the pointer (CUtilities::MX_DT_UINT32 or CUtilities::MX_DT_UINT64).
+		 * \param _pui8Value The pointer.
+		 * \return Returns true if the text was created.
+		 **/
+		bool								GetPointerSearchValue( LPWSTR _pwStr, int _iMaxLen, uint32_t _ui32Type, const uint8_t * _pui8Value ) const;
+
 		// Gets the display test for a string search result.
 		bool								GetStringSearchValue( LPWSTR _pwStr, int _iMaxLen, uint64_t _uiAddress, const uint8_t * _pui8Value ) const;
 

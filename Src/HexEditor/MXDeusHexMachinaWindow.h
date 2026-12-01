@@ -166,6 +166,34 @@ namespace mx {
 		void										CaptureUiState();
 
 		/**
+		 * Stores the fonts, colors, and view settings of the Hex Editor.
+		 *
+		 * \param _hsSettings Receives the settings.
+		 **/
+		void										CaptureHexSettings( CUiState::MX_HEX_SETTINGS &_hsSettings ) const;
+
+		/**
+		 * Applies the saved colors and view settings of the Hex Editor (before any views are created).
+		 **/
+		void										ApplyHexSettings();
+
+		/**
+		 * Applies a saved font to one of the Hex Editor's fonts.  If the saved font cannot be created, the default font is used.
+		 *
+		 * \param _fsSet The font to change.
+		 * \param _sfFont The saved font.
+		 **/
+		void										ApplySavedFont( CHexEditorControl::MX_FONT_SET &_fsSet, const CUiState::MX_SAVED_FONT &_sfFont );
+
+		/**
+		 * Stores one of the Hex Editor's fonts.
+		 *
+		 * \param _fsSet The font.
+		 * \param _sfFont Receives the font.
+		 **/
+		static void									CaptureFont( const CHexEditorControl::MX_FONT_SET &_fsSet, CUiState::MX_SAVED_FONT &_sfFont );
+
+		/**
 		 * Gets the dockables the window can have, with the ones that are open.
 		 *
 		 * \return Returns the control IDs of the dockables and the dockables (nullptr for the ones that are closed).

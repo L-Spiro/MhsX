@@ -184,6 +184,35 @@ namespace mx {
 	}
 
 	/**
+	 * Finds a running process by the full path of its executable.  Only processes with the same file name are opened (with
+	 *	PROCESS_QUERY_LIMITED_INFORMATION access) to check their paths.
+	 *
+	 * \param _wsPath The full path of the executable.
+	 * \return Returns the ID of the first matching process or DWINVALID if there is none.
+	 */
+	DWORD CMemHack::FindProcessByPath( const std::wstring &_wsPath ) {
+		if ( _wsPath.empty() ) { return DWINVALID; }
+		try {
+			const std::wstring wsName = CUtilities::GetFileName( _wsPath );
+			if ( wsName.empty() ) { return DWINVALID; }
+
+			LSW_HANDLE hSnap = CSystem::CreateToolhelp32Snapshot( TH32CS_SNAPPROCESS, 0 );
+			if ( !hSnap.Valid() ) { return DWINVALID; }
+			PROCESSENTRY32W peEntry = { sizeof( peEntry ) };
+			if ( !CSystem::Process32FirstW( hSnap.hHandle, &peEntry ) ) { return DWINVALID; }
+			const DWORD dwSelf = ::GetCurrentProcessId();
+			do {
+				if ( peEntry.th32ProcessID == dwSelf || peEntry.th32ProcessID == 0 ) { continue; }
+				if ( !EqualNoCase( peEntry.szExeFile, wsName ) ) { continue; }
+				LSW_HANDLE hProc( CSystem::OpenProcess( PROCESS_QUERY_LIMITED_INFORMATION, FALSE, peEntry.th32ProcessID ) );
+				if ( hProc.Valid() && EqualNoCase( ImagePath( hProc.hHandle ), _wsPath ) ) { return peEntry.th32ProcessID; }
+			} while ( CSystem::Process32NextW( hSnap.hHandle, &peEntry ) );
+		}
+		catch ( ... ) {}
+		return DWINVALID;
+	}
+
+	/**
 	 * Gets the file name of a running process from a process snapshot (the process is not opened).
 	 *
 	 * \param _dwId The ID of the process.

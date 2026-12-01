@@ -1,7 +1,7 @@
 {
     "Version" : 2,
     "General" : {
-        "FoundAddressRate" : 10,
+        "FoundAddressRate" : 100,
         "MainRefreshRate" : 35,
         "LockedRefreshRate" : 1000,
         "ExpressionRefreshRate" : 1,
@@ -565,7 +565,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 349,
+                        "Dist" : 379,
                         "Far" : false,
                         "Widgets" : [
                             2000
@@ -574,7 +574,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 451,
+                        "Dist" : 421,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -632,7 +632,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 352,
+                        "Dist" : 445,
                         "Far" : false,
                         "Widgets" : [
                             6900
@@ -641,7 +641,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 1158,
+                        "Dist" : 1065,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -687,6 +687,7 @@
             ]
         },
         "RecentFiles" : [
+            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cmetaflac.md",
             "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.html",
             "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.md",
             "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",

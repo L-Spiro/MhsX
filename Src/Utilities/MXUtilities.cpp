@@ -1828,6 +1828,7 @@ namespace mx {
 			{ _T_LEN_5246754D_Range,				MX_ET_RANGE },
 			{ _T_LEN_629B9E5B_Unknown,				MX_ET_UNKNOWN },
 			{ _T_LEN_8558CA08_Quick_Expression,		MX_ET_QUICK_EXP },
+			{ _T_LEN_82405865_Not_Equal_To,			MX_ET_NOT_EQUAL_TO },
 		};
 
 		for ( size_t I = std::size( aData ); I--; ) {

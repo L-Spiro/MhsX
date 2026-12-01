@@ -107,6 +107,9 @@ namespace mx {
 										break;
 									}
 									case CUtilities::MX_ST_POINTER_SEARCH : {
+										GetPointerSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax,
+											m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.dtType,
+											pui8Data );
 										break;
 									}
 									case CUtilities::MX_ST_GROUP_SEARCH : {
@@ -116,6 +119,23 @@ namespace mx {
 							}
 							else if ( _plvdiInfo->item.iSubItem == 2 ) {
 								switch ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().stType ) {
+									case CUtilities::MX_ST_POINTER_SEARCH : {
+										uint8_t ui8CurVal[64] = {};
+										const CUtilities::MX_DATA_TYPES dtType = m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.dtType;
+										const size_t sSize = (dtType == CUtilities::MX_DT_UINT32) ? sizeof( uint32_t ) : sizeof( uint64_t );
+										size_t sOffset = 0;
+										if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Address,
+											ui8CurVal, sSize, sOffset, CUtilities::MX_BS_NONE ) || sOffset + sSize > sizeof( ui8CurVal ) ) {
+											if ( _plvdiInfo->item.cchTextMax > 0 ) {
+												_plvdiInfo->item.pszText[0] = L'-';
+												if ( _plvdiInfo->item.cchTextMax > 1 ) { _plvdiInfo->item.pszText[1] = L'\0'; }
+											}
+										}
+										else {
+											GetPointerSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, dtType, &ui8CurVal[sOffset] );
+										}
+										break;
+									}
 									case CUtilities::MX_ST_DATATYPE_SEARCH : {
 										// Current Value.
 										uint8_t ui8CurVal[64];
@@ -228,6 +248,32 @@ namespace mx {
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Gets the display text for a pointer search result (the pointer in hexadecimal).
+	 *
+	 * \param _pwStr The buffer to receive the text.
+	 * \param _iMaxLen The size of the buffer in characters.
+	 * \param _ui32Type The type of the pointer (CUtilities::MX_DT_UINT32 or CUtilities::MX_DT_UINT64).
+	 * \param _pui8Value The pointer.
+	 * \return Returns true if the text was created.
+	 **/
+	bool CFoundAddressesListView::GetPointerSearchValue( LPWSTR _pwStr, int _iMaxLen, uint32_t _ui32Type, const uint8_t * _pui8Value ) const {
+		if ( !_pwStr || _iMaxLen <= 0 || !_pui8Value ) { return false; }
+		uint64_t ui64Val = 0;
+		uint32_t ui32Digits = 8;
+		if ( _ui32Type == CUtilities::MX_DT_UINT32 ) {
+			uint32_t ui32Tmp;
+			std::memcpy( &ui32Tmp, _pui8Value, sizeof( ui32Tmp ) );
+			ui64Val = ui32Tmp;
+		}
+		else {
+			std::memcpy( &ui64Val, _pui8Value, sizeof( ui64Val ) );
+			ui32Digits = 12;
+		}
+		CUtilities::ToHex( ui64Val, _pwStr, static_cast<size_t>(_iMaxLen), ui32Digits );
+		return true;
 	}
 
 	// Gets the display text for a data-type search result.

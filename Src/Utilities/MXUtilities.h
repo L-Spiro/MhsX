@@ -257,6 +257,7 @@ namespace mx {
 			MX_ET_RANGE,
 			MX_ET_UNKNOWN,
 			MX_ET_QUICK_EXP,
+			MX_ET_NOT_EQUAL_TO,
 		};
 
 		// Subsearch evaluation types.

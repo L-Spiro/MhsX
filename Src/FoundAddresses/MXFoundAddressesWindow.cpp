@@ -235,20 +235,6 @@ namespace mx {
 			vHeaders.push_back( mx::CStringDecoder::DecodeToWString( _T_C2F3561D_Address, _LEN_C2F3561D ).c_str() );
 			vHeaders.push_back( mx::CStringDecoder::DecodeToWString( _T_DCB67730_Value, _LEN_DCB67730 ).c_str() );
 		
-			if ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchType() == CUtilities::MX_ST_POINTER_SEARCH ) {
-				wchar_t szBuffer[128];
-				if ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.u.Int64 > UINT32_MAX ) {
-					std::swprintf( szBuffer, mx::CStringDecoder::DecodeToWString( _T_54965420_Distance_from___16I64X, _LEN_54965420 ).c_str(),
-						m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.u.Int64 );
-				}
-				else {
-					std::swprintf( szBuffer, mx::CStringDecoder::DecodeToWString( _T_50BACBAF_Distance_from___8I64X, _LEN_50BACBAF ).c_str(),
-						m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.u.Int64 );
-				}
-				vHeaders.push_back( szBuffer );
-				std::memset( szBuffer, 0, sizeof( szBuffer ) );
-			}
-
 			if ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchType() != CUtilities::MX_ST_STRING_SEARCH &&
 				m_pmmwMhsWindow->MemHack()->Searcher().LastSearchType() != CUtilities::MX_ST_GROUP_SEARCH ) {
 				vHeaders.push_back( mx::CStringDecoder::DecodeToWString( _T_31A2F4D5_Current_Value, _LEN_31A2F4D5 ).c_str() );
@@ -359,7 +345,7 @@ namespace mx {
 									auto famMan = m_pmmwMhsWindow->MemHack()->FoundAddressManager();
 									auto faAddress = famMan->AddFoundAddress( m_pmmwMhsWindow->MemHack() );
 									if ( faAddress ) {
-										if ( spSearchParms.stType == CUtilities::MX_ST_DATATYPE_SEARCH ) {
+										if ( spSearchParms.stType == CUtilities::MX_ST_DATATYPE_SEARCH || spSearchParms.stType == CUtilities::MX_ST_POINTER_SEARCH ) {
 											if ( faAddress->InitWithAddressAndDataType( ui64Addr, spSearchParms.dtLVal.dtType, pui8Data ) ) {
 												
 												CSecureWString wsTmp = _DEC_WS_77CAA9B0_Address_;
@@ -505,8 +491,6 @@ namespace mx {
 												faAddress->SetPreProcessing( spSearchParms.bsByteSwapping );
 												vAdded.push_back( faAddress->Id() );
 											}
-										}
-										else if ( spSearchParms.stType == CUtilities::MX_ST_POINTER_SEARCH ) {
 										}
 										else if ( spSearchParms.stType == CUtilities::MX_ST_EXP_SEARCH ) {
 										}
@@ -656,9 +640,6 @@ namespace mx {
 			// 0 = Address.
 			// 1 = Value.
 			int iRet = 2;
-			if ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchType() == CUtilities::MX_ST_POINTER_SEARCH ) {
-				++iRet;
-			}
 			return iRet;
 		}
 		return -1;

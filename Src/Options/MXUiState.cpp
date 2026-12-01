@@ -1,4 +1,5 @@
 #include "MXUiState.h"
+#include "MXOptions.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Strings/MXStringMacros.h"
 #include "../Utilities/MXUtilities.h"
@@ -13,6 +14,15 @@ namespace mx {
 
 	/** The most nested levels of a saved splitter arrangement that are read. */
 	static constexpr size_t												MX_UI_MAX_DEPTH = 32;
+
+	/** The most kinds of views whose settings are read. */
+	static constexpr size_t												MX_UI_MAX_STYLES = 64;
+
+	/** The most settings of a kind of view that are read. */
+	static constexpr size_t												MX_UI_MAX_STYLE_VALUES = 256;
+
+	/** The most colors that are read. */
+	static constexpr size_t												MX_UI_MAX_COLORS = 1024;
 
 	/**
 	 * Adds an object or array member to a JSON object or array.
@@ -75,20 +85,28 @@ namespace mx {
 	 * \param _peRoot The JSON object.
 	 * \return Returns true if the state was added.
 	 **/
-	bool CUiState::Save( lson::CJson::LSON_ELEMENT * _peRoot ) const {
+	bool CUiState::Save( lson::CJson::LSON_ELEMENT * _peRoot, const MX_OPTIONS &_oOptions ) const {
 		if ( !_peRoot ) { return false; }
 		try {
 			lson::CJson::LSON_ELEMENT * peUi = MX_AddContainer( _peRoot, _DEC_S_B27B6212_Ui, false );
-			MX_JSON_NUMBER( _DEC_S_70A1EA5F_Version, 1, peUi );
+			MX_JSON_NUMBER( _DEC_S_70A1EA5F_Version, 2, peUi );
 			if ( wMain.bValid ) { SaveWindow( wMain, _DEC_S_1F1A625A_Main, peUi ); }
-			if ( wHexEditor.bValid ) { SaveWindow( wHexEditor, _DEC_S_BE50D00D_HexEditor, peUi ); }
+			SaveStrings( _oOptions.vProcessHistory, _DEC_S_CB92E9AC_RecentFiles, peUi );
 
-			lson::CJson::LSON_ELEMENT * peRecent = MX_AddContainer( peUi, _DEC_S_CB92E9AC_RecentFiles, true );
-			for ( size_t I = 0; I < vRecentFiles.size(); ++I ) {
-				MX_AddString( peRecent, std::to_string( I ), std::wstring( vRecentFiles[I].c_str() ) );
-			}
+			lson::CJson::LSON_ELEMENT * peHex = MX_AddContainer( peUi, _DEC_S_BE50D00D_HexEditor, false );
+			if ( wHexEditor.bValid ) { SaveWindowFields( wHexEditor, peHex ); }
+			SaveStrings( vRecentFiles, _DEC_S_CB92E9AC_RecentFiles, peHex );
+			if ( bHaveInspector ) { SaveInspector( sInspector, MX_AddContainer( peHex, _DEC_S_F02CD328_Inspector, false ) ); }
 
-			if ( bHaveInspector ) { SaveInspector( sInspector, MX_AddContainer( peUi, _DEC_S_F02CD328_Inspector, false ) ); }
+			lson::CJson::LSON_ELEMENT * peOptions = MX_AddContainer( peHex, _DEC_S_1F88C31B_Options, false );
+			MX_AddString( peOptions, _DEC_S_21568D72_LastDirectory, std::wstring( _oOptions.heHexEditorOptions.wsLastOpenFileDirectory.c_str() ) );
+			SaveStrings( _oOptions.heHexEditorOptions.vGoToHistory, _DEC_S_E706D6B9_GoToHistory, peOptions );
+			SaveStrings( _oOptions.heHexEditorOptions.vLineSpacingHistory, _DEC_S_360F9DAB_LineSpacingHistory, peOptions );
+			SaveStrings( _oOptions.heHexEditorOptions.vLineWidthHistory, _DEC_S_656D8F45_LineWidthHistory, peOptions );
+			SaveStrings( _oOptions.heHexEditorOptions.vGroupWidthHistory, _DEC_S_4E2F59E0_GroupWidthHistory, peOptions );
+			SaveStrings( _oOptions.heHexEditorOptions.vDivisionLinesHistory, _DEC_S_68683655_DivisionLinesHistory, peOptions );
+
+			if ( hsHexSettings.bValid ) { SaveHexSettings( hsHexSettings, MX_AddContainer( peHex, _DEC_S_1C33C293_Settings, false ) ); }
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -98,9 +116,10 @@ namespace mx {
 	 * Loads the state from the "Ui" member of the root object of a JSON file.  Values that are missing keep their current values.
 	 *
 	 * \param _pjJson The JSON file.
+	 * \param _oOptions Receives the recent processes and the Hex Editor's histories.
 	 * \return Returns true if the state was found.
 	 **/
-	bool CUiState::Load( lson::CJson * _pjJson ) {
+	bool CUiState::Load( lson::CJson * _pjJson, MX_OPTIONS &_oOptions ) {
 		if ( !_pjJson || !_pjJson->GetContainer() ) { return false; }
 		try {
 			lson::CJsonContainer * pjcContainer = _pjJson->GetContainer();
@@ -109,26 +128,52 @@ namespace mx {
 			const lson::CJsonContainer::LSON_JSON_VALUE * pjvUi = pjcContainer->GetMemberByName( jvRoot, _DEC_S_B27B6212_Ui );
 			if ( !pjvUi || pjvUi->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return false; }
 
+			double dVersion = 1.0;
+			GetNumber( pjvUi, pjcContainer, _DEC_S_70A1EA5F_Version, dVersion );
+
 			MX_WINDOW wTmp;
 			if ( LoadWindow( pjcContainer->GetMemberByName( (*pjvUi), _DEC_S_1F1A625A_Main ), pjcContainer, wTmp ) ) { wMain = std::move( wTmp ); }
+			const lson::CJsonContainer::LSON_JSON_VALUE * pjvHex = pjcContainer->GetMemberByName( (*pjvUi), _DEC_S_BE50D00D_HexEditor );
+			if ( pjvHex && pjvHex->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { pjvHex = nullptr; }
 			wTmp = MX_WINDOW();
-			if ( LoadWindow( pjcContainer->GetMemberByName( (*pjvUi), _DEC_S_BE50D00D_HexEditor ), pjcContainer, wTmp ) ) { wHexEditor = std::move( wTmp ); }
+			if ( LoadWindow( pjvHex, pjcContainer, wTmp ) ) { wHexEditor = std::move( wTmp ); }
 
-			const lson::CJsonContainer::LSON_JSON_VALUE * pjvRecent = pjcContainer->GetMemberByName( (*pjvUi), _DEC_S_CB92E9AC_RecentFiles );
-			if ( pjvRecent && pjvRecent->vtType == lson::CJsonContainer::LSON_VT_ARRAY ) {
-				vRecentFiles.clear();
-				for ( size_t I = 0; I < pjvRecent->vArray.size() && vRecentFiles.size() < MX_MAX_RECENT_FILES; ++I ) {
-					std::wstring wsPath;
-					if ( GetString( pjcContainer->GetValue( pjvRecent->vArray[I] ), pjcContainer, wsPath ) && wsPath.size() ) {
-						vRecentFiles.push_back( CSecureWString( wsPath ) );
-					}
-				}
-			}
+			const lson::CJsonContainer::LSON_JSON_VALUE * pjvHexParent = (dVersion >= 2.0) ? pjvHex : pjvUi;
+			std::vector<CSecureWString> vTmp;
+			if ( LoadStrings( pjvHexParent, pjcContainer, _DEC_S_CB92E9AC_RecentFiles, vTmp, MX_MAX_RECENT_FILES ) ) { vRecentFiles = std::move( vTmp ); }
 
 			CInspector::MX_SETTINGS sTmp;
-			if ( LoadInspector( pjcContainer->GetMemberByName( (*pjvUi), _DEC_S_F02CD328_Inspector ), pjcContainer, sTmp ) ) {
+			if ( pjvHexParent && LoadInspector( pjcContainer->GetMemberByName( (*pjvHexParent), _DEC_S_F02CD328_Inspector ), pjcContainer, sTmp ) ) {
 				sInspector = std::move( sTmp );
 				bHaveInspector = true;
+			}
+
+			if ( dVersion >= 2.0 ) {
+				vTmp.clear();
+				if ( LoadStrings( pjvUi, pjcContainer, _DEC_S_CB92E9AC_RecentFiles, vTmp, MX_MAX_HISTORY ) ) { _oOptions.vProcessHistory = std::move( vTmp ); }
+			}
+
+			if ( pjvHex && dVersion >= 2.0 ) {
+				const lson::CJsonContainer::LSON_JSON_VALUE * pjvOptions = pjcContainer->GetMemberByName( (*pjvHex), _DEC_S_1F88C31B_Options );
+				if ( pjvOptions && pjvOptions->vtType == lson::CJsonContainer::LSON_VT_OBJECT ) {
+					auto & heHex = _oOptions.heHexEditorOptions;
+					const lson::CJsonContainer::LSON_JSON_VALUE * pjvDir = pjcContainer->GetMemberByName( (*pjvOptions), _DEC_S_21568D72_LastDirectory );
+					std::wstring wsDir;
+					if ( pjvDir && GetString( (*pjvDir), pjcContainer, wsDir ) ) { heHex.wsLastOpenFileDirectory = CSecureWString( wsDir ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_E706D6B9_GoToHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vGoToHistory = std::move( vTmp ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_360F9DAB_LineSpacingHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vLineSpacingHistory = std::move( vTmp ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_656D8F45_LineWidthHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vLineWidthHistory = std::move( vTmp ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_4E2F59E0_GroupWidthHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vGroupWidthHistory = std::move( vTmp ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_68683655_DivisionLinesHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vDivisionLinesHistory = std::move( vTmp ); }
+				}
+
+				MX_HEX_SETTINGS hsTmp;
+				if ( LoadHexSettings( pjcContainer->GetMemberByName( (*pjvHex), _DEC_S_1C33C293_Settings ), pjcContainer, hsTmp ) ) { hsHexSettings = std::move( hsTmp ); }
 			}
 			return true;
 		}
@@ -229,7 +274,17 @@ namespace mx {
 	 * \param _peParent The JSON object to which to add it.
 	 **/
 	void CUiState::SaveWindow( const MX_WINDOW &_wWindow, const std::string &_sName, lson::CJson::LSON_ELEMENT * _peParent ) {
-		lson::CJson::LSON_ELEMENT * peWindow = MX_AddContainer( _peParent, _sName, false );
+		SaveWindowFields( _wWindow, MX_AddContainer( _peParent, _sName, false ) );
+	}
+
+	/**
+	 * Adds the members of a window to a JSON object.
+	 *
+	 * \param _wWindow The window.
+	 * \param _peWindow The JSON object.
+	 **/
+	void CUiState::SaveWindowFields( const MX_WINDOW &_wWindow, lson::CJson::LSON_ELEMENT * _peWindow ) {
+		lson::CJson::LSON_ELEMENT * peWindow = _peWindow;
 		SaveRect( _wWindow.rNormal, peWindow );
 		MX_JSON_BOOL( _DEC_S_09564C55_Maximized, _wWindow.bMaximized, peWindow );
 		if ( _wWindow.bHasLayout ) { SaveNode( _wWindow.lnLayout, _DEC_S_3D966ED4_Layout, peWindow ); }
@@ -271,6 +326,68 @@ namespace mx {
 				lson::CJson::CreateNumberElement( std::to_string( I ), static_cast<double>(_lnNode.vWidgets[I]), (*peWidgets->vObjectMembers.back()) );
 			}
 			MX_JSON_NUMBER( _DEC_S_61DFDDD0_Selected, _lnNode.sSelected, peNode );
+		}
+	}
+
+	/**
+	 * Saves a list of strings as an array.
+	 *
+	 * \param _vList The strings.
+	 * \param _sName The name of the JSON member.
+	 * \param _peParent The JSON object to which to add it.
+	 **/
+	void CUiState::SaveStrings( const std::vector<CSecureWString> &_vList, const std::string &_sName, lson::CJson::LSON_ELEMENT * _peParent ) {
+		lson::CJson::LSON_ELEMENT * peList = MX_AddContainer( _peParent, _sName, true );
+		for ( size_t I = 0; I < _vList.size(); ++I ) {
+			MX_AddString( peList, std::to_string( I ), std::wstring( _vList[I].c_str() ) );
+		}
+	}
+
+	/**
+	 * Saves a font of the Hex Editor.
+	 *
+	 * \param _sfFont The font.
+	 * \param _sName The name of the JSON member.
+	 * \param _peParent The JSON object to which to add it.
+	 **/
+	void CUiState::SaveFont( const MX_SAVED_FONT &_sfFont, const std::string &_sName, lson::CJson::LSON_ELEMENT * _peParent ) {
+		if ( !_sfFont.bValid ) { return; }
+		lson::CJson::LSON_ELEMENT * peFont = MX_AddContainer( _peParent, _sName, false );
+		MX_AddString( peFont, _DEC_S_A526D459_Face, _sfFont.wsFace );
+		MX_JSON_NUMBER( _DEC_S_CBA49294_PointSize, _sfFont.i32PointSize, peFont );
+		MX_JSON_NUMBER( _DEC_S_00615077_Weight, _sfFont.i32Weight, peFont );
+		MX_JSON_BOOL( _DEC_S_3714FE26_Italic, _sfFont.ui8Italic != 0, peFont );
+		MX_JSON_BOOL( _DEC_S_4F2F8C44_Underline, _sfFont.ui8Underline != 0, peFont );
+		MX_JSON_BOOL( _DEC_S_4D3CDAE1_StrikeOut, _sfFont.ui8StrikeOut != 0, peFont );
+		MX_JSON_NUMBER( _DEC_S_4854B169_CharSet, _sfFont.ui8CharSet, peFont );
+		MX_JSON_NUMBER( _DEC_S_B30F328C_Quality, _sfFont.ui8Quality, peFont );
+		MX_JSON_NUMBER( _DEC_S_3365242F_PitchAndFamily, _sfFont.ui8PitchAndFamily, peFont );
+	}
+
+	/**
+	 * Saves the fonts, colors, and view settings of the Hex Editor.
+	 *
+	 * \param _hsSettings The settings.
+	 * \param _peParent The JSON object to which to add them.
+	 **/
+	void CUiState::SaveHexSettings( const MX_HEX_SETTINGS &_hsSettings, lson::CJson::LSON_ELEMENT * _peParent ) {
+		SaveFont( _hsSettings.sfFixedRowFont, _DEC_S_7F21D23A_FixedRowFont, _peParent );
+		SaveFont( _hsSettings.sfTextViewFont, _DEC_S_E2B4E362_TextViewFont, _peParent );
+
+		lson::CJson::LSON_ELEMENT * peColors = MX_AddContainer( _peParent, _DEC_S_C512C6A9_Colors, true );
+		for ( size_t I = 0; I < _hsSettings.vColors.size(); ++I ) {
+			lson::CJson::LSON_ELEMENT * peColor = MX_AddContainer( peColors, std::to_string( I ), false );
+			MX_AddString( peColor, _DEC_S_FE11D138_Name, _hsSettings.vColors[I].wsName );
+			MX_JSON_NUMBER( _DEC_S_FC61DA43_Fore, _hsSettings.vColors[I].crFore, peColor );
+			MX_JSON_NUMBER( _DEC_S_CDFC6E09_Back, _hsSettings.vColors[I].crBack, peColor );
+		}
+
+		lson::CJson::LSON_ELEMENT * peStyles = MX_AddContainer( _peParent, _DEC_S_B1F6FFC3_Styles, true );
+		for ( size_t I = 0; I < _hsSettings.vStyles.size(); ++I ) {
+			lson::CJson::LSON_ELEMENT * peStyle = MX_AddContainer( peStyles, std::to_string( I ), false );
+			for ( const auto & svThis : _hsSettings.vStyles[I] ) {
+				MX_JSON_NUMBER( svThis.first, svThis.second, peStyle );
+			}
 		}
 	}
 
@@ -408,6 +525,112 @@ namespace mx {
 		pjvText = _pjcContainer->GetMemberByName( (*_pjvInspector), _DEC_S_590179D9_TimeFormat );
 		if ( pjvText ) { GetString( (*pjvText), _pjcContainer, _sSettings.wsTimeFormat ); }
 		GetBool( _pjvInspector, _pjcContainer, _DEC_S_70B4D80A_AllowDocking, _sSettings.bAllowDocking );
+		return true;
+	}
+
+	/**
+	 * Loads a list of strings from an array member of a JSON object.  Empty strings are skipped.
+	 *
+	 * \param _pjvObject The JSON object.
+	 * \param _pjcContainer The JSON container.
+	 * \param _sName The name of the member.
+	 * \param _vList Receives the strings.
+	 * \param _sMax The most strings read.
+	 * \return Returns true if the member is an array.
+	 **/
+	bool CUiState::LoadStrings( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvObject, lson::CJsonContainer * _pjcContainer,
+		const std::string &_sName, std::vector<CSecureWString> &_vList, size_t _sMax ) {
+		if ( !_pjvObject || _pjvObject->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return false; }
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvList = _pjcContainer->GetMemberByName( (*_pjvObject), _sName );
+		if ( !pjvList || pjvList->vtType != lson::CJsonContainer::LSON_VT_ARRAY ) { return false; }
+		_vList.clear();
+		for ( size_t I = 0; I < pjvList->vArray.size() && _vList.size() < _sMax; ++I ) {
+			std::wstring wsThis;
+			if ( GetString( _pjcContainer->GetValue( pjvList->vArray[I] ), _pjcContainer, wsThis ) && wsThis.size() ) {
+				_vList.push_back( CSecureWString( wsThis ) );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Loads a font of the Hex Editor.
+	 *
+	 * \param _pjvFont The JSON object.
+	 * \param _pjcContainer The JSON container.
+	 * \param _sfFont Receives the font.
+	 * \return Returns true if the font was loaded.
+	 **/
+	bool CUiState::LoadFont( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvFont, lson::CJsonContainer * _pjcContainer,
+		MX_SAVED_FONT &_sfFont ) {
+		if ( !_pjvFont || _pjvFont->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return false; }
+		MX_SAVED_FONT sfTmp;
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvFace = _pjcContainer->GetMemberByName( (*_pjvFont), _DEC_S_A526D459_Face );
+		if ( !pjvFace || !GetString( (*pjvFace), _pjcContainer, sfTmp.wsFace ) ) { return false; }
+		if ( sfTmp.wsFace.empty() || sfTmp.wsFace.size() >= LF_FACESIZE || sfTmp.wsFace.find( L'\0' ) != std::wstring::npos ) { return false; }
+		double dVal = 0.0;
+		if ( !GetNumber( _pjvFont, _pjcContainer, _DEC_S_CBA49294_PointSize, dVal ) || dVal < 1.0 || dVal > 500.0 ) { return false; }
+		sfTmp.i32PointSize = static_cast<int32_t>(dVal);
+		if ( GetNumber( _pjvFont, _pjcContainer, _DEC_S_00615077_Weight, dVal ) ) { sfTmp.i32Weight = static_cast<int32_t>(std::clamp( dVal, 0.0, 1000.0 )); }
+		bool bVal = false;
+		if ( GetBool( _pjvFont, _pjcContainer, _DEC_S_3714FE26_Italic, bVal ) ) { sfTmp.ui8Italic = bVal ? TRUE : FALSE; }
+		if ( GetBool( _pjvFont, _pjcContainer, _DEC_S_4F2F8C44_Underline, bVal ) ) { sfTmp.ui8Underline = bVal ? TRUE : FALSE; }
+		if ( GetBool( _pjvFont, _pjcContainer, _DEC_S_4D3CDAE1_StrikeOut, bVal ) ) { sfTmp.ui8StrikeOut = bVal ? TRUE : FALSE; }
+		if ( GetNumber( _pjvFont, _pjcContainer, _DEC_S_4854B169_CharSet, dVal ) ) { sfTmp.ui8CharSet = static_cast<uint8_t>(std::clamp( dVal, 0.0, 255.0 )); }
+		if ( GetNumber( _pjvFont, _pjcContainer, _DEC_S_B30F328C_Quality, dVal ) ) { sfTmp.ui8Quality = static_cast<uint8_t>(std::clamp( dVal, 0.0, 255.0 )); }
+		if ( GetNumber( _pjvFont, _pjcContainer, _DEC_S_3365242F_PitchAndFamily, dVal ) ) { sfTmp.ui8PitchAndFamily = static_cast<uint8_t>(std::clamp( dVal, 0.0, 255.0 )); }
+		sfTmp.bValid = true;
+		_sfFont = std::move( sfTmp );
+		return true;
+	}
+
+	/**
+	 * Loads the fonts, colors, and view settings of the Hex Editor.
+	 *
+	 * \param _pjvSettings The JSON object.
+	 * \param _pjcContainer The JSON container.
+	 * \param _hsSettings Receives the settings.
+	 * \return Returns true if the settings were loaded.
+	 **/
+	bool CUiState::LoadHexSettings( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvSettings, lson::CJsonContainer * _pjcContainer,
+		MX_HEX_SETTINGS &_hsSettings ) {
+		if ( !_pjvSettings || _pjvSettings->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return false; }
+		MX_HEX_SETTINGS hsTmp;
+		LoadFont( _pjcContainer->GetMemberByName( (*_pjvSettings), _DEC_S_7F21D23A_FixedRowFont ), _pjcContainer, hsTmp.sfFixedRowFont );
+		LoadFont( _pjcContainer->GetMemberByName( (*_pjvSettings), _DEC_S_E2B4E362_TextViewFont ), _pjcContainer, hsTmp.sfTextViewFont );
+
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvColors = _pjcContainer->GetMemberByName( (*_pjvSettings), _DEC_S_C512C6A9_Colors );
+		if ( pjvColors && pjvColors->vtType == lson::CJsonContainer::LSON_VT_ARRAY ) {
+			for ( size_t I = 0; I < pjvColors->vArray.size() && hsTmp.vColors.size() < MX_UI_MAX_COLORS; ++I ) {
+				const lson::CJsonContainer::LSON_JSON_VALUE * pjvColor = &_pjcContainer->GetValue( pjvColors->vArray[I] );
+				if ( pjvColor->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { continue; }
+				MX_SAVED_COLOR scThis;
+				const lson::CJsonContainer::LSON_JSON_VALUE * pjvName = _pjcContainer->GetMemberByName( (*pjvColor), _DEC_S_FE11D138_Name );
+				if ( !pjvName || !GetString( (*pjvName), _pjcContainer, scThis.wsName ) || scThis.wsName.empty() ) { continue; }
+				double dFore = 0.0, dBack = 0.0;
+				if ( !GetNumber( pjvColor, _pjcContainer, _DEC_S_FC61DA43_Fore, dFore ) || !GetNumber( pjvColor, _pjcContainer, _DEC_S_CDFC6E09_Back, dBack ) ) { continue; }
+				if ( dFore < 0.0 || dFore > 4294967295.0 || dBack < 0.0 || dBack > 4294967295.0 ) { continue; }
+				scThis.crFore = static_cast<COLORREF>(dFore);
+				scThis.crBack = static_cast<COLORREF>(dBack);
+				hsTmp.vColors.push_back( std::move( scThis ) );
+			}
+		}
+
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvStyles = _pjcContainer->GetMemberByName( (*_pjvSettings), _DEC_S_B1F6FFC3_Styles );
+		if ( pjvStyles && pjvStyles->vtType == lson::CJsonContainer::LSON_VT_ARRAY ) {
+			for ( size_t I = 0; I < pjvStyles->vArray.size() && I < MX_UI_MAX_STYLES; ++I ) {
+				hsTmp.vStyles.push_back( std::vector<MX_SAVED_VALUE>() );
+				const lson::CJsonContainer::LSON_JSON_VALUE & jvStyle = _pjcContainer->GetValue( pjvStyles->vArray[I] );
+				if ( jvStyle.vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { continue; }
+				for ( size_t J = 0; J < jvStyle.oObject.vMembers.size() && hsTmp.vStyles[I].size() < MX_UI_MAX_STYLE_VALUES; ++J ) {
+					const lson::CJsonContainer::LSON_JSON_VALUE & jvVal = _pjcContainer->GetValue( jvStyle.oObject.vMembers[J].stValue );
+					if ( jvVal.vtType != lson::CJsonContainer::LSON_VT_DECIMAL || !std::isfinite( jvVal.u.dDecimal ) ) { continue; }
+					hsTmp.vStyles[I].push_back( MX_SAVED_VALUE( std::string( _pjcContainer->GetString( jvStyle.oObject.vMembers[J].stName ) ), jvVal.u.dDecimal ) );
+				}
+			}
+		}
+		hsTmp.bValid = true;
+		_hsSettings = std::move( hsTmp );
 		return true;
 	}
 

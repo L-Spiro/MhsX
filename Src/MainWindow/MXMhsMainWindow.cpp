@@ -879,6 +879,7 @@ namespace mx {
 		m_sstLastSubsearchType = MX_SST_STANDARD;
 
 		switch ( m_pmhMemHack->Searcher().LastSearchParms().stType ) {
+			case CUtilities::MX_ST_POINTER_SEARCH : {}
 			case CUtilities::MX_ST_DATATYPE_SEARCH : {
 				CStandardSubsearchLayout::CreateStandardSubsearchDialog( this, m_pmhMemHack );
 				break;
@@ -1128,13 +1129,58 @@ namespace mx {
 
 	// Opens a process given its path.
 	bool CMhsMainWindow::OpenProcessByPath( const CSecureWString &_swsPath ) {
-		MX_OPTIONS oOptions = m_pmhMemHack->Options();
+		if ( !m_pmhMemHack || _swsPath.empty() ) { return false; }
+		try {
+			const std::wstring wsPath = _swsPath.c_str();
+			const CSecureWString swsTitle = _DEC_WS_1F5B6548_Open_Recent;
+			DWORD dwId = CMemHack::FindProcessByPath( wsPath );
+			if ( dwId == DWINVALID ) {
+				std::error_code ecErr;
+				if ( !std::filesystem::is_regular_file( std::filesystem::path( wsPath ), ecErr ) ) {
+					const std::wstring wsMsg = _DEC_WS_75BF3021_The_file_no_longer_exists__r_n + wsPath + _DEC_WS_2B8B196E__r_n_r_nRemove_it_from_the_list_;
+					if ( CBase::PromptYesNo( Wnd(), wsMsg.c_str(), swsTitle.c_str() ) ) {
+						MX_OPTIONS oOptions = m_pmhMemHack->Options();
+						oOptions.vProcessHistory.erase( std::remove_if( oOptions.vProcessHistory.begin(), oOptions.vProcessHistory.end(), [&]( const CSecureWString &_swsThis ) {
+							return ::_wcsicmp( _swsThis.c_str(), wsPath.c_str() ) == 0;
+						} ), oOptions.vProcessHistory.end() );
+						m_pmhMemHack->SetOptions( oOptions );
+						UpdateOpenRecent();
+					}
+					return false;
+				}
 
-		/*CUtilities::AddOrMove( oOptions.vProcessHistory, _swsPath, MX_R_RECENT_PROCESSES_SIZE );
-		m_pmhMemHack->SetOptions( oOptions );*/
+				const std::wstring wsMsg = _DEC_WS_612A0EFF_The_process_is_not_running__r_n + wsPath + _DEC_WS_D3CA9977__r_n_r_nStart_it_and_open_it_;
+				if ( !CBase::PromptYesNo( Wnd(), wsMsg.c_str(), swsTitle.c_str() ) ) { return false; }
 
-		UpdateOpenRecent();
-		return true;
+				const std::wstring wsDir = std::filesystem::path( wsPath ).parent_path().wstring();
+				SHELLEXECUTEINFOW seiInfo = { sizeof( seiInfo ) };
+				seiInfo.fMask = SEE_MASK_NOCLOSEPROCESS;
+				seiInfo.hwnd = Wnd();
+				seiInfo.lpFile = wsPath.c_str();
+				seiInfo.lpDirectory = wsDir.size() ? wsDir.c_str() : nullptr;
+				seiInfo.nShow = SW_SHOWNORMAL;
+				if ( !::ShellExecuteExW( &seiInfo ) || !seiInfo.hProcess ) {
+					CBase::MessageBoxError( Wnd(), _DEC_WS_0A71EFE5_Failed_to_start_the_process_.c_str(), swsTitle.c_str() );
+					return false;
+				}
+				LSW_HANDLE hProcess( seiInfo.hProcess );
+				dwId = ::GetProcessId( hProcess.hHandle );
+				if ( !dwId ) {
+					CBase::MessageBoxError( Wnd(), _DEC_WS_0A71EFE5_Failed_to_start_the_process_.c_str(), swsTitle.c_str() );
+					return false;
+				}
+				::WaitForInputIdle( hProcess.hHandle, 2000 );
+			}
+
+			if ( !m_pmhMemHack->OpenProcess( dwId ) ) {
+				CBase::MessageBoxError( Wnd(), _DEC_WS_4D2AD393_Failed_to_open_the_process_.c_str(), swsTitle.c_str() );
+				UpdateOpenRecent();
+				return false;
+			}
+			UpdateOpenRecent();
+			return true;
+		}
+		catch ( ... ) { return false; }
 	}
 
 	// Updates the Open Recent menu.
@@ -1304,7 +1350,7 @@ namespace mx {
 			lson::CJson::CreateObjectElement( "", eRoot );
 			if ( !m_pmhMemHack->SaveSettings( &eRoot, nullptr, m_pmhMemHack->Options() ) ) { return false; }
 			if ( !m_pmhMemHack->HotkeyManager().SaveSettings( &eRoot, nullptr ) ) { return false; }
-			m_pmhMemHack->UiState().Save( &eRoot );
+			m_pmhMemHack->UiState().Save( &eRoot, m_pmhMemHack->Options() );
 			if ( !lson::CJson::WriteElement( eRoot, vBuffer, 0 ) ) { return false; }
 			/*vBuffer.push_back( 0 );
 			::OutputDebugStringA( reinterpret_cast<LPCSTR>(vBuffer.data()) );*/
@@ -1343,7 +1389,7 @@ namespace mx {
 			vBuffer.push_back( 0 );
 
 			if ( !jSon.SetJson( reinterpret_cast<char *>(vBuffer.data()) ) ) { return false; }
-			m_pmhMemHack->UiState().Load( &jSon );
+			m_pmhMemHack->UiState().Load( &jSon, oOptions );
 			if ( !m_pmhMemHack->LoadSettings( &jSon, nullptr, oOptions ) ) { return false; }
 			if ( !m_pmhMemHack->HotkeyManager().LoadSettings( &jSon, nullptr ) ) { return false; }
 		}

@@ -33,6 +33,89 @@
 
 namespace mx {
 
+	/** A setting of a kind of view that is saved: its name, the range of values it accepts, and how to read and write it. */
+	struct MX_STYLE_FIELD {
+		std::string																sName;																/**< The name of the setting. */
+		double																	dMin;																/**< The lowest value accepted. */
+		double																	dMax;																/**< The highest value accepted. */
+		double																	(* pfGet)( const CHexEditorControl::MX_STYLE &_sStyle );			/**< Reads the setting. */
+		void																	(* pfSet)( CHexEditorControl::MX_STYLE &_sStyle, double _dValue );	/**< Writes the setting. */
+	};
+
+#define MX_STYLE_FIELD_ENTRY( NAME, MEMBER, TYPE, MIN, MAX )																						\
+	vRet.push_back( MX_STYLE_FIELD{ NAME, double( MIN ), double( MAX ),																				\
+		[]( const CHexEditorControl::MX_STYLE &_sStyle ) -> double { return static_cast<double>(_sStyle.MEMBER); },								\
+		[]( CHexEditorControl::MX_STYLE &_sStyle, double _dValue ) { _sStyle.MEMBER = static_cast<TYPE>(static_cast<int64_t>(_dValue)); } } )
+
+	/**
+	 * Gets the settings of a kind of view that are saved.
+	 *
+	 * \return Returns the settings that are saved.
+	 **/
+	static std::vector<MX_STYLE_FIELD> MX_StyleFields() {
+		std::vector<MX_STYLE_FIELD> vRet;
+		MX_STYLE_FIELD_ENTRY( _DEC_S_4854B169_CharSet, csCharSet, CCharSets::MX_CHAR_SETS, 0, CCharSets::MX_CS_VIETNAMESE );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_D7F5A7A0_AddressFormat, daAddressStyle.afFormat, CHexEditorControl::MX_ADDRESS_FMT, 0, CHexEditorControl::MX_AF_SHORT_DEC );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_FDD3D81B_AddressLowercaseHex, daAddressStyle.bLowercaseHex, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_E85C34D1_AddressColonIn, daAddressStyle.bShowColonIn, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_AA404485_AddressColonAfter, daAddressStyle.bShowColonAfter, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_715E0D36_AddressTypeSpec, daAddressStyle.bShowTypeSpec, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_A5119CBC_AddressMinimizeDigits, daAddressStyle.bMinimizeDigits, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_77707767_AddressShortSuffixW, daAddressStyle.bUseShortSuffixW, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_D86DB8D4_BytesPerRow, uiBytesPerRow, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_13F4C624_DesiredBytesPerRow, uiDesiredBytesPerRow, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_EDCCC562_DivisionSpacing, ui64DivisionSpacing, uint64_t, 0, 0xFFFFFFFFULL );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_7A5E62F1_FloatDigits, ui32FloatDigits, uint32_t, 1, 100 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_813AC135_ShowAddressGutter, bShowAddressGutter, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_475274E0_ShowLeftNumbers, bShowLeftNumbers, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_21D5DDAD_ShowRightArea, bShowRightArea, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_530E9676_ShowMiniMap, bShowMiniMap, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_3C7FA2D5_ShowRuler, bShowRuler, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_E444EA73_ShowRulerLabels, bShowRulerLabels, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_8B220D2C_ShowRulerArrows, bShowRulerArrows, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_93C77EE4_SelectColumnMode, bSelectColumnMode, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_178FC0FD_LeftFormat, dfLeftNumbersFmt, MX_DATA_FMT, 0, MX_DF_PCM32 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_1BFAF874_GroupSize, uiGroupSize, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_E597922D_SpacesBetweenBytes, uiSpacesBetweenBytes, uint32_t, 0, 64 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_49058E85_ExtraSpacesBetweenGroups, uiExtraSpacesBetweenGroups, uint32_t, 0, 64 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_2D588FA2_RightFormat, dfRightNumbersFmt, MX_DATA_FMT, 0, MX_DF_PCM32 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_AEEC6DBE_LeftAddrPadding, i32LeftAddrPadding, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_B9468434_PadAfterGutter, i32PadAfterGutterPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_E03AF141_PadBetweenNumbersAndText, i32PadBetweenNumbersAndTextPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_7F3A992B_PadNumbersLeft, i32PadNumbersLeftPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_5B1A3840_PadNumbersRight, i32PadNumbersRightPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_9B8CDF10_PadScrollableLeft, i32PadScrollableLeftPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_EAF56722_PadScrollableRight, i32PadScrollableRightPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_C70F6A3D_PadBeforeMiniMap, i32PadBeforeMiniMapPx, int32_t, 0, 1000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_6DFD5B11_LineSpacing, i32LineSpacingPx, int32_t, 0, 65535 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_6A4A50F2_RulerFormat, rfRulerFmt, CHexEditorControl::MX_RULER_FMT, 0, CHexEditorControl::MX_RF_DEC );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_1F961FC4_RulerDecimal, bDecimal, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_32F566AE_RulerNumbers, bNumbers, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_DEECDB6A_MiniMapWidth, i32MiniMapWidthPx, int32_t, 1, 10000 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_C45A801E_MiniMapColors, mmMiniMap.cColors, CMiniMap::MX_COLORS, 0, CMiniMap::MX_C_CUSTOM );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_2D3EA7F9_MiniMapBrightness, mmMiniMap.i32Brightness, int32_t, -100, 100 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_6E0085CC_MiniMapContrast, mmMiniMap.ui32Contrast, uint32_t, 0, 100 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_29570AC7_MiniMapZoom, mmMiniMap.ui32Zoom, uint32_t, 1, 64 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_A3678608_MiniMapBytesPerRow, mmMiniMap.ui32BytesPerRow, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_18830C3E_MiniMapSnapLines, mmMiniMap.ui32SnapLines, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_310AD05D_MiniMapCustomLow, mmMiniMap.crCusLow, COLORREF, 0, 0xFFFFFF );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_45ADD8CA_MiniMapCustomHigh, mmMiniMap.crCusHi, COLORREF, 0, 0xFFFFFF );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_36BDFDF3_MiniMapAutoSnap, mmMiniMap.bAutoSnap, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_6F2FDDBF_MiniMapRightSide, mmMiniMap.bRightSize, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_CA3FF88D_MiniMapHighlightStructs, mmMiniMap.bHighlightStructs, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_8A6E68A6_MiniMapLow, mmMiniMap.ui8Lo, uint8_t, 0, 255 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_6F7997E6_MiniMapHigh, mmMiniMap.ui8Hi, uint8_t, 0, 255 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_7C4639D9_HighlightNewLines, bHighlightNewLines, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_617D19F4_HighlightAlphaNumeric, bHighlightAlphaNumeric, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_7D2BBCF4_HighlightControl, bHighlightControl, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_62D463AB_HighlightNonAscii, bHighlightNonAscii, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_5778BE31_HighlightZeros, bHighlightZeros, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_987FBE34_HighlightPointers, bHighlightPointers, bool, 0, 1 );
+		return vRet;
+	}
+
+#undef MX_STYLE_FIELD_ENTRY
+
 	// == Members.
 	// The main window class.
 	ATOM CDeusHexMachinaWindow::m_aAtom = 0;
@@ -135,9 +218,14 @@ namespace mx {
 		CToolBar * plvToolBar = static_cast<CToolBar *>(FindChild( Layout::MX_W_TOOLBAR0 ));
 		CRebar * plvRebar = static_cast<CRebar *>(FindChild( Layout::MX_W_REBAR0 ));
 
+		ApplyHexSettings();
 		CHexEditorControl::ChooseDefaultFont( m_fsFixedRowFont, m_wDpiY, Wnd() );
-		CHexEditorControl::ComputeFontMetrics( m_fsFixedRowFont, m_wDpiY, Wnd() );
 		CHexEditorControl::ChooseDefaultFont( m_fsTextViewFont, m_wDpiY, Wnd() );
+		if ( m_pmhMemHack && m_pmhMemHack->UiState().hsHexSettings.bValid ) {
+			ApplySavedFont( m_fsFixedRowFont, m_pmhMemHack->UiState().hsHexSettings.sfFixedRowFont );
+			ApplySavedFont( m_fsTextViewFont, m_pmhMemHack->UiState().hsHexSettings.sfTextViewFont );
+		}
+		CHexEditorControl::ComputeFontMetrics( m_fsFixedRowFont, m_wDpiY, Wnd() );
 		CHexEditorControl::ComputeFontMetrics( m_fsTextViewFont, m_wDpiY, Wnd() );
 
 		plvToolBar->SetImageList( 0, m_iImages );
@@ -3965,9 +4053,135 @@ namespace mx {
 			CUiState::CaptureWindow( this, MultiSplitter(), KnownDockables(), usState.wHexEditor );
 			usState.sInspector = m_isInspectorSettings;
 			usState.bHaveInspector = true;
+			CaptureHexSettings( usState.hsHexSettings );
 			m_bUiCaptured = true;
 		}
 		catch ( ... ) {}
+	}
+
+	/**
+	 * Stores the fonts, colors, and view settings of the Hex Editor.
+	 *
+	 * \param _hsSettings Receives the settings.
+	 **/
+	void CDeusHexMachinaWindow::CaptureHexSettings( CUiState::MX_HEX_SETTINGS &_hsSettings ) const {
+		try {
+			CUiState::MX_HEX_SETTINGS hsTmp;
+			const std::vector<MX_STYLE_FIELD> vFields = MX_StyleFields();
+			for ( size_t I = 0; I < CHexEditorControl::MX_EA_TOTAL; ++I ) {
+				std::vector<CUiState::MX_SAVED_VALUE> vValues;
+				for ( const auto & sfField : vFields ) {
+					vValues.push_back( CUiState::MX_SAVED_VALUE( sfField.sName, sfField.pfGet( m_sOptions[I] ) ) );
+				}
+				hsTmp.vStyles.push_back( std::move( vValues ) );
+			}
+			CaptureFont( m_fsFixedRowFont, hsTmp.sfFixedRowFont );
+			CaptureFont( m_fsTextViewFont, hsTmp.sfTextViewFont );
+
+#define MX_COLOR( NAME, TEXTNAME, FG, BG )																											\
+	hsTmp.vColors.push_back( CUiState::MX_SAVED_COLOR{ std::wstring( TEXTNAME ), m_hecFgColors.cr ## NAME, m_hecBgColors.cr ## NAME } );
+#include "MXHexEditorColorImpl.h"
+#undef MX_COLOR
+
+			hsTmp.bValid = true;
+			_hsSettings = std::move( hsTmp );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Applies the saved colors and view settings of the Hex Editor (before any views are created).
+	 **/
+	void CDeusHexMachinaWindow::ApplyHexSettings() {
+		if ( !m_pmhMemHack ) { return; }
+		try {
+			const CUiState::MX_HEX_SETTINGS & hsSettings = m_pmhMemHack->UiState().hsHexSettings;
+			if ( !hsSettings.bValid ) { return; }
+			const std::vector<MX_STYLE_FIELD> vFields = MX_StyleFields();
+			for ( size_t I = 0; I < CHexEditorControl::MX_EA_TOTAL && I < hsSettings.vStyles.size(); ++I ) {
+				CHexEditorControl::MX_STYLE & sStyle = m_sOptions[I];
+				for ( const auto & svValue : hsSettings.vStyles[I] ) {
+					for ( const auto & sfField : vFields ) {
+						if ( sfField.sName == svValue.first ) {
+							if ( std::isfinite( svValue.second ) ) {
+								sfField.pfSet( sStyle, std::clamp( svValue.second, sfField.dMin, sfField.dMax ) );
+							}
+							break;
+						}
+					}
+				}
+				if ( sStyle.mmMiniMap.cColors > CMiniMap::MX_C_TWILIGHTSHIFTED && sStyle.mmMiniMap.cColors != CMiniMap::MX_C_CUSTOM ) {
+					sStyle.mmMiniMap.cColors = CMiniMap::MX_C_NONE;
+				}
+				if ( sStyle.uiGroupSize == 0 || sStyle.uiBytesPerRow % sStyle.uiGroupSize ) { sStyle.uiGroupSize = 1; }
+			}
+
+#define MX_COLOR( NAME, TEXTNAME, FG, BG )																											\
+	{																																				\
+		const std::wstring wsName = TEXTNAME;																										\
+		for ( const auto & scColor : hsSettings.vColors ) {																							\
+			if ( scColor.wsName == wsName ) {																										\
+				m_hecFgColors.cr ## NAME = scColor.crFore;																							\
+				m_hecBgColors.cr ## NAME = scColor.crBack;																							\
+				break;																																\
+			}																																		\
+		}																																			\
+	}
+#include "MXHexEditorColorImpl.h"
+#undef MX_COLOR
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Applies a saved font to one of the Hex Editor's fonts.  If the saved font cannot be created, the default font is used.
+	 *
+	 * \param _fsSet The font to change.
+	 * \param _sfFont The saved font.
+	 **/
+	void CDeusHexMachinaWindow::ApplySavedFont( CHexEditorControl::MX_FONT_SET &_fsSet, const CUiState::MX_SAVED_FONT &_sfFont ) {
+		if ( !_sfFont.bValid || _sfFont.wsFace.empty() || _sfFont.wsFace.size() >= LF_FACESIZE || _sfFont.i32PointSize < 1 ) { return; }
+		LOGFONTW lfFont = _fsSet.lfFontParms;
+		if ( ::wcsncpy_s( lfFont.lfFaceName, _sfFont.wsFace.c_str(), _TRUNCATE ) != 0 ) { return; }
+		lfFont.lfHeight = -::MulDiv( _sfFont.i32PointSize, m_wDpiY ? m_wDpiY : USER_DEFAULT_SCREEN_DPI, 72 );
+		lfFont.lfWidth = 0;
+		lfFont.lfWeight = _sfFont.i32Weight;
+		lfFont.lfItalic = _sfFont.ui8Italic;
+		lfFont.lfUnderline = _sfFont.ui8Underline;
+		lfFont.lfStrikeOut = _sfFont.ui8StrikeOut;
+		lfFont.lfCharSet = _sfFont.ui8CharSet;
+		lfFont.lfQuality = _sfFont.ui8Quality;
+		lfFont.lfPitchAndFamily = _sfFont.ui8PitchAndFamily;
+		if ( _fsSet.fFont.CreateFontIndirectW( &lfFont ) ) {
+			_fsSet.lfFontParms = lfFont;
+			_fsSet.i32PointSize = _sfFont.i32PointSize;
+		}
+		else {
+			CHexEditorControl::ChooseDefaultFont( _fsSet, m_wDpiY, Wnd() );
+		}
+	}
+
+	/**
+	 * Stores one of the Hex Editor's fonts.
+	 *
+	 * \param _fsSet The font.
+	 * \param _sfFont Receives the font.
+	 **/
+	void CDeusHexMachinaWindow::CaptureFont( const CHexEditorControl::MX_FONT_SET &_fsSet, CUiState::MX_SAVED_FONT &_sfFont ) {
+		const size_t sLen = ::wcsnlen( _fsSet.lfFontParms.lfFaceName, LF_FACESIZE );
+		if ( !sLen || sLen >= LF_FACESIZE || _fsSet.i32PointSize < 1 ) { return; }
+		CUiState::MX_SAVED_FONT sfTmp;
+		sfTmp.wsFace.assign( _fsSet.lfFontParms.lfFaceName, sLen );
+		sfTmp.i32PointSize = _fsSet.i32PointSize;
+		sfTmp.i32Weight = _fsSet.lfFontParms.lfWeight;
+		sfTmp.ui8Italic = _fsSet.lfFontParms.lfItalic;
+		sfTmp.ui8Underline = _fsSet.lfFontParms.lfUnderline;
+		sfTmp.ui8StrikeOut = _fsSet.lfFontParms.lfStrikeOut;
+		sfTmp.ui8CharSet = _fsSet.lfFontParms.lfCharSet;
+		sfTmp.ui8Quality = _fsSet.lfFontParms.lfQuality;
+		sfTmp.ui8PitchAndFamily = _fsSet.lfFontParms.lfPitchAndFamily;
+		sfTmp.bValid = true;
+		_sfFont = std::move( sfTmp );
 	}
 
 	/**

@@ -87,6 +87,9 @@ namespace mx {
 			int32_t							ui32Alignment = 0;
 			CUtilities::MX_BYTESWAP			bsByteSwapping = CUtilities::MX_BS_NONE;
 
+			bool							bPtrStaticOnly = false;						/**< Pointer search: only pointers stored in modules (static addresses) are found. */
+			bool							bPtrAllowMisaligned = false;				/**< Pointer search: pointers may point to addresses that are not multiples of 4. */
+
 			// System settings & works.
 			bool *							pbAbort = nullptr;
 			int								iThreadPriority = 0;
@@ -285,6 +288,28 @@ namespace mx {
 			uint64_t						ui64Total;	// The total number of results to check.
 		};
 
+		/** A range of committed, accessible memory in the target process (a pointer into it can be dereferenced). */
+		struct MX_PTR_RANGE {
+			uint64_t						ui64Start;									/**< The first address in the range. */
+			uint64_t						ui64End;									/**< The address after the range. */
+		};
+
+		/** A thread of a pointer search. */
+		struct MX_PTR_SEARCH_THREAD {
+			CSearchResultBase *				psrbResults;								/**< Receives the results. */
+			MX_SEARCH_PARMS *				pspParms;									/**< The search parameters. */
+			const CAddressChunkList *		paclChunks;									/**< The chunks to search. */
+			const std::vector<MX_PTR_RANGE> *
+											pvRanges;									/**< The memory a pointer may point to, sorted by address. */
+			CProcess *						ppProcess;									/**< The target process. */
+			HWND							hProgressUpdate;							/**< The progress bar to update, or NULL. */
+			size_t							stStartIdx;									/**< The first chunk to search. */
+			size_t							stEndIdx;									/**< The chunk after the last to search. */
+			uint32_t						ui32Size;									/**< The size of a pointer (4 or 8). */
+			volatile int32_t				i32Result;									/**< 0 = pending, 1 = success, -1 = failure. */
+			volatile LONG *					plProgress;									/**< The number of chunks searched by all threads. */
+		};
+
 		// Primitive-search thread.
 		struct MX_PRIM_SEARCH_THREAD {
 			CSearchResultBase *				psrbResults;
@@ -390,6 +415,41 @@ namespace mx {
 		// An Expression Search where ?? is an address and the size depends on the script return value.
 		bool								ExpressionSearchAddressDynamicSize( MX_SEARCH_PARMS &_spParms, const CAddressChunkList &_aclChunks, HWND _hProgressUpdate );
 
+		/**
+		 * Searches for pointers: pointer-sized values at pointer-aligned addresses that point to committed, accessible memory in the
+		 *	target process and that pass the evaluation in the search parameters.
+		 *
+		 * \param _spParms The search parameters.  The data type is set to the pointer type of the target process.
+		 * \param _aclChunks The chunks to search.
+		 * \param _hProgressUpdate The progress bar to update, or NULL.
+		 * \return Returns true if the search finished without errors.
+		 **/
+		bool								PointerSearch( MX_SEARCH_PARMS &_spParms, const CAddressChunkList &_aclChunks, HWND _hProgressUpdate );
+
+		/**
+		 * Gathers the ranges of committed, accessible memory in the target process, sorted by address, with touching ranges joined.
+		 *
+		 * \param _vRanges Receives the ranges.
+		 * \return Returns true if the ranges were gathered.
+		 **/
+		bool								GatherPointerTargets( std::vector<MX_PTR_RANGE> &_vRanges ) const;
+
+		/**
+		 * Determines whether an address is inside one of the given ranges.
+		 *
+		 * \param _ui64Address The address to check.
+		 * \param _vRanges The ranges, sorted by address.
+		 * \return Returns true if the address is inside one of the ranges.
+		 **/
+		static inline bool					AddressInPointerTargets( uint64_t _ui64Address, const std::vector<MX_PTR_RANGE> &_vRanges ) {
+			auto aIt = std::upper_bound( _vRanges.begin(), _vRanges.end(), _ui64Address, []( uint64_t _ui64Val, const MX_PTR_RANGE &_prRange ) {
+				return _ui64Val < _prRange.ui64Start;
+			} );
+			if ( aIt == _vRanges.begin() ) { return false; }
+			--aIt;
+			return _ui64Address < (*aIt).ui64End;
+		}
+
 
 		// ===========
 		// Subsearches
@@ -478,6 +538,14 @@ namespace mx {
 		// ==============
 		// Called on the chunk list to scan multiple parts at the same time.
 		static DWORD WINAPI					PrimitiveExactValueSearchThreadProc( LPVOID _lpParameter );
+
+		/**
+		 * Searches a part of the chunk list for pointers.
+		 *
+		 * \param _lpParameter A pointer to an MX_PTR_SEARCH_THREAD structure.
+		 * \return Returns true if the search finished without errors.
+		 **/
+		static DWORD WINAPI					PointerSearchThreadProc( LPVOID _lpParameter );
 
 		// Called on the chunk list to scan multiple parts at the same time.
 		static DWORD WINAPI					PrimitiveRelativeSearchThreadProc( LPVOID _lpParameter );

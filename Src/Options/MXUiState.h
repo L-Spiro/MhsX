@@ -14,10 +14,13 @@
 
 namespace mx {
 
+	struct MX_OPTIONS;
+
 	/**
 	 * Where the windows of MHS X are and how they are arranged (window positions, what is docked where, splitter sizes, which
-	 *	dockables are open), plus settings of the windows that are saved with them (recent files, Inspector settings).  Saved in the
-	 *	settings JSON file under "Ui".
+	 *	dockables are open), plus settings of the windows that are saved with them (recent processes, and the Hex Editor's recent
+	 *	files, Inspector settings, fonts, colors, and view settings).  Saved in the settings JSON file under "Ui", with everything
+	 *	that belongs to the Hex Editor under "HexEditor".
 	 **/
 	class CUiState {
 	public :
@@ -70,6 +73,39 @@ namespace mx {
 		/** A dockable that a window can have: its control ID and the dockable (nullptr if it is closed). */
 		typedef std::pair<WORD, lsw::CDockable *>							MX_KNOWN_DOCKABLE;
 
+		/** A font of the Hex Editor. */
+		struct MX_SAVED_FONT {
+			bool															bValid = false;			/**< Was the font saved? */
+			std::wstring													wsFace;					/**< The face name. */
+			int32_t															i32PointSize = 0;		/**< The size in points. */
+			int32_t															i32Weight = FW_NORMAL;	/**< The weight. */
+			uint8_t															ui8Italic = FALSE;		/**< Is it italic? */
+			uint8_t															ui8Underline = FALSE;	/**< Is it underlined? */
+			uint8_t															ui8StrikeOut = FALSE;	/**< Is it struck out? */
+			uint8_t															ui8CharSet = DEFAULT_CHARSET;					/**< The character set. */
+			uint8_t															ui8Quality = DEFAULT_QUALITY;					/**< The output quality. */
+			uint8_t															ui8PitchAndFamily = FIXED_PITCH | FF_MODERN;	/**< The pitch and family. */
+		};
+
+		/** A color of the Hex Editor. */
+		struct MX_SAVED_COLOR {
+			std::wstring													wsName;					/**< The name of the color. */
+			COLORREF														crFore = 0;				/**< The foreground color. */
+			COLORREF														crBack = 0;				/**< The background color. */
+		};
+
+		/** A setting saved as a number: its name and its value. */
+		typedef std::pair<std::string, double>								MX_SAVED_VALUE;
+
+		/** The fonts, colors, and view settings of the Hex Editor. */
+		struct MX_HEX_SETTINGS {
+			bool															bValid = false;			/**< Were the settings saved? */
+			std::vector<std::vector<MX_SAVED_VALUE>>						vStyles;				/**< The settings of each kind of view (CHexEditorControl::MX_EDIT_AS). */
+			MX_SAVED_FONT													sfFixedRowFont;			/**< The font of the views with fixed rows. */
+			MX_SAVED_FONT													sfTextViewFont;			/**< The font of the text views. */
+			std::vector<MX_SAVED_COLOR>										vColors;				/**< The colors. */
+		};
+
 
 		// == Members.
 		/** The MHS X main window. */
@@ -78,12 +114,16 @@ namespace mx {
 		MX_WINDOW															wHexEditor;
 		/** The files most recently opened in the Hex Editor, most recent first. */
 		std::vector<CSecureWString>											vRecentFiles;
+		/** The fonts, colors, and view settings of the Hex Editor. */
+		MX_HEX_SETTINGS														hsHexSettings;
 		/** Were Inspector settings loaded? */
 		bool																bHaveInspector = false;
 		/** The Inspector settings. */
 		CInspector::MX_SETTINGS												sInspector;
 		/** The most recent files kept. */
 		static constexpr size_t												MX_MAX_RECENT_FILES = 16;
+		/** The most entries of a history list that are read. */
+		static constexpr size_t												MX_MAX_HISTORY = 100;
 
 
 		// == Functions.
@@ -105,17 +145,19 @@ namespace mx {
 		 * Saves the state as a "Ui" member of a JSON object.
 		 *
 		 * \param _peRoot The JSON object.
+		 * \param _oOptions The options holding the recent processes and the Hex Editor's histories.
 		 * \return Returns true if the state was added.
 		 **/
-		bool																Save( lson::CJson::LSON_ELEMENT * _peRoot ) const;
+		bool																Save( lson::CJson::LSON_ELEMENT * _peRoot, const MX_OPTIONS &_oOptions ) const;
 
 		/**
 		 * Loads the state from the "Ui" member of the root object of a JSON file.  Values that are missing keep their current values.
 		 *
 		 * \param _pjJson The JSON file.
+		 * \param _oOptions Receives the recent processes and the Hex Editor's histories.
 		 * \return Returns true if the state was found.
 		 **/
-		bool																Load( lson::CJson * _pjJson );
+		bool																Load( lson::CJson * _pjJson, MX_OPTIONS &_oOptions );
 
 		/**
 		 * Captures the state of a window: its position, the arrangement of its splitter, and which of its dockables are open, docked,
@@ -160,6 +202,41 @@ namespace mx {
 		 * \param _peParent The JSON object to which to add it.
 		 **/
 		static void															SaveWindow( const MX_WINDOW &_wWindow, const std::string &_sName, lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Adds the members of a window to a JSON object.
+		 *
+		 * \param _wWindow The window.
+		 * \param _peWindow The JSON object.
+		 **/
+		static void															SaveWindowFields( const MX_WINDOW &_wWindow, lson::CJson::LSON_ELEMENT * _peWindow );
+
+		/**
+		 * Saves a list of strings as an array.
+		 *
+		 * \param _vList The strings.
+		 * \param _sName The name of the JSON member.
+		 * \param _peParent The JSON object to which to add it.
+		 **/
+		static void															SaveStrings( const std::vector<CSecureWString> &_vList, const std::string &_sName,
+			lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Saves a font of the Hex Editor.
+		 *
+		 * \param _sfFont The font.
+		 * \param _sName The name of the JSON member.
+		 * \param _peParent The JSON object to which to add it.
+		 **/
+		static void															SaveFont( const MX_SAVED_FONT &_sfFont, const std::string &_sName, lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Saves the fonts, colors, and view settings of the Hex Editor.
+		 *
+		 * \param _hsSettings The settings.
+		 * \param _peParent The JSON object to which to add them.
+		 **/
+		static void															SaveHexSettings( const MX_HEX_SETTINGS &_hsSettings, lson::CJson::LSON_ELEMENT * _peParent );
 
 		/**
 		 * Saves a node of the arrangement of a splitter.
@@ -212,6 +289,41 @@ namespace mx {
 		 **/
 		static bool															LoadInspector( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvInspector, lson::CJsonContainer * _pjcContainer,
 			CInspector::MX_SETTINGS &_sSettings );
+
+		/**
+		 * Loads a list of strings from an array member of a JSON object.  Empty strings are skipped.
+		 *
+		 * \param _pjvObject The JSON object.
+		 * \param _pjcContainer The JSON container.
+		 * \param _sName The name of the member.
+		 * \param _vList Receives the strings.
+		 * \param _sMax The most strings read.
+		 * \return Returns true if the member is an array.
+		 **/
+		static bool															LoadStrings( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvObject, lson::CJsonContainer * _pjcContainer,
+			const std::string &_sName, std::vector<CSecureWString> &_vList, size_t _sMax );
+
+		/**
+		 * Loads a font of the Hex Editor.
+		 *
+		 * \param _pjvFont The JSON object.
+		 * \param _pjcContainer The JSON container.
+		 * \param _sfFont Receives the font.
+		 * \return Returns true if the font was loaded.
+		 **/
+		static bool															LoadFont( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvFont, lson::CJsonContainer * _pjcContainer,
+			MX_SAVED_FONT &_sfFont );
+
+		/**
+		 * Loads the fonts, colors, and view settings of the Hex Editor.
+		 *
+		 * \param _pjvSettings The JSON object.
+		 * \param _pjcContainer The JSON container.
+		 * \param _hsSettings Receives the settings.
+		 * \return Returns true if the settings were loaded.
+		 **/
+		static bool															LoadHexSettings( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvSettings, lson::CJsonContainer * _pjcContainer,
+			MX_HEX_SETTINGS &_hsSettings );
 
 		/**
 		 * Reads a number member of a JSON object.
