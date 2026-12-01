@@ -158,8 +158,90 @@ namespace mx {
 			CUtilities::ToUnsigned( m_pmhMemHack->Searcher().TotalResultsQuick(), szBuffer, std::size( szBuffer ) );
 			pcbStatic->SetTextA( szBuffer );
 		}
+
+		if ( m_pmhMemHack && m_pmhMemHack->Searcher().LastSearchParms().stType == CUtilities::MX_ST_POINTER_SEARCH ) {
+			pcbCombo = static_cast<CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_LEFT_VALUE_COMBO ));
+			if ( pcbCombo ) { pcbCombo->SetTreatAsHex( TRUE ); }
+			pcbCombo = static_cast<CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_RIGHT_VALUE_COMBO ));
+			if ( pcbCombo ) { pcbCombo->SetTreatAsHex( TRUE ); }
+		}
+		FillSearchWithin();
 		UpdateDialog();
 		return CMainWindow::InitDialog();
+	}
+
+	/**
+	 * Fills the Search Within combo box with the searches whose results were kept and selects the current one.
+	 **/
+	void CStandardSubsearchWindow::FillSearchWithin() {
+		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO ));
+		if ( !pcbCombo || !m_pmhMemHack ) { return; }
+		try {
+			CSearcher & sSearcher = m_pmhMemHack->Searcher();
+			const size_t sTotal = sSearcher.SearchRecords();
+			const size_t sCur = sSearcher.CurrentSearchRecord();
+			const CSecureWString swsFormat = _DEC_WS_F4E97809__u___s___s_results_;
+			const CSecureWString swsFormatSub = _DEC_WS_F57E0260__u___s___s_results__within__u_;
+			for ( size_t I = 0; I < sTotal; ++I ) {
+				CSearcher::MX_SEARCH_RECORD srRecord;
+				if ( !sSearcher.SearchRecord( I, srRecord ) ) { continue; }
+				CSecureWString swsDesc;
+				if ( srRecord.bSubsearch ) {
+					CUtilities::SubEvaluationTypeToString( static_cast<CUtilities::MX_SUB_EVAL_TYPES>(srRecord.spSubsearch.i32EvalType), swsDesc );
+				}
+				else {
+					CUtilities::SearchTypeToString( sSearcher.LastSearchParms().stType, swsDesc );
+					if ( sSearcher.LastSearchParms().stType == CUtilities::MX_ST_DATATYPE_SEARCH || sSearcher.LastSearchParms().stType == CUtilities::MX_ST_POINTER_SEARCH ) {
+						swsDesc.push_back( L',' );
+						swsDesc.push_back( L' ' );
+						CUtilities::EvaluationTypeToString( static_cast<CUtilities::MX_EVAL_TYPES>(sSearcher.LastSearchParms().i32EvalType), swsDesc );
+					}
+				}
+				char szTotal[64];
+				CUtilities::ToUnsigned( srRecord.ui64Total, szTotal, std::size( szTotal ) );
+				const std::wstring wsTotal = ee::CExpEval::StringToWString( szTotal );
+				WCHAR wszBuffer[256];
+				if ( srRecord.bSubsearch ) {
+					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormatSub.c_str(), static_cast<uint32_t>(I), swsDesc.c_str(), wsTotal.c_str(), static_cast<uint32_t>(srRecord.sBase) );
+				}
+				else {
+					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormat.c_str(), static_cast<uint32_t>(I), swsDesc.c_str(), wsTotal.c_str() );
+				}
+				INT iIdx = pcbCombo->AddString( wszBuffer );
+				pcbCombo->SetItemData( iIdx, static_cast<LPARAM>(I) );
+			}
+			pcbCombo->AutoSetMinListWidth();
+			if ( sCur != SIZE_MAX ) { pcbCombo->SetCurSelByItemData( static_cast<LPARAM>(sCur) ); }
+			pcbCombo->SetEnabled( sTotal > 1 );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Gets the search selected in the Search Within combo box.
+	 *
+	 * \return Returns the index of the selected search record, or SIZE_MAX for the current results.
+	 **/
+	size_t CStandardSubsearchWindow::SelectedSearchWithin() const {
+		const CComboBox * pcbCombo = static_cast<const CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO ));
+		if ( !pcbCombo || pcbCombo->GetCurSel() == -1 ) { return SIZE_MAX; }
+		return static_cast<size_t>(pcbCombo->GetCurSelItemData());
+	}
+
+	/**
+	 * Shows the number of results of the search selected in the Search Within combo box.
+	 **/
+	void CStandardSubsearchWindow::UpdateSearchWithinTotal() {
+		if ( !m_pmhMemHack ) { return; }
+		CStatic * pcbStatic = static_cast<CStatic *>(FindChild( CStandardSubsearchLayout::MX_C_INFO_RESULTS_VAL_LABEL ));
+		if ( !pcbStatic ) { return; }
+		uint64_t ui64Total = m_pmhMemHack->Searcher().TotalResultsQuick();
+		const size_t sSel = SelectedSearchWithin();
+		CSearcher::MX_SEARCH_RECORD srRecord;
+		if ( sSel != SIZE_MAX && m_pmhMemHack->Searcher().SearchRecord( sSel, srRecord ) ) { ui64Total = srRecord.ui64Total; }
+		char szBuffer[64];
+		CUtilities::ToUnsigned( ui64Total, szBuffer, std::size( szBuffer ) );
+		pcbStatic->SetTextA( szBuffer );
 	}
 
 	// WM_COMMAND from control.
@@ -196,6 +278,13 @@ namespace mx {
 			}
 			case CStandardSubsearchLayout::MX_C_SEARCH_TYPE_COMBO : {
 				if ( _wCtrlCode == CBN_EDITCHANGE || _wCtrlCode == CBN_SELCHANGE ) {
+					UpdateDialog();
+				}
+				break;
+			}
+			case CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO : {
+				if ( _wCtrlCode == CBN_SELCHANGE ) {
+					UpdateSearchWithinTotal();
 					UpdateDialog();
 				}
 				break;
@@ -301,6 +390,14 @@ namespace mx {
 		_spParmsIfValid.ssExpression.clear();
 
 		_spParmsIfValid.stInitialType = m_pmhMemHack->Searcher().LastSearchParms().stType;
+		_spParmsIfValid.sBaseSearch = SelectedSearchWithin();
+		if ( _spParmsIfValid.sBaseSearch != SIZE_MAX && _spParmsIfValid.sBaseSearch != m_pmhMemHack->Searcher().CurrentSearchRecord() ) {
+			CSearcher::MX_SEARCH_RECORD srRecord;
+			if ( !m_pmhMemHack->Searcher().SearchRecord( _spParmsIfValid.sBaseSearch, srRecord ) || !srRecord.bOnDisk ) {
+				_wsError = _DEC_WS_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_;
+				return false;
+			}
+		}
 
 		CUtilities::MX_DATA_TYPES dtDataType = m_pmhMemHack->Searcher().LastSearchParms().dtLVal.dtType;
 		_spParmsIfValid.dtLVal.dtType = dtDataType;

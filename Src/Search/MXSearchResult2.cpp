@@ -1,5 +1,7 @@
 #include "MXSearchResult2.h"
 
+#include <memory>
+
 namespace mx {
 
 	CSearchResult2::CSearchResult2() :
@@ -203,6 +205,90 @@ namespace mx {
 			ui64Count += m_vAddressLists[I]->ui64NumberOfEntries;
 		}
 		return ui64Count;
+	}
+
+	/**
+	 * Gets the number of bytes SaveToFile() writes.
+	 *
+	 * \return Returns the number of bytes SaveToFile() writes.
+	 **/
+	uint64_t CSearchResult2::SaveSize() const {
+		uint64_t ui64Size = sizeof( uint64_t ) * 2;
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			if ( !m_vAddressLists[I] ) { continue; }
+			ui64Size += sizeof( uint64_t ) * 3 + sizeof( uint16_t ) * 2 + m_vAddressLists[I]->ui64AllocSize;
+		}
+		return ui64Size;
+	}
+
+	/**
+	 * Writes the results to a file.  The results must not change while they are written.
+	 *
+	 * \param _fFile The file, opened for writing.
+	 * \param _pi64Progress If not nullptr, the number of bytes written is added to it as they are written.
+	 * \return Returns true if the results were written.
+	 **/
+	bool CSearchResult2::SaveToFile( CFile &_fFile, volatile LONG64 * _pi64Progress ) const {
+		uint64_t ui64Lists = 0;
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			if ( m_vAddressLists[I] ) { ++ui64Lists; }
+		}
+		if ( !WriteValue( _fFile, m_ui64Total, _pi64Progress ) || !WriteValue( _fFile, ui64Lists, _pi64Progress ) ) { return false; }
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			const MX_ADDRESS_ARRAY * paaArray = m_vAddressLists[I];
+			if ( !paaArray ) { continue; }
+			if ( !WriteValue( _fFile, paaArray->ui64Address, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui64NumberOfEntries, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui16SizeOfValues, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui16Align, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui64AllocSize, _pi64Progress ) ||
+				!WriteBytes( _fFile, paaArray->pui8Values, paaArray->ui64AllocSize, _pi64Progress ) ) { return false; }
+		}
+		return true;
+	}
+
+	/**
+	 * Replaces the results with results written by SaveToFile().
+	 *
+	 * \param _fFile The file, opened for reading and positioned at the results.
+	 * \return Returns true if the results were read.  On failure the object holds no results or partial results and should be discarded.
+	 **/
+	bool CSearchResult2::LoadFromFile( CFile &_fFile ) {
+		Reset();
+		lsw::CCriticalSection::CEnterCrit ecCrit( m_csCrit );
+		try {
+			uint64_t ui64Total = 0, ui64Lists = 0;
+			if ( !ReadValue( _fFile, ui64Total ) || !ReadValue( _fFile, ui64Lists ) ) { return false; }
+			constexpr uint64_t ui64HeaderSize = sizeof( uint64_t ) * 3 + sizeof( uint16_t ) * 2;
+			if ( ui64Lists > Remaining( _fFile ) / ui64HeaderSize ) { return false; }
+			uint64_t ui64Count = 0;
+			for ( uint64_t I = 0; I < ui64Lists; ++I ) {
+				uint64_t ui64Address = 0, ui64Entries = 0, ui64Alloc = 0;
+				uint16_t ui16Size = 0, ui16Align = 0;
+				if ( !ReadValue( _fFile, ui64Address ) || !ReadValue( _fFile, ui64Entries ) || !ReadValue( _fFile, ui16Size ) ||
+					!ReadValue( _fFile, ui16Align ) || !ReadValue( _fFile, ui64Alloc ) ) { return false; }
+				if ( !ui64Entries || !ui16Size || !ui16Align ) { return false; }
+				if ( ui64Alloc > Remaining( _fFile ) || ui64Alloc > SIZE_MAX ) { return false; }
+				if ( (ui64Entries - 1) > (ui64Alloc / ui16Align) ) { return false; }
+				if ( (ui64Entries - 1) * ui16Align + ui16Size != ui64Alloc ) { return false; }
+				std::unique_ptr<MX_ADDRESS_ARRAY> paaArray = std::make_unique<MX_ADDRESS_ARRAY>();
+				paaArray->pui8Values = new ( std::nothrow ) uint8_t[static_cast<size_t>(ui64Alloc)];
+				if ( !paaArray->pui8Values ) { return false; }
+				paaArray->ui64AllocSize = ui64Alloc;
+				paaArray->ui64Address = ui64Address;
+				paaArray->ui64NumberOfEntries = ui64Entries;
+				paaArray->ui16SizeOfValues = ui16Size;
+				paaArray->ui16Align = ui16Align;
+				if ( !ReadBytes( _fFile, paaArray->pui8Values, ui64Alloc ) ) { return false; }
+				m_vAddressLists.push_back( paaArray.get() );
+				paaArray.release();
+				ui64Count += ui64Entries;
+			}
+			if ( ui64Count != ui64Total ) { return false; }
+			m_ui64Total = ui64Total;
+			return true;
+		}
+		catch ( ... ) { return false; }
 	}
 
 }	// namespace mx

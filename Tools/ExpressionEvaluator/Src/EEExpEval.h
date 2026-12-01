@@ -1,5 +1,10 @@
 ﻿#pragma once
 
+// GCC knows __cdecl only on 32-bit x86 Windows; elsewhere it means nothing.
+#if defined( __GNUC__ ) && !defined( __clang__ ) && !defined( _WIN32 ) && !defined( __cdecl )
+#define __cdecl
+#endif	// #if defined( __GNUC__ ) && !defined( __clang__ ) && !defined( _WIN32 ) && !defined( __cdecl )
+
 #include "SinCos/EESinCos.h"
 
 #include <cassert>
@@ -4711,7 +4716,7 @@ namespace ee {
 				const long double ldSpan = ldStop - ldStart;
 				const long double ldRawCount = ldSpan / ldStep;
 
-				long double ldCeilCount = std::ceill( ldRawCount );
+				long double ldCeilCount = std::ceil( ldRawCount );
 				if ( ldCeilCount < static_cast<long double>(0) ) {
 					ldCeilCount = static_cast<long double>(0);
 				}
@@ -5456,10 +5461,10 @@ namespace ee {
 		
 	protected :
 		// == Members.
-#ifdef __GNUC__
+#ifdef __APPLE__
 		static ::mach_timebase_info_data_t
 										m_mtidInfoData;
-#endif	// #ifdef __GNUC__
+#endif	// #ifdef __APPLE__
 
 	};
 

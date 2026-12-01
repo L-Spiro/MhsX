@@ -870,7 +870,6 @@ namespace mx {
 			MX_JSON_NUMBER( _DEC_S_7183A384_Epsilon, _oOptions.dEpsilon, _peJson );
 			MX_JSON_NUMBER( _DEC_S_AE3F9CFF_Alignment, _oOptions.ui32Alignment, _peJson );
 			MX_JSON_BOOL( _DEC_S_22E9689D_Aligned, _oOptions.bAligned, _peJson );
-			MX_JSON_BOOL( _DEC_S_C5BA9DF2_SameAsOriginal, _oOptions.bSameAsOriginal, _peJson );
 
 			MX_JSON_BOOL( _DEC_S_13EE0CBD_MatchCase, _oOptions.bMatchCase, _peJson );
 			MX_JSON_BOOL( _DEC_S_E2A98D3C_WholeWord, _oOptions.bWholeWord, _peJson );
@@ -940,7 +939,7 @@ namespace mx {
 			if ( !_psBinary->WriteF64( _oOptions.dEpsilon ) ) { return false; }
 			if ( !_psBinary->WriteUi32( _oOptions.ui32Alignment ) ) { return false; }
 			if ( !_psBinary->WriteUi8( _oOptions.bAligned ? TRUE : FALSE ) ) { return false; }
-			if ( !_psBinary->WriteUi8( _oOptions.bSameAsOriginal ? TRUE : FALSE ) ) { return false; }
+			if ( !_psBinary->WriteUi8( FALSE ) ) { return false; }
 
 			if ( !_psBinary->WriteUi8( _oOptions.bMatchCase ? TRUE : FALSE ) ) { return false; }
 			if ( !_psBinary->WriteUi8( _oOptions.bWholeWord ? TRUE : FALSE ) ) { return false; }
@@ -996,7 +995,6 @@ namespace mx {
 			MX_JSON_GET_NUMBER( _DEC_S_7183A384_Epsilon, _oOptions.dEpsilon, DOUBLE, pjvVal, _pjJson );
 			MX_JSON_GET_NUMBER( _DEC_S_AE3F9CFF_Alignment, _oOptions.ui32Alignment, UINT32, pjvVal, _pjJson );
 			MX_JSON_GET_BOOL( _DEC_S_22E9689D_Aligned, _oOptions.bAligned, pjvVal, _pjJson );
-			MX_JSON_GET_BOOL( _DEC_S_C5BA9DF2_SameAsOriginal, _oOptions.bSameAsOriginal, pjvVal, _pjJson );
 
 			MX_JSON_GET_BOOL( _DEC_S_13EE0CBD_MatchCase, _oOptions.bMatchCase, pjvVal, _pjJson );
 			MX_JSON_GET_BOOL( _DEC_S_E2A98D3C_WholeWord, _oOptions.bWholeWord, pjvVal, _pjJson );
@@ -1069,7 +1067,6 @@ namespace mx {
 			if ( !_psBinary->ReadUi8( ui8Tmp ) ) { return false; }
 			_oOptions.bAligned = ui8Tmp ? TRUE : FALSE;
 			if ( !_psBinary->ReadUi8( ui8Tmp ) ) { return false; }
-			_oOptions.bSameAsOriginal = ui8Tmp ? TRUE : FALSE;
 
 			if ( !_psBinary->ReadUi8( ui8Tmp ) ) { return false; }
 			_oOptions.bMatchCase = ui8Tmp ? TRUE : FALSE;

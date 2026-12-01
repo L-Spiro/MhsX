@@ -1,5 +1,7 @@
 #include "MXSearchResultRef.h"
 
+#include <memory>
+
 namespace mx {
 
 	CSearchResultRef::CSearchResultRef() :
@@ -240,6 +242,77 @@ namespace mx {
 		m_ui64Total += _srrResults.m_ui64Total;
 		_srrResults.m_ui64Total = 0;
 		return true;
+	}
+
+	/**
+	 * Gets the number of bytes SaveToFile() writes.
+	 *
+	 * \return Returns the number of bytes SaveToFile() writes.
+	 **/
+	uint64_t CSearchResultRef::SaveSize() const {
+		uint64_t ui64Size = sizeof( uint64_t ) * 2;
+		for ( size_t I = 0; I < m_vLanes.size(); ++I ) {
+			if ( !m_vLanes[I] ) { continue; }
+			ui64Size += sizeof( uint64_t ) * 2 + m_vLanes[I]->vAddresses.size() * sizeof( MX_ADDRESS_REF );
+		}
+		return ui64Size;
+	}
+
+	/**
+	 * Writes the results to a file.  The results must not change while they are written.
+	 *
+	 * \param _fFile The file, opened for writing.
+	 * \param _pi64Progress If not nullptr, the number of bytes written is added to it as they are written.
+	 * \return Returns true if the results were written.
+	 **/
+	bool CSearchResultRef::SaveToFile( CFile &_fFile, volatile LONG64 * _pi64Progress ) const {
+		uint64_t ui64Lanes = 0;
+		for ( size_t I = 0; I < m_vLanes.size(); ++I ) {
+			if ( m_vLanes[I] ) { ++ui64Lanes; }
+		}
+		if ( !WriteValue( _fFile, m_ui64Total, _pi64Progress ) || !WriteValue( _fFile, ui64Lanes, _pi64Progress ) ) { return false; }
+		for ( size_t I = 0; I < m_vLanes.size(); ++I ) {
+			const MX_LANE * plLane = m_vLanes[I];
+			if ( !plLane ) { continue; }
+			const uint64_t ui64Count = plLane->vAddresses.size();
+			if ( !WriteValue( _fFile, plLane->uiBaseAddr, _pi64Progress ) ||
+				!WriteValue( _fFile, ui64Count, _pi64Progress ) ||
+				!WriteBytes( _fFile, plLane->vAddresses.data(), ui64Count * sizeof( MX_ADDRESS_REF ), _pi64Progress ) ) { return false; }
+		}
+		return true;
+	}
+
+	/**
+	 * Replaces the results with results written by SaveToFile().
+	 *
+	 * \param _fFile The file, opened for reading and positioned at the results.
+	 * \return Returns true if the results were read.  On failure the object holds no results or partial results and should be discarded.
+	 **/
+	bool CSearchResultRef::LoadFromFile( CFile &_fFile ) {
+		Reset();
+		lsw::CCriticalSection::CEnterCrit ecCrit( m_csCrit );
+		try {
+			uint64_t ui64Total = 0, ui64Lanes = 0;
+			if ( !ReadValue( _fFile, ui64Total ) || !ReadValue( _fFile, ui64Lanes ) ) { return false; }
+			if ( ui64Lanes > Remaining( _fFile ) / (sizeof( uint64_t ) * 2) ) { return false; }
+			uint64_t ui64Count = 0;
+			for ( uint64_t I = 0; I < ui64Lanes; ++I ) {
+				uint64_t ui64Base = 0, ui64Entries = 0;
+				if ( !ReadValue( _fFile, ui64Base ) || !ReadValue( _fFile, ui64Entries ) ) { return false; }
+				if ( ui64Entries > Remaining( _fFile ) / sizeof( MX_ADDRESS_REF ) ) { return false; }
+				std::unique_ptr<MX_LANE> plLane = std::make_unique<MX_LANE>();
+				plLane->uiBaseAddr = ui64Base;
+				plLane->vAddresses.resize( static_cast<size_t>(ui64Entries) );
+				if ( !ReadBytes( _fFile, plLane->vAddresses.data(), ui64Entries * sizeof( MX_ADDRESS_REF ) ) ) { return false; }
+				m_vLanes.push_back( plLane.get() );
+				plLane.release();
+				ui64Count += ui64Entries;
+			}
+			if ( ui64Count != ui64Total ) { return false; }
+			m_ui64Total = ui64Total;
+			return true;
+		}
+		catch ( ... ) { return false; }
 	}
 
 }	// namespace mx

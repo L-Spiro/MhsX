@@ -273,6 +273,13 @@ namespace mx {
 		// Shows the standard subsearch dialog.
 		uint32_t							ShowStandardSubsearch();
 
+		/**
+		 * If the last search results are still being backed up, shows a dialog until they are done.
+		 *
+		 * \return Returns true if no backup is running (a search can be shown) or false if the user closed the dialog first.
+		 **/
+		bool								WaitForSearchBackup();
+
 		// Shows the Edit dialog.
 		uint32_t							ShowEdit();
 

@@ -12,6 +12,7 @@
 #include "../Layouts/MXNewDataTypeSearchLayout.h"
 #include "../Layouts/MXNewExpressionSearchLayout.h"
 #include "../Layouts/MXNewPointerSearchLayout.h"
+#include "../Layouts/MXSearchBackupWaitLayout.h"
 #include "../Layouts/MXNewStringSearchLayout.h"
 #include "../Layouts/MXOpenProcessLayout.h"
 #include "../Layouts/MXOptionsLayout.h"
@@ -807,6 +808,7 @@ namespace mx {
 		m_stLastSearchType = MX_ST_DATA_TYPE;
 
 		//MX_OPTIONS oOptions = m_pmhMemHack->Options();
+		if ( !WaitForSearchBackup() ) { return 0; }
 		return CNewDataTypeSearchLayout::CreateNewDataTypeSearchDialog( this, m_pmhMemHack );
 	}
 
@@ -822,6 +824,7 @@ namespace mx {
 		m_stLastSearchType = MX_ST_POINTER;
 
 		//MX_OPTIONS oOptions = m_pmhMemHack->Options();
+		if ( !WaitForSearchBackup() ) { return 0; }
 		return CNewPointerSearchLayout::CreateNewPointerSearchDialog( this, m_pmhMemHack );
 	}
 
@@ -837,6 +840,7 @@ namespace mx {
 		m_stLastSearchType = MX_ST_STRING;
 
 		//MX_OPTIONS oOptions = m_pmhMemHack->Options();
+		if ( !WaitForSearchBackup() ) { return 0; }
 		return CNewStringSearchLayout::CreateNewStringSearchDialog( this, m_pmhMemHack );
 	}
 
@@ -852,7 +856,20 @@ namespace mx {
 		m_stLastSearchType = MX_ST_EXPRESSION;
 
 		//MX_OPTIONS oOptions = m_pmhMemHack->Options();
+		if ( !WaitForSearchBackup() ) { return 0; }
 		return CNewExpressionSearchLayout::CreateNewExpressionSearchDialog( this, m_pmhMemHack );
+	}
+
+	/**
+	 * If the last search results are still being backed up, shows a dialog until they are done.
+	 *
+	 * \return Returns true if no backup is running (a search can be shown) or false if the user closed the dialog first.
+	 **/
+	bool CMhsMainWindow::WaitForSearchBackup() {
+		if ( !m_pmhMemHack || !m_pmhMemHack->Searcher().IsFlushing() ) { return true; }
+		m_pmhMemHack->Searcher().HurryFlush();
+		CSearchBackupWaitLayout::CreateSearchBackupWaitDialog( this, &m_pmhMemHack->Searcher() );
+		return !m_pmhMemHack->Searcher().IsFlushing();
 	}
 
 	// Shows the standard subsearch dialog.
@@ -864,6 +881,7 @@ namespace mx {
 		}
 		// Should not be possible, but just one last check.
 		if ( !m_pmhMemHack->Process().ProcIsOpened() ) { return 0; }
+		if ( !WaitForSearchBackup() ) { return 0; }
 
 		{
 			if ( !MemHack()->Searcher().TotalResultsQuick() ) {

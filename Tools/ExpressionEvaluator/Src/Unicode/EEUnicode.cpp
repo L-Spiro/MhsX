@@ -1,5 +1,7 @@
 #include "EEUnicode.h"
 
+#include <cstring>
+
 #ifdef EE_GEN_TABLE
 #include <Windows.h>
 #include <vector>

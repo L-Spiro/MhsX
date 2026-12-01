@@ -28198,3 +28198,75 @@
 #define _DEC_S_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_ mx::CStringDecoder::DecodeToString( _T_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_, _LEN_1646A9A7 )
 #define _DEC_WS_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_ mx::CStringDecoder::DecodeToWString( _T_1646A9A7_The_target_address_is_too_large_for_a_32_bit_process_, _LEN_1646A9A7 )
 
+// .mhsresults
+
+#define _T_5CDF1458__mhsresults "\xB6\x3B\x38\x0E\x04\x2E\x01\x3C\x3C\x3C\x3C"
+#define _LEN_5CDF1458 11
+#define _T_LEN_5CDF1458__mhsresults _T_5CDF1458__mhsresults, _LEN_5CDF1458
+#define _DEC_5CDF1458__mhsresults( STR ) mx::CStringDecoder::Decode( _T_5CDF1458__mhsresults, _LEN_5CDF1458, STR )
+#define _DEC_S_5CDF1458__mhsresults mx::CStringDecoder::DecodeToString( _T_5CDF1458__mhsresults, _LEN_5CDF1458 )
+#define _DEC_WS_5CDF1458__mhsresults mx::CStringDecoder::DecodeToWString( _T_5CDF1458__mhsresults, _LEN_5CDF1458 )
+
+// MHS X Search Backups
+
+#define _T_44C3E2F2_MHS_X_Search_Backups "\xD5\x16\x23\xBB\xEA\xE9\xE1\x2C\x31\x3A\x2C\x36\xB2\xDD\x28\xEB\x39\x45\x0B\x05"
+#define _LEN_44C3E2F2 20
+#define _T_LEN_44C3E2F2_MHS_X_Search_Backups _T_44C3E2F2_MHS_X_Search_Backups, _LEN_44C3E2F2
+#define _DEC_44C3E2F2_MHS_X_Search_Backups( STR ) mx::CStringDecoder::Decode( _T_44C3E2F2_MHS_X_Search_Backups, _LEN_44C3E2F2, STR )
+#define _DEC_S_44C3E2F2_MHS_X_Search_Backups mx::CStringDecoder::DecodeToString( _T_44C3E2F2_MHS_X_Search_Backups, _LEN_44C3E2F2 )
+#define _DEC_WS_44C3E2F2_MHS_X_Search_Backups mx::CStringDecoder::DecodeToWString( _T_44C3E2F2_MHS_X_Search_Backups, _LEN_44C3E2F2 )
+
+// Please wait while the last search results are saved to disk.  The search will open when they are done.
+
+#define _T_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_ "\xD8\x3A\x35\xFC\x05\x2E\xAE\x3E\x31\x31\x3D\xEE\x09\x03\x30\xF4\x33\xF0\x0F\xFA\x2E\xAE\x33\x31\x3B\x3D\xEE\x05\x00\x28\xFA\x31\x38\xBB\x04\x2E\x01\x3C\x3C\x3C\x3C\xEE\xF3\x0D\x2C\xA8\x41\x31\x11\xF7\x2D\xAE\x3B\x3F\xE8\x2D\x37\x05\x06\xF5\xA8\xEE\x24\x03\xF7\xE9\x01\x2C\x31\x3A\x2C\x36\xB2\x12\x30\xF4\x3A\xF0\x0A\x02\x2E\xFC\xE7\x47\x30\x2E\x3C\xB2\x0F\x2F\xED\x47\xF0\xFC\x04\x2E\xAE\x2B\x3F\x36\x2E\xFC"
+#define _LEN_6E81B3BD 102
+#define _T_LEN_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_ _T_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_, _LEN_6E81B3BD
+#define _DEC_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_( STR ) mx::CStringDecoder::Decode( _T_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_, _LEN_6E81B3BD, STR )
+#define _DEC_S_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_ mx::CStringDecoder::DecodeToString( _T_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_, _LEN_6E81B3BD )
+#define _DEC_WS_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_ mx::CStringDecoder::DecodeToWString( _T_6E81B3BD_Please_wait_while_the_last_search_results_are_saved_to_disk___The_search_will_open_when_they_are_done_, _LEN_6E81B3BD )
+
+// Saving Search Results
+
+#define _T_FF7AFD73_Saving_Search_Results "\xDB\x2F\x46\x04\x00\x30\xAE\x1A\x35\x29\x3B\x31\xFA\xBB\x19\xED\x41\x45\x07\x06\x3C"
+#define _LEN_FF7AFD73 21
+#define _T_LEN_FF7AFD73_Saving_Search_Results _T_FF7AFD73_Saving_Search_Results, _LEN_FF7AFD73
+#define _DEC_FF7AFD73_Saving_Search_Results( STR ) mx::CStringDecoder::Decode( _T_FF7AFD73_Saving_Search_Results, _LEN_FF7AFD73, STR )
+#define _DEC_S_FF7AFD73_Saving_Search_Results mx::CStringDecoder::DecodeToString( _T_FF7AFD73_Saving_Search_Results, _LEN_FF7AFD73 )
+#define _DEC_WS_FF7AFD73_Saving_Search_Results mx::CStringDecoder::DecodeToWString( _T_FF7AFD73_Saving_Search_Results, _LEN_FF7AFD73 )
+
+// Search &Within:
+
+#define _T_AC8E52EB_Search__Within_ "\xDB\x33\x31\x0D\xF5\x31\xAE\xED\x27\x31\x3D\x36\xFB\x09\x01"
+#define _LEN_AC8E52EB 15
+#define _T_LEN_AC8E52EB_Search__Within_ _T_AC8E52EB_Search__Within_, _LEN_AC8E52EB
+#define _DEC_AC8E52EB_Search__Within_( STR ) mx::CStringDecoder::Decode( _T_AC8E52EB_Search__Within_, _LEN_AC8E52EB, STR )
+#define _DEC_S_AC8E52EB_Search__Within_ mx::CStringDecoder::DecodeToString( _T_AC8E52EB_Search__Within_, _LEN_AC8E52EB )
+#define _DEC_WS_AC8E52EB_Search__Within_ mx::CStringDecoder::DecodeToWString( _T_AC8E52EB_Search__Within_, _LEN_AC8E52EB )
+
+// %u: %s (%s results)
+
+#define _T_F4E97809__u___s___s_results_ "\xAD\x43\x0A\xBB\xB7\x3C\xAE\xEF\xF5\x3B\xE9\x40\xF7\x0E\x3C\xF4\x42\x43\xC4"
+#define _LEN_F4E97809 19
+#define _T_LEN_F4E97809__u___s___s_results_ _T_F4E97809__u___s___s_results_, _LEN_F4E97809
+#define _DEC_F4E97809__u___s___s_results_( STR ) mx::CStringDecoder::Decode( _T_F4E97809__u___s___s_results_, _LEN_F4E97809, STR )
+#define _DEC_S_F4E97809__u___s___s_results_ mx::CStringDecoder::DecodeToString( _T_F4E97809__u___s___s_results_, _LEN_F4E97809 )
+#define _DEC_WS_F4E97809__u___s___s_results_ mx::CStringDecoder::DecodeToWString( _T_F4E97809__u___s___s_results_, _LEN_F4E97809 )
+
+// %u: %s (%s results, within %u)
+
+#define _T_F57E0260__u___s___s_results__within__u_ "\xAD\x43\x0A\xBB\xB7\x3C\xAE\xEF\xF5\x3B\xE9\x40\xF7\x0E\x3C\xF4\x42\x43\xC7\xB2\x40\xF7\x3B\x38\x31\x37\xEE\xB7\x10\xF0"
+#define _LEN_F57E0260 30
+#define _T_LEN_F57E0260__u___s___s_results__within__u_ _T_F57E0260__u___s___s_results__within__u_, _LEN_F57E0260
+#define _DEC_F57E0260__u___s___s_results__within__u_( STR ) mx::CStringDecoder::Decode( _T_F57E0260__u___s___s_results__within__u_, _LEN_F57E0260, STR )
+#define _DEC_S_F57E0260__u___s___s_results__within__u_ mx::CStringDecoder::DecodeToString( _T_F57E0260__u___s___s_results__within__u_, _LEN_F57E0260 )
+#define _DEC_WS_F57E0260__u___s___s_results__within__u_ mx::CStringDecoder::DecodeToWString( _T_F57E0260__u___s___s_results__within__u_, _LEN_F57E0260 )
+
+// The results of that search could not be saved to disk, so they can no longer be searched.
+
+#define _T_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_ "\xDC\x36\x35\xBB\x04\x2E\x01\x3C\x3C\x3C\x3C\xEE\x01\x01\xE7\xFC\x36\x31\x0F\xB2\x3C\xF3\x28\x42\x2B\x31\xEE\xF5\x0A\x3C\xF4\x32\xF0\x09\x01\x3D\xAE\x29\x35\xE8\x3C\x2F\x08\x00\x2B\xA8\x42\x3F\xBB\xF6\x32\x01\x32\xFC\xE8\x3C\x3D\xB2\x0F\x2F\xED\x47\xF0\xFE\xF3\x37\xAE\x35\x3F\xE8\x35\x3D\x00\x02\x2C\xFA\xEE\x32\x00\xB2\x3C\xF3\x28\x42\x2B\x31\x33\xF6\xC9"
+#define _LEN_BAF15B2D 89
+#define _T_LEN_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_ _T_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_, _LEN_BAF15B2D
+#define _DEC_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_( STR ) mx::CStringDecoder::Decode( _T_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_, _LEN_BAF15B2D, STR )
+#define _DEC_S_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_ mx::CStringDecoder::DecodeToString( _T_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_, _LEN_BAF15B2D )
+#define _DEC_WS_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_ mx::CStringDecoder::DecodeToWString( _T_BAF15B2D_The_results_of_that_search_could_not_be_saved_to_disk__so_they_can_no_longer_be_searched_, _LEN_BAF15B2D )
+

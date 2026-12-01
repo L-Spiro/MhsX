@@ -68,11 +68,6 @@ namespace mx {
 			}
 
 			if ( m_pmhMemHack ) {
-				CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_SAO_CHECK ));
-				if ( pcbCheck ) {
-					pcbCheck->CheckButton( m_pmhMemHack->Options().bSameAsOriginal ? BST_CHECKED : BST_UNCHECKED );
-				}
-
 				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
 				if ( pcbCombo ) {
 					CUtilities::FillComboWithStrings( pcbCombo, m_pmhMemHack->Options().vFromHistory, 0 );
@@ -238,9 +233,6 @@ namespace mx {
 			CComboBox * pcbCombo;
 			if ( m_pmhMemHack ) {
 				MX_OPTIONS oOpts = m_pmhMemHack->Options();
-				CCheckButton * pcbCheck = static_cast<CCheckButton *>(FindChild( CNewPointerSearchLayout::MX_NPSI_SAO_CHECK ));
-				if ( pcbCheck ) { oOpts.bSameAsOriginal = pcbCheck->IsChecked(); }
-
 				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
 				if ( pcbCombo ) {
 					oOpts.wsFromText = pcbCombo->GetTextW();

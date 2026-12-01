@@ -23,8 +23,10 @@ namespace mx {
 			m_bLastSearchWasSubsearch( false ),
 			m_ui64LastSearchTotal( 0 ) {
 			assert( m_ppProcess != nullptr );
+			InitBackups();
 		}
 		~CSearcher() {
+			ShutDownBackups();
 			m_ppProcess = nullptr;
 
 			{
@@ -119,6 +121,17 @@ namespace mx {
 			bool *							pbAbort = nullptr;
 			int								iThreadPriority = 0;
 			bool							bPause = false;
+
+			size_t							sBaseSearch = SIZE_MAX;						/**< The search whose results are searched (an index into the search records), or SIZE_MAX for the current results. */
+		};
+
+		/** A search whose results were kept (in RAM if it is the current search, and backed up to disk). */
+		struct MX_SEARCH_RECORD {
+			bool							bSubsearch = false;							/**< Is it a subsearch? */
+			MX_SUBSEARCH_PARMS				spSubsearch;								/**< The subsearch parameters, if it is a subsearch. */
+			size_t							sBase = 0;									/**< The search whose results were searched, if it is a subsearch. */
+			uint64_t						ui64Total = 0;								/**< The number of results. */
+			bool							bOnDisk = false;							/**< Were the results backed up? */
 		};
 
 		// Safely locks the searcher.
@@ -191,29 +204,51 @@ namespace mx {
 		}
 
 		/**
-		 * Gets the search save directory for a given search index.
-		 * 
-		 * \param _ui32Idx The search index.
-		 * \return Returns the path to the given search index.
+		 * Gets the number of searches whose results were kept since the last new search.
+		 *
+		 * \return Returns the number of search records.
 		 **/
-		static std::filesystem::path		SearchDir( uint32_t _ui32Idx ) {
-			auto aPath = std::filesystem::path( CSystem::GetCurDirW() );
-			aPath.append( std::to_wstring( _ui32Idx ) );
-			return aPath;
-		}
+		size_t								SearchRecords() const;
 
 		/**
-		 * Gets the path to a search file given the search index and sub-search index.
-		 * 
-		 * \param _ui32Idx The search index.
-		 * \param _ui32SubIdx The sub-search index.
-		 * \return Returns the path to the given search index.
+		 * Gets a copy of a search record.
+		 *
+		 * \param _sIdx The index of the record.
+		 * \param _srRecord Receives the record.
+		 * \return Returns true if the record exists.
 		 **/
-		static std::filesystem::path		SearchDir( uint32_t _ui32Idx, uint32_t _ui32SubIdx ) {
-			auto aPath = SearchDir( _ui32Idx );
-			aPath.append( std::to_wstring( _ui32Idx ) + L".mhss" );
-			return aPath;
-		}
+		bool								SearchRecord( size_t _sIdx, MX_SEARCH_RECORD &_srRecord ) const;
+
+		/**
+		 * Gets the index of the search record whose results are in RAM.
+		 *
+		 * \return Returns the index of the current search record, or SIZE_MAX if there are no records.
+		 **/
+		size_t								CurrentSearchRecord() const;
+
+		/**
+		 * Determines whether search results are being backed up.
+		 *
+		 * \return Returns true if the backup thread is still writing.
+		 **/
+		bool								IsFlushing();
+
+		/**
+		 * Raises the priority of the backup thread so that it finishes sooner.
+		 **/
+		void								HurryFlush();
+
+		/**
+		 * Gets how far the backup has gone.
+		 *
+		 * \return Returns a value from 0 to 1.
+		 **/
+		double								FlushProgress() const;
+
+		/**
+		 * Waits for the backup thread to finish (raising its priority first).
+		 **/
+		void								WaitForFlush();
 
 
 	protected :
@@ -353,15 +388,84 @@ namespace mx {
 		MX_SEARCH_PARMS						m_spLastSearchParms;
 		// Last subsearch parameters.
 		MX_SUBSEARCH_PARMS					m_spLastSubSearchParms;
-		// Number of new searches made.
-		uint32_t							m_ui32SearchCnt = 0;
-		// Number of searches to retain on disk.
-		uint32_t							m_ui32SearchRetain = 5;
+		/** The searches whose results were kept since the last new search. */
+		std::vector<MX_SEARCH_RECORD>		m_vRecords;
+		/** The index of the record whose results are in RAM. */
+		size_t								m_sCurRecord = SIZE_MAX;
+		/** Guards m_vRecords and m_sCurRecord. */
+		mutable CCriticalSection			m_csRecords;
+		/** Guards the backup thread's handle. */
+		mutable CCriticalSection			m_csFlush;
+		/** The backup thread. */
+		HANDLE								m_hFlushThread = NULL;
+		/** The results being backed up. */
+		const CSearchResultBase *			m_psrbFlushSource = nullptr;
+		/** The record being backed up. */
+		size_t								m_sFlushRecord = 0;
+		/** 0 = pending, 1 = success, -1 = failure. */
+		volatile LONG						m_lFlushResult = 0;
+		/** The number of bytes the backup has written. */
+		volatile LONG64						m_i64FlushWritten = 0;
+		/** The number of bytes the backup writes. */
+		volatile LONG64						m_i64FlushTotal = 0;
+		/** The folder that holds this process's backups. */
+		std::filesystem::path				m_pBackupDir;
 		// Was the last search a subsearch?
 		bool								m_bLastSearchWasSubsearch;
 
 
 		// == Functions.
+		/**
+		 * Prepares the backup folder: removes backups left by this process ID and by MHS X processes that are no longer running.
+		 **/
+		void								InitBackups();
+
+		/**
+		 * Waits for the backup thread and removes this process's backups.
+		 **/
+		void								ShutDownBackups();
+
+		/**
+		 * Removes every backup file of this process and forgets the search records.
+		 **/
+		void								ClearBackups();
+
+		/**
+		 * Gets the path of the backup file of a search record.
+		 *
+		 * \param _sIdx The index of the record.
+		 * \return Returns the path of the backup file.
+		 **/
+		std::filesystem::path				BackupPath( size_t _sIdx ) const;
+
+		/**
+		 * Adds a search record for the current results and starts backing them up on a low-priority thread.
+		 *
+		 * \param _srRecord The record to add.
+		 **/
+		void								AddRecordAndFlush( const MX_SEARCH_RECORD &_srRecord );
+
+		/**
+		 * Finishes a backup that has ended: closes the thread and records whether the results were written.
+		 **/
+		void								FinishFlush();
+
+		/**
+		 * Replaces the results in RAM with the backed-up results of a search record.
+		 *
+		 * \param _sIdx The index of the record to load.
+		 * \return Returns true if the results were loaded.
+		 **/
+		bool								LoadSearchRecord( size_t _sIdx );
+
+		/**
+		 * The backup thread: writes the results to the backup file of a record.
+		 *
+		 * \param _lpParameter A pointer to this object.
+		 * \return Returns 1 on success, 0 on failure.
+		 **/
+		static DWORD WINAPI					FlushThreadProc( LPVOID _lpParameter );
+
 		// Divides the results into treadable parts.
 		bool								DivideResultsForSubsearch( CSearchResultBase * _psrbResults, std::vector<MX_SUBSEARCH_DIV> &_vResult,
 			uint64_t _ui64MinResults, const CAddressChunkList &_aclList );

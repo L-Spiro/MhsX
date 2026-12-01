@@ -6,9 +6,9 @@
 namespace ee {
 
 // == Members.
-#ifdef __GNUC__
+#ifdef __APPLE__
 	::mach_timebase_info_data_t CExpEval::m_mtidInfoData = { 0 };
-#endif	// #ifdef __GNUC__
+#endif	// #ifdef __APPLE__
 
 	// == Functions.
 	/**
@@ -21,13 +21,17 @@ namespace ee {
 		if ( !uiStart ) {
 #ifdef _WIN32
 			::QueryPerformanceCounter( reinterpret_cast<LARGE_INTEGER *>(&uiStart) );
-#else
+#elif defined( __APPLE__ )
 			if ( !m_mtidInfoData.denom ) {
 				if ( KERN_SUCCESS != ::mach_timebase_info( &m_mtidInfoData ) ) {
 					return 0ULL;
 				}
 			}
 			uiStart = ::mach_absolute_time() * m_mtidInfoData.numer;
+#else
+			timespec tsTime{};
+			::clock_gettime( CLOCK_MONOTONIC, &tsTime );
+			uiStart = static_cast<uint64_t>(tsTime.tv_sec) * 1000000000ULL + static_cast<uint64_t>(tsTime.tv_nsec);
 #endif	// #ifdef _WIN32
 		}
 		return uiStart;

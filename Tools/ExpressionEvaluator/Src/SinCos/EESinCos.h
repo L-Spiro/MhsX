@@ -98,7 +98,7 @@ inline void 		SinCos( double _dRadians, double * _pdSin, double * _pdCos ) {
  * \brief Computes the sine and cosine of an angle in radians (single-precision).
  *
  * On Clang/GCC (including Xcode), attempts to call the platform/libm combined
- * implementation when available; otherwise falls back to std::sinf/std::cosf.
+ * implementation when available; otherwise falls back to std::sin/std::cos.
  *
  * \param _fAngle Angle in radians.
  * \param _pfSin Receives sin(_fAngle). Must be non-null.
@@ -108,8 +108,8 @@ inline void 		SinCosF( float _fAngle, float * _pfSin, float * _pfCos ) {
 #if defined( __APPLE__ ) || defined( __GNUC__ ) || defined( __clang__ )
 	::__sincosf( _fAngle, _pfSin, _pfCos );
 #else
-	(*_pfSin) = std::sinf( _fAngle );
-	(*_pfCos) = std::cosf( _fAngle );
+	(*_pfSin) = std::sin( _fAngle );
+	(*_pfCos) = std::cos( _fAngle );
 #endif
 }
 

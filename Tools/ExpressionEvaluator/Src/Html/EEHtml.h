@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstdint>
+#include <cstring>
+#include <iterator>
 #include <string>
 
 #include <set>

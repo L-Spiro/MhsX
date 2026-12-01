@@ -56,7 +56,6 @@ namespace mx {
 		DOUBLE							dEpsilon						= EE_FLOAT16_EPSILON;			// (0.0009765625)
 		UINT32							ui32Alignment					= alignof( uint32_t );
 		BOOL							bAligned						= TRUE;
-		BOOL							bSameAsOriginal					= TRUE;
 
 		BOOL							bMatchCase						= FALSE;
 		BOOL							bWholeWord						= FALSE;

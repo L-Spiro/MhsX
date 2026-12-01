@@ -310,7 +310,13 @@
     <ClCompile Include="Src\Layouts\MXSearchProgressLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Layouts\MXSearchBackupWaitLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Search\MXSearchProgressWindow.cpp">
+      <Filter>Source Files\Search</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Search\MXSearchBackupWaitWindow.cpp">
       <Filter>Source Files\Search</Filter>
     </ClCompile>
     <ClCompile Include="Src\Layouts\MXPeWorksLayout.cpp">
@@ -845,7 +851,13 @@
     <ClInclude Include="Src\Layouts\MXSearchProgressLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Layouts\MXSearchBackupWaitLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Search\MXSearchProgressWindow.h">
+      <Filter>Header Files\Search</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Search\MXSearchBackupWaitWindow.h">
       <Filter>Header Files\Search</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXPeWorksLayout.h">

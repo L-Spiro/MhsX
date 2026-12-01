@@ -342,6 +342,7 @@
     <ClCompile Include="Src\Layouts\MXOptionsLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXPeWorksLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXSearchProgressLayout.cpp" />
+    <ClCompile Include="Src\Layouts\MXSearchBackupWaitLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXStandardSubsearchLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXStringTheoryLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXStringTheoryOperationsLayout.cpp" />
@@ -425,6 +426,7 @@
     <ClCompile Include="Src\Search\MXNewStringSearchWindow.cpp" />
     <ClCompile Include="Src\Search\MXSearcher.cpp" />
     <ClCompile Include="Src\Search\MXSearchProgressWindow.cpp" />
+    <ClCompile Include="Src\Search\MXSearchBackupWaitWindow.cpp" />
     <ClCompile Include="Src\Search\MXSearchResult1.cpp" />
     <ClCompile Include="Src\Search\MXSearchResult2.cpp" />
     <ClCompile Include="Src\Search\MXSearchResultBase.cpp" />
@@ -531,6 +533,7 @@
     <ClInclude Include="Src\Layouts\MXOptionsLayout.h" />
     <ClInclude Include="Src\Layouts\MXPeWorksLayout.h" />
     <ClInclude Include="Src\Layouts\MXSearchProgressLayout.h" />
+    <ClInclude Include="Src\Layouts\MXSearchBackupWaitLayout.h" />
     <ClInclude Include="Src\Layouts\MXStandardSubsearchLayout.h" />
     <ClInclude Include="Src\Layouts\MXStringTheoryLayout.h" />
     <ClInclude Include="Src\Layouts\MXStringTheoryOperationsLayout.h" />
@@ -576,6 +579,7 @@
     <ClInclude Include="Src\Search\MXNewStringSearchWindow.h" />
     <ClInclude Include="Src\Search\MXSearcher.h" />
     <ClInclude Include="Src\Search\MXSearchProgressWindow.h" />
+    <ClInclude Include="Src\Search\MXSearchBackupWaitWindow.h" />
     <ClInclude Include="Src\Search\MXSearchResult1.h" />
     <ClInclude Include="Src\Search\MXSearchResult2.h" />
     <ClInclude Include="Src\Search\MXSearchResultBase.h" />

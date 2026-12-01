@@ -57,6 +57,7 @@ namespace mx {
 		MX_FIND_RESULTS,
 		MX_FIND_RESULTS_LIST,
 		MX_FIND_STRINGS,
+		MX_SEARCH_BACKUP_WAIT,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

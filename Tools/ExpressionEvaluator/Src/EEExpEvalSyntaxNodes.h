@@ -1,5 +1,10 @@
 #pragma once
 
+// GCC knows __cdecl only on 32-bit x86 Windows; elsewhere it means nothing.
+#if defined( __GNUC__ ) && !defined( __clang__ ) && !defined( _WIN32 ) && !defined( __cdecl )
+#define __cdecl
+#endif	// #if defined( __GNUC__ ) && !defined( __clang__ ) && !defined( _WIN32 ) && !defined( __cdecl )
+
 #include "EEExpEval.h"
 #include <ctime>
 

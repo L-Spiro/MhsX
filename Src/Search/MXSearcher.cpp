@@ -10,6 +10,7 @@
 #include "MXSearchResultRef.h"
 
 #include <algorithm>
+#include <memory>
 #include <Expressions/LSWExpression.h>
 
 
@@ -374,29 +375,27 @@ namespace mx {
 				(*_pui64TotalFound) = m_psrbCurTmpSearchResults->TotalResults();
 			}
 			if ( m_psrbCurTmpSearchResults->TotalResults() ) {
-				LSW_ENT_CRIT( m_csCrit );
-				CSearchResultBase * srbDeleteMe = m_psrbSearchResults;
-				m_psrbSearchResults = m_psrbCurTmpSearchResults;
-				m_psrbCurTmpSearchResults = nullptr;
-				delete srbDeleteMe;
+				WaitForFlush();
+				{
+					LSW_ENT_CRIT( m_csCrit );
+					CSearchResultBase * srbDeleteMe = m_psrbSearchResults;
+					m_psrbSearchResults = m_psrbCurTmpSearchResults;
+					m_psrbCurTmpSearchResults = nullptr;
+					delete srbDeleteMe;
 
-				
+					m_bLastSearchWasSubsearch = false;
+					m_ui64LastSearchTotal = 0;
 
-				m_bLastSearchWasSubsearch = false;
-				m_ui64LastSearchTotal = 0;
-
-				m_spLastSearchParms = spParmsCopy;
-				m_spLastSearchParms.ssExpression.shrink_to_fit();
-				m_ui64LastSearchTime = CUtilities::CurTimeInMicros() - ui64SearchTimeStart;
-
-				++m_ui32SearchCnt;
-				if ( m_ui32SearchCnt >= m_ui32SearchRetain ) {
-					//CFile::DeleteFiles( SearchDir( m_ui32SearchCnt - m_ui32SearchRetain ).c_str(), L"mhss", true );
-					try {
-						std::filesystem::remove_all( SearchDir( m_ui32SearchCnt - m_ui32SearchRetain ) );
-					}
-					catch ( ... ) {}
+					m_spLastSearchParms = spParmsCopy;
+					m_spLastSearchParms.pbAbort = nullptr;
+					m_spLastSearchParms.ssExpression.shrink_to_fit();
+					m_ui64LastSearchTime = CUtilities::CurTimeInMicros() - ui64SearchTimeStart;
 				}
+
+				ClearBackups();
+				MX_SEARCH_RECORD srRecord;
+				srRecord.ui64Total = m_psrbSearchResults->TotalResults();
+				AddRecordAndFlush( srRecord );
 			}
 			
 		}
@@ -413,10 +412,28 @@ namespace mx {
 
 		MX_SUBSEARCH_PARMS spParmsCopy = _spParms;
 
+		const size_t sPrevRecord = CurrentSearchRecord();
+		bool bLoadedBase = false;
+		if ( _spParms.sBaseSearch != SIZE_MAX && _spParms.sBaseSearch != sPrevRecord ) {
+			if ( !LoadSearchRecord( _spParms.sBaseSearch ) ) { return false; }
+			bLoadedBase = true;
+		}
+		const size_t sBaseRecord = CurrentSearchRecord();
+		struct MX_RESTORE_PREVIOUS {
+			CSearcher *						psThis;
+			size_t							sRecord;
+			bool							bActive;
+			~MX_RESTORE_PREVIOUS() {
+				if ( bActive && sRecord != SIZE_MAX ) { psThis->LoadSearchRecord( sRecord ); }
+			}
+		} rpRestore = { this, sPrevRecord, bLoadedBase };
+
 		CAddressChunkList aclChunks;
 		uint64_t ui64From, ui64To;
-		if ( !m_psrbSearchResults->GetEncapsulatingAddresses( ui64From, ui64To ) ) { return false; }
-		if ( !GenerateChunks( aclChunks, UINT32_MAX, INT64_MAX, ui64From, ui64To ) ) { return false; }
+		if ( !m_psrbSearchResults || !m_psrbSearchResults->GetEncapsulatingAddresses( ui64From, ui64To ) ||
+			!GenerateChunks( aclChunks, UINT32_MAX, INT64_MAX, ui64From, ui64To ) ) {
+			return false;
+		}
 
 		bool bRet = false;
 		{
@@ -570,38 +587,368 @@ namespace mx {
 		}
 
 
-
-		if ( bRet ) {
-			// Keep the new search results only if there are more than 0 returns.
+		bool bKept = false;
+		if ( bRet && m_psrbCurTmpSearchResults ) {
 			m_psrbCurTmpSearchResults->Finalize();
 			if ( _pui64TotalFound ) {
 				(*_pui64TotalFound) = m_psrbCurTmpSearchResults->TotalResults();
 			}
 			if ( m_psrbCurTmpSearchResults->TotalResults() ) {
-				LSW_ENT_CRIT( m_csCrit );
+				WaitForFlush();
+				{
+					LSW_ENT_CRIT( m_csCrit );
+					CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
+					m_ui64LastSearchTotal = m_psrbSearchResults->TotalResults();
+					m_psrbSearchResults = m_psrbCurTmpSearchResults;
+					m_psrbCurTmpSearchResults = nullptr;
+					delete psrbDeleteMe;
 
+					m_bLastSearchWasSubsearch = true;
 
-				CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
-				m_ui64LastSearchTotal = m_psrbSearchResults->TotalResults();
-				m_psrbSearchResults = m_psrbCurTmpSearchResults;
-				m_psrbCurTmpSearchResults = nullptr;
-				delete psrbDeleteMe;
+					m_spLastSubSearchParms = spParmsCopy;
+					m_spLastSubSearchParms.pbAbort = nullptr;
+					m_spLastSubSearchParms.sBaseSearch = sBaseRecord;
+					m_spLastSubSearchParms.ssExpression.shrink_to_fit();
+					m_ui64LastSearchTime = CUtilities::CurTimeInMicros() - ui64SearchTimeStart;
+				}
 
-				m_bLastSearchWasSubsearch = true;
-
-				m_spLastSubSearchParms = spParmsCopy;
-				m_spLastSubSearchParms.ssExpression.shrink_to_fit();
-				m_ui64LastSearchTime = CUtilities::CurTimeInMicros() - ui64SearchTimeStart;
+				MX_SEARCH_RECORD srRecord;
+				srRecord.bSubsearch = true;
+				srRecord.spSubsearch = m_spLastSubSearchParms;
+				srRecord.sBase = sBaseRecord;
+				srRecord.ui64Total = m_psrbSearchResults->TotalResults();
+				AddRecordAndFlush( srRecord );
+				bKept = true;
 			}
-			
 		}
 
 
-		// Delete the temporary results if any are hanging around.
 		delete m_psrbCurTmpSearchResults;
 		m_psrbCurTmpSearchResults = nullptr;
 
+		if ( bKept ) { rpRestore.bActive = false; }
 		return bRet;
+	}
+
+	/**
+	 * Gets the number of searches whose results were kept since the last new search.
+	 *
+	 * \return Returns the number of search records.
+	 **/
+	size_t CSearcher::SearchRecords() const {
+		LSW_ENT_CRIT( m_csRecords );
+		return m_vRecords.size();
+	}
+
+	/**
+	 * Gets a copy of a search record.
+	 *
+	 * \param _sIdx The index of the record.
+	 * \param _srRecord Receives the record.
+	 * \return Returns true if the record exists.
+	 **/
+	bool CSearcher::SearchRecord( size_t _sIdx, MX_SEARCH_RECORD &_srRecord ) const {
+		LSW_ENT_CRIT( m_csRecords );
+		if ( _sIdx >= m_vRecords.size() ) { return false; }
+		try {
+			_srRecord = m_vRecords[_sIdx];
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the index of the search record whose results are in RAM.
+	 *
+	 * \return Returns the index of the current search record, or SIZE_MAX if there are no records.
+	 **/
+	size_t CSearcher::CurrentSearchRecord() const {
+		LSW_ENT_CRIT( m_csRecords );
+		return m_sCurRecord;
+	}
+
+	/**
+	 * Determines whether search results are being backed up.
+	 *
+	 * \return Returns true if the backup thread is still writing.
+	 **/
+	bool CSearcher::IsFlushing() {
+		LSW_ENT_CRIT( m_csFlush );
+		if ( !m_hFlushThread ) { return false; }
+		if ( ::WaitForSingleObject( m_hFlushThread, 0 ) == WAIT_TIMEOUT ) { return true; }
+		FinishFlush();
+		return false;
+	}
+
+	/**
+	 * Raises the priority of the backup thread so that it finishes sooner.
+	 **/
+	void CSearcher::HurryFlush() {
+		LSW_ENT_CRIT( m_csFlush );
+		if ( m_hFlushThread ) { ::SetThreadPriority( m_hFlushThread, THREAD_PRIORITY_ABOVE_NORMAL ); }
+	}
+
+	/**
+	 * Gets how far the backup has gone.
+	 *
+	 * \return Returns a value from 0 to 1.
+	 **/
+	double CSearcher::FlushProgress() const {
+		const LONG64 i64Total = ::InterlockedCompareExchange64( const_cast<volatile LONG64 *>(&m_i64FlushTotal), 0, 0 );
+		const LONG64 i64Written = ::InterlockedCompareExchange64( const_cast<volatile LONG64 *>(&m_i64FlushWritten), 0, 0 );
+		if ( i64Total <= 0 ) { return 0.0; }
+		return std::clamp( static_cast<double>(i64Written) / static_cast<double>(i64Total), 0.0, 1.0 );
+	}
+
+	/**
+	 * Waits for the backup thread to finish (raising its priority first).
+	 **/
+	void CSearcher::WaitForFlush() {
+		LSW_ENT_CRIT( m_csFlush );
+		if ( !m_hFlushThread ) { return; }
+		HurryFlush();
+		::WaitForSingleObject( m_hFlushThread, INFINITE );
+		FinishFlush();
+	}
+
+	/**
+	 * Finishes a backup that has ended: closes the thread and records whether the results were written.
+	 **/
+	void CSearcher::FinishFlush() {
+		if ( !m_hFlushThread ) { return; }
+		::CloseHandle( m_hFlushThread );
+		m_hFlushThread = NULL;
+		m_psrbFlushSource = nullptr;
+		const bool bOk = m_lFlushResult == 1;
+		{
+			LSW_ENT_CRIT( m_csRecords );
+			if ( m_sFlushRecord < m_vRecords.size() ) { m_vRecords[m_sFlushRecord].bOnDisk = bOk; }
+		}
+		if ( !bOk ) {
+			std::error_code ecErr;
+			std::filesystem::remove( BackupPath( m_sFlushRecord ), ecErr );
+		}
+	}
+
+	/**
+	 * Prepares the backup folder: removes backups left by this process ID and by MHS X processes that are no longer running.
+	 **/
+	void CSearcher::InitBackups() {
+		try {
+			std::error_code ecErr;
+			std::filesystem::path pBase = std::filesystem::temp_directory_path( ecErr );
+			if ( ecErr || pBase.empty() ) { return; }
+			pBase /= std::wstring( _DEC_WS_44C3E2F2_MHS_X_Search_Backups.c_str() );
+			const DWORD dwSelf = ::GetCurrentProcessId();
+			m_pBackupDir = pBase / std::to_wstring( dwSelf );
+
+			if ( !std::filesystem::is_directory( pBase, ecErr ) ) { return; }
+			std::vector<std::filesystem::path> vRemove;
+			for ( std::filesystem::directory_iterator diIt( pBase, ecErr ), diEnd; !ecErr && diIt != diEnd; diIt.increment( ecErr ) ) {
+				std::error_code ecDir;
+				if ( !diIt->is_directory( ecDir ) ) { continue; }
+				const std::wstring wsName = diIt->path().filename().wstring();
+				if ( wsName.empty() || wsName.size() > 10 ) { continue; }
+				bool bDigits = true;
+				for ( auto wcThis : wsName ) {
+					if ( wcThis < L'0' || wcThis > L'9' ) { bDigits = false; break; }
+				}
+				if ( !bDigits ) { continue; }
+				const uint64_t ui64Pid = std::stoull( wsName );
+				bool bRemove = ui64Pid == dwSelf;
+				if ( !bRemove && ui64Pid <= UINT32_MAX ) {
+					::SetLastError( ERROR_SUCCESS );
+					HANDLE hProc = CSystem::OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>(ui64Pid) );
+					if ( hProc ) {
+						bRemove = ::WaitForSingleObject( hProc, 0 ) != WAIT_TIMEOUT;
+						::CloseHandle( hProc );
+					}
+					else {
+						bRemove = ::GetLastError() == ERROR_INVALID_PARAMETER;
+					}
+				}
+				if ( bRemove ) { vRemove.push_back( diIt->path() ); }
+			}
+			for ( const auto & pThis : vRemove ) {
+				std::error_code ecRem;
+				std::filesystem::remove_all( pThis, ecRem );
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Waits for the backup thread and removes this process's backups.
+	 **/
+	void CSearcher::ShutDownBackups() {
+		{
+			LSW_ENT_CRIT( m_csFlush );
+			if ( m_hFlushThread ) { ::InterlockedExchange64( &m_i64FlushWritten, INT64_MIN / 2 ); }
+		}
+		WaitForFlush();
+		ClearBackups();
+		try {
+			if ( !m_pBackupDir.empty() ) {
+				std::error_code ecErr;
+				std::filesystem::remove_all( m_pBackupDir, ecErr );
+				std::filesystem::remove( m_pBackupDir.parent_path(), ecErr );
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Removes every backup file of this process and forgets the search records.
+	 **/
+	void CSearcher::ClearBackups() {
+		WaitForFlush();
+		size_t sTotal = 0;
+		{
+			LSW_ENT_CRIT( m_csRecords );
+			sTotal = m_vRecords.size();
+			m_vRecords.clear();
+			m_sCurRecord = SIZE_MAX;
+		}
+		for ( size_t I = 0; I < sTotal; ++I ) {
+			std::error_code ecErr;
+			std::filesystem::remove( BackupPath( I ), ecErr );
+		}
+	}
+
+	/**
+	 * Gets the path of the backup file of a search record.
+	 *
+	 * \param _sIdx The index of the record.
+	 * \return Returns the path of the backup file.
+	 **/
+	std::filesystem::path CSearcher::BackupPath( size_t _sIdx ) const {
+		try {
+			if ( m_pBackupDir.empty() ) { return std::filesystem::path(); }
+			return m_pBackupDir / (std::to_wstring( _sIdx ) + std::wstring( _DEC_WS_5CDF1458__mhsresults.c_str() ));
+		}
+		catch ( ... ) { return std::filesystem::path(); }
+	}
+
+	/**
+	 * Adds a search record for the current results and starts backing them up on a low-priority thread.
+	 *
+	 * \param _srRecord The record to add.
+	 **/
+	void CSearcher::AddRecordAndFlush( const MX_SEARCH_RECORD &_srRecord ) {
+		WaitForFlush();
+		size_t sIdx = 0;
+		try {
+			LSW_ENT_CRIT( m_csRecords );
+			m_vRecords.push_back( _srRecord );
+			m_vRecords.back().bOnDisk = false;
+			m_vRecords.back().spSubsearch.pbAbort = nullptr;
+			sIdx = m_vRecords.size() - 1;
+			m_sCurRecord = sIdx;
+		}
+		catch ( ... ) { return; }
+
+		if ( m_pBackupDir.empty() || !m_psrbSearchResults ) { return; }
+		LSW_ENT_CRIT( m_csFlush );
+		m_psrbFlushSource = m_psrbSearchResults;
+		m_sFlushRecord = sIdx;
+		m_lFlushResult = 0;
+		m_i64FlushWritten = 0;
+		m_i64FlushTotal = static_cast<LONG64>(std::min<uint64_t>( m_psrbFlushSource->SaveSize(), INT64_MAX ));
+		DWORD dwId = 0;
+		m_hFlushThread = ::CreateThread( NULL, 0, FlushThreadProc, this, CREATE_SUSPENDED, &dwId );
+		if ( !m_hFlushThread ) {
+			m_psrbFlushSource = nullptr;
+			return;
+		}
+		::SetThreadPriority( m_hFlushThread, THREAD_PRIORITY_LOWEST );
+		if ( ::ResumeThread( m_hFlushThread ) == static_cast<DWORD>(-1) ) {
+			::TerminateThread( m_hFlushThread, 0 );
+			::CloseHandle( m_hFlushThread );
+			m_hFlushThread = NULL;
+			m_psrbFlushSource = nullptr;
+		}
+	}
+
+	/**
+	 * The backup thread: writes the results to the backup file of a record.
+	 *
+	 * \param _lpParameter A pointer to this object.
+	 * \return Returns 1 on success, 0 on failure.
+	 **/
+	DWORD WINAPI CSearcher::FlushThreadProc( LPVOID _lpParameter ) {
+		CSearcher * psThis = static_cast<CSearcher *>(_lpParameter);
+		bool bOk = false;
+		try {
+			const std::filesystem::path pPath = psThis->BackupPath( psThis->m_sFlushRecord );
+			std::error_code ecErr;
+			if ( psThis->m_psrbFlushSource && !pPath.empty() ) {
+				std::filesystem::create_directories( psThis->m_pBackupDir, ecErr );
+				CFile fFile;
+				if ( fFile.CreateNewFile( pPath.c_str(), FALSE ) ) {
+					const uint8_t ui8Magic[4] = { 'M', 'X', 'S', 'B' };
+					const uint32_t ui32Version = 1;
+					const uint32_t ui32Type = psThis->m_psrbFlushSource->ResultType();
+					bOk = CSearchResultBase::WriteBytes( fFile, ui8Magic, sizeof( ui8Magic ), nullptr ) &&
+						CSearchResultBase::WriteValue( fFile, ui32Version, nullptr ) &&
+						CSearchResultBase::WriteValue( fFile, ui32Type, nullptr ) &&
+						ui32Type != CSearchResultBase::MX_RT_NONE &&
+						psThis->m_psrbFlushSource->SaveToFile( fFile, &psThis->m_i64FlushWritten );
+					fFile.Close();
+				}
+			}
+		}
+		catch ( ... ) { bOk = false; }
+		::InterlockedExchange( &psThis->m_lFlushResult, bOk ? 1 : -1 );
+		return bOk ? 1 : 0;
+	}
+
+	/**
+	 * Replaces the results in RAM with the backed-up results of a search record.
+	 *
+	 * \param _sIdx The index of the record to load.
+	 * \return Returns true if the results were loaded.
+	 **/
+	bool CSearcher::LoadSearchRecord( size_t _sIdx ) {
+		WaitForFlush();
+		MX_SEARCH_RECORD srRecord;
+		MX_SEARCH_RECORD srBase;
+		if ( !SearchRecord( _sIdx, srRecord ) || !srRecord.bOnDisk ) { return false; }
+		const bool bHaveBase = srRecord.bSubsearch && SearchRecord( srRecord.sBase, srBase );
+		try {
+			CFile fFile;
+			if ( !fFile.OpenFile( BackupPath( _sIdx ).c_str(), TRUE ) ) { return false; }
+			uint8_t ui8Magic[4] = {};
+			uint32_t ui32Version = 0, ui32Type = 0;
+			if ( !CSearchResultBase::ReadBytes( fFile, ui8Magic, sizeof( ui8Magic ) ) || ui8Magic[0] != 'M' || ui8Magic[1] != 'X' || ui8Magic[2] != 'S' || ui8Magic[3] != 'B' ) { return false; }
+			if ( !CSearchResultBase::ReadValue( fFile, ui32Version ) || ui32Version != 1 ) { return false; }
+			if ( !CSearchResultBase::ReadValue( fFile, ui32Type ) ) { return false; }
+			std::unique_ptr<CSearchResultBase> psrbLoaded;
+			switch ( ui32Type ) {
+				case CSearchResultBase::MX_RT_ADDRESS_VALUE : { psrbLoaded = std::make_unique<CSearchResult1>(); break; }
+				case CSearchResultBase::MX_RT_CHUNKS : { psrbLoaded = std::make_unique<CSearchResult2>(); break; }
+				case CSearchResultBase::MX_RT_REFERENCES : { psrbLoaded = std::make_unique<CSearchResultRef>(); break; }
+				default : { return false; }
+			}
+			if ( !psrbLoaded->LoadFromFile( fFile ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
+			fFile.Close();
+
+			{
+				LSW_ENT_CRIT( m_csCrit );
+				CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
+				m_psrbSearchResults = psrbLoaded.release();
+				delete psrbDeleteMe;
+
+				m_bLastSearchWasSubsearch = srRecord.bSubsearch;
+				if ( srRecord.bSubsearch ) { m_spLastSubSearchParms = srRecord.spSubsearch; }
+				m_ui64LastSearchTotal = bHaveBase ? srBase.ui64Total : 0;
+			}
+			{
+				LSW_ENT_CRIT( m_csRecords );
+				m_sCurRecord = _sIdx;
+			}
+			return true;
+		}
+		catch ( ... ) { return false; }
 	}
 
 	// Divides the results into treadable parts.

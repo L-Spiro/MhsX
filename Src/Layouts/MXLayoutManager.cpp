@@ -22,6 +22,7 @@
 #include "../HexEditor/MXPasteSpecialDialog.h"
 #include "../HexEditor/MXFindResultsWindow.h"
 #include "../HexEditor/MXFindStringsDialog.h"
+#include "../Search/MXSearchBackupWaitWindow.h"
 #include "../Layouts/MXLayoutMacros.h"
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../NumberInputWindow/MXNumberInputDialog.h"
@@ -178,6 +179,9 @@ namespace mx {
 			}
 			case MX_FIND_STRINGS : {
 				return new CFindStringsDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_SEARCH_BACKUP_WAIT : {
+				return new CSearchBackupWaitWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
 			}
 		}
 		return lsw::CLayoutManager::CreateWidget( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );

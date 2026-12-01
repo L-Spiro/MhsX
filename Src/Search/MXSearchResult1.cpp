@@ -1,5 +1,7 @@
 #include "MXSearchResult1.h"
 
+#include <memory>
+
 namespace mx {
 
 	CSearchResult1::CSearchResult1() :
@@ -253,6 +255,93 @@ namespace mx {
 		m_ui64Total += _srResults.m_ui64Total;
 		_srResults.m_ui64Total = 0;
 		return true;
+	}
+
+	/**
+	 * Gets the number of bytes SaveToFile() writes.
+	 *
+	 * \return Returns the number of bytes SaveToFile() writes.
+	 **/
+	uint64_t CSearchResult1::SaveSize() const {
+		uint64_t ui64Size = sizeof( uint64_t ) * 2;
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			if ( !m_vAddressLists[I] ) { continue; }
+			ui64Size += sizeof( uint16_t ) * 2 + sizeof( uint64_t );
+			ui64Size += (uint64_t( m_vAddressLists[I]->ui16SizeOfAddresses ) + m_vAddressLists[I]->ui16SizeOfValues) * m_vAddressLists[I]->ui64NumberOfEntries;
+		}
+		return ui64Size;
+	}
+
+	/**
+	 * Writes the results to a file.  The results must not change while they are written.
+	 *
+	 * \param _fFile The file, opened for writing.
+	 * \param _pi64Progress If not nullptr, the number of bytes written is added to it as they are written.
+	 * \return Returns true if the results were written.
+	 **/
+	bool CSearchResult1::SaveToFile( CFile &_fFile, volatile LONG64 * _pi64Progress ) const {
+		uint64_t ui64Lists = 0;
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			if ( m_vAddressLists[I] ) { ++ui64Lists; }
+		}
+		if ( !WriteValue( _fFile, m_ui64Total, _pi64Progress ) || !WriteValue( _fFile, ui64Lists, _pi64Progress ) ) { return false; }
+		for ( size_t I = 0; I < m_vAddressLists.size(); ++I ) {
+			const MX_ADDRESS_ARRAY * paaArray = m_vAddressLists[I];
+			if ( !paaArray ) { continue; }
+			const uint64_t ui64Bytes = (uint64_t( paaArray->ui16SizeOfAddresses ) + paaArray->ui16SizeOfValues) * paaArray->ui64NumberOfEntries;
+			if ( ui64Bytes > paaArray->ui64AllocSize ) { return false; }
+			if ( !WriteValue( _fFile, paaArray->ui16SizeOfAddresses, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui16SizeOfValues, _pi64Progress ) ||
+				!WriteValue( _fFile, paaArray->ui64NumberOfEntries, _pi64Progress ) ||
+				!WriteBytes( _fFile, paaArray->pui8Values, ui64Bytes, _pi64Progress ) ) { return false; }
+		}
+		return true;
+	}
+
+	/**
+	 * Replaces the results with results written by SaveToFile().
+	 *
+	 * \param _fFile The file, opened for reading and positioned at the results.
+	 * \return Returns true if the results were read.  On failure the object holds no results or partial results and should be discarded.
+	 **/
+	bool CSearchResult1::LoadFromFile( CFile &_fFile ) {
+		Reset();
+		lsw::CCriticalSection::CEnterCrit ecCrit( m_csCrit );
+		try {
+			uint64_t ui64Total = 0, ui64Lists = 0;
+			if ( !ReadValue( _fFile, ui64Total ) || !ReadValue( _fFile, ui64Lists ) ) { return false; }
+			constexpr uint64_t ui64HeaderSize = sizeof( uint16_t ) * 2 + sizeof( uint64_t );
+			if ( ui64Lists > Remaining( _fFile ) / ui64HeaderSize ) { return false; }
+			uint64_t ui64Count = 0;
+			for ( uint64_t I = 0; I < ui64Lists; ++I ) {
+				uint16_t ui16Addr = 0, ui16Val = 0;
+				uint64_t ui64Entries = 0;
+				if ( !ReadValue( _fFile, ui16Addr ) || !ReadValue( _fFile, ui16Val ) || !ReadValue( _fFile, ui64Entries ) ) { return false; }
+				if ( (ui16Addr != 3 && ui16Addr != 4 && ui16Addr != 6 && ui16Addr != 8) || !ui16Val ) { return false; }
+				const uint64_t ui64Stride = uint64_t( ui16Addr ) + ui16Val;
+				if ( ui64Entries > Remaining( _fFile ) / ui64Stride ) { return false; }
+				const uint64_t ui64Bytes = ui64Stride * ui64Entries;
+				if ( ui64Bytes > SIZE_MAX ) { return false; }
+				std::unique_ptr<MX_ADDRESS_ARRAY> paaArray = std::make_unique<MX_ADDRESS_ARRAY>();
+				if ( ui64Bytes ) {
+					paaArray->pui8Values = new ( std::nothrow ) uint8_t[static_cast<size_t>(ui64Bytes)];
+					if ( !paaArray->pui8Values ) { return false; }
+					paaArray->ui64AllocSize = ui64Bytes;
+				}
+				paaArray->ui16SizeOfAddresses = ui16Addr;
+				paaArray->ui16SizeOfValues = ui16Val;
+				paaArray->ui64NumberOfEntries = ui64Entries;
+				if ( !ReadBytes( _fFile, paaArray->pui8Values, ui64Bytes ) ) { return false; }
+				if ( !ui64Entries ) { continue; }
+				m_vAddressLists.push_back( paaArray.get() );
+				paaArray.release();
+				ui64Count += ui64Entries;
+			}
+			if ( ui64Count != ui64Total ) { return false; }
+			m_ui64Total = ui64Total;
+			return true;
+		}
+		catch ( ... ) { return false; }
 	}
 
 	// Adds a new address list to m_vAddressLists.

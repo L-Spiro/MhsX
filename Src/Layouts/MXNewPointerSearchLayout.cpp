@@ -19,10 +19,10 @@ namespace mx {
 #define MX_ROW_2									(MX_ROW_1 + MX_ROW_H)
 #define MX_SEARCH_GROUP_HEIGHT						(MX_ROW_H * 3 + MX_GROUP_TOP + MX_GROUP_BOTTOM - 2)
 #define MX_OPTIONS_TOP								(MX_SEARCH_GROUP_HEIGHT + MX_SEARCH_GROUP_TOP)
-#define MX_OPTIONS_H								(MX_GROUP_TOP + MX_GROUP_BOTTOM + MX_DEF_CHECK_HEIGHT * 3 + MX_DEF_BUTTON_HEIGHT)
+#define MX_OPTIONS_H								(MX_GROUP_TOP + MX_GROUP_BOTTOM + MX_DEF_CHECK_HEIGHT * 2 + 2 + MX_DEF_BUTTON_HEIGHT)
 #define MX_SEARCH_RANGE_TOP							(MX_OPTIONS_TOP + MX_OPTIONS_H)
 #define MX_SEARCH_RANGE_H							(MX_GROUP_TOP + MX_GROUP_BOTTOM + MX_DEF_STATIC_HEIGHT + MX_DEF_COMBO_HEIGHT)
-#define MX_DESC_H									(MX_DEF_STATIC_HEIGHT * 4)
+#define MX_DESC_H									(MX_DEF_STATIC_HEIGHT * 7)
 #define MX_SEARCH_H									(MX_SEARCH_RANGE_TOP + MX_SEARCH_RANGE_H + 2 + MX_DESC_H + 2 + MX_DEF_BUTTON_HEIGHT + MX_TOP_JUST)
 
 	// == Members.
@@ -317,29 +317,13 @@ namespace mx {
 			MX_NPSI_DIALOG,							// dwParentId
 		},
 		{
-			LSW_LT_CHECK,							// ltType
-			MX_NPSI_SAO_CHECK,						// wId
-			WC_BUTTONW,								// lpwcClass
-			TRUE,									// bEnabled
-			FALSE,									// bActive
-			MX_L_0,									// iLeft
-			MX_OPTIONS_TOP + MX_GROUP_TOP + MX_DEF_CHECK_HEIGHT * 2,	// iTop
-			MX_L_2 - MX_L_0 - (MX_LEFT_ALIGN),		// dwWidth
-			MX_DEF_CHECK_HEIGHT,					// dwHeight
-			MX_CHECKSTYLE,							// dwStyle
-			0,										// dwStyleEx
-			MX_MAKE_WCHAR( _T_6D3BB054_Enable____Same_as_Original____Subsearch ),	// pwcText
-			_LEN_6D3BB054,							// sTextLen
-			MX_NPSI_DIALOG,							// dwParentId
-		},
-		{
 			LSW_LT_BUTTON,							// ltType
 			MX_NPSI_GENERAL_SEARCH_OPTIONS_BUTTON,	// wId
 			WC_BUTTONW,								// lpwcClass
 			TRUE,									// bEnabled
 			FALSE,									// bActive
 			MX_L_0,									// iLeft
-			MX_OPTIONS_TOP + MX_GROUP_TOP + MX_DEF_CHECK_HEIGHT * 3,	// iTop
+			MX_OPTIONS_TOP + MX_GROUP_TOP + MX_DEF_CHECK_HEIGHT * 2 + 2,	// iTop
 			MX_L_2 - MX_L_0 - (MX_LEFT_ALIGN),		// dwWidth
 			MX_DEF_BUTTON_HEIGHT,					// dwHeight
 			MX_BUTTONSTYLE,							// dwStyle
