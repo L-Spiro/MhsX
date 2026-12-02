@@ -122,6 +122,7 @@ namespace mx {
 			MX_ADDR_STYLE							daAddressStyle;												/**< Address style. */
 			uint32_t								uiBytesPerRow					= 16;						/**< Bytes per displayed row. */
 			uint32_t								uiDesiredBytesPerRow			= 16;						/**< Desired bytes per row. */
+			bool									bAutoWidth						= false;					/**< The bytes per row fill the width of the view. */
 			uint64_t								ui64DivisionSpacing				= 4;						/**< Spacing between division lines. */
 			uint32_t								ui32FloatDigits					= 18;						/**< Number of digits to display for floating-point numbers. */
 
@@ -140,6 +141,7 @@ namespace mx {
 			uint32_t								uiGroupSize						= 1;                   		/**< Extra spacing after every N bytes. */
 			uint32_t								uiSpacesBetweenBytes			= 1;          				/**< Count of ' ' between adjacent bytes. */
 			uint32_t								uiExtraSpacesBetweenGroups		= 1;     					/**< Extra ' ' at group boundary. */
+			bool									bSwapLittleEndianGroups			= false;					/**< The bytes of each group are shown in reverse order (the data does not change). */
 
 			// Right formatting.
 			MX_DATA_FMT								dfRightNumbersFmt				= MX_DF_CHAR;				/**< Right area view type. */
@@ -227,12 +229,38 @@ namespace mx {
 		// Gets the address-gutter format.
 		inline MX_ADDRESS_FMT						GetAddressGutterFmt() const { return CurStyle()->daAddressStyle.afFormat; }
 
-		// Sets the row width.
+		/**
+		 * Sets a fixed number of bytes per row (turning Auto Width off).  If the view does not use the default line width, only this
+		 *	view is changed; otherwise the width shared by all views of this kind is changed.
+		 *
+		 * \param _ui32Width The number of bytes per row.
+		 **/
 		void										SetLineWidth( uint32_t _ui32Width ) {
+			if ( !m_bDefaultLineWidth ) {
+				m_ui32CustomLineWidth = std::clamp<uint32_t>( _ui32Width, 1, MX_MAX_ROW_BYTES );
+				m_bCustomAutoWidth = false;
+				RecalcAndInvalidate();
+				if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+				return;
+			}
+			const bool bWasAuto = CurStyle()->bAutoWidth;
+			CurStyle()->bAutoWidth = false;
+			if ( !SetSharedLineWidth( _ui32Width ) && bWasAuto ) {
+				RecalcAndInvalidate();
+				if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+			}
+		}
+
+		/**
+		 * Sets the number of bytes per row shared by all views of this kind (the Auto Width setting does not change).
+		 *
+		 * \param _ui32Width The number of bytes per row.
+		 * \return Returns true if the number of bytes per row changed.
+		 **/
+		bool										SetSharedLineWidth( uint32_t _ui32Width ) {
 			auto & stAll = (*CurStyle());
 			stAll.uiDesiredBytesPerRow = _ui32Width;
-			// TODO: Set Auto Line Width to false.
-				
+
 			auto ui32PrimSize = StrideForFormat( stAll.dfLeftNumbersFmt );
 			if ( stAll.bShowRightArea ) {
 				ui32PrimSize = ee::CExpEval::Lcm( ui32PrimSize, StrideForFormat( stAll.dfRightNumbersFmt ) );
@@ -262,19 +290,113 @@ namespace mx {
 
 				RecalcAndInvalidate();
 				if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+				return true;
+			}
+			return false;
+		}
+
+		/**
+		 * Gets the number of bytes per row shown.
+		 *
+		 * \return Returns the number of bytes per row.
+		 **/
+		inline uint32_t								GetLineWidth() const { return RowBytes(); }
+
+		/**
+		 * Turns Auto Width (the bytes per row fill the width of the view) on or off.  If the view does not use the default line
+		 *	width, only this view is changed.
+		 *
+		 * \param _bSet If true, Auto Width is turned on.
+		 **/
+		void										SetLineWidthdAuto( bool _bSet ) {
+			if ( !m_bDefaultLineWidth ) { m_bCustomAutoWidth = _bSet; }
+			else {
+				if ( !_bSet && CurStyle()->bAutoWidth && m_ui32AutoRowBytes ) { SetSharedLineWidth( m_ui32AutoRowBytes ); }
+				CurStyle()->bAutoWidth = _bSet;
+			}
+			RecalcAndInvalidate();
+			if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+		}
+
+		/**
+		 * Determines whether Auto Width is on for this view.
+		 *
+		 * \return Returns true if the bytes per row fill the width of the view.
+		 **/
+		inline bool									GetLineWidthAuto() const { return m_bDefaultLineWidth ? CurStyle()->bAutoWidth : m_bCustomAutoWidth; }
+
+		/**
+		 * Makes this view use the line width shared by all views of its kind, or its own line width (View -> Line Width -> Use
+		 *	Default Line Width).  A view that stops using the default starts with the width it shows.
+		 *
+		 * \param _bDefault If true, the shared line width is used.
+		 **/
+		void										SetUseDefaultLineWidth( bool _bDefault ) {
+			if ( _bDefault == m_bDefaultLineWidth ) { return; }
+			if ( !_bDefault ) {
+				m_ui32CustomLineWidth = RowBytes();
+				m_bCustomAutoWidth = GetLineWidthAuto();
+			}
+			m_bDefaultLineWidth = _bDefault;
+			RecalcAndInvalidate();
+			if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+		}
+
+		/**
+		 * Determines whether this view uses the line width shared by all views of its kind.
+		 *
+		 * \return Returns true if the shared line width is used.
+		 **/
+		inline bool									GetUseDefaultLineWidth() const { return m_bDefaultLineWidth; }
+
+		/**
+		 * Gets the number of bytes in each row as shown: the Auto Width, this view's own width, or the shared width.
+		 *
+		 * \return Returns the number of bytes per row (never 0).
+		 **/
+		inline uint32_t								RowBytes() const {
+			if ( GetLineWidthAuto() && m_ui32AutoRowBytes ) { return m_ui32AutoRowBytes; }
+			if ( !m_bDefaultLineWidth && m_ui32CustomRowBytes ) { return m_ui32CustomRowBytes; }
+			return CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 16;
+		}
+
+		/**
+		 * Turns Swap Little-Endian Bytes by Group on or off (shared by all views of this kind).  Only the order in which the bytes
+		 *	of each group are shown changes.
+		 *
+		 * \param _bSet If true, the bytes of each group are shown in reverse order.
+		 **/
+		void										SetSwapGroups( bool _bSet ) {
+			if ( CurStyle()->bSwapLittleEndianGroups != _bSet ) {
+				CurStyle()->bSwapLittleEndianGroups = _bSet;
+				::InvalidateRect( Wnd(), NULL, FALSE );
 			}
 		}
 
-		// Gets the row width.
-		inline uint32_t								GetLineWidth() const { return CurStyle()->uiBytesPerRow; }
+		/**
+		 * Determines whether Swap Little-Endian Bytes by Group is on.
+		 *
+		 * \return Returns true if the bytes of each group are shown in reverse order.
+		 **/
+		inline bool									GetSwapGroups() const { return CurStyle()->bSwapLittleEndianGroups; }
 
-		// Sets thr row width to Auto.
-		void										SetLineWidthdAuto( bool /*_bSet*/ ) {
-			//CurStyle()->bAuto
+		/**
+		 * Gets the byte shown in a column of an area, which differs from the column when the bytes of groups are swapped.  The
+		 *	mapping is its own inverse, so it also gives the column in which a byte is shown.
+		 *
+		 * \param _ui32Col The column (or the byte within the row).
+		 * \param _dfFmt The format of the area.
+		 * \param _bRightArea True for the right area.
+		 * \return Returns the byte within the row shown in the column (or the column of the byte).
+		 **/
+		inline uint32_t								SwapColumn( uint32_t _ui32Col, MX_DATA_FMT _dfFmt, bool _bRightArea ) const {
+			const MX_STYLE & stAll = (*CurStyle());
+			if ( _bRightArea || !stAll.bSwapLittleEndianGroups || stAll.uiGroupSize <= 1 || _dfFmt == MX_DF_CHAR || StrideForFormat( _dfFmt ) != 1 ) { return _ui32Col; }
+			const uint32_t ui32Group = stAll.uiGroupSize;
+			const uint32_t ui32Base = _ui32Col - (_ui32Col % ui32Group);
+			const uint32_t ui32Swapped = ui32Base + (ui32Group - 1 - (_ui32Col % ui32Group));
+			return ui32Swapped < RowBytes() ? ui32Swapped : _ui32Col;
 		}
-
-		// Gets the Auto status of the row width.
-		inline bool									GetLineWidthAuto() const { return false; }
 
 		// Sets the group size.
 		void										SetGroupSize( uint32_t _ui32GroupSize ) {
@@ -323,7 +445,7 @@ namespace mx {
 			if ( CurStyle()->dfLeftNumbersFmt != _fdfFmt ) {
 				CancelEdit();
 				CurStyle()->dfLeftNumbersFmt = _fdfFmt;
-				SetLineWidth( CurStyle()->uiDesiredBytesPerRow );
+				SetSharedLineWidth( CurStyle()->uiDesiredBytesPerRow );
 				RecalcAndInvalidate();
 			}
 		}
@@ -337,7 +459,7 @@ namespace mx {
 				CancelEdit();
 				CurStyle()->dfRightNumbersFmt = _fdfFmt;
 				CurStyle()->bShowRightArea = true;
-				SetLineWidth( CurStyle()->uiDesiredBytesPerRow );
+				SetSharedLineWidth( CurStyle()->uiDesiredBytesPerRow );
 				RecalcAndInvalidate();
 			}
 		}
@@ -350,7 +472,7 @@ namespace mx {
 			if ( CurStyle()->bShowRightArea ) {
 				CancelEdit();
 				CurStyle()->bShowRightArea = false;
-				SetLineWidth( CurStyle()->uiDesiredBytesPerRow );
+				SetSharedLineWidth( CurStyle()->uiDesiredBytesPerRow );
 				RecalcAndInvalidate();
 			}
 		}
@@ -584,7 +706,7 @@ namespace mx {
 		 **/
 		inline void									IncSubCaret( bool _bRedraw = true ) {
 			if ( HasSelection() ) {
-				SetCaretAddr( m_sSel.UpperRightAddress( CurStyle()->uiBytesPerRow ), 0, false, _bRedraw );
+				SetCaretAddr( m_sSel.UpperRightAddress( RowBytes() ), 0, false, _bRedraw );
 			}
 			else {
 				bool bRight = m_sgSelGesture.bRightArea && CurStyle()->bShowRightArea;
@@ -675,7 +797,7 @@ namespace mx {
 		 * \return Returns false on a memory failure.
 		 **/
 		inline bool									GatherSelection( std::vector<MX_SEL_RANGE> &_vRanges, uint64_t _ui64GroupSize, uint64_t _ui64GroupIdx ) {
-			return m_sSel.GatherSelected_LowToHigh( CurStyle()->uiBytesPerRow, _vRanges, _ui64GroupSize, _ui64GroupIdx );
+			return m_sSel.GatherSelected_LowToHigh( RowBytes(), _vRanges, _ui64GroupSize, _ui64GroupIdx );
 		}
 
 		/**
@@ -690,7 +812,7 @@ namespace mx {
 		 * 
 		 * \return Returns the number of bytes selected.
 		 **/
-		inline uint64_t								GetTotalSelectedBytes() const { return m_sSel.TotalSelected( CurStyle()->uiBytesPerRow ); }
+		inline uint64_t								GetTotalSelectedBytes() const { return m_sSel.TotalSelected( RowBytes() ); }
 
 		/**
 		 * Selects the whole file.  Not available when opening processes.
@@ -1042,7 +1164,7 @@ namespace mx {
 		 *
 		 * \return Returns the bytes per row.
 		 **/
-		inline uint32_t								BytesPerRow() const { return CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 16; }
+		inline uint32_t								BytesPerRow() const { return RowBytes(); }
 
 		/**
 		 * Determines whether any values are highlighted as changed in a way that can be cleared.  The changes in a file are shown from
@@ -1269,10 +1391,43 @@ namespace mx {
 		bool										DefaultFontSize( LOGFONTW &_lfFont );
 
 		// Gets the current font.
-		inline MX_FONT_SET *						Font() { return m_pfsFonts[m_psOptions[m_eaEditAs].ftFont]; }
+		inline MX_FONT_SET *						Font() { return FontOf( m_psOptions[m_eaEditAs].ftFont ); }
 
 		// Gets the current font.
-		const inline MX_FONT_SET *					Font() const { return m_pfsFonts[m_psOptions[m_eaEditAs].ftFont]; }
+		const inline MX_FONT_SET *					Font() const { return m_bDefaultFont ? m_pfsFonts[m_psOptions[m_eaEditAs].ftFont] : &m_fsCustomFonts[m_psOptions[m_eaEditAs].ftFont]; }
+
+		/**
+		 * Gets the font used for a kind of view: the shared font, or this view's own font if it does not use the default font.
+		 *
+		 * \param _ftType The kind of font.
+		 * \return Returns the font.
+		 **/
+		inline MX_FONT_SET *						FontOf( MX_FONT_TYPE _ftType ) { return m_bDefaultFont ? m_pfsFonts[_ftType] : &m_fsCustomFonts[_ftType]; }
+
+		/**
+		 * Makes this view use the default (shared) font and line spacing, or its own (View -> Font -> Use Default Hex Editor Font).
+		 *	A view that stops using the default starts with copies of the default font and line spacing; Change Font, Set Line
+		 *	Spacing, Enlarge Font, etc. then change only this view.
+		 *
+		 * \param _bDefault If true, the default font is used.
+		 * \return Returns false if this view's own font could not be made.
+		 **/
+		bool										SetUseDefaultFont( bool _bDefault );
+
+		/**
+		 * Determines whether this view uses the default (shared) font.
+		 *
+		 * \return Returns true if the default font is used.
+		 **/
+		inline bool									GetUseDefaultFont() const { return m_bDefaultFont; }
+
+		/**
+		 * Gets the number of extra pixels between rows: the default line spacing, or this view's own if it does not use the default
+		 *	font.
+		 *
+		 * \return Returns the line spacing in pixels.
+		 **/
+		inline int32_t								LineSpacingPx() const { return m_bDefaultFont ? CurStyle()->i32LineSpacingPx : m_i32CustomLineSpacing; }
 
 		/**
 		 * Sets the number of pixels between lines in the hex/binary/octal view.
@@ -1280,8 +1435,8 @@ namespace mx {
 		 * \param _ui16Pixels The number of pixels between lines to set.
 		 **/
 		void										SetHexLineSpacing( uint16_t _ui16Pixels ) {
-			MX_STYLE & stAll = (*CurStyle());
-			stAll.i32LineSpacingPx = int32_t( _ui16Pixels );
+			if ( m_bDefaultFont ) { CurStyle()->i32LineSpacingPx = int32_t( _ui16Pixels ); }
+			else { m_i32CustomLineSpacing = int32_t( _ui16Pixels ); }
 
 			RecalcAndInvalidate();
 		}
@@ -1602,12 +1757,22 @@ namespace mx {
 		static constexpr uint32_t					MX_WATCH_SLOWDOWN_MS = 4;
 		/** How long a changed value takes to fade from the Modified color to its normal color (milliseconds).  0 = it does not fade. */
 		static constexpr uint32_t					MX_CHANGE_FADE_MS	= 0;
+		/** The most bytes per row. */
+		static constexpr uint32_t					MX_MAX_ROW_BYTES	= 65536;
 
 
 		// == Members.
 		CHexEditorControlHost *						m_pwHexParent = nullptr;								/**< The main hex-editor window. */
 		MX_STYLE *									m_psOptions = nullptr;									/**< Pointer to the shared options. */
 		MX_FONT_SET *								m_pfsFonts[2] = {};										/**< Shared fonts. */
+		MX_FONT_SET									m_fsCustomFonts[2];										/**< This view's own fonts (used if !m_bDefaultFont). */
+		int32_t										m_i32CustomLineSpacing = 2;								/**< This view's own line spacing (used if !m_bDefaultFont). */
+		bool										m_bDefaultFont = true;									/**< The shared fonts and line spacing are used. */
+		bool										m_bDefaultLineWidth = true;								/**< The shared line width is used. */
+		bool										m_bCustomAutoWidth = false;								/**< This view's own Auto Width setting (used if !m_bDefaultLineWidth). */
+		uint32_t									m_ui32CustomLineWidth = 16;								/**< This view's own bytes per row as asked (used if !m_bDefaultLineWidth). */
+		uint32_t									m_ui32CustomRowBytes = 0;								/**< m_ui32CustomLineWidth made a valid width for the current formats. */
+		uint32_t									m_ui32AutoRowBytes = 0;									/**< The bytes per row that fill the view (if Auto Width is on). */
 		
 		MX_HEX_EDITOR_COLORS *						m_phecForeColors = nullptr;								/**< Pointer to shared foreground colors. */
 		MX_HEX_EDITOR_COLORS *						m_phecBackColors = nullptr;								/**< Pointer to shared background colors. */
@@ -1774,16 +1939,16 @@ namespace mx {
 		/**
 		 * \brief Returns the vertical advance, in pixels, between consecutive rows.
 		 *
-		 * Description: Base line height (m_iCyChar or measured glyph height) plus CurStyle()->i32LineSpacingPx.
+		 * Description: Base line height (m_iCyChar or measured glyph height) plus LineSpacingPx().
 		 */
 		int32_t										LineAdvanceCy() const {
-			return Font()->iCharCy + CurStyle()->i32LineSpacingPx;
+			return Font()->iCharCy + LineSpacingPx();
 		}
 
 		// Gets the total number of lines in the display.
 		inline uint64_t								TotalLines_FixedWidth() const {
-			if ( !CurStyle()->uiBytesPerRow ) { return 0ULL; }
-			return (Size() + CurStyle()->uiBytesPerRow - 1ULL) / CurStyle()->uiBytesPerRow;
+			if ( !RowBytes() ) { return 0ULL; }
+			return (Size() + RowBytes() - 1ULL) / RowBytes();
 		}
 
 		/**
@@ -2405,8 +2570,8 @@ namespace mx {
 
 		// Gets the minimum address digits.
 		uint32_t									MinAddrDigits() const {
-			uint64_t ui64Rows = Size() / CurStyle()->uiBytesPerRow;
-			uint64_t ui64TotalLines = ui64Rows * CurStyle()->uiBytesPerRow;
+			uint64_t ui64Rows = Size() / RowBytes();
+			uint64_t ui64TotalLines = ui64Rows * RowBytes();
 			uint32_t ui32Result = 4;
 			switch( CurStyle()->daAddressStyle.afFormat ) {
 				case MX_AF_BYTES_HEX :		{ ui32Result = uint32_t( DigitCount( ui64TotalLines, 16 ) ); break; }
@@ -2490,7 +2655,20 @@ namespace mx {
 		 * \param _dfDataFmt Data format of the area (HEX/DEC/OCT/BIN/CHAR).
 		 * \return Returns the pixel width of the left numbers block; 0 if hidden.
 		 */
-		int32_t										ComputeAreaWidthPx( MX_DATA_FMT _dfDataFmt );
+		int32_t										ComputeAreaWidthPx( MX_DATA_FMT _dfDataFmt, uint32_t _ui32Bpr = 0 );
+
+		/**
+		 * Makes a number of bytes per row valid for the current formats and group size (a multiple of each).
+		 *
+		 * \param _ui32Width The number of bytes per row wanted.
+		 * \return Returns the nearest valid number of bytes per row that is not smaller.
+		 **/
+		uint32_t									NormalizeRowBytes( uint32_t _ui32Width ) const;
+
+		/**
+		 * Works out this view's own bytes per row and the Auto Width bytes per row for the current size, fonts, and formats.
+		 **/
+		void										UpdateRowBytes();
 
 		/**
 		 * Gets the Mini-Map left.
@@ -2536,13 +2714,13 @@ namespace mx {
 		 *
 		 * \return Returns the pixel width of the scrollable content area (numbers + ASCII). Always >= 1.
 		 */
-		inline int32_t								TotalContentWidthPx() {
+		inline int32_t								TotalContentWidthPx( uint32_t _ui32Bpr = 0 ) {
 			const MX_STYLE & stAll = (*CurStyle());
 			int32_t iCx = 0;
-			iCx += ComputeAreaWidthPx( stAll.dfLeftNumbersFmt );
+			iCx += ComputeAreaWidthPx( stAll.dfLeftNumbersFmt, _ui32Bpr );
 			if ( CurStyle()->bShowRightArea ) {
 				iCx += stAll.i32PadNumbersLeftPx + stAll.i32PadNumbersRightPx;
-				iCx += stAll.i32PadBetweenNumbersAndTextPx + ComputeAreaWidthPx( stAll.dfRightNumbersFmt );
+				iCx += stAll.i32PadBetweenNumbersAndTextPx + ComputeAreaWidthPx( stAll.dfRightNumbersFmt, _ui32Bpr );
 			}
 			return max( iCx, 1 );
 		}

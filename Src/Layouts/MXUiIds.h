@@ -15,6 +15,7 @@ namespace mx {
 		MX_TI_HEX_WATCH_CHANGES					= 0x3C70,
 		MX_TI_INSPECTOR_REFRESH					= 0x3C80,
 		MX_TI_FIND_RESULTS_REFRESH				= 0x3C90,
+		MX_TI_BOOKMARKS_REFRESH					= 0x3CA0,
 	};
 
 }	// namespace mx

@@ -4,6 +4,7 @@
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXExportHexLayout.h"
 #include "../Layouts/MXExpressionEvaluatorLayout.h"
+#include "../Layouts/MXBookmarksLayout.h"
 #include "../Layouts/MXFindResultsLayout.h"
 #include "../Layouts/MXPasteSpecialLayout.h"
 #include "../Layouts/MXFindStringsLayout.h"
@@ -65,6 +66,8 @@ namespace mx {
 		MX_STYLE_FIELD_ENTRY( _DEC_S_77707767_AddressShortSuffixW, daAddressStyle.bUseShortSuffixW, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_D86DB8D4_BytesPerRow, uiBytesPerRow, uint32_t, 1, 65536 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_13F4C624_DesiredBytesPerRow, uiDesiredBytesPerRow, uint32_t, 1, 65536 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_A12C489F_AutoWidth, bAutoWidth, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_04AEEA24_SwapLittleEndianGroups, bSwapLittleEndianGroups, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_EDCCC562_DivisionSpacing, ui64DivisionSpacing, uint64_t, 0, 0xFFFFFFFFULL );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_7A5E62F1_FloatDigits, ui32FloatDigits, uint32_t, 1, 100 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_813AC135_ShowAddressGutter, bShowAddressGutter, bool, 0, 1 );
@@ -205,6 +208,7 @@ namespace mx {
 		m_peeExpEval = nullptr;
 		m_piInspector = nullptr;
 		m_pfrwFindResults = nullptr;
+		m_pbwBookmarks = nullptr;
 		DestroyWindowNow();
 
 		// Clipboards must not keep the files open after the window is gone.
@@ -325,6 +329,7 @@ namespace mx {
 		if ( !pwSaved || pwSaved->IsOpen( CInspectorLayout::MX_II_MAINWINDOW, true ) ) { ShowInspector(); }
 		if ( pwSaved && pwSaved->IsOpen( CExpressionEvaluatorLayout::MX_EE_MAINWINDOW, false ) ) { ShowExpEval(); }
 		if ( pwSaved && pwSaved->IsOpen( CFindResultsLayout::MX_FRI_MAINWINDOW, false ) ) { ShowFindResults(); }
+		if ( pwSaved && pwSaved->IsOpen( CBookmarksLayout::MX_BKW_MAINWINDOW, false ) ) { ShowBookmarks(); }
 		if ( pwSaved && pwSaved->bValid ) {
 			std::vector<CWidget *> vFixed;
 			if ( Tab() ) { vFixed.push_back( Tab() ); }
@@ -854,6 +859,10 @@ namespace mx {
 				ShowFindResults();
 				break;
 			}
+			case Layout::MX_M_TOOLS_BOOKMARKS : {
+				ShowBookmarks();
+				break;
+			}
 			case Layout::MX_M_EDIT_PASTE_SPECIAL : {
 				PasteSpecial();
 				break;
@@ -1059,6 +1068,12 @@ namespace mx {
 			}
 			case Layout::MX_M_VIEW_FONT_RESET_FONT : {
 				ResetFont();
+				break;
+			}
+			case Layout::MX_M_VIEW_FONT_USE_DEFAULT_FONT : {
+				if ( phecControl && !phecControl->SetUseDefaultFont( !phecControl->GetUseDefaultFont() ) ) {
+					SetStatusBarText( _DEC_WS_1468A1DF_Internal_error_.c_str(), true );
+				}
 				break;
 			}
 
@@ -1368,6 +1383,13 @@ namespace mx {
 				ShowSetCustomLineWidth();
 				break;
 			}
+			case Layout::MX_M_VIEW_LINE_WIDTH_DEFAULT : {
+				if ( phecControl ) {
+					phecControl->SetUseDefaultLineWidth( !phecControl->GetUseDefaultLineWidth() );
+					RecalcAllBut( phecControl );
+				}
+				break;
+			}
 
 			case Layout::MX_M_VIEW_GROUP_BY_BYTE : {
 				if ( phecControl ) {
@@ -1399,6 +1421,13 @@ namespace mx {
 			}
 			case Layout::MX_M_VIEW_GROUP_BY_CUSTOM : {
 				ShowSetGroupWidth();
+				break;
+			}
+			case Layout::MX_M_VIEW_GROUP_BY_SWAP : {
+				if ( phecControl && phecControl->GetGroupSize() > 1 ) {
+					phecControl->SetSwapGroups( !phecControl->GetSwapGroups() );
+					RecalcAllBut( phecControl );
+				}
 				break;
 			}
 
@@ -2169,6 +2198,7 @@ namespace mx {
 				CCopyPasteManager::ReleaseInterface( m_vTabs[_iTab].pheiInterface.get() );
 				// Find results and a locked Find range of the closed data are dropped.
 				m_frFindResults.RemoveSource( m_vTabs[_iTab].pheiInterface.get() );
+				++m_ui64BookmarksRevision;
 				if ( m_pheiFindLock == m_vTabs[_iTab].pheiInterface.get() ) {
 					m_pheiFindLock = nullptr;
 					m_fpFindParms.bLockToSelection = false;
@@ -2586,6 +2616,7 @@ namespace mx {
 		CCopyPasteManager::ReleaseInterface( m_vTabs[_sIdx].pheiInterface.get() );
 		// Find results and a locked Find range of the closed data are dropped.
 		m_frFindResults.RemoveSource( m_vTabs[_sIdx].pheiInterface.get() );
+		++m_ui64BookmarksRevision;
 		if ( m_pheiFindLock == m_vTabs[_sIdx].pheiInterface.get() ) {
 			m_pheiFindLock = nullptr;
 			m_fpFindParms.bLockToSelection = false;
@@ -3320,6 +3351,7 @@ namespace mx {
 		CHexEditorControl::ChooseDefaultFont( (*fsSet), m_wDpiY, Wnd() );
 		CHexEditorControl::ComputeFontMetrics( (*fsSet), m_wDpiY, Wnd() );
 
+		phecControl->RecalcAndInvalidate();
 		RecalcAllBut( phecControl );
 	}
 
@@ -3929,23 +3961,24 @@ namespace mx {
 	 * Shows the Add/Edit Bookmark dialog (Find -> Add/Edit Bookmark...).  A bookmark at the caret is edited; otherwise a bookmark
 	 *	is added at the selection or caret.
 	 **/
-	void CDeusHexMachinaWindow::ShowAddBookmark() {
+	void CDeusHexMachinaWindow::ShowAddBookmark( size_t _sEdit ) {
 		auto phecControl = CurrentEditor();
 		const size_t sTab = CurrentTab();
 		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
+		if ( _sEdit != SIZE_MAX && _sEdit >= m_vTabs[sTab].vBookmarks.size() ) { return; }
 		try {
 			std::shared_ptr<CHexEditorInterface> spSource = m_vTabs[sTab].pheiInterface;
 			const uint64_t ui64Caret = phecControl->GetCaretAddr();
 			CBookmarkLayout::MX_BOOKMARK_PARMS bpParms;
 			bpParms.ui64Bias = phecControl->StartingAddress();
 			bpParms.ui64DataSize = spSource->Size();
-			const size_t sIdx = CBookmarks::FindAt( m_vTabs[sTab].vBookmarks, ui64Caret );
+			const size_t sIdx = (_sEdit != SIZE_MAX) ? _sEdit : CBookmarks::FindAt( m_vTabs[sTab].vBookmarks, ui64Caret );
 			if ( sIdx != SIZE_MAX ) {
 				bpParms.bBookmark = m_vTabs[sTab].vBookmarks[sIdx];
 				bpParms.bEditing = true;
 			}
 			else {
-				bpParms.bBookmark.ui32Type = CBookmarks::MX_T_UCHAR;
+				bpParms.bBookmark.ui32Type = CUtilities::MX_DT_UINT8;
 				bpParms.bBookmark.ui64Start = ui64Caret;
 				if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
 					const uint64_t ui64Sel = phecControl->GetTotalSelectedBytes();
@@ -3999,7 +4032,7 @@ namespace mx {
 					return;
 				}
 				CBookmarks::MX_BOOKMARK bNew;
-				bNew.ui32Type = CBookmarks::MX_T_UCHAR;
+				bNew.ui32Type = CUtilities::MX_DT_UINT8;
 				bNew.ui64Start = ui64Caret;
 				if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
 					const uint64_t ui64Sel = phecControl->GetTotalSelectedBytes();
@@ -4045,9 +4078,21 @@ namespace mx {
 			}
 		}
 		if ( sBest == SIZE_MAX ) { sBest = sWrap; }
-		if ( sBest >= vBookmarks.size() ) { return; }
+		SelectBookmark( sTab, sBest );
+	}
+
+	/**
+	 * Selects a bookmark in the hex editor and shows its value in the status bar.
+	 *
+	 * \param _sTab The tab.
+	 * \param _sIdx The index of the bookmark.
+	 **/
+	void CDeusHexMachinaWindow::SelectBookmark( size_t _sTab, size_t _sIdx ) {
+		if ( _sTab >= m_vTabs.size() || _sTab != CurrentTab() || !m_vTabs[_sTab].pheiInterface || _sIdx >= m_vTabs[_sTab].vBookmarks.size() ) { return; }
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
 		try {
-			const CBookmarks::MX_BOOKMARK bMark = vBookmarks[sBest];
+			const CBookmarks::MX_BOOKMARK bMark = m_vTabs[_sTab].vBookmarks[_sIdx];
 			const uint64_t ui64Size = phecControl->Size();
 			const uint64_t ui64Start = std::min( bMark.ui64Start, ui64Size );
 			const uint64_t ui64Len = std::min( bMark.ui64Size, ui64Size - ui64Start );
@@ -4059,9 +4104,114 @@ namespace mx {
 			swsStatus.push_back( L' ' );
 			CHexEditorInterface::CBuffer bData;
 			const size_t sRead = size_t( std::min<uint64_t>( ui64Len, 64 ) );
-			if ( !sRead || !m_vTabs[sTab].pheiInterface->Read( ui64Start, bData, sRead ) ) { bData.clear(); }
-			swsStatus += CBookmarks::ValueText( bMark, bData );
+			if ( !sRead || !m_vTabs[_sTab].pheiInterface->Read( ui64Start, bData, sRead ) ) { bData.clear(); }
+			swsStatus += CBookmarks::TypeText( bMark );
+			const CSecureWString swsValue = CBookmarks::ValueText( bMark, bData );
+			if ( !swsValue.empty() ) {
+				swsStatus.push_back( L' ' );
+				swsStatus.push_back( L'=' );
+				swsStatus.push_back( L' ' );
+				swsStatus += swsValue;
+			}
 			SetStatusBarText( swsStatus.c_str() );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked along the bottom.  If it is
+	 *	docked behind other dockables, its tab is selected.
+	 **/
+	void CDeusHexMachinaWindow::ShowBookmarks() {
+		CMultiSplitter * pmsSplitter = MultiSplitter();
+		if ( !pmsSplitter ) { return; }
+		if ( !m_pbwBookmarks ) {
+			m_pbwBookmarks = static_cast<CBookmarksWindow *>(CBookmarksLayout::CreateBookmarksWindow( pmsSplitter ));
+			if ( !m_pbwBookmarks ) { return; }
+			m_pbwBookmarks->AddDockTarget( pmsSplitter );
+			m_pbwBookmarks->SetHost( this );
+			m_pbwBookmarks->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() );
+		}
+		else {
+			pmsSplitter->SelectDocked( m_pbwBookmarks );
+			m_pbwBookmarks->SetVisible( TRUE );
+		}
+		m_pbwBookmarks->Refresh( false );
+	}
+
+	/**
+	 * Gets the bookmarks of the current tab.
+	 *
+	 * \param _pheiSource Receives the data of the current tab (nullptr if no tab is open).
+	 * \param _ui64Revision Receives a number that changes whenever any bookmarks change.
+	 * \return Returns the bookmarks, or nullptr if no tab is open.
+	 **/
+	const std::vector<CBookmarks::MX_BOOKMARK> * CDeusHexMachinaWindow::BookmarksList( const CHexEditorInterface * &_pheiSource, uint64_t &_ui64Revision ) {
+		_ui64Revision = m_ui64BookmarksRevision;
+		_pheiSource = nullptr;
+		const size_t sTab = CurrentTab();
+		if ( sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return nullptr; }
+		_pheiSource = m_vTabs[sTab].pheiInterface.get();
+		return &m_vTabs[sTab].vBookmarks;
+	}
+
+	/**
+	 * Reads the bytes of a bookmark of the current tab (at most enough for the values shown).
+	 *
+	 * \param _sIdx The index of the bookmark.
+	 * \param _vData Receives the bytes.
+	 * \return Returns true if any bytes were read.
+	 **/
+	bool CDeusHexMachinaWindow::BookmarksRead( size_t _sIdx, std::vector<uint8_t> &_vData ) {
+		_vData.clear();
+		const size_t sTab = CurrentTab();
+		if ( sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface || _sIdx >= m_vTabs[sTab].vBookmarks.size() ) { return false; }
+		try {
+			const CBookmarks::MX_BOOKMARK & bMark = m_vTabs[sTab].vBookmarks[_sIdx];
+			const uint64_t ui64Size = m_vTabs[sTab].pheiInterface->Size();
+			if ( bMark.ui64Start >= ui64Size ) { return false; }
+			const size_t sRead = size_t( std::min<uint64_t>( std::min<uint64_t>( bMark.ui64Size, 64 ), ui64Size - bMark.ui64Start ) );
+			if ( !sRead || !m_vTabs[sTab].pheiInterface->Read( bMark.ui64Start, _vData, sRead ) ) {
+				_vData.clear();
+				return false;
+			}
+			if ( _vData.size() > sRead ) { _vData.resize( sRead ); }
+			return !_vData.empty();
+		}
+		catch ( ... ) {
+			_vData.clear();
+			return false;
+		}
+	}
+
+	/**
+	 * Gets the starting address of the current view (the number added to the addresses shown).
+	 *
+	 * \return Returns the starting address.
+	 **/
+	uint64_t CDeusHexMachinaWindow::BookmarksStartingAddress() {
+		auto phecControl = CurrentEditor();
+		return phecControl ? phecControl->StartingAddress() : 0;
+	}
+
+	/**
+	 * Removes bookmarks of the current tab.
+	 *
+	 * \param _vIdx The indices of the bookmarks.
+	 **/
+	void CDeusHexMachinaWindow::BookmarksDelete( const std::vector<size_t> &_vIdx ) {
+		const size_t sTab = CurrentTab();
+		if ( sTab >= m_vTabs.size() || _vIdx.empty() ) { return; }
+		try {
+			std::vector<size_t> vSorted = _vIdx;
+			std::sort( vSorted.begin(), vSorted.end() );
+			vSorted.erase( std::unique( vSorted.begin(), vSorted.end() ), vSorted.end() );
+			std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[sTab].vBookmarks;
+			for ( size_t I = vSorted.size(); I--; ) {
+				if ( vSorted[I] < vBookmarks.size() ) { vBookmarks.erase( vBookmarks.begin() + vSorted[I] ); }
+			}
+			BookmarksChanged( sTab );
+			SetStatusBarText( _DEC_WS_90018C88_Bookmark_removed_.c_str() );
 		}
 		catch ( ... ) {}
 	}
@@ -4083,6 +4233,7 @@ namespace mx {
 	 * \param _sTab The tab.
 	 **/
 	void CDeusHexMachinaWindow::BookmarksChanged( size_t _sTab ) {
+		++m_ui64BookmarksRevision;
 		if ( _sTab >= m_vTabs.size() ) { return; }
 		RefreshBookmarkColors( _sTab );
 		const std::wstring wsPath = BookmarkPath( _sTab );
@@ -4608,6 +4759,7 @@ namespace mx {
 			vRet.push_back( CUiState::MX_KNOWN_DOCKABLE( WORD( CInspectorLayout::MX_II_MAINWINDOW ), m_piInspector ) );
 			vRet.push_back( CUiState::MX_KNOWN_DOCKABLE( WORD( CExpressionEvaluatorLayout::MX_EE_MAINWINDOW ), m_peeExpEval ) );
 			vRet.push_back( CUiState::MX_KNOWN_DOCKABLE( WORD( CFindResultsLayout::MX_FRI_MAINWINDOW ), m_pfrwFindResults ) );
+			vRet.push_back( CUiState::MX_KNOWN_DOCKABLE( WORD( CBookmarksLayout::MX_BKW_MAINWINDOW ), m_pbwBookmarks ) );
 		}
 		catch ( ... ) {}
 		return vRet;
@@ -5161,6 +5313,7 @@ namespace mx {
 		if ( m_peeExpEval && static_cast<const CWidget *>(m_peeExpEval) == _pwChild ) { m_peeExpEval = nullptr; }
 		if ( m_piInspector && static_cast<const CWidget *>(m_piInspector) == _pwChild ) { m_piInspector = nullptr; }
 		if ( m_pfrwFindResults && static_cast<const CWidget *>(m_pfrwFindResults) == _pwChild ) { m_pfrwFindResults = nullptr; }
+		if ( m_pbwBookmarks && static_cast<const CWidget *>(m_pbwBookmarks) == _pwChild ) { m_pbwBookmarks = nullptr; }
 		for ( auto & htTab : m_vTabs ) {
 			if ( htTab.phecWidget && static_cast<const CWidget *>(htTab.phecWidget) == _pwChild ) { htTab.phecWidget = nullptr; }
 		}
@@ -6287,6 +6440,10 @@ namespace mx {
 					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | (m_pfrwFindResults ? MF_CHECKED : MF_UNCHECKED) );
 					break;
 				}
+				case Layout::MX_M_TOOLS_BOOKMARKS : {
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | (m_pbwBookmarks ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
 				case Layout::MX_M_FIND_REPLACE : {}									MX_FALLTHROUGH
 				case Layout::MX_M_FIND_REPLACE_NEXT : {}							MX_FALLTHROUGH
 				case Layout::MX_M_FIND_REPLACE_PREV : {
@@ -6660,6 +6817,24 @@ namespace mx {
 				}
 				case Layout::MX_M_VIEW_LINE_WIDTH_AUTO : {
 					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetLineWidthAuto()) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_LINE_WIDTH_DEFAULT : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
+						.fState = UINT( (phecControl ? MFS_ENABLED : MFS_DISABLED) | ((!phecControl || phecControl->GetUseDefaultLineWidth()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_FONT_USE_DEFAULT_FONT : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
+						.fState = UINT( (phecControl ? MFS_ENABLED : MFS_DISABLED) | ((!phecControl || phecControl->GetUseDefaultFont()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_GROUP_BY_SWAP : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
+						.fState = UINT( ((phecControl && phecControl->GetGroupSize() > 1) ? MFS_ENABLED : MFS_DISABLED) | ((phecControl && phecControl->GetSwapGroups()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
 					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
 					break;
 				}
@@ -7159,6 +7334,7 @@ namespace mx {
 							if ( bThis.ui64Start < ui64Size ) { m_vTabs[0].vBookmarks.push_back( bThis ); }
 						}
 						RefreshBookmarkColors( 0 );
+						++m_ui64BookmarksRevision;
 					}
 				}
 

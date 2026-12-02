@@ -1,10 +1,6 @@
 #include "MXBookmarks.h"
-#include "../Strings/MXStringDecoder.h"
-#include "../Strings/MXStringMacros.h"
-#include "../Utilities/MXUtilities.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstring>
 #include <string>
 
@@ -12,57 +8,30 @@ namespace mx {
 
 	// == Functions.
 	/**
-	 * Gets the name of a type ("uchar", "int", etc.).
+	 * Gets the name of a data type, as data types are named everywhere else.
 	 *
-	 * \param _ui32Type The type (an MX_TYPES value).
+	 * \param _ui32Type The type (a CUtilities::MX_DATA_TYPES value).
+	 * \param _bDetails If true, the sizes and ranges are added if the data-type options ask for them.
 	 * \return Returns the name.
 	 **/
-	CSecureWString CBookmarks::TypeName( uint32_t _ui32Type ) {
-		switch ( _ui32Type ) {
-			case MX_T_UCHAR : { return _DEC_WS_5AAA1021_uchar; }
-			case MX_T_CHAR : { return _DEC_WS_8CFE579F_char; }
-			case MX_T_USHORT : { return _DEC_WS_A3275A6E_ushort; }
-			case MX_T_SHORT : { return _DEC_WS_8F2890A2_short; }
-			case MX_T_UINT : { return _DEC_WS_96B58C11_uint; }
-			case MX_T_INT : { return _DEC_WS_1451DAB1_int; }
-			case MX_T_UINT64 : { return _DEC_WS_5EA60D91_uint64; }
-			case MX_T_INT64 : { return _DEC_WS_72A9C75D_int64; }
-			case MX_T_FLOAT : { return _DEC_WS_C9A55E95_float; }
-			case MX_T_DOUBLE : { return _DEC_WS_DAE7F2EF_double; }
+	CSecureWString CBookmarks::TypeName( uint32_t _ui32Type, bool _bDetails ) {
+		if ( !ValidType( _ui32Type ) ) { return CSecureWString(); }
+		try {
+			std::wstring wsName;
+			const DWORD dwOptions = _bDetails ? CUtilities::Options.dwDataTypeOptions : (CUtilities::Options.dwDataTypeOptions & CUtilities::MX_DTO_CODENAMES);
+			CUtilities::PrintDataType( wsName, static_cast<CUtilities::MX_DATA_TYPES>(_ui32Type), dwOptions );
+			return CSecureWString( wsName );
 		}
-		return CSecureWString();
+		catch ( ... ) { return CSecureWString(); }
 	}
 
 	/**
-	 * Gets the size of one element of a type.
-	 *
-	 * \param _ui32Type The type (an MX_TYPES value).
-	 * \return Returns the size in bytes.
-	 **/
-	uint32_t CBookmarks::TypeSize( uint32_t _ui32Type ) {
-		switch ( _ui32Type ) {
-			case MX_T_UCHAR : {}							MX_FALLTHROUGH
-			case MX_T_CHAR : { return 1; }
-			case MX_T_USHORT : {}							MX_FALLTHROUGH
-			case MX_T_SHORT : { return 2; }
-			case MX_T_UINT : {}								MX_FALLTHROUGH
-			case MX_T_INT : {}								MX_FALLTHROUGH
-			case MX_T_FLOAT : { return 4; }
-			case MX_T_UINT64 : {}							MX_FALLTHROUGH
-			case MX_T_INT64 : {}							MX_FALLTHROUGH
-			case MX_T_DOUBLE : { return 8; }
-		}
-		return 1;
-	}
-
-	/**
-	 * Describes the value of a bookmark ("uint[4] = 1, 2, 3, 4"), showing at most a few elements.
+	 * Gets the name of the type of a bookmark, with its array size ("uint32_t[4]").
 	 *
 	 * \param _bBookmark The bookmark.
-	 * \param _vData The bytes of the bookmark (as many as could be read).
-	 * \return Returns the description.
+	 * \return Returns the text.
 	 **/
-	CSecureWString CBookmarks::ValueText( const MX_BOOKMARK &_bBookmark, const std::vector<uint8_t> &_vData ) {
+	CSecureWString CBookmarks::TypeText( const MX_BOOKMARK &_bBookmark ) {
 		CSecureWString swsText;
 		try {
 			swsText = TypeName( _bBookmark.ui32Type );
@@ -71,85 +40,68 @@ namespace mx {
 				swsText += std::to_wstring( _bBookmark.ui32ArraySize );
 				swsText.push_back( L']' );
 			}
+		}
+		catch ( ... ) {}
+		return swsText;
+	}
+
+	/**
+	 * Gets the size of one element of a type.
+	 *
+	 * \param _ui32Type The type (a CUtilities::MX_DATA_TYPES value).
+	 * \return Returns the size in bytes.
+	 **/
+	uint32_t CBookmarks::TypeSize( uint32_t _ui32Type ) {
+		if ( !ValidType( _ui32Type ) ) { return 1; }
+		const DWORD dwSize = CUtilities::DataTypeSize( static_cast<CUtilities::MX_DATA_TYPES>(_ui32Type) );
+		return (dwSize >= 1 && dwSize <= 8) ? uint32_t( dwSize ) : 1;
+	}
+
+	/**
+	 * Describes the value of a bookmark ("1, 2, 3, 4"), showing at most a few elements.  8-bit values that are printable
+	 *	characters are followed by the character ("57 '9'").
+	 *
+	 * \param _bBookmark The bookmark.
+	 * \param _vData The bytes of the bookmark (as many as could be read).
+	 * \return Returns the description.
+	 **/
+	CSecureWString CBookmarks::ValueText( const MX_BOOKMARK &_bBookmark, const std::vector<uint8_t> &_vData ) {
+		CSecureWString swsText;
+		if ( !ValidType( _bBookmark.ui32Type ) ) { return swsText; }
+		try {
+			const CUtilities::MX_DATA_TYPES dtType = static_cast<CUtilities::MX_DATA_TYPES>(_bBookmark.ui32Type);
 			const size_t sElem = TypeSize( _bBookmark.ui32Type );
-			const size_t sCount = std::min<size_t>( _bBookmark.ui32ArraySize ? _bBookmark.ui32ArraySize : 1, _vData.size() / sElem );
-			if ( !sCount ) { return swsText; }
-			swsText.push_back( L' ' );
-			swsText.push_back( L'=' );
-			swsText.push_back( L' ' );
+			const size_t sWanted = _bBookmark.ui32ArraySize ? _bBookmark.ui32ArraySize : 1;
+			const size_t sCount = std::min<size_t>( sWanted, _vData.size() / sElem );
 			const size_t sShown = std::min<size_t>( sCount, 8 );
 			for ( size_t I = 0; I < sShown; ++I ) {
 				if ( I ) {
 					swsText.push_back( L',' );
 					swsText.push_back( L' ' );
 				}
+				CUtilities::MX_DATA_TYPE dtValue;
+				dtValue.u.UInt64 = 0;
+				dtValue.dtType = dtType;
 				uint8_t ui8Bytes[8] = {};
 				std::memcpy( ui8Bytes, _vData.data() + I * sElem, sElem );
 				if ( _bBookmark.bBigEndian ) { std::reverse( ui8Bytes, ui8Bytes + sElem ); }
-				char cBuffer[64];
-				std::to_chars_result tcrRes = { cBuffer, std::errc() };
-				switch ( _bBookmark.ui32Type ) {
-					case MX_T_UCHAR : { tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), ui8Bytes[0] ); break; }
-					case MX_T_CHAR : { tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), int32_t( int8_t( ui8Bytes[0] ) ) ); break; }
-					case MX_T_USHORT : {
-						uint16_t ui16Val;
-						std::memcpy( &ui16Val, ui8Bytes, sizeof( ui16Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), ui16Val );
-						break;
-					}
-					case MX_T_SHORT : {
-						int16_t i16Val;
-						std::memcpy( &i16Val, ui8Bytes, sizeof( i16Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), i16Val );
-						break;
-					}
-					case MX_T_UINT : {
-						uint32_t ui32Val;
-						std::memcpy( &ui32Val, ui8Bytes, sizeof( ui32Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), ui32Val );
-						break;
-					}
-					case MX_T_INT : {
-						int32_t i32Val;
-						std::memcpy( &i32Val, ui8Bytes, sizeof( i32Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), i32Val );
-						break;
-					}
-					case MX_T_UINT64 : {
-						uint64_t ui64Val;
-						std::memcpy( &ui64Val, ui8Bytes, sizeof( ui64Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), ui64Val );
-						break;
-					}
-					case MX_T_INT64 : {
-						int64_t i64Val;
-						std::memcpy( &i64Val, ui8Bytes, sizeof( i64Val ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), i64Val );
-						break;
-					}
-					case MX_T_FLOAT : {
-						float fVal;
-						std::memcpy( &fVal, ui8Bytes, sizeof( fVal ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), fVal );
-						break;
-					}
-					case MX_T_DOUBLE : {
-						double dVal;
-						std::memcpy( &dVal, ui8Bytes, sizeof( dVal ) );
-						tcrRes = std::to_chars( cBuffer, cBuffer + sizeof( cBuffer ), dVal );
-						break;
-					}
-				}
-				if ( tcrRes.ec == std::errc() ) {
-					for ( const char * pcThis = cBuffer; pcThis < tcrRes.ptr; ++pcThis ) { swsText.push_back( wchar_t( static_cast<uint8_t>(*pcThis) ) ); }
+				std::memcpy( &dtValue.u, ui8Bytes, sElem );
+				CSecureWString swsValue;
+				CUtilities::DataTypeToString( &dtValue, dtType, swsValue );
+				swsText += swsValue;
+				if ( sElem == 1 && ui8Bytes[0] >= 0x20 && ui8Bytes[0] < 0x7F ) {
+					swsText.push_back( L' ' );
+					swsText.push_back( L'\'' );
+					swsText.push_back( wchar_t( ui8Bytes[0] ) );
+					swsText.push_back( L'\'' );
 				}
 			}
-			if ( sShown < sCount || sCount < (_bBookmark.ui32ArraySize ? _bBookmark.ui32ArraySize : 1) ) {
-				swsText.push_back( L',' );
-				swsText.push_back( L' ' );
-				swsText.push_back( L'.' );
-				swsText.push_back( L'.' );
-				swsText.push_back( L'.' );
+			if ( sShown < sWanted ) {
+				if ( sShown ) {
+					swsText.push_back( L',' );
+					swsText.push_back( L' ' );
+				}
+				swsText.append( 3, L'.' );
 			}
 		}
 		catch ( ... ) {}

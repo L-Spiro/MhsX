@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cwchar>
 #include <limits>
+#include <numeric>
 
 
 namespace mx {
@@ -152,7 +153,7 @@ namespace mx {
 					swsStatus.push_back( L')' );
 				}
 				else {
-					const uint32_t ui32Bpr	= CurStyle()->uiBytesPerRow;
+					const uint32_t ui32Bpr	= RowBytes();
 					const uint64_t ui64A	= m_sgSelGesture.ui64AnchorAddr;
 					const uint64_t ui64B	= m_sgSelGesture.ui64CaretAddr - 1;
 
@@ -441,7 +442,7 @@ namespace mx {
 			return;
 		}
 
-		const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow;
+		const uint32_t ui32Bpr = RowBytes();
 		if ( ui32Bpr == 0 ) {
 			ClearSelection();
 			return;
@@ -535,11 +536,11 @@ namespace mx {
 			SetCaretAddr( ui64Tmp, 0, true );
 		}
 		else {
-			auto uiBpr = CurStyle()->uiBytesPerRow;
+			auto uiBpr = RowBytes();
 			auto ui64Tmp = m_sSel.sc.ui64AnchorAddr;
 			uint64_t ui64Right = ui64Tmp + std::min( uiBpr, m_sSel.sc.ui32Cols );
-			if ( ui64Right % CurStyle()->uiBytesPerRow <= ui64Tmp % CurStyle()->uiBytesPerRow ) {
-				uint64_t ui64ThisSize = (m_sSel.sc.ui64Lines * CurStyle()->uiBytesPerRow) + std::min( uiBpr, m_sSel.sc.ui32Cols );
+			if ( ui64Right % RowBytes() <= ui64Tmp % RowBytes() ) {
+				uint64_t ui64ThisSize = (m_sSel.sc.ui64Lines * RowBytes()) + std::min( uiBpr, m_sSel.sc.ui32Cols );
 				if ( m_sgSelGesture.ui64CaretAddr > ui64Tmp ) {
 					m_sgSelGesture.ui64CaretAddr = ui64Tmp;
 					m_sgSelGesture.ui64AnchorAddr = ui64Tmp + ui64ThisSize;
@@ -635,7 +636,7 @@ namespace mx {
 			uiAddr = m_sSel.sn.ui64Start;
 		}
 		else {
-			auto uiBpr = CurStyle()->uiBytesPerRow;
+			auto uiBpr = RowBytes();
 			if ( (m_sSel.sc.ui64AnchorAddr <= std::min( uiBpr, m_sSel.sc.ui32Cols )) ) {
 				m_sSel.sc.ui64AnchorAddr = 0;
 			}
@@ -643,7 +644,7 @@ namespace mx {
 				m_sSel.sc.ui64AnchorAddr -= std::min( uiBpr, m_sSel.sc.ui32Cols );
 			}
 
-			uint64_t ui64ThisSize = (m_sSel.sc.ui64Lines * CurStyle()->uiBytesPerRow) + std::min( uiBpr, m_sSel.sc.ui32Cols );
+			uint64_t ui64ThisSize = (m_sSel.sc.ui64Lines * RowBytes()) + std::min( uiBpr, m_sSel.sc.ui32Cols );
 			m_sgSelGesture.ui64AnchorAddr = m_sgSelGesture.ui64MouseAnchorAddr = m_sSel.sc.ui64AnchorAddr;
 			m_sgSelGesture.ui64CaretAddr = m_sgSelGesture.ui64AnchorAddr + ui64ThisSize;
 
@@ -690,7 +691,7 @@ namespace mx {
 			uiAddr = m_sSel.sn.ui64Start;
 		}
 		else {
-			auto uiBpr = CurStyle()->uiBytesPerRow;
+			auto uiBpr = RowBytes();
 			uint64_t ui64ThisSize = (m_sSel.sc.ui64Lines * uiBpr) + std::min( uiBpr, m_sSel.sc.ui32Cols );
 			if ( (m_sSel.sc.ui64AnchorAddr + std::min( uiBpr, m_sSel.sc.ui32Cols )) >= ui64Size - ui64ThisSize ) {
 				m_sSel.sc.ui64AnchorAddr = ui64Size - ui64ThisSize;
@@ -747,7 +748,7 @@ namespace mx {
 			{
 				CHexEditorInterface::CBuffer bTmp;
 				do {
-					if ( m_sSel.GatherSelected_LowToHigh( CurStyle()->uiBytesPerRow, vSelections, ui64GroupSize, ui64Idx++ ) ) {
+					if ( m_sSel.GatherSelected_LowToHigh( RowBytes(), vSelections, ui64GroupSize, ui64Idx++ ) ) {
 						for ( const auto & srThis : vSelections ) {
 							size_t sBufSize;
 							for ( uint64_t I = 0; I < srThis.ui64Size; I += sBufSize ) {
@@ -768,9 +769,9 @@ namespace mx {
 				// FUCK!!!
 			}*/
 			MX_COPYAS caCopyData = CopyParms( MX_CA_BINARY );
-			if ( !m_pheiTarget->Copy( m_sSel, CurStyle()->uiBytesPerRow, CCopyPasteManager::ActiveClipboard(), caCopyData, _swsStatus ) ) { return false; }
+			if ( !m_pheiTarget->Copy( m_sSel, RowBytes(), CCopyPasteManager::ActiveClipboard(), caCopyData, _swsStatus ) ) { return false; }
 
-			auto ui64TotalSel = m_sSel.TotalSelected( CurStyle()->uiBytesPerRow );
+			auto ui64TotalSel = m_sSel.TotalSelected( RowBytes() );
 			if ( !DeleteSelectedOrCaret( _swsStatus ) ) {
 				return false;
 			}
@@ -806,9 +807,9 @@ namespace mx {
 			if ( !m_sSel.HasSelection() ) { return true; }
 
 			MX_COPYAS caCopyData = CopyParms( _caFormat );
-			if ( !m_pheiTarget->Copy( m_sSel, CurStyle()->uiBytesPerRow, CCopyPasteManager::ActiveClipboard(), caCopyData, _swsStatus ) ) { return false; }
+			if ( !m_pheiTarget->Copy( m_sSel, RowBytes(), CCopyPasteManager::ActiveClipboard(), caCopyData, _swsStatus ) ) { return false; }
 
-			auto ui64TotalSel = m_sSel.TotalSelected( CurStyle()->uiBytesPerRow );
+			auto ui64TotalSel = m_sSel.TotalSelected( RowBytes() );
 
 			_swsStatus = _DEC_WS_7D2FA4EA_Copied__;
 			std::wstring wsTmp;
@@ -959,7 +960,7 @@ namespace mx {
 					constexpr uint64_t ui64GroupSize = 1024ULL * 1024ULL;
 					uint64_t ui64Idx = 0;
 					do {
-						if ( !m_sSel.GatherSelected_HighToLow( CurStyle()->uiBytesPerRow, vSelections, ui64GroupSize, ui64Idx++ ) ) {
+						if ( !m_sSel.GatherSelected_HighToLow( RowBytes(), vSelections, ui64GroupSize, ui64Idx++ ) ) {
 							bOk = false;
 							break;
 						}
@@ -1507,7 +1508,7 @@ namespace mx {
 					constexpr uint64_t ui64GroupSize = 1024ULL * 1024ULL;
 					uint64_t ui64Idx = 0;
 					do {
-						if ( m_sSel.GatherSelected_HighToLow( CurStyle()->uiBytesPerRow, vSelections, ui64GroupSize, ui64Idx++ ) ) {
+						if ( m_sSel.GatherSelected_HighToLow( RowBytes(), vSelections, ui64GroupSize, ui64Idx++ ) ) {
 				
 							for ( const auto & srThis : vSelections ) {
 								if ( m_pheiTarget->Delete( srThis.ui64Start, srThis.ui64Size, ui64Deleted ) ) {
@@ -1620,7 +1621,7 @@ namespace mx {
 		m_sdScrollView[m_eaEditAs].i32PageLines = (iLineAdv ? (iClientH / iLineAdv) : 0);
 		if ( m_sdScrollView[m_eaEditAs].i32PageLines < 1 ) { m_sdScrollView[m_eaEditAs].i32PageLines = 1; }
 
-		uint64_t ui64Pos = _ui64Addr / CurStyle()->uiBytesPerRow;
+		uint64_t ui64Pos = _ui64Addr / RowBytes();
 		if ( _bOnlyIfNotVisible ) {
 			if ( ui64Pos >= m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine &&
 				ui64Pos < m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine + m_sdScrollView[m_eaEditAs].i32PageLines ) {
@@ -1676,7 +1677,7 @@ namespace mx {
 		const uint64_t ui64Lines = TotalLines_FixedWidth();
 		const uint64_t ui64MaxV  = ui64Lines ? (ui64Lines - 1ULL) : 0ULL;
 
-		uint64_t ui64Pos = _ui64Addr / CurStyle()->uiBytesPerRow;
+		uint64_t ui64Pos = _ui64Addr / RowBytes();
 
 		if ( ui64Pos >= m_sdScrollView[m_eaEditAs].ui64VPos && ui64Pos < m_sdScrollView[m_eaEditAs].ui64VPos + m_sdScrollView[m_eaEditAs].i32PageLines ) {
 			if ( _bRefresh ) {
@@ -1924,9 +1925,9 @@ namespace mx {
 		 bool bRet = false;
 		 MX_FONT_TYPE ftType = _bFixedRowLength ? MX_FT_FIXED_ROW : MX_FT_TEXT_VIEW;
 
-		if ( m_pfsFonts[ftType]->fFont.CreateFontIndirectW( &_lfFont ) ) {
-			m_pfsFonts[ftType]->lfFontParms = _lfFont;
-			ComputeFontMetrics( (*m_pfsFonts[ftType]), m_wDpiY, Wnd() );
+		if ( FontOf( ftType )->fFont.CreateFontIndirectW( &_lfFont ) ) {
+			FontOf( ftType )->lfFontParms = _lfFont;
+			ComputeFontMetrics( (*FontOf( ftType )), m_wDpiY, Wnd() );
 			bRet = true;
 		}
 
@@ -2021,7 +2022,7 @@ namespace mx {
 				// Current main-view address range.
 				const uint64_t ui64TopLineMain = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine;
 				const int32_t i32PageLines = (m_sdScrollView[m_eaEditAs].i32PageLines > 0) ? m_sdScrollView[m_eaEditAs].i32PageLines : 1;
-				const uint32_t ui32MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1U;
+				const uint32_t ui32MainBpr = RowBytes() ? RowBytes() : 1U;
 
 				const uint64_t ui64ViewStartAddr = ui64TopLineMain * static_cast<uint64_t>(ui32MainBpr);
 				uint64_t ui64ViewEndAddr = ui64ViewStartAddr + (static_cast<uint64_t>(i32PageLines) * static_cast<uint64_t>(ui32MainBpr));
@@ -2149,7 +2150,7 @@ namespace mx {
 						// The content only moves by whole mini-map rows, so refine against the box's drawn position: pick the nearby line
 						//	that puts the box top closest to where the grab point says it belongs.
 						const double dTarget = double( _pCursorPos.y - m_mmsMiniMap.i32DrawnTop ) - m_mmsMiniMap.dDragGrabOffset;
-						const uint64_t ui64MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1ULL;
+						const uint64_t ui64MainBpr = RowBytes() ? RowBytes() : 1ULL;
 						const uint64_t ui64MiniBpr = m_mmsMiniMap.ui32DrawnBytesPerRow ? m_mmsMiniMap.ui32DrawnBytesPerRow : 1ULL;
 						const uint64_t ui64Window = 4ULL * ((ui64MiniBpr + ui64MainBpr - 1ULL) / ui64MainBpr) + 4ULL;
 						const uint64_t ui64Lo = ui64NewFirst - std::min( ui64NewFirst, ui64Window );
@@ -2297,7 +2298,7 @@ namespace mx {
 					::SendMessageW( Wnd(), WM_VSCROLL, MAKELONG( SB_LINEUP, 0 ), 0 );
 				}
 				else {
-					SubCaret( CurStyle()->uiBytesPerRow, m_sgSelGesture.i32CaretIdx, bShift );
+					SubCaret( RowBytes(), m_sgSelGesture.i32CaretIdx, bShift );
 				}
 				break;
 			}
@@ -2306,20 +2307,20 @@ namespace mx {
 					::SendMessageW( Wnd(), WM_VSCROLL, MAKELONG( SB_LINEDOWN, 0 ), 0 );
 				}
 				else {
-					AddCaret( CurStyle()->uiBytesPerRow, m_sgSelGesture.i32CaretIdx, bShift );
+					AddCaret( RowBytes(), m_sgSelGesture.i32CaretIdx, bShift );
 				}
 				break;
 			}
 			case VK_PRIOR : {
 				if ( !bCtrl ) {
-					uint64_t ui64Jump = static_cast<uint64_t>(iPageLines) * CurStyle()->uiBytesPerRow;
+					uint64_t ui64Jump = static_cast<uint64_t>(iPageLines) * RowBytes();
 					SubCaret( ui64Jump, m_sgSelGesture.i32CaretIdx, bShift );
 				}
 				break;
 			}
 			case VK_NEXT : {
 				if ( !bCtrl ) {
-					uint64_t ui64Jump = static_cast<uint64_t>(iPageLines) * CurStyle()->uiBytesPerRow;
+					uint64_t ui64Jump = static_cast<uint64_t>(iPageLines) * RowBytes();
 					AddCaret( ui64Jump, m_sgSelGesture.i32CaretIdx, bShift );
 				}
 				break;
@@ -2332,7 +2333,7 @@ namespace mx {
 				}
 				else			{
 					// Go to the beginning of the line.
-					SetCaretAddr( m_sgSelGesture.ui64CaretAddr / CurStyle()->uiBytesPerRow * CurStyle()->uiBytesPerRow, 0, bShift );
+					SetCaretAddr( m_sgSelGesture.ui64CaretAddr / RowBytes() * RowBytes(), 0, bShift );
 				}
 				break;
 			}
@@ -2343,7 +2344,7 @@ namespace mx {
 				}
 				else {
 					// Go to the end of the line.
-					SetCaretAddr( (m_sgSelGesture.ui64CaretAddr / CurStyle()->uiBytesPerRow * CurStyle()->uiBytesPerRow) + CurStyle()->uiBytesPerRow, 0, bShift );
+					SetCaretAddr( (m_sgSelGesture.ui64CaretAddr / RowBytes() * RowBytes()) + RowBytes(), 0, bShift );
 				}
 				break;
 			}
@@ -2619,9 +2620,9 @@ namespace mx {
 
 			// Line height.
 			const MX_FONT_SET & fsFont = (*Font());
-			const int32_t iLineAdv = fsFont.iCharCy + stAll.i32LineSpacingPx;
-			uint64_t ui64TopAddress = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * stAll.uiBytesPerRow;
-			int64_t i64Change = pThis.y / iLineAdv * int64_t( stAll.uiBytesPerRow );
+			const int32_t iLineAdv = fsFont.iCharCy + LineSpacingPx();
+			uint64_t ui64TopAddress = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
+			int64_t i64Change = pThis.y / iLineAdv * int64_t( RowBytes() );
 			if ( i64Change < 0 ) {
 				if ( -i64Change > ui64TopAddress ) { ui64TopAddress = 0; }
 				else {
@@ -2632,14 +2633,14 @@ namespace mx {
 			
 
 			auto ui32WidthL = ComputeAreaWidthPx( stAll.dfLeftNumbersFmt ) + stAll.i32PadNumbersLeftPx + stAll.i32PadBetweenNumbersAndTextPx + stAll.i32PadNumbersRightPx;
-			for ( size_t I = 0; I < stAll.uiBytesPerRow; ++I ) {
+			for ( size_t I = 0; I < RowBytes(); ++I ) {
 				lsw::LSW_RECT rRect;
 
 				int32_t iGX = 0, iGW = 0;
 				if ( GetBackgrondRectForIndex( stAll.dfLeftNumbersFmt, I, int32_t( -int64_t( m_sdScrollView[m_eaEditAs].ui64HPx ) ), iGX, iGW ) ) {
 					if ( pThis.x >= iGX && pThis.x < (iGX + iGW) ) {
 						_bRightArea = false;
-						ui64TopAddress += I;
+						ui64TopAddress += SwapColumn( uint32_t( I ), stAll.dfLeftNumbersFmt, false );
 						_ui64Addr = std::min( ui64Max, ui64TopAddress );
 
 						auto ui32Stride = StrideForFormat( CurStyle()->dfLeftNumbersFmt );
@@ -2778,8 +2779,8 @@ namespace mx {
 		lsw::LSW_RECT rBlankArea = _rRect;
 		{
 			if MX_LIKELY( m_pheiTarget ) {
-				const uint64_t ui64BufAddr = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * stAll.uiBytesPerRow;
-				const size_t sBufCap = size_t( (m_sdScrollView[m_eaEditAs].i32PageLines + 1) * stAll.uiBytesPerRow );
+				const uint64_t ui64BufAddr = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
+				const size_t sBufCap = size_t( (m_sdScrollView[m_eaEditAs].i32PageLines + 1) * RowBytes() );
 				if MX_LIKELY( m_pheiTarget->Read( ui64BufAddr, m_bCurBuffer, sBufCap ) ) {
 					// What the edit box would write is shown in both areas.
 					const CHexEditorInterface::CBuffer &bShown = DisplayBuffer( ui64BufAddr, sBufCap );
@@ -3076,7 +3077,7 @@ namespace mx {
 		// Per-line formatter: computes the address string shown for a given line index.
 		auto FormatAddressForLine = [&]( uint64_t _ui64Line ) -> std::wstring {
 			// Base byte index for the start of this line.
-			const uint64_t ui64Bpr = stAll.uiBytesPerRow ? stAll.uiBytesPerRow : 16;
+			const uint64_t ui64Bpr = RowBytes() ? RowBytes() : 16;
 			const uint64_t ui64ByteBase = m_sdScrollView[m_eaEditAs].ui64StartAddress + _ui64Line * ui64Bpr;
 
 			// Map to displayed scalar according to format.
@@ -3135,13 +3136,13 @@ namespace mx {
 		};
 
 		// Line height.
-		const int32_t iLineAdv = fsFont.iCharCy + stAll.i32LineSpacingPx;
+		const int32_t iLineAdv = fsFont.iCharCy + LineSpacingPx();
 
 		// First visible line (top) comes from style; draw consecutive lines.
 		uint64_t ui64Line = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine;
 
 		auto ui64MaxLines = TotalLines() - ui64Line;
-		if ( Size() % stAll.uiBytesPerRow == 0 ) {
+		if ( Size() % RowBytes() == 0 ) {
 			++ui64MaxLines;
 		}
 		_ui32LinesToDraw = uint32_t( std::min<uint64_t>( _ui32LinesToDraw, ui64MaxLines ) );
@@ -3151,7 +3152,7 @@ namespace mx {
 			const int32_t iY = _iYTop + int32_t( I ) * iLineAdv;
 
 			// Decimal is right-aligned by spaces we injected above; just draw at left edge.
-			::TextOutW( _hDc, _iXLeft, iY + stAll.i32LineSpacingPx / 2, wsTmp.c_str(), static_cast<int32_t>(wsTmp.size()) );
+			::TextOutW( _hDc, _iXLeft, iY + LineSpacingPx() / 2, wsTmp.c_str(), static_cast<int32_t>(wsTmp.size()) );
 		}
 	}
 
@@ -3183,7 +3184,7 @@ namespace mx {
 		lsw::LSW_SETBKMODE sbmBkMode( _hDc, TRANSPARENT );
 		lsw::LSW_SETTEXTCOLOR stcTextColor( _hDc, MX_GetRgbValue( ForeColors()->crRulerFileBar ) );
 
-		uint32_t ui32Digits = DigitCount( stAll.uiBytesPerRow - 1, 16 );
+		uint32_t ui32Digits = DigitCount( RowBytes() - 1, 16 );
 
 		// Helper: hex label for a group start index (byte index within row).
 		auto HexLabel = [&stAll]( uint32_t _ui32V, uint32_t _ui32Digits ) -> std::wstring {
@@ -3218,7 +3219,7 @@ namespace mx {
 		auto DrawArea = [&]( MX_DATA_FMT _dfFmt, int32_t _iAreaXBase, uint32_t _ui32Digits ) {
 			if ( _dfFmt == MX_DF_CHAR ) { _ui32Digits = 1; }
 			// Number of groups in this area.
-			const uint32_t ui32Bpr		= stAll.uiBytesPerRow;
+			const uint32_t ui32Bpr		= RowBytes();
 			uint32_t ui32Stride	= StrideForFormat( _dfFmt );
 			const uint32_t ui32GroupSz	= stAll.uiGroupSize ? stAll.uiGroupSize : 1;
 			if ( ui32GroupSz == 0U ) { return; }
@@ -3296,10 +3297,10 @@ namespace mx {
 		EnsureAddrGlyphs( _hDc );
 		const MX_ADDR_GLYPHS & agGlyphs = fsFont.agGlyphs;
 
-		const uint32_t ui32Bpr = stAll.uiBytesPerRow ? stAll.uiBytesPerRow : 16;
+		const uint32_t ui32Bpr = RowBytes() ? RowBytes() : 16;
 
 		// Line height.
-		const int32_t iLineAdv = fsFont.iCharCy + stAll.i32LineSpacingPx;
+		const int32_t iLineAdv = fsFont.iCharCy + LineSpacingPx();
 
 		// Fill in the most likely color for each cell.
 		COLORREF crBackColor = MX_GetRgbValue( BackColors()->crEditor );
@@ -3355,8 +3356,9 @@ namespace mx {
 
 			// Draw the background.  Try to reduce to as few calls as possible for a row.
 			int32_t iL, iW;
-			uint64_t ui64ThisAddr = ui64StartAddress + I * ui32Bpr;
-			auto crColor = CellBgColor( ui64ThisAddr, pui8Data, sDataSize, _bRightArea );
+			const uint32_t ui32First = SwapColumn( 0, _dfFmt, _bRightArea );
+			uint64_t ui64ThisAddr = ui64StartAddress + I * ui32Bpr + ui32First;
+			auto crColor = CellBgColor( ui64ThisAddr, pui8Data ? pui8Data + ui32First : pui8Data, ui32First < sDataSize ? sDataSize - ui32First : 0, _bRightArea );
 			if ( 0 < vBgColors.size() ) {
 				vBgColors[0] = crColor;
 			}
@@ -3364,8 +3366,9 @@ namespace mx {
 			for ( int32_t J = 1; J < ui32Bpr; ++J ) {
 				int32_t iL2, iW2;
 				GetBackgrondRectForIndex( _dfFmt, J, _iXLeft, iL2, iW2 );
-				ui64ThisAddr = ui64StartAddress + I * ui32Bpr + J;
-				auto crThisColor = CellBgColor( ui64ThisAddr, pui8Data + J, sDataSize - J, _bRightArea );
+				const uint32_t ui32Byte = SwapColumn( uint32_t( J ), _dfFmt, _bRightArea );
+				ui64ThisAddr = ui64StartAddress + I * ui32Bpr + ui32Byte;
+				auto crThisColor = CellBgColor( ui64ThisAddr, pui8Data ? pui8Data + ui32Byte : pui8Data, ui32Byte < sDataSize ? sDataSize - ui32Byte : 0, _bRightArea );
 				if ( J < vBgColors.size() ) {
 					vBgColors[J] = crThisColor;
 				}
@@ -3405,11 +3408,13 @@ namespace mx {
 
 			//for ( int32_t J = 0; J < ui32Bpr; J += ui32Stride ) {
 			for ( int32_t J = 0; J < ui32Bpr; ++J ) {
-				ui64ThisAddr = ui64StartAddress + I * ui32Bpr + J;
+				const uint32_t ui32Byte = SwapColumn( uint32_t( J ), _dfFmt, _bRightArea );
+				const uint64_t ui64ColAddr = ui64StartAddress + I * ui32Bpr + J;
+				ui64ThisAddr = ui64StartAddress + I * ui32Bpr + ui32Byte;
 				GetTextRectForIndex( _dfFmt, J, _iXLeft, iL, iW );
-				if ( J < sDataSize ) {
-					size_t sBuffSize = J < sDataSize ? sDataSize - J : 0;
-					const uint8_t * pui8Value = sBuffSize ? &pui8Data[J] : reinterpret_cast<const uint8_t *>(&wcDefChar);
+				if ( ui32Byte < sDataSize ) {
+					size_t sBuffSize = ui32Byte < sDataSize ? sDataSize - ui32Byte : 0;
+					const uint8_t * pui8Value = sBuffSize ? &pui8Data[ui32Byte] : reinterpret_cast<const uint8_t *>(&wcDefChar);
 					uint8_t ui8Value = (*pui8Value);
 				
 					if ( bDivLines && stAll.ui64DivisionSpacing ) {
@@ -3422,12 +3427,12 @@ namespace mx {
 						rRect.right = iL2 + iW2 + 1;
 						rRect.bottom = iY + iLineAdv;
 
-						uint64_t ui64ThisMod = ui64ThisAddr % stAll.ui64DivisionSpacing;
-						uint64_t ui64ThisDiv = ui64ThisAddr / stAll.ui64DivisionSpacing;
+						uint64_t ui64ThisMod = ui64ColAddr % stAll.ui64DivisionSpacing;
+						uint64_t ui64ThisDiv = ui64ColAddr / stAll.ui64DivisionSpacing;
 						lsw::CHelpers::DrawRectOutlineMasked( _hDc, rRect,
 							//(ui64ThisAddr >= ui32Bpr && ((ui64ThisAddr - ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod) ? lsw::CHelpers::LSW_RS_TOP : 0) |																						// Cell above this one.
-							(((ui64ThisAddr + ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod && (ui64ThisAddr + ui32Bpr) / stAll.ui64DivisionSpacing != ui64ThisDiv) ? lsw::CHelpers::LSW_RS_BOTTOM : 0) |											// Cell below this one.
-							((((ui64ThisAddr + 1) % stAll.ui64DivisionSpacing) == 0) ? lsw::CHelpers::LSW_RS_RIGHT : 0),																																// Cell to the right.
+							(((ui64ColAddr + ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod && (ui64ColAddr + ui32Bpr) / stAll.ui64DivisionSpacing != ui64ThisDiv) ? lsw::CHelpers::LSW_RS_BOTTOM : 0) |											// Cell below this one.
+							((((ui64ColAddr + 1) % stAll.ui64DivisionSpacing) == 0) ? lsw::CHelpers::LSW_RS_RIGHT : 0),																																// Cell to the right.
 							MX_GetRgbValue( ForeColors()->crDivisionLines ) );
 					}
 					if ( J % ui32Stride != 0 ) { continue; }
@@ -3771,15 +3776,15 @@ namespace mx {
 					}
 					// Cells in the edit box that are not drawn normally (typed values, partly typed digits, empty cells).
 					const bool bEditDrawn = EditCovers( ui64ThisAddr, _bRightArea ) &&
-						DrawEditCellText( _hDc, ui64ThisAddr, _dfFmt, iL, iY + stAll.i32LineSpacingPx / 2, wsTmp, pui8Data + J, sDataSize - J );
+						DrawEditCellText( _hDc, ui64ThisAddr, _dfFmt, iL, iY + LineSpacingPx() / 2, wsTmp, pui8Data + ui32Byte, sDataSize - ui32Byte );
 					if ( !bEditDrawn ) {
-						auto crThisColor = CellFgColor( ui64ThisAddr, pui8Data + J, sDataSize - J, _bRightArea );
+						auto crThisColor = CellFgColor( ui64ThisAddr, pui8Data + ui32Byte, sDataSize - ui32Byte, _bRightArea );
 						if ( crThisColor != MX_GetRgbValue( ForeColors()->crEditor ) ) {
 							lsw::LSW_SETTEXTCOLOR stcTextColor2( _hDc, MX_GetRgbValue( crThisColor ) );
-							::TextOutW( _hDc, iL, iY + stAll.i32LineSpacingPx / 2, wsTmp.c_str(), static_cast<int>(wsTmp.size()) );
+							::TextOutW( _hDc, iL, iY + LineSpacingPx() / 2, wsTmp.c_str(), static_cast<int>(wsTmp.size()) );
 						}
 						else {
-							::TextOutW( _hDc, iL, iY + stAll.i32LineSpacingPx / 2, wsTmp.c_str(), static_cast<int>(wsTmp.size()) );
+							::TextOutW( _hDc, iL, iY + LineSpacingPx() / 2, wsTmp.c_str(), static_cast<int>(wsTmp.size()) );
 						}
 					}
 				}
@@ -3904,7 +3909,7 @@ namespace mx {
 
 
 		if ( !m_sSel.HasSelection() ) {
-			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, CurStyle()->uiBytesPerRow ) && (MX_GetAValue( ForeColors()->crSelected ) || bDefaultBaseColor) ) {
+			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, RowBytes() ) && (MX_GetAValue( ForeColors()->crSelected ) || bDefaultBaseColor) ) {
 				crBaseColor = bDefaultBaseColor ? ForeColors()->crSelected : Mix( crBaseColor, ForeColors()->crSelected );
 			}
 		}
@@ -3949,7 +3954,7 @@ namespace mx {
 		
 
 		bDefaultBaseColor = true;
-		if ( MX_GetAValue( BackColors()->crAlternatingHexLines ) && ((_ui64Address / CurStyle()->uiBytesPerRow) & 1) == 0 ) {
+		if ( MX_GetAValue( BackColors()->crAlternatingHexLines ) && ((_ui64Address / RowBytes()) & 1) == 0 ) {
 			crBaseColor = BackColors()->crAlternatingHexLines;
 			goto PostBase;
 		}
@@ -3972,13 +3977,13 @@ namespace mx {
 			}
 			else {
 				
-				if ( MX_GetAValue( BackColors()->crHighlightLineHexEditor ) && ui64Caret / CurStyle()->uiBytesPerRow == (_ui64Address / CurStyle()->uiBytesPerRow) ) {
+				if ( MX_GetAValue( BackColors()->crHighlightLineHexEditor ) && ui64Caret / RowBytes() == (_ui64Address / RowBytes()) ) {
 					crBaseColor = Mix( crBaseColor, BackColors()->crHighlightLineHexEditor );
 				}
 			}
 		}
 		else {
-			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, CurStyle()->uiBytesPerRow ) && (MX_GetAValue( BackColors()->crSelected ) || bDefaultBaseColor) ) {
+			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, RowBytes() ) && (MX_GetAValue( BackColors()->crSelected ) || bDefaultBaseColor) ) {
 				crBaseColor = bDefaultBaseColor ? BackColors()->crSelected : Mix( crBaseColor, BackColors()->crSelected );
 			}
 		}
@@ -4054,14 +4059,14 @@ namespace mx {
 		uint64_t ui64Caret = m_sgSelGesture.ui64CaretAddr;
 		if ( !m_sSel.HasSelection() ) {
 			{
-				if ( MX_GetAValue( BackColors()->crHighlightLineHexEditor ) && ui64Caret / stAll.uiBytesPerRow == (_ui64Address / stAll.uiBytesPerRow) ) {
+				if ( MX_GetAValue( BackColors()->crHighlightLineHexEditor ) && ui64Caret / RowBytes() == (_ui64Address / RowBytes()) ) {
 					crBaseColor = Mix( crBaseColor, BackColors()->crHighlightLineHexEditor );
 					bDefaultBaseColor = false;
 				}
 			}
 		}
 		else {
-			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, stAll.uiBytesPerRow ) && (MX_GetAValue( BackColors()->crSelected ) || bDefaultBaseColor) ) {
+			if ( _ui64Address < Size() && m_sSel.IsSelected( _ui64Address, RowBytes() ) && (MX_GetAValue( BackColors()->crSelected ) || bDefaultBaseColor) ) {
 				crBaseColor = bDefaultBaseColor ? BackColors()->crSelected : Mix( crBaseColor, BackColors()->crSelected );
 				bDefaultBaseColor = false;
 			}
@@ -4209,9 +4214,9 @@ namespace mx {
 		bool bHighlightView = m_mmsMiniMap.bHighlight || m_mmsMiniMap.bDraggingScroll || m_mmsMiniMap.bDraggingWidth;
 		if ( MX_GetAValue( BackColors()->crMiniMapHexSelectionBox )  || ((bHighlightView) && MX_GetAValue( BackColors()->crMiniMapHexSelectionBoxHighlight )) ) {
 			const MX_FONT_SET & fsFont = (*Font());
-			const int32_t iLineAdv = fsFont.iCharCy + stAll.i32LineSpacingPx;
-			uint64_t ui64TopAddress = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * stAll.uiBytesPerRow;
-			uint64_t ui64BottomAddress = ui64TopAddress + (m_sdScrollView[m_eaEditAs].i32PageLines) * stAll.uiBytesPerRow;
+			const int32_t iLineAdv = fsFont.iCharCy + LineSpacingPx();
+			uint64_t ui64TopAddress = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
+			uint64_t ui64BottomAddress = ui64TopAddress + (m_sdScrollView[m_eaEditAs].i32PageLines) * RowBytes();
 			//uint64_t ui64TopViewRow = ui64TopAddress / stAll.mmMiniMap.
 
 			if ( _ui64Address >= ui64TopAddress && _ui64Address < ui64BottomAddress ) {
@@ -4234,13 +4239,13 @@ namespace mx {
 		const int32_t iGutterW = ComputeAddressGutterWidthPx();
 		rRet.left = iGutterW - m_sdScrollView[m_eaEditAs].ui64HPx;
 		const MX_FONT_SET & fsFont = (*Font());
-		rRet.top = GetRulerHeightPx() + ((fsFont.iCharCy + stAll.i32LineSpacingPx) * ((_ui64Address / stAll.uiBytesPerRow) - m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine));
-		rRet.bottom = rRet.top + (fsFont.iCharCy + stAll.i32LineSpacingPx);
+		rRet.top = GetRulerHeightPx() + ((fsFont.iCharCy + LineSpacingPx()) * ((_ui64Address / RowBytes()) - m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine));
+		rRet.bottom = rRet.top + (fsFont.iCharCy + LineSpacingPx());
 
 		int32_t iL, iW;
 		_bRightArea = _bRightArea && stAll.bShowRightArea;
 		if ( GetTextRectForIndex( _bRightArea ? stAll.dfRightNumbersFmt : stAll.dfLeftNumbersFmt,
-			_ui64Address % stAll.uiBytesPerRow, int32_t( rRet.left ), iL, iW ) ) {
+			SwapColumn( uint32_t( _ui64Address % RowBytes() ), _bRightArea ? stAll.dfRightNumbersFmt : stAll.dfLeftNumbersFmt, _bRightArea ), int32_t( rRet.left ), iL, iW ) ) {
 			if ( _bRightArea ) {
 				rRet.left += ComputeAreaWidthPx( stAll.dfLeftNumbersFmt ) + stAll.i32PadNumbersLeftPx + stAll.i32PadBetweenNumbersAndTextPx + stAll.i32PadNumbersRightPx;
 			}
@@ -4338,7 +4343,7 @@ namespace mx {
 		const int32_t i32PageLines = (m_sdScrollView[m_eaEditAs].i32PageLines > 0) ?
 			m_sdScrollView[m_eaEditAs].i32PageLines : 1;
 
-		const uint32_t ui32MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1U;
+		const uint32_t ui32MainBpr = RowBytes() ? RowBytes() : 1U;
 
 		// Compute the midpoint address of the main window:
 		// midAddr = topAddr + (pageLines * mainBpr) / 2.
@@ -4537,7 +4542,7 @@ namespace mx {
 		const int32_t i32PageLines = (m_sdScrollView[m_eaEditAs].i32PageLines > 0) ?
 			m_sdScrollView[m_eaEditAs].i32PageLines : 1;
 
-		const uint32_t ui32MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1U;
+		const uint32_t ui32MainBpr = RowBytes() ? RowBytes() : 1U;
 
 		const uint64_t ui64PageBytesMain = static_cast<uint64_t>(i32PageLines) * static_cast<uint64_t>(ui32MainBpr);
 		const uint64_t ui64TopAddrMain = _ui64TopLineMain * static_cast<uint64_t>(ui32MainBpr);
@@ -4582,7 +4587,7 @@ namespace mx {
 		const uint32_t ui32MiniBpr = m_mmsMiniMap.ui32DrawnBytesPerRow;
 		if ( !ui32MiniBpr ) { return 0.0; }
 		const uint32_t ui32Zoom = CurStyle()->mmMiniMap.ui32Zoom ? CurStyle()->mmMiniMap.ui32Zoom : 1U;
-		const uint64_t ui64MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1ULL;
+		const uint64_t ui64MainBpr = RowBytes() ? RowBytes() : 1ULL;
 
 		const uint64_t ui64FirstMini = MiniMapFirstLine( _ui64TopLineMain, m_mmsMiniMap.i32DrawnHeight, ui32MiniBpr );
 		// Bytes between the top of the mini-map and the top of the box (negative if the box starts above the mini-map).
@@ -4611,7 +4616,7 @@ namespace mx {
 		if ( ui64TotalBytes == 0 ) { return false; }
 
 		const uint32_t ui32Zoom = CurStyle()->mmMiniMap.ui32Zoom ? CurStyle()->mmMiniMap.ui32Zoom : 1U;
-		const uint64_t ui64MainBpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 1ULL;
+		const uint64_t ui64MainBpr = RowBytes() ? RowBytes() : 1ULL;
 		const uint64_t ui64PageLines = (m_sdScrollView[m_eaEditAs].i32PageLines > 0) ?
 			static_cast<uint64_t>(m_sdScrollView[m_eaEditAs].i32PageLines) : 1ULL;
 
@@ -4662,7 +4667,7 @@ namespace mx {
 				const MX_ADDR_GLYPHS & agGlyphs = fsFont.agGlyphs;
 
 				// File/page bound (last visible byte vs last file byte).
-				const uint64_t ui64Bpr			= stAll.uiBytesPerRow ? stAll.uiBytesPerRow : 16;
+				const uint64_t ui64Bpr			= RowBytes() ? RowBytes() : 16;
 				const uint64_t ui64FileLast		= (ui64FileSize ? (ui64FileSize - 1ULL) : 0ULL);
 				const uint64_t ui64FileMax		= m_sdScrollView[m_eaEditAs].ui64StartAddress + ui64FileLast;
 
@@ -4678,8 +4683,8 @@ namespace mx {
 						case MX_AF_BYTES_DEC : {}	MX_FALLTHROUGH
 						case MX_AF_BYTES_OCT : { return _ui64Byte; }
 						case MX_AF_LINE_NUMBER : {
-							if ( stAll.uiBytesPerRow == 0 ) { return 0ULL; }
-							const uint64_t ui64Lines = (ui64FileSize + stAll.uiBytesPerRow - 1ULL) / stAll.uiBytesPerRow;
+							if ( RowBytes() == 0 ) { return 0ULL; }
+							const uint64_t ui64Lines = (ui64FileSize + RowBytes() - 1ULL) / RowBytes();
 							return ui64Lines ? (ui64Lines - 1ULL) : 0ULL;
 						}
 						case MX_AF_SHORT_HEX : {}	MX_FALLTHROUGH
@@ -4757,7 +4762,7 @@ namespace mx {
 
 
 		// Choose per-area layout knobs.
-		const uint32_t ui32Bpr			= stStyle.uiBytesPerRow ? stStyle.uiBytesPerRow : 16;
+		const uint32_t ui32Bpr			= RowBytes() ? RowBytes() : 16;
 
 		const uint32_t ui32Stride		= StrideForFormat( _dfDataFmt );
 		const uint32_t ui32GroupSz		= (stStyle.uiGroupSize && _dfDataFmt != MX_DF_CHAR && (stStyle.uiGroupSize >= ui32Stride && stStyle.uiGroupSize % ui32Stride == 0)) ? stStyle.uiGroupSize : ui32Stride;
@@ -4825,7 +4830,7 @@ namespace mx {
 	 * \param _dfDataFmt Data format of the area (HEX/DEC/OCT/BIN/CHAR).
 	 * \return Returns the pixel width of the left numbers block; 0 if hidden.
 	 */
-	int32_t CHexEditorControl::ComputeAreaWidthPx( MX_DATA_FMT _dfDataFmt ) {
+	int32_t CHexEditorControl::ComputeAreaWidthPx( MX_DATA_FMT _dfDataFmt, uint32_t _ui32Bpr ) {
 		const MX_STYLE & stStyle = (*CurStyle());
 		if ( !stStyle.bShowLeftNumbers || !Font() ) { return 0; }
 		const MX_FONT_SET & fsFont = (*Font());
@@ -4838,7 +4843,7 @@ namespace mx {
 				EnsureAddrGlyphs( hDc.hDc );
 				const MX_ADDR_GLYPHS & agGlyphs = fsFont.agGlyphs;
 
-				const uint32_t ui32Bpr		= stStyle.uiBytesPerRow ? stStyle.uiBytesPerRow : 16;
+				const uint32_t ui32Bpr		= _ui32Bpr ? _ui32Bpr : RowBytes();
 				const uint32_t ui32Stride	= StrideForFormat( _dfDataFmt );
 				const uint32_t ui32GroupSz	= (stStyle.uiGroupSize && _dfDataFmt != MX_DF_CHAR && (stStyle.uiGroupSize >= ui32Stride && stStyle.uiGroupSize % ui32Stride == 0)) ? stStyle.uiGroupSize : ui32Stride;
 
@@ -4862,6 +4867,72 @@ namespace mx {
 		return iCx;
 	}
 
+	/**
+	 * Makes a number of bytes per row valid for the current formats and group size (a multiple of each).
+	 *
+	 * \param _ui32Width The number of bytes per row wanted.
+	 * \return Returns the nearest valid number of bytes per row that is not smaller.
+	 **/
+	uint32_t CHexEditorControl::NormalizeRowBytes( uint32_t _ui32Width ) const {
+		const MX_STYLE & stAll = (*CurStyle());
+		uint64_t ui64Unit = std::max<uint32_t>( StrideForFormat( stAll.dfLeftNumbersFmt ), 1 );
+		if ( stAll.bShowRightArea ) { ui64Unit = std::lcm( ui64Unit, uint64_t( std::max<uint32_t>( StrideForFormat( stAll.dfRightNumbersFmt ), 1 ) ) ); }
+		if ( stAll.uiGroupSize > 1 ) { ui64Unit = std::lcm( ui64Unit, uint64_t( stAll.uiGroupSize ) ); }
+		if ( ui64Unit > MX_MAX_ROW_BYTES ) { return uint32_t( std::max<uint64_t>( stAll.uiBytesPerRow, 1 ) ); }
+		const uint64_t ui64Width = std::clamp<uint64_t>( _ui32Width, 1, MX_MAX_ROW_BYTES );
+		uint64_t ui64Ret = (ui64Width + ui64Unit - 1) / ui64Unit * ui64Unit;
+		while ( ui64Ret > MX_MAX_ROW_BYTES && ui64Ret > ui64Unit ) { ui64Ret -= ui64Unit; }
+		return uint32_t( ui64Ret );
+	}
+
+	/**
+	 * Works out this view's own bytes per row and the Auto Width bytes per row for the current size, fonts, and formats.
+	 **/
+	void CHexEditorControl::UpdateRowBytes() {
+		m_ui32CustomRowBytes = m_bDefaultLineWidth ? 0 : NormalizeRowBytes( m_ui32CustomLineWidth );
+		m_ui32AutoRowBytes = 0;
+		if ( !GetLineWidthAuto() || !Wnd() || !Font() || !IsFixedRowLength() ) { return; }
+		const uint32_t ui32Unit = NormalizeRowBytes( 1 );
+		if ( !ui32Unit ) { return; }
+		const int64_t i64One = TotalContentWidthPx( ui32Unit );
+		const int64_t i64Two = (uint64_t( ui32Unit ) * 2 <= MX_MAX_ROW_BYTES) ? TotalContentWidthPx( ui32Unit * 2 ) : i64One;
+		const int64_t i64Step = i64Two - i64One;
+		const int64_t i64Avail = GetClientWidth();
+		uint64_t ui64Units = 1;
+		if ( i64Step > 0 && i64Avail > i64One ) { ui64Units += uint64_t( (i64Avail - i64One) / i64Step ); }
+		ui64Units = std::min<uint64_t>( ui64Units, MX_MAX_ROW_BYTES / ui32Unit );
+		m_ui32AutoRowBytes = uint32_t( std::max<uint64_t>( ui64Units, 1 ) * ui32Unit );
+	}
+
+	/**
+	 * Makes this view use the default (shared) font and line spacing, or its own (View -> Font -> Use Default Hex Editor Font).
+	 *	A view that stops using the default starts with copies of the default font and line spacing; Change Font, Set Line
+	 *	Spacing, Enlarge Font, etc. then change only this view.
+	 *
+	 * \param _bDefault If true, the default font is used.
+	 * \return Returns false if this view's own font could not be made.
+	 **/
+	bool CHexEditorControl::SetUseDefaultFont( bool _bDefault ) {
+		if ( _bDefault == m_bDefaultFont ) { return true; }
+		if ( !_bDefault ) {
+			for ( size_t I = 0; I < std::size( m_fsCustomFonts ); ++I ) {
+				if ( !m_pfsFonts[I] ) { return false; }
+				LOGFONTW lfFont = m_pfsFonts[I]->lfFontParms;
+				if ( !m_fsCustomFonts[I].fFont.CreateFontIndirectW( &lfFont ) ) { return false; }
+				m_fsCustomFonts[I].lfFontParms = lfFont;
+				m_fsCustomFonts[I].i32PointSize = m_pfsFonts[I]->i32PointSize;
+				m_fsCustomFonts[I].agGlyphs = MX_ADDR_GLYPHS();
+				ComputeFontMetrics( m_fsCustomFonts[I], m_wDpiY, Wnd() );
+				m_fsCustomFonts[I].i32PointSize = m_pfsFonts[I]->i32PointSize;
+			}
+			m_i32CustomLineSpacing = CurStyle()->i32LineSpacingPx;
+		}
+		m_bDefaultFont = _bDefault;
+		RecalcAndInvalidate();
+		if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+		return true;
+	}
+
 	// Gets the total number of lines based on which view type is active.
 	uint64_t CHexEditorControl::TotalLines() const {
 		if ( IsFixedRowLength() ) { return TotalLines_FixedWidth(); }
@@ -4870,6 +4941,7 @@ namespace mx {
 
 	// Updates the scrollbars.
 	void CHexEditorControl::UpdateScrollbars() {
+		UpdateRowBytes();
 		// Compute visible page sizes (lines / columns-on-screen).
 		int32_t iClientH = int32_t( ClientRect().Height() );
 
@@ -4955,7 +5027,7 @@ namespace mx {
 				}
 			}
 			else {
-				if ( ui64Addr % CurStyle()->uiBytesPerRow >= m_sgSelGesture.ui64MouseAnchorAddr % CurStyle()->uiBytesPerRow ) {
+				if ( ui64Addr % RowBytes() >= m_sgSelGesture.ui64MouseAnchorAddr % RowBytes() ) {
 					m_sgSelGesture.ui64AnchorAddr = m_sgSelGesture.ui64MouseAnchorAddr;
 					SetCaretAddr( ui64Addr + 1, 0, true, false );
 				}
@@ -5036,7 +5108,7 @@ namespace mx {
 			}
 		}
 		else {
-			if ( ui64Addr % CurStyle()->uiBytesPerRow >= m_sgSelGesture.ui64MouseAnchorAddr % CurStyle()->uiBytesPerRow ) {
+			if ( ui64Addr % RowBytes() >= m_sgSelGesture.ui64MouseAnchorAddr % RowBytes() ) {
 				m_sgSelGesture.ui64AnchorAddr = m_sgSelGesture.ui64MouseAnchorAddr;
 				SetCaretAddr( ui64Addr + ui32Stride, 0, true, false );
 			}
@@ -5107,7 +5179,7 @@ namespace mx {
 
 		if ( !m_sSel.bHas || m_sSel.smMode != MX_SM_COLUMN ) { return; }
 
-		const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow;
+		const uint32_t ui32Bpr = RowBytes();
 		if ( ui32Bpr == 0 ) { return; }
 
 		// Current column selection corners under this BPR.
@@ -5159,7 +5231,7 @@ namespace mx {
 			return;
 		}
 
-		const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow;
+		const uint32_t ui32Bpr = RowBytes();
 		if ( ui32Bpr == 0 ) { return; }
 
 		uint64_t ui64Start = m_sSel.sn.ui64Start;
@@ -5185,7 +5257,7 @@ namespace mx {
 	bool CHexEditorControl::NormalSelectionIsSingleRow() const {
 		if ( !m_sSel.bHas || m_sSel.smMode != MX_SM_NORMAL ) { return false; }
 
-		const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow;
+		const uint32_t ui32Bpr = RowBytes();
 		if ( ui32Bpr == 0 ) { return false; }
 
 		uint64_t ui64Start = m_sSel.sn.ui64Start;
@@ -5644,7 +5716,7 @@ namespace mx {
 				std::vector<MX_SEL_RANGE> vRanges;
 				uint64_t ui64Idx = 0;
 				do {
-					if ( !m_sSel.GatherSelected_HighToLow( CurStyle()->uiBytesPerRow, vRanges, 1024ULL * 1024ULL, ui64Idx++ ) ) {
+					if ( !m_sSel.GatherSelected_HighToLow( RowBytes(), vRanges, 1024ULL * 1024ULL, ui64Idx++ ) ) {
 						bOk = false;
 						break;
 					}
@@ -5941,7 +6013,7 @@ namespace mx {
 	void CHexEditorControl::EditNavigate( MX_EDIT_NAV _enNav ) {
 		if ( !m_esEdit.bActive ) { return; }
 		try {
-			const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 16;
+			const uint32_t ui32Bpr = RowBytes() ? RowBytes() : 16;
 			switch ( m_esEdit.ekKind ) {
 				case MX_EK_DIGITS : {
 					const int64_t i64Digits = int64_t( SubCaretCountForFormat( m_esEdit.dfFmt ) );
@@ -6593,7 +6665,7 @@ namespace mx {
 	 **/
 	void CHexEditorControl::DrawEditBoxRow( HDC _hDc, MX_DATA_FMT _dfFmt, int32_t _iXLeft, int32_t _iAreaW, int32_t _iYTop, uint32_t _ui32Row, int32_t _iLineAdv ) {
 		if ( !m_esEdit.bActive || _iLineAdv <= 0 ) { return; }
-		const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 16;
+		const uint32_t ui32Bpr = RowBytes() ? RowBytes() : 16;
 		const uint64_t ui64End = EditEnd();
 		if ( ui64End <= m_esEdit.ui64Start ) { return; }
 		const uint64_t ui64FirstRow = m_esEdit.ui64Start / ui32Bpr;
@@ -7445,7 +7517,7 @@ namespace mx {
 				constexpr uint64_t ui64GroupSize = 1024ULL * 1024ULL;
 				uint64_t ui64Idx = 0;
 				do {
-					if ( !m_sSel.GatherSelected_LowToHigh( CurStyle()->uiBytesPerRow, vSelections, ui64GroupSize, ui64Idx++ ) ) { break; }
+					if ( !m_sSel.GatherSelected_LowToHigh( RowBytes(), vSelections, ui64GroupSize, ui64Idx++ ) ) { break; }
 					for ( const auto &srThis : vSelections ) {
 						ClearChanges( srThis.ui64Start, srThis.ui64Start + srThis.ui64Size );
 					}
@@ -7540,7 +7612,7 @@ namespace mx {
 			m_ui64ContextAddr = ui64Addr;
 			m_bContextRight = bRight;
 			m_bContextAddr = true;
-			if ( !(m_sSel.HasSelection() && m_sSel.IsSelected( ui64Addr, CurStyle()->uiBytesPerRow )) ) {
+			if ( !(m_sSel.HasSelection() && m_sSel.IsSelected( ui64Addr, RowBytes() )) ) {
 				FlushRealTimeUndo();
 				ClearSelection();
 				m_sgSelGesture.bRightArea = bRight;
@@ -7588,7 +7660,7 @@ namespace mx {
 		// Data sources that know their own changes (files) are shown from those instead.
 		if ( m_pheiTarget->TracksChangedBytes() ) { return; }
 		try {
-			const uint32_t ui32Bpr = CurStyle()->uiBytesPerRow ? CurStyle()->uiBytesPerRow : 16;
+			const uint32_t ui32Bpr = RowBytes() ? RowBytes() : 16;
 			const uint64_t ui64Addr = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * ui32Bpr;
 			const size_t sCap = size_t( std::max( m_sdScrollView[m_eaEditAs].i32PageLines + 1, 1 ) ) * ui32Bpr;
 			const uint64_t ui64Size = Size();

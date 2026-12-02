@@ -691,7 +691,7 @@ namespace mx {
 				MX_AddString( peMark, _DEC_S_FE11D138_Name, std::wstring( bThis.swsName.c_str() ) );
 				MX_AddString( peMark, _DEC_S_5EB87A8B_Start, std::to_wstring( bThis.ui64Start ) );
 				MX_AddString( peMark, _DEC_S_57F28B54_Size, std::to_wstring( bThis.ui64Size ) );
-				MX_JSON_NUMBER( _DEC_S_2CECF817_Type, bThis.ui32Type, peMark );
+				MX_JSON_NUMBER( _DEC_S_DC7D620E_DataType, bThis.ui32Type, peMark );
 				MX_JSON_NUMBER( _DEC_S_60CDC1B3_Array, bThis.ui32ArraySize, peMark );
 				MX_JSON_BOOL( _DEC_S_ACD51655_MoveWithCursor, bThis.bMoveWithCursor, peMark );
 				MX_JSON_BOOL( _DEC_S_7D5850DC_CustomColor, bThis.bCustomColor, peMark );
@@ -732,7 +732,16 @@ namespace mx {
 				std::wstring wsName;
 				if ( pjvName && GetString( (*pjvName), _pjcContainer, wsName ) ) { bMark.swsName = CSecureWString( wsName ); }
 				double dVal = 0.0;
-				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_2CECF817_Type, dVal ) && dVal >= 0.0 && dVal < double( CBookmarks::MX_T_TOTAL ) ) { bMark.ui32Type = uint32_t( dVal ); }
+				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_DC7D620E_DataType, dVal ) ) {
+					if ( dVal >= 0.0 && dVal < 4294967296.0 && CBookmarks::ValidType( uint32_t( dVal ) ) ) { bMark.ui32Type = uint32_t( dVal ); }
+				}
+				else if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_2CECF817_Type, dVal ) && dVal >= 0.0 && dVal < 10.0 ) {
+					static const CUtilities::MX_DATA_TYPES dtOld[] = {
+						CUtilities::MX_DT_UINT8, CUtilities::MX_DT_INT8, CUtilities::MX_DT_UINT16, CUtilities::MX_DT_INT16, CUtilities::MX_DT_UINT32,
+						CUtilities::MX_DT_INT32, CUtilities::MX_DT_UINT64, CUtilities::MX_DT_INT64, CUtilities::MX_DT_FLOAT, CUtilities::MX_DT_DOUBLE,
+					};
+					bMark.ui32Type = uint32_t( dtOld[size_t( dVal )] );
+				}
 				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_60CDC1B3_Array, dVal ) && dVal >= 0.0 && dVal <= 2147483647.0 ) { bMark.ui32ArraySize = uint32_t( dVal ); }
 				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_FC61DA43_Fore, dVal ) && dVal >= 0.0 && dVal <= 4294967295.0 ) { bMark.crFore = COLORREF( dVal ); }
 				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_CDFC6E09_Back, dVal ) && dVal >= 0.0 && dVal <= 4294967295.0 ) { bMark.crBack = COLORREF( dVal ); }

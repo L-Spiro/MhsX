@@ -59,6 +59,8 @@ namespace mx {
 		MX_FIND_STRINGS,
 		MX_SEARCH_BACKUP_WAIT,
 		MX_BOOKMARK_DIALOG,
+		MX_BOOKMARKS_WINDOW,
+		MX_BOOKMARKS_LIST,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

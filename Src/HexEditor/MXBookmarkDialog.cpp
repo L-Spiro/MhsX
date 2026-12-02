@@ -41,11 +41,11 @@ namespace mx {
 
 				auto pcbType = static_cast<lsw::CComboBox *>(FindChild( CBookmarkLayout::MX_BI_TYPE_COMBO ));
 				if ( pcbType ) {
-					for ( uint32_t I = 0; I < CBookmarks::MX_T_TOTAL; ++I ) {
-						const INT iIdx = pcbType->AddString( CBookmarks::TypeName( I ).c_str() );
+					for ( uint32_t I = 0; CBookmarks::ValidType( I ); ++I ) {
+						const INT iIdx = pcbType->AddString( CBookmarks::TypeName( I, true ).c_str() );
 						if ( iIdx >= 0 ) { pcbType->SetItemData( iIdx, static_cast<LPARAM>(I) ); }
 					}
-					pcbType->SetCurSelByItemData( static_cast<LPARAM>(bBookmark.ui32Type < CBookmarks::MX_T_TOTAL ? bBookmark.ui32Type : CBookmarks::MX_T_UCHAR) );
+					pcbType->SetCurSelByItemData( static_cast<LPARAM>(CBookmarks::ValidType( bBookmark.ui32Type ) ? bBookmark.ui32Type : uint32_t( CUtilities::MX_DT_UINT8 )) );
 				}
 				auto pcbArray = static_cast<lsw::CComboBox *>(FindChild( CBookmarkLayout::MX_BI_ARRAY_COMBO ));
 				if ( pcbArray ) {
@@ -186,9 +186,9 @@ namespace mx {
 	 **/
 	uint32_t CBookmarkDialog::SelectedType() const {
 		auto pcbType = static_cast<const lsw::CComboBox *>(FindChild( CBookmarkLayout::MX_BI_TYPE_COMBO ));
-		if ( !pcbType ) { return CBookmarks::MX_T_UCHAR; }
+		if ( !pcbType ) { return CUtilities::MX_DT_UINT8; }
 		const LPARAM lpType = pcbType->GetCurSelItemData();
-		return (lpType >= 0 && lpType < LPARAM( CBookmarks::MX_T_TOTAL )) ? uint32_t( lpType ) : uint32_t( CBookmarks::MX_T_UCHAR );
+		return (lpType >= 0 && CBookmarks::ValidType( uint32_t( lpType ) )) ? uint32_t( lpType ) : uint32_t( CUtilities::MX_DT_UINT8 );
 	}
 
 	/**

@@ -673,6 +673,12 @@
     <ClCompile Include="Src\HexEditor\MXBookmarks.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXBookmarksWindow.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXBookmarksLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\HexEditor\MXBookmarkDialog.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
@@ -1144,6 +1150,12 @@
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXBookmarks.h">
       <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXBookmarksWindow.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXBookmarksLayout.h">
+      <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXBookmarkDialog.h">
       <Filter>Header Files\HexEditor</Filter>

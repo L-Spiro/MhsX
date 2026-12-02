@@ -15,6 +15,7 @@
 #include "MXHexEditorControlHost.h"
 #include "MXHexEditorInterface.h"
 #include "MXInspector.h"
+#include "MXBookmarksWindow.h"
 #include "MXFindResultsWindow.h"
 #include "MXInspectorWindow.h"
 #include "../Layouts/MXEditBytesLayout.h"
@@ -41,7 +42,7 @@ namespace mx {
 	
 	class CWindowMemHack;
 
-	class CDeusHexMachinaWindow : public lsw::CMainWindow, CHexEditorControlHost, CInspectorHost, CFindResultsHost {
+	class CDeusHexMachinaWindow : public lsw::CMainWindow, CHexEditorControlHost, CInspectorHost, CFindResultsHost, CBookmarksHost {
 	public :
 		CDeusHexMachinaWindow( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget = true, HMENU _hMenu = NULL, uint64_t _ui64Data = 0 );
 		~CDeusHexMachinaWindow();
@@ -544,8 +545,24 @@ namespace mx {
 		/**
 		 * Shows the Add/Edit Bookmark dialog (Find -> Add/Edit Bookmark...).  A bookmark at the caret is edited; otherwise a bookmark
 		 *	is added at the selection or caret.
+		 *
+		 * \param _sEdit The index of a bookmark of the current tab to edit, or SIZE_MAX to use the caret.
 		 **/
-		void										ShowAddBookmark();
+		void										ShowAddBookmark( size_t _sEdit = SIZE_MAX );
+
+		/**
+		 * Selects a bookmark in the hex editor and shows its value in the status bar.
+		 *
+		 * \param _sTab The tab.
+		 * \param _sIdx The index of the bookmark.
+		 **/
+		void										SelectBookmark( size_t _sTab, size_t _sIdx );
+
+		/**
+		 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked along the bottom.  If it is
+		 *	docked behind other dockables, its tab is selected.
+		 **/
+		void										ShowBookmarks();
 
 		/**
 		 * Removes the bookmark at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
@@ -784,6 +801,64 @@ namespace mx {
 		 * \param _bWarning If true, the message is a warning.
 		 **/
 		virtual void								FindResultsStatus( const CSecureWString &_swsText, bool _bWarning ) override;
+
+		/**
+		 * Gets the bookmarks of the current tab.
+		 *
+		 * \param _pheiSource Receives the data of the current tab (nullptr if no tab is open).
+		 * \param _ui64Revision Receives a number that changes whenever any bookmarks change.
+		 * \return Returns the bookmarks, or nullptr if no tab is open.
+		 **/
+		virtual const std::vector<CBookmarks::MX_BOOKMARK> *	BookmarksList( const CHexEditorInterface * &_pheiSource, uint64_t &_ui64Revision ) override;
+
+		/**
+		 * Reads the bytes of a bookmark of the current tab (at most enough for the values shown).
+		 *
+		 * \param _sIdx The index of the bookmark.
+		 * \param _vData Receives the bytes.
+		 * \return Returns true if any bytes were read.
+		 **/
+		virtual bool								BookmarksRead( size_t _sIdx, std::vector<uint8_t> &_vData ) override;
+
+		/**
+		 * Gets the starting address of the current view (the number added to the addresses shown).
+		 *
+		 * \return Returns the starting address.
+		 **/
+		virtual uint64_t							BookmarksStartingAddress() override;
+
+		/**
+		 * Gets the color in which bookmarks without custom colors are drawn.
+		 *
+		 * \return Returns the background color of bookmarks (MX_RGBA()).
+		 **/
+		virtual COLORREF							BookmarksDefaultColor() override { return m_hecBgColors.crBookmarks; }
+
+		/**
+		 * Selects a bookmark of the current tab in the hex editor.
+		 *
+		 * \param _sIdx The index of the bookmark.
+		 **/
+		virtual void								BookmarksGoTo( size_t _sIdx ) override { SelectBookmark( CurrentTab(), _sIdx ); }
+
+		/**
+		 * Shows the Edit Bookmark dialog for a bookmark of the current tab.
+		 *
+		 * \param _sIdx The index of the bookmark.
+		 **/
+		virtual void								BookmarksEdit( size_t _sIdx ) override { ShowAddBookmark( _sIdx ); }
+
+		/**
+		 * Removes bookmarks of the current tab.
+		 *
+		 * \param _vIdx The indices of the bookmarks.
+		 **/
+		virtual void								BookmarksDelete( const std::vector<size_t> &_vIdx ) override;
+
+		/**
+		 * Removes every bookmark of the current tab.
+		 **/
+		virtual void								BookmarksClear() override { ClearBookmarks(); }
 
 		/**
 		 * Gets the data at the inspected address of the current view (the start of the selection, or the caret).
@@ -1081,6 +1156,10 @@ namespace mx {
 		CInspector::MX_SETTINGS						m_isInspectorSettings;
 		/** The Find Results window (nullptr until it is shown, and after it is closed). */
 		CFindResultsWindow *						m_pfrwFindResults = nullptr;
+		/** The Bookmarks window (nullptr until it is shown, and after it is closed). */
+		CBookmarksWindow *							m_pbwBookmarks = nullptr;
+		/** Changes whenever any bookmarks change or a tab is closed (the Bookmarks window watches it). */
+		uint64_t									m_ui64BookmarksRevision = 0;
 		/** The values last entered into Insert Bytes, Overwrite Bytes, and Set File Size. */
 		CEditBytesLayout::MX_EDIT_BYTES_PARMS		m_ebpEditBytes;
 		/** Was m_ebpEditBytes entered (rather than the defaults)? */

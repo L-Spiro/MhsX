@@ -300,6 +300,8 @@
     <ClCompile Include="Src\HexEditor\MXFindStrings.cpp" />
     <ClCompile Include="Src\HexEditor\MXAddressColors.cpp" />
     <ClCompile Include="Src\HexEditor\MXBookmarks.cpp" />
+    <ClCompile Include="Src\HexEditor\MXBookmarksWindow.cpp" />
+    <ClCompile Include="Src\Layouts\MXBookmarksLayout.cpp" />
     <ClCompile Include="Src\HexEditor\MXBookmarkDialog.cpp" />
     <ClCompile Include="Src\Layouts\MXBookmarkLayout.cpp" />
     <ClCompile Include="Src\Options\MXUiState.cpp" />
@@ -492,6 +494,8 @@
     <ClInclude Include="Src\HexEditor\MXFindStrings.h" />
     <ClInclude Include="Src\HexEditor\MXAddressColors.h" />
     <ClInclude Include="Src\HexEditor\MXBookmarks.h" />
+    <ClInclude Include="Src\HexEditor\MXBookmarksWindow.h" />
+    <ClInclude Include="Src\Layouts\MXBookmarksLayout.h" />
     <ClInclude Include="Src\HexEditor\MXBookmarkDialog.h" />
     <ClInclude Include="Src\Layouts\MXBookmarkLayout.h" />
     <ClInclude Include="Src\Options\MXUiState.h" />
