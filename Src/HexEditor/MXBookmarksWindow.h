@@ -103,8 +103,8 @@ namespace mx {
 		virtual DWORD														Notify_CustomDraw_ItemPrePaint( LPNMLVCUSTOMDRAW _lpcdParm );
 
 		/**
-		 * The WM_NOTIFY -> NM_CUSTOMDRAW -> CDDS_ITEMPREPAINT | CDDS_SUBITEM handler.  Fills the Color column with the color of the
-		 *	bookmark.
+		 * The WM_NOTIFY -> NM_CUSTOMDRAW -> CDDS_ITEMPREPAINT | CDDS_SUBITEM handler.  Draws a swatch of the color of the bookmark in
+		 *	the Color column.
 		 *
 		 * \param _lpcdParm The notification.
 		 * \return Returns the custom-draw flags.
@@ -313,7 +313,8 @@ namespace mx {
 		std::wstring														ValueOf( size_t _sIdx, const CBookmarks::MX_BOOKMARK &_bBookmark );
 
 		/**
-		 * The window procedure of the list (Enter selects the bookmark in the hex editor; Delete removes the selected bookmarks).
+		 * The window procedure of the list (a click on the focused row selects its bookmark again; Enter selects the bookmark in the
+		 *	hex editor; Delete removes the selected bookmarks).
 		 *
 		 * \param _hWnd The list.
 		 * \param _uMsg The message.

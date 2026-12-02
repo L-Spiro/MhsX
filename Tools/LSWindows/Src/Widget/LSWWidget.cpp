@@ -1,5 +1,6 @@
 #include "LSWWidget.h"
 #include "../Base/LSWBase.h"
+#include "../ComboBox/LSWComboBox.h"
 #include "../ComboBox/LSWComboBoxEx.h"
 #include "../Docking/LSWDockable.h"
 #include "../ListView/LSWListView.h"
@@ -1770,6 +1771,9 @@ namespace lsw {
 				if ( _lParam ) {
 					// Sent by a control.
 					CWidget * pwSrc = LSW_WIN2CLASS( reinterpret_cast<HWND>(_lParam) );
+					if ( HIWORD( _wParam ) == CBN_DROPDOWN && pwSrc && pwSrc->WidgetType() == LSW_LT_COMBOBOX ) {
+						static_cast<CComboBox *>(pwSrc)->AutoSetMinListWidth();
+					}
 					hHandled = pmwThis->Command( HIWORD( _wParam ), wId, pwSrc );
 				}
 				else {

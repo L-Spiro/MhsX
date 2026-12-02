@@ -80,6 +80,16 @@ namespace lsw {
 		bool								SelectDocked( const CWidget * _pwWidget );
 
 		/**
+		 * Gets the ID of the rectangle that holds a docked widget (or the group of tabbed dockables that holds it).  Another
+		 *	dockable can be docked next to it or, with LSW_AT_TAB, tabbed with it.
+		 *
+		 * \param _pwWidget The widget.
+		 * \param _dwId Receives the ID of the rectangle.
+		 * \return Returns true if the widget is docked here.
+		 **/
+		bool								CellIdOf( const CWidget * _pwWidget, DWORD &_dwId );
+
+		/**
 		 * Notified when the selected tab of a tab control changes.  Changes in the tabs of groups of docked widgets are handled here
 		 *	and not passed on.
 		 *

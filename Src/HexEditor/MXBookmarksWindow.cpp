@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <CommCtrl.h>
+#include <windowsx.h>
 
 
 namespace mx {
@@ -38,19 +39,28 @@ namespace mx {
 	}
 
 	/**
-	 * The WM_NOTIFY -> NM_CUSTOMDRAW -> CDDS_ITEMPREPAINT | CDDS_SUBITEM handler.  Fills the Color column with the color of the
-	 *	bookmark.
+	 * The WM_NOTIFY -> NM_CUSTOMDRAW -> CDDS_ITEMPREPAINT | CDDS_SUBITEM handler.  Draws a swatch of the color of the bookmark in
+	 *	the Color column.
 	 *
 	 * \param _lpcdParm The notification.
 	 * \return Returns the custom-draw flags.
 	 **/
 	DWORD CBookmarksListView::Notify_CustomDraw_ItemPrePaintSubItem( LPNMLVCUSTOMDRAW _lpcdParm ) {
 		CBookmarksWindow * pbwOwner = static_cast<CBookmarksWindow *>(CWidget::Parent());
-		if ( pbwOwner && _lpcdParm->iSubItem == 5 ) {
-			const COLORREF crColor = pbwOwner->RowColor( int( _lpcdParm->nmcd.dwItemSpec ) );
-			_lpcdParm->clrText = crColor;
-			_lpcdParm->clrTextBk = crColor;
-			return CDRF_NEWFONT;
+		if ( pbwOwner && _lpcdParm->iSubItem == 5 && _lpcdParm->nmcd.hdc ) {
+			RECT rCell = {};
+			if ( ListView_GetSubItemRect( Wnd(), int( _lpcdParm->nmcd.dwItemSpec ), 5, LVIR_BOUNDS, &rCell ) ) {
+				COLORREF crBack = ListView_GetBkColor( Wnd() );
+				if ( crBack == CLR_NONE ) { crBack = ::GetSysColor( COLOR_WINDOW ); }
+				::FillRect( _lpcdParm->nmcd.hdc, &rCell, lsw::CBase::BrushCache().Brush( crBack ) );
+				RECT rSwatch = rCell;
+				::InflateRect( &rSwatch, -3, -2 );
+				if ( rSwatch.right > rSwatch.left && rSwatch.bottom > rSwatch.top ) {
+					::FillRect( _lpcdParm->nmcd.hdc, &rSwatch, lsw::CBase::BrushCache().Brush( pbwOwner->RowColor( int( _lpcdParm->nmcd.dwItemSpec ) ) ) );
+					::FrameRect( _lpcdParm->nmcd.hdc, &rSwatch, lsw::CBase::BrushCache().Brush( ::GetSysColor( COLOR_BTNSHADOW ) ) );
+				}
+				return CDRF_SKIPDEFAULT;
+			}
 		}
 		_lpcdParm->clrText = m_crText;
 		_lpcdParm->clrTextBk = m_crTextBk;
@@ -368,7 +378,8 @@ namespace mx {
 	}
 
 	/**
-	 * The window procedure of the list (Enter selects the bookmark in the hex editor; Delete removes the selected bookmarks).
+	 * The window procedure of the list (a click on the focused row selects its bookmark again; Enter selects the bookmark in the
+	 *	hex editor; Delete removes the selected bookmarks).
 	 *
 	 * \param _hWnd The list.
 	 * \param _uMsg The message.
@@ -381,6 +392,18 @@ namespace mx {
 	LRESULT CALLBACK CBookmarksWindow::ListSubclassProc( HWND _hWnd, UINT _uMsg, WPARAM _wParam, LPARAM _lParam, UINT_PTR /*_uIdSubclass*/, DWORD_PTR _dwRefData ) {
 		CBookmarksWindow * pbwThis = reinterpret_cast<CBookmarksWindow *>(_dwRefData);
 		switch ( _uMsg ) {
+			case WM_LBUTTONDOWN : {
+				if ( !pbwThis ) { break; }
+				const int iBefore = pbwThis->FocusedRow();
+				LVHITTESTINFO htiHit = {};
+				htiHit.pt = { GET_X_LPARAM( _lParam ), GET_Y_LPARAM( _lParam ) };
+				const int iHit = ListView_HitTest( _hWnd, &htiHit );
+				const LRESULT lrRet = ::DefSubclassProc( _hWnd, _uMsg, _wParam, _lParam );
+				if ( iHit >= 0 && iHit == iBefore && pbwThis->m_pbhHost && !(_wParam & (MK_SHIFT | MK_CONTROL)) ) {
+					pbwThis->m_pbhHost->BookmarksGoTo( size_t( iHit ) );
+				}
+				return lrRet;
+			}
 			case WM_KEYDOWN : {
 				if ( !pbwThis || !pbwThis->m_pbhHost ) { break; }
 				if ( _wParam == VK_RETURN ) {

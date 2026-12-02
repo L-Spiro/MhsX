@@ -1062,6 +1062,26 @@ namespace lsw {
 	}
 
 	/**
+	 * Gets the ID of the rectangle that holds a docked widget (or the group of tabbed dockables that holds it).  Another
+	 *	dockable can be docked next to it or, with LSW_AT_TAB, tabbed with it.
+	 *
+	 * \param _pwWidget The widget.
+	 * \param _dwId Receives the ID of the rectangle.
+	 * \return Returns true if the widget is docked here.
+	 **/
+	bool CMultiSplitter::CellIdOf( const CWidget * _pwWidget, DWORD &_dwId ) {
+		if ( !_pwWidget ) { return false; }
+		const CWidget * pwHolder = _pwWidget;
+		size_t sMember;
+		const size_t sGroup = FindGroupOfMember( WORD( _pwWidget->Id() ), sMember );
+		if ( sGroup != SIZE_MAX && m_vGroups[sGroup].vMembers[sMember] == _pwWidget ) { pwHolder = m_vGroups[sGroup].ptTab; }
+		const LSW_MS_RECT * pmrCell = FindCellByWidget( pwHolder, m_meRoot );
+		if ( !pmrCell ) { return false; }
+		_dwId = pmrCell->dwId;
+		return true;
+	}
+
+	/**
 	 * Notified when the selected tab of a tab control changes.  Changes in the tabs of groups of docked widgets are handled here
 	 *	and not passed on.
 	 *

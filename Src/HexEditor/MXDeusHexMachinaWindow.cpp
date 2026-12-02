@@ -4119,8 +4119,8 @@ namespace mx {
 	}
 
 	/**
-	 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked along the bottom.  If it is
-	 *	docked behind other dockables, its tab is selected.
+	 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked on the right, in a tab next to
+	 *	the Inspector if the Inspector is docked.  If it is docked behind other dockables, its tab is selected.
 	 **/
 	void CDeusHexMachinaWindow::ShowBookmarks() {
 		CMultiSplitter * pmsSplitter = MultiSplitter();
@@ -4130,7 +4130,12 @@ namespace mx {
 			if ( !m_pbwBookmarks ) { return; }
 			m_pbwBookmarks->AddDockTarget( pmsSplitter );
 			m_pbwBookmarks->SetHost( this );
-			m_pbwBookmarks->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() );
+			DWORD dwInspector = 0;
+			if ( !m_piInspector || !pmsSplitter->CellIdOf( m_piInspector, dwInspector ) ||
+				!m_pbwBookmarks->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwInspector ) ) {
+				m_pbwBookmarks->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() );
+			}
+			pmsSplitter->SelectDocked( m_pbwBookmarks );
 		}
 		else {
 			pmsSplitter->SelectDocked( m_pbwBookmarks );

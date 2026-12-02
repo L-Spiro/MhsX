@@ -559,8 +559,8 @@ namespace mx {
 		void										SelectBookmark( size_t _sTab, size_t _sIdx );
 
 		/**
-		 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked along the bottom.  If it is
-		 *	docked behind other dockables, its tab is selected.
+		 * Shows the Bookmarks window (Tools -> Bookmarks), creating it if needed.  A new one is docked on the right, in a tab next to
+		 *	the Inspector if the Inspector is docked.  If it is docked behind other dockables, its tab is selected.
 		 **/
 		void										ShowBookmarks();
 

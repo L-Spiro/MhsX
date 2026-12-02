@@ -257,7 +257,13 @@ namespace lsw {
 
 	// Auto-sets the minimum width of the list box after adding all the strings.
 	LONG CComboBox::AutoSetMinListWidth() {
+		if ( !Wnd() || GetCount() <= 0 ) { return CB_ERR; }
 		LONG lRet = GetListMinWidth();
+		HMONITOR hMonitor = ::MonitorFromWindow( Wnd(), MONITOR_DEFAULTTONEAREST );
+		MONITORINFO miInfo = { sizeof( miInfo ) };
+		if ( hMonitor && ::GetMonitorInfoW( hMonitor, &miInfo ) ) {
+			lRet = std::min<LONG>( lRet, miInfo.rcWork.right - miInfo.rcWork.left );
+		}
 		return static_cast<LONG>(::SendMessageW( Wnd(), CB_SETDROPPEDWIDTH, static_cast<WPARAM>(lRet), 0L ));
 		//return static_cast<LONG>(::SendMessageW( Wnd(), CB_SETDROPPEDWIDTH, 200L, 0L ));
 	}
