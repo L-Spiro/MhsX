@@ -72,6 +72,18 @@ namespace mx {
 		virtual bool						StoresValues() const { return true; }
 
 		/**
+		 * Finds the stored value at an address.  Lookups must be made in ascending address order with the same cursor, which lets each
+		 *	lookup continue where the previous one stopped.  The results must not change between lookups.
+		 *
+		 * \param _ui64Address The address to find.
+		 * \param _pui8Value Receives a pointer to the stored value.
+		 * \param _ui16Size Receives the size of the stored value.
+		 * \param _stCursor The cursor; set it to 0 before the first lookup.
+		 * \return Returns true if the address is in the results.
+		 **/
+		virtual bool						FindValue( uint64_t _ui64Address, const uint8_t * &_pui8Value, uint16_t &_ui16Size, size_t &_stCursor ) const;
+
+		/**
 		 * Gets the kind of results.
 		 *
 		 * \return Returns one of the MX_RESULT_TYPES values.

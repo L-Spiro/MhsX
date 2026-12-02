@@ -70,21 +70,16 @@ namespace mx {
 		void								UpdateDialog();
 
 		/**
-		 * Fills the Search Within combo box with the searches whose results were kept and selects the current one.
+		 * Fills the Compare Against combo box with the searches whose results were kept and selects the current one.
 		 **/
 		void								FillSearchWithin();
 
 		/**
-		 * Gets the search selected in the Search Within combo box.
+		 * Gets the search selected in the Compare Against combo box.
 		 *
 		 * \return Returns the index of the selected search record, or SIZE_MAX for the current results.
 		 **/
 		size_t								SelectedSearchWithin() const;
-
-		/**
-		 * Shows the number of results of the search selected in the Search Within combo box.
-		 **/
-		void								UpdateSearchWithinTotal();
 
 		// Creates an expression for searching for exact values.
 		void								CreateExactValueExpression( CSecureString &_sExpression, const ee::CExpEvalContainer::EE_RESULT &_rLVal, CUtilities::MX_DATA_TYPES _dtDataType, bool _bInv );

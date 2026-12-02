@@ -238,6 +238,16 @@ namespace mx {
 		// Does the given range of addresses contain anything real-time?
 		virtual bool						RangeContainsRealTime( uint64_t _ui64Start, uint64_t _ui64Total ) const { return false; }
 
+		/**
+		 * Gets the parts of a range that can be read.  Sources whose every address can be read (files) return false.
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vRanges Receives the readable [start, end) ranges, sorted and merged.
+		 * \return Returns true if _vRanges was filled.
+		 **/
+		virtual bool						ReadableRanges( uint64_t /*_ui64Start*/, uint64_t /*_ui64End*/, std::vector<std::pair<uint64_t, uint64_t>> &/*_vRanges*/ ) const { return false; }
+
 		// Begins an Undo sequence.  Call before making multiple delete operations in a row.
 		virtual bool						BeginUndo() { return false; }
 

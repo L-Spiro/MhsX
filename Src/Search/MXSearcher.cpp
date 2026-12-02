@@ -413,20 +413,25 @@ namespace mx {
 		MX_SUBSEARCH_PARMS spParmsCopy = _spParms;
 
 		const size_t sPrevRecord = CurrentSearchRecord();
-		bool bLoadedBase = false;
+		const size_t sBaseRecord = sPrevRecord;
+		size_t sCompareRecord = SIZE_MAX;
+		std::unique_ptr<CSearchResultBase> psrbHeld;
 		if ( _spParms.sBaseSearch != SIZE_MAX && _spParms.sBaseSearch != sPrevRecord ) {
-			if ( !LoadSearchRecord( _spParms.sBaseSearch ) ) { return false; }
-			bLoadedBase = true;
+			if ( !BuildCompareResults( _spParms.sBaseSearch, psrbHeld ) ) { return false; }
+			sCompareRecord = _spParms.sBaseSearch;
 		}
-		const size_t sBaseRecord = CurrentSearchRecord();
 		struct MX_RESTORE_PREVIOUS {
 			CSearcher *						psThis;
 			size_t							sRecord;
+			std::unique_ptr<CSearchResultBase> &
+											psrbHeld;
 			bool							bActive;
 			~MX_RESTORE_PREVIOUS() {
-				if ( bActive && sRecord != SIZE_MAX ) { psThis->LoadSearchRecord( sRecord ); }
+				if ( !bActive ) { return; }
+				if ( psrbHeld ) { psThis->InstallResults( psrbHeld, sRecord ); }
+				else if ( sRecord != SIZE_MAX ) { psThis->LoadSearchRecord( sRecord ); }
 			}
-		} rpRestore = { this, sPrevRecord, bLoadedBase };
+		} rpRestore = { this, sPrevRecord, psrbHeld, sCompareRecord != SIZE_MAX };
 
 		CAddressChunkList aclChunks;
 		uint64_t ui64From, ui64To;
@@ -616,6 +621,7 @@ namespace mx {
 				srRecord.bSubsearch = true;
 				srRecord.spSubsearch = m_spLastSubSearchParms;
 				srRecord.sBase = sBaseRecord;
+				srRecord.sCompare = sCompareRecord;
 				srRecord.ui64Total = m_psrbSearchResults->TotalResults();
 				AddRecordAndFlush( srRecord );
 				bKept = true;
@@ -967,45 +973,175 @@ namespace mx {
 	 * \return Returns true if the results were loaded.
 	 **/
 	bool CSearcher::LoadSearchRecordFile( size_t _sIdx ) {
+		std::unique_ptr<CSearchResultBase> psrbLoaded;
+		if ( !ReadSearchRecordFile( _sIdx, psrbLoaded ) ) { return false; }
+		InstallResults( psrbLoaded, _sIdx );
+		return true;
+	}
+
+	/**
+	 * Reads the backup file of a search record into a new results object.
+	 *
+	 * \param _sIdx The index of the record to read.
+	 * \param _psrbLoaded Receives the results.
+	 * \return Returns true if the results were read.
+	 **/
+	bool CSearcher::ReadSearchRecordFile( size_t _sIdx, std::unique_ptr<CSearchResultBase> &_psrbLoaded ) {
+		_psrbLoaded.reset();
+		MX_SEARCH_RECORD srRecord;
+		if ( !SearchRecord( _sIdx, srRecord ) || !srRecord.bOnDisk ) { return false; }
+		try {
+			CSearchResultStream srsStream;
+			if ( !srsStream.OpenForRead( BackupPath( _sIdx ).c_str() ) ) { return false; }
+			MX_BACKUP_FILE_HEADER bfhHeader;
+			if ( !srsStream.ReadValue( bfhHeader ) ) { return false; }
+			if ( bfhHeader.ui8Magic[0] != 'M' || bfhHeader.ui8Magic[1] != 'X' || bfhHeader.ui8Magic[2] != 'S' || bfhHeader.ui8Magic[3] != 'B' ||
+				bfhHeader.ui32Version != MX_BACKUP_FILE_VERSION ) { return false; }
+			std::unique_ptr<CSearchResultBase> psrbLoaded;
+			switch ( bfhHeader.ui32Type ) {
+				case CSearchResultBase::MX_RT_ADDRESS_VALUE : { psrbLoaded = std::make_unique<CSearchResult1>(); break; }
+				case CSearchResultBase::MX_RT_CHUNKS : { psrbLoaded = std::make_unique<CSearchResult2>(); break; }
+				case CSearchResultBase::MX_RT_REFERENCES : { psrbLoaded = std::make_unique<CSearchResultRef>(); break; }
+				default : { return false; }
+			}
+			if ( !psrbLoaded->LoadFromFile( srsStream ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
+			_psrbLoaded = std::move( psrbLoaded );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Makes results the current results and records which search they belong to.
+	 *
+	 * \param _psrbResults The results.
+	 * \param _sIdx The index of their search record, or SIZE_MAX if they belong to no record.
+	 **/
+	void CSearcher::InstallResults( std::unique_ptr<CSearchResultBase> &_psrbResults, size_t _sIdx ) {
+		if ( !_psrbResults ) { return; }
 		MX_SEARCH_RECORD srRecord;
 		MX_SEARCH_RECORD srBase;
-		if ( !SearchRecord( _sIdx, srRecord ) || !srRecord.bOnDisk ) { return false; }
-		const bool bHaveBase = srRecord.bSubsearch && SearchRecord( srRecord.sBase, srBase );
-		try {
-			std::unique_ptr<CSearchResultBase> psrbLoaded;
-			{
-				CSearchResultStream srsStream;
-				if ( !srsStream.OpenForRead( BackupPath( _sIdx ).c_str() ) ) { return false; }
-				MX_BACKUP_FILE_HEADER bfhHeader;
-				if ( !srsStream.ReadValue( bfhHeader ) ) { return false; }
-				if ( bfhHeader.ui8Magic[0] != 'M' || bfhHeader.ui8Magic[1] != 'X' || bfhHeader.ui8Magic[2] != 'S' || bfhHeader.ui8Magic[3] != 'B' ||
-					bfhHeader.ui32Version != MX_BACKUP_FILE_VERSION ) { return false; }
-				switch ( bfhHeader.ui32Type ) {
-					case CSearchResultBase::MX_RT_ADDRESS_VALUE : { psrbLoaded = std::make_unique<CSearchResult1>(); break; }
-					case CSearchResultBase::MX_RT_CHUNKS : { psrbLoaded = std::make_unique<CSearchResult2>(); break; }
-					case CSearchResultBase::MX_RT_REFERENCES : { psrbLoaded = std::make_unique<CSearchResultRef>(); break; }
-					default : { return false; }
-				}
-				if ( !psrbLoaded->LoadFromFile( srsStream ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
-			}
-
-			{
-				LSW_ENT_CRIT( m_csCrit );
-				CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
-				m_psrbSearchResults = psrbLoaded.release();
-				delete psrbDeleteMe;
-
+		const bool bHaveRecord = _sIdx != SIZE_MAX && SearchRecord( _sIdx, srRecord );
+		const bool bHaveBase = bHaveRecord && srRecord.bSubsearch && SearchRecord( srRecord.sBase, srBase );
+		{
+			LSW_ENT_CRIT( m_csCrit );
+			CSearchResultBase * psrbDeleteMe = m_psrbSearchResults;
+			m_psrbSearchResults = _psrbResults.release();
+			delete psrbDeleteMe;
+			if ( bHaveRecord ) {
 				m_bLastSearchWasSubsearch = srRecord.bSubsearch;
 				if ( srRecord.bSubsearch ) { m_spLastSubSearchParms = srRecord.spSubsearch; }
 				m_ui64LastSearchTotal = bHaveBase ? srBase.ui64Total : 0;
 			}
+		}
+		{
+			LSW_ENT_CRIT( m_csRecords );
+			m_sCurRecord = _sIdx;
+		}
+	}
+
+	/**
+	 * Replaces the current results with results that hold only the current results' addresses, each paired with the value that another
+	 *	search stored for it (addresses that search did not keep are dropped).  The current results leave RAM while this is done.
+	 *
+	 * \param _sCompare The index of the search record whose values are used.
+	 * \param _psrbHeld Receives the current results if they could not be backed up (so they can be restored later); otherwise they are
+	 *	deleted and can be loaded back from their backup.
+	 * \return Returns true if the results were replaced.  On failure the current results are restored.
+	 **/
+	bool CSearcher::BuildCompareResults( size_t _sCompare, std::unique_ptr<CSearchResultBase> &_psrbHeld ) {
+		WaitForFlush();
+		_psrbHeld.reset();
+		MX_SEARCH_RECORD srCompare;
+		if ( !SearchRecord( _sCompare, srCompare ) || !srCompare.bOnDisk ) { return false; }
+		const size_t sCur = CurrentSearchRecord();
+		MX_SEARCH_RECORD srCur;
+		const bool bCurOnDisk = sCur != SIZE_MAX && SearchRecord( sCur, srCur ) && srCur.bOnDisk;
+
+		std::vector<uint64_t> vAddresses;
+		try {
+			LSW_ENT_CRIT( m_csCrit );
+			if ( !m_psrbSearchResults || !m_psrbSearchResults->TotalResults() ) { return false; }
+			const uint64_t ui64Total = m_psrbSearchResults->TotalResults();
+			if ( ui64Total > SIZE_MAX ) { return false; }
+			vAddresses.reserve( static_cast<size_t>(ui64Total) );
+			m_psrbSearchResults->Lock();
+			try {
+				size_t stSearchIdx = 0;
+				uint64_t ui64Accum = 0;
+				for ( uint64_t I = 0; I < ui64Total; ++I ) {
+					uint64_t ui64Addr = 0;
+					if ( !m_psrbSearchResults->GetResultFast_Locked( static_cast<size_t>(I), ui64Addr, stSearchIdx, ui64Accum ) ) { break; }
+					vAddresses.push_back( ui64Addr );
+				}
+			}
+			catch ( ... ) {
+				m_psrbSearchResults->Unlock();
+				return false;
+			}
+			m_psrbSearchResults->Unlock();
+		}
+		catch ( ... ) { return false; }
+		if ( !std::is_sorted( vAddresses.begin(), vAddresses.end() ) ) {
+			std::sort( vAddresses.begin(), vAddresses.end() );
+		}
+		vAddresses.erase( std::unique( vAddresses.begin(), vAddresses.end() ), vAddresses.end() );
+
+		{
+			std::unique_ptr<CSearchResultBase> psrbEmpty( new ( std::nothrow ) CSearchResult1() );
+			if ( !psrbEmpty ) { return false; }
+			LSW_ENT_CRIT( m_csCrit );
+			CSearchResultBase * psrbOld = m_psrbSearchResults;
+			m_psrbSearchResults = psrbEmpty.release();
+			if ( bCurOnDisk ) { delete psrbOld; }
+			else { _psrbHeld.reset( psrbOld ); }
+		}
+		{
+			LSW_ENT_CRIT( m_csRecords );
+			m_sCurRecord = SIZE_MAX;
+		}
+		auto Restore = [&]() {
+			if ( _psrbHeld ) { InstallResults( _psrbHeld, sCur ); }
+			else if ( bCurOnDisk ) { LoadSearchRecordFile( sCur ); }
+		};
+
+		try {
+			std::unique_ptr<CSearchResultBase> psrbCompare;
+			if ( !ReadSearchRecordFile( _sCompare, psrbCompare ) || !psrbCompare->StoresValues() ) {
+				Restore();
+				return false;
+			}
+
+			std::unique_ptr<CSearchResultBase> psrbMerged = std::make_unique<CSearchResult1>();
+			std::vector<uint8_t> vValue;
+			size_t stCursor = 0;
+			for ( size_t I = 0; I < vAddresses.size(); ++I ) {
+				const uint8_t * pui8Value = nullptr;
+				uint16_t ui16Size = 0;
+				if ( !psrbCompare->FindValue( vAddresses[I], pui8Value, ui16Size, stCursor ) || !pui8Value || !ui16Size ) { continue; }
+				if ( vValue.size() < ui16Size ) { vValue.resize( ui16Size ); }
+				std::memcpy( vValue.data(), pui8Value, ui16Size );
+				if ( !psrbMerged->Add( vAddresses[I], vValue.data(), ui16Size ) ) {
+					Restore();
+					return false;
+				}
+			}
+			psrbMerged->Finalize();
+			psrbCompare.reset();
+			std::vector<uint64_t>().swap( vAddresses );
+
+			InstallResults( psrbMerged, SIZE_MAX );
 			{
-				LSW_ENT_CRIT( m_csRecords );
-				m_sCurRecord = _sIdx;
+				LSW_ENT_CRIT( m_csCrit );
+				m_bLastSearchWasSubsearch = srCompare.bSubsearch;
+				if ( srCompare.bSubsearch ) { m_spLastSubSearchParms = srCompare.spSubsearch; }
 			}
 			return true;
 		}
-		catch ( ... ) { return false; }
+		catch ( ... ) {
+			Restore();
+			return false;
+		}
 	}
 
 	// Divides the results into treadable parts.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../MXMhsX.h"
+#include "../HexEditor/MXBookmarks.h"
 #include "../HexEditor/MXInspector.h"
 #include "../Strings/MXSecureWString.h"
 
@@ -97,6 +98,12 @@ namespace mx {
 		/** A setting saved as a number: its name and its value. */
 		typedef std::pair<std::string, double>								MX_SAVED_VALUE;
 
+		/** The bookmarks of a file. */
+		struct MX_FILE_BOOKMARKS {
+			std::wstring													wsPath;					/**< The full path of the file. */
+			std::vector<CBookmarks::MX_BOOKMARK>							vBookmarks;				/**< The bookmarks. */
+		};
+
 		/** The fonts, colors, and view settings of the Hex Editor. */
 		struct MX_HEX_SETTINGS {
 			bool															bValid = false;			/**< Were the settings saved? */
@@ -116,6 +123,8 @@ namespace mx {
 		std::vector<CSecureWString>											vRecentFiles;
 		/** The fonts, colors, and view settings of the Hex Editor. */
 		MX_HEX_SETTINGS														hsHexSettings;
+		/** The bookmarks of files, most recently changed first. */
+		std::vector<MX_FILE_BOOKMARKS>										vFileBookmarks;
 		/** Were Inspector settings loaded? */
 		bool																bHaveInspector = false;
 		/** The Inspector settings. */
@@ -124,6 +133,10 @@ namespace mx {
 		static constexpr size_t												MX_MAX_RECENT_FILES = 16;
 		/** The most entries of a history list that are read. */
 		static constexpr size_t												MX_MAX_HISTORY = 100;
+		/** The most files whose bookmarks are kept. */
+		static constexpr size_t												MX_MAX_BOOKMARK_FILES = 64;
+		/** The most bookmarks kept for a file. */
+		static constexpr size_t												MX_MAX_BOOKMARKS = 4096;
 
 
 		// == Functions.
@@ -140,6 +153,22 @@ namespace mx {
 		 * \param _wsPath The full path of the file.
 		 **/
 		void																RemoveRecentFile( const std::wstring &_wsPath );
+
+		/**
+		 * Sets the bookmarks kept for a file (moving the file to the top of the list).  No bookmarks removes the file from the list.
+		 *
+		 * \param _wsPath The full path of the file.
+		 * \param _vBookmarks The bookmarks.
+		 **/
+		void																SetFileBookmarks( const std::wstring &_wsPath, const std::vector<CBookmarks::MX_BOOKMARK> &_vBookmarks );
+
+		/**
+		 * Gets the bookmarks kept for a file.
+		 *
+		 * \param _wsPath The full path of the file.
+		 * \return Returns the bookmarks or nullptr if none are kept for the file.
+		 **/
+		const std::vector<CBookmarks::MX_BOOKMARK> *						FileBookmarks( const std::wstring &_wsPath ) const;
 
 		/**
 		 * Saves the state as a "Ui" member of a JSON object.
@@ -237,6 +266,37 @@ namespace mx {
 		 * \param _peParent The JSON object to which to add them.
 		 **/
 		static void															SaveHexSettings( const MX_HEX_SETTINGS &_hsSettings, lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Saves the bookmarks of files.
+		 *
+		 * \param _vFiles The bookmarks of the files.
+		 * \param _peParent The JSON object to which to add them.
+		 **/
+		static void															SaveFileBookmarks( const std::vector<MX_FILE_BOOKMARKS> &_vFiles, lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Loads the bookmarks of files.
+		 *
+		 * \param _pjvArray The JSON array.
+		 * \param _pjcContainer The JSON container.
+		 * \param _vFiles Receives the bookmarks of the files.
+		 * \return Returns true if the array was read.
+		 **/
+		static bool															LoadFileBookmarks( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvArray, lson::CJsonContainer * _pjcContainer,
+			std::vector<MX_FILE_BOOKMARKS> &_vFiles );
+
+		/**
+		 * Reads a member of a JSON object that holds an unsigned 64-bit number as a decimal string.
+		 *
+		 * \param _pjvObject The JSON object.
+		 * \param _pjcContainer The JSON container.
+		 * \param _sName The name of the member.
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if the member is a valid number.
+		 **/
+		static bool															GetU64String( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvObject, lson::CJsonContainer * _pjcContainer,
+			const std::string &_sName, uint64_t &_ui64Value );
 
 		/**
 		 * Saves a node of the arrangement of a splitter.

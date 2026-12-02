@@ -18,6 +18,7 @@
 #include "../HexEditor/MXFontDialog.h"
 #include "../HexEditor/MXHexEditorControl.h"
 #include "../HexEditor/MXSelectRangeDialog.h"
+#include "../HexEditor/MXBookmarkDialog.h"
 #include "../HexEditor/MXEditBytesDialog.h"
 #include "../HexEditor/MXPasteSpecialDialog.h"
 #include "../HexEditor/MXFindResultsWindow.h"
@@ -182,6 +183,9 @@ namespace mx {
 			}
 			case MX_SEARCH_BACKUP_WAIT : {
 				return new CSearchBackupWaitWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_BOOKMARK_DIALOG : {
+				return new CBookmarkDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
 			}
 		}
 		return lsw::CLayoutManager::CreateWidget( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );

@@ -667,6 +667,18 @@
     <ClCompile Include="Src\HexEditor\MXFindStrings.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXAddressColors.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXBookmarks.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXBookmarkDialog.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXBookmarkLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\HexEditor\MXFindStringsDialog.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
@@ -1126,6 +1138,18 @@
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXFindStrings.h">
       <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXAddressColors.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXBookmarks.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXBookmarkDialog.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXBookmarkLayout.h">
+      <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXFindStringsDialog.h">
       <Filter>Header Files\HexEditor</Filter>

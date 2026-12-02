@@ -4,6 +4,7 @@
 #include "../Layouts/MXUiIds.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXAddressColors.h"
 #include "MXCharSets.h"
 #include "MXCopyAs.h"
 #include "MXDataFmt.h"
@@ -20,6 +21,7 @@
 #include <Widget/LSWWidget.h>
 
 #include <map>
+#include <memory>
 
 
 namespace mx {
@@ -1406,6 +1408,13 @@ namespace mx {
 		void										SetStream( CHexEditorInterface * _pediStream, CHexEditorControlHost * _pwMainCtrl );
 
 		/**
+		 * Sets the colors given to ranges of addresses (Find results, bookmarks, etc.).  The view is not redrawn.
+		 *
+		 * \param _spColors The colors (shared with the owner of the view, which changes them), or nullptr for none.
+		 **/
+		void										SetAddressColors( const std::shared_ptr<CAddressColors> &_spColors ) { m_spAddrColors = _spColors; }
+
+		/**
 		 * Stops using the target stream without touching it (for when the stream is about to be deleted, such as while the window
 		 *	that owns it is being destroyed).  The control shows no data afterwards.
 		 **/
@@ -1611,6 +1620,7 @@ namespace mx {
 		CHexEditorInterface::CBuffer				m_bCurBuffer;											/**< The current data buffer being displayed. */
 
 		CHexEditorInterface *						m_pheiTarget = nullptr;									/**< The stream of data to handle. */
+		std::shared_ptr<CAddressColors>				m_spAddrColors;											/**< Colors given to ranges of addresses. */
 		MX_SELECT_GESTURE							m_sgSelGesture {};										/**< Selection action. */
 		MX_SELECTION								m_sSel {};												/**< Actual selection. */
 		std::vector<MX_SELECT_UNDO_REDO_ITEM>		m_vSelectionStack;										/**< The Undo/Redo selection stack. */

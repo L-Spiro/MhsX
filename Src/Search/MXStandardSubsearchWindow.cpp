@@ -171,7 +171,7 @@ namespace mx {
 	}
 
 	/**
-	 * Fills the Search Within combo box with the searches whose results were kept and selects the current one.
+	 * Fills the Compare Against combo box with the searches whose results were kept and selects the current one.
 	 **/
 	void CStandardSubsearchWindow::FillSearchWithin() {
 		CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO ));
@@ -181,7 +181,8 @@ namespace mx {
 			const size_t sTotal = sSearcher.SearchRecords();
 			const size_t sCur = sSearcher.CurrentSearchRecord();
 			const CSecureWString swsFormat = _DEC_WS_F4E97809__u___s___s_results_;
-			const CSecureWString swsFormatSub = _DEC_WS_F57E0260__u___s___s_results__within__u_;
+			const CSecureWString swsFormatSub = _DEC_WS_32C1815B__u___s___s_results__from__u_;
+			const CSecureWString swsFormatCmp = _DEC_WS_5D3A4474__u___s___s_results__from__u__compared_to__u_;
 			for ( size_t I = 0; I < sTotal; ++I ) {
 				CSearcher::MX_SEARCH_RECORD srRecord;
 				if ( !sSearcher.SearchRecord( I, srRecord ) ) { continue; }
@@ -201,7 +202,11 @@ namespace mx {
 				CUtilities::ToUnsigned( srRecord.ui64Total, szTotal, std::size( szTotal ) );
 				const std::wstring wsTotal = ee::CExpEval::StringToWString( szTotal );
 				WCHAR wszBuffer[256];
-				if ( srRecord.bSubsearch ) {
+				if ( srRecord.bSubsearch && srRecord.sBase != SIZE_MAX && srRecord.sCompare != SIZE_MAX ) {
+					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormatCmp.c_str(), static_cast<uint32_t>(I), swsDesc.c_str(), wsTotal.c_str(),
+						static_cast<uint32_t>(srRecord.sBase), static_cast<uint32_t>(srRecord.sCompare) );
+				}
+				else if ( srRecord.bSubsearch && srRecord.sBase != SIZE_MAX ) {
 					std::swprintf( wszBuffer, std::size( wszBuffer ), swsFormatSub.c_str(), static_cast<uint32_t>(I), swsDesc.c_str(), wsTotal.c_str(), static_cast<uint32_t>(srRecord.sBase) );
 				}
 				else {
@@ -218,7 +223,7 @@ namespace mx {
 	}
 
 	/**
-	 * Gets the search selected in the Search Within combo box.
+	 * Gets the search selected in the Compare Against combo box.
 	 *
 	 * \return Returns the index of the selected search record, or SIZE_MAX for the current results.
 	 **/
@@ -226,22 +231,6 @@ namespace mx {
 		const CComboBox * pcbCombo = static_cast<const CComboBox *>(FindChild( CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO ));
 		if ( !pcbCombo || pcbCombo->GetCurSel() == -1 ) { return SIZE_MAX; }
 		return static_cast<size_t>(pcbCombo->GetCurSelItemData());
-	}
-
-	/**
-	 * Shows the number of results of the search selected in the Search Within combo box.
-	 **/
-	void CStandardSubsearchWindow::UpdateSearchWithinTotal() {
-		if ( !m_pmhMemHack ) { return; }
-		CStatic * pcbStatic = static_cast<CStatic *>(FindChild( CStandardSubsearchLayout::MX_C_INFO_RESULTS_VAL_LABEL ));
-		if ( !pcbStatic ) { return; }
-		uint64_t ui64Total = m_pmhMemHack->Searcher().TotalResultsQuick();
-		const size_t sSel = SelectedSearchWithin();
-		CSearcher::MX_SEARCH_RECORD srRecord;
-		if ( sSel != SIZE_MAX && m_pmhMemHack->Searcher().SearchRecord( sSel, srRecord ) ) { ui64Total = srRecord.ui64Total; }
-		char szBuffer[64];
-		CUtilities::ToUnsigned( ui64Total, szBuffer, std::size( szBuffer ) );
-		pcbStatic->SetTextA( szBuffer );
 	}
 
 	// WM_COMMAND from control.
@@ -284,7 +273,6 @@ namespace mx {
 			}
 			case CStandardSubsearchLayout::MX_C_SEARCH_AGAINST_COMBO : {
 				if ( _wCtrlCode == CBN_SELCHANGE ) {
-					UpdateSearchWithinTotal();
 					UpdateDialog();
 				}
 				break;

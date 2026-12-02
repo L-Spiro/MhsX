@@ -106,14 +106,14 @@ namespace mx {
 				_bTooMany = true;
 				return true;
 			}
-			if ( !FindPass( _eEncoding, _rReader, _ui64RangeStart + 1, _ui64RangeEnd, ui64Left, vOdd, _bTooMany, _pProgress, 0.5, 0.5 ) ) { return false; }
+			const bool bOk = FindPass( _eEncoding, _rReader, _ui64RangeStart + 1, _ui64RangeEnd, ui64Left, vOdd, _bTooMany, _pProgress, 0.5, 0.5 );
 			if ( vOdd.size() ) {
 				const size_t sEven = _vMatches.size();
 				_vMatches.insert( _vMatches.end(), vOdd.begin(), vOdd.end() );
 				std::inplace_merge( _vMatches.begin(), _vMatches.begin() + sEven, _vMatches.end(),
 					[]( const CHexFind::MX_FIND_MATCH &_fmA, const CHexFind::MX_FIND_MATCH &_fmB ) { return _fmA.ui64Addr < _fmB.ui64Addr; } );
 			}
-			return true;
+			return bOk;
 		}
 		catch ( ... ) { return false; }
 	}

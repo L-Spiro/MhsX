@@ -8,6 +8,8 @@
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXNumberInputLayout.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXAddressColors.h"
+#include "MXBookmarks.h"
 #include "MXFindResults.h"
 #include "MXHexEditorControl.h"
 #include "MXHexEditorControlHost.h"
@@ -532,6 +534,77 @@ namespace mx {
 		void										GoToAgain();
 
 		/**
+		 * Moves the caret to the previous or next sector (multiple of 0x200 bytes, counting the starting address) (Find -> Previous
+		 *	Sector/Next Sector).
+		 *
+		 * \param _bPrev Moves to the previous sector.
+		 **/
+		void										GoToSector( bool _bPrev );
+
+		/**
+		 * Shows the Add/Edit Bookmark dialog (Find -> Add/Edit Bookmark...).  A bookmark at the caret is edited; otherwise a bookmark
+		 *	is added at the selection or caret.
+		 **/
+		void										ShowAddBookmark();
+
+		/**
+		 * Removes the bookmark at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
+		 **/
+		void										ToggleBookmark();
+
+		/**
+		 * Selects the next or previous bookmark of the current tab, wrapping around (Find -> Next Bookmark/Previous Bookmark).
+		 *
+		 * \param _bPrev Selects the previous bookmark.
+		 **/
+		void										GoToBookmark( bool _bPrev );
+
+		/**
+		 * Removes every bookmark of the current tab (Find -> Clear All Bookmarks).
+		 **/
+		void										ClearBookmarks();
+
+		/**
+		 * Updates the colors and the saved copy of the bookmarks of a tab after they change, and redraws the tab.
+		 *
+		 * \param _sTab The tab.
+		 **/
+		void										BookmarksChanged( size_t _sTab );
+
+		/**
+		 * Moves the bookmarks of the current tab that follow the caret to the caret.
+		 **/
+		void										MoveCursorBookmarks();
+
+		/**
+		 * Gives the bookmarks of a tab their colors.
+		 *
+		 * \param _sTab The tab.
+		 **/
+		void										RefreshBookmarkColors( size_t _sTab );
+
+		/**
+		 * Gives the matches in the Find Results their colors in every tab, and redraws the tabs whose colors changed.
+		 **/
+		void										RefreshFindColors();
+
+		/**
+		 * Gets the path under which the bookmarks of a tab are saved.
+		 *
+		 * \param _sTab The tab.
+		 * \return Returns the full path of the file in the tab, or an empty string if the tab is not a file saved on disk.
+		 **/
+		std::wstring								BookmarkPath( size_t _sTab );
+
+		/**
+		 * Finds the tab that shows a data source.
+		 *
+		 * \param _pheiSource The data source.
+		 * \return Returns the index of the tab or SIZE_MAX.
+		 **/
+		size_t										TabOf( const CHexEditorInterface * _pheiSource ) const;
+
+		/**
 		 * Works out where a Go To goes.  An expression that starts with '+' or '-' moves from the caret; any other is an address as
 		 *	shown (with the starting address added).
 		 *
@@ -564,6 +637,16 @@ namespace mx {
 		 *	was found).
 		 **/
 		bool										DoFind( const CHexFind::MX_FIND_PARMS &_fpParms, CFindLayout::MX_FIND_ACTION _faAction, CSecureWString &_swsStatus );
+
+		/**
+		 * Limits a search to the readable parts of a range of a source (process memory), so unallocated memory is skipped.
+		 *
+		 * \param _heiSource The source.
+		 * \param _hfFind The search.
+		 * \param _ui64Start The start of the searched range.
+		 * \param _ui64End The end of the searched range.
+		 **/
+		static void									SetFindReadableRanges( const CHexEditorInterface &_heiSource, CHexFind &_hfFind, uint64_t _ui64Start, uint64_t _ui64End );
 
 		/**
 		 * Keeps the Hex Editor usable while a long search or replacement runs: after a second messages are handled (with the
@@ -923,6 +1006,10 @@ namespace mx {
 			CHexEditorControl *						phecWidget = nullptr;
 			//CHexEditorInterface *					pheiInterface = nullptr;
 			std::shared_ptr<CHexEditorInterface>	pheiInterface;
+			/** The colors given to ranges of addresses in the tab (shared with the view). */
+			std::shared_ptr<CAddressColors>			spColors;
+			/** The bookmarks of the tab. */
+			std::vector<CBookmarks::MX_BOOKMARK>	vBookmarks;
 		};
 
 

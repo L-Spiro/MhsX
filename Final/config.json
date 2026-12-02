@@ -27,8 +27,7 @@
         "SmartEpsilon" : true,
         "Epsilon" : 0.0009765625,
         "Alignment" : 4,
-        "Aligned" : false,
-        "SameAsOriginal" : true,
+        "Aligned" : true,
         "MatchCase" : false,
         "WholeWord" : false,
         "IsHex" : true,
@@ -550,7 +549,7 @@
         }
     },
     "Ui" : {
-        "Version" : 1,
+        "Version" : 2,
         "Main" : {
             "Left" : 82,
             "Top" : 29,
@@ -618,6 +617,9 @@
                 }
             ]
         },
+        "RecentFiles" : [
+            "C:\u005cMy Projects\u005cBeesNES\u005cx64\u005cVulkan 1 DirectX 12 DirectX 9 Final\u005cBeesNES x64.exe"
+        ],
         "HexEditor" : {
             "Left" : 101,
             "Top" : 0,
@@ -632,7 +634,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 445,
+                        "Dist" : 602,
                         "Far" : false,
                         "Widgets" : [
                             6900
@@ -641,7 +643,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 1065,
+                        "Dist" : 908,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -684,122 +686,1135 @@
                     "Open" : true,
                     "Floating" : false
                 }
-            ]
-        },
-        "RecentFiles" : [
-            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cmetaflac.md",
-            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.html",
-            "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.md",
-            "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",
-            "C:\u005cflac-1.5.0-win\u005cWin64\u005clibFLAC++.dll",
-            "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cThe Silence of the Daylight (NES, Famicom).wav",
-            "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cTracks.txt",
-            "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav",
-            "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav.txt"
-        ],
-        "Inspector" : {
-            "Rows" : [
-                {
-                    "Type" : 0,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 1,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 2,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 3,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 4,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 5,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 6,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 7,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 8,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 9,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 10,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 11,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 23,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 12,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 13,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 14,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 15,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 16,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 17,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 18,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 19,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 20,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 21,
-                    "Shown" : true
-                },
-                {
-                    "Type" : 22,
-                    "Shown" : true
-                }
             ],
-            "Format" : 0,
-            "DateFormat" : "MM/dd/yyyy",
-            "TimeFormat" : "HH:mm:ss",
-            "AllowDocking" : true
+            "RecentFiles" : [
+                "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cMhsX.exe",
+                "C:\u005cBison2.4.1\u005cbin\u005cbison.exe",
+                "C:\u005cBison2.4.1\u005cmanifest\u005cbison-2.4.1-bin.mft",
+                "C:\u005cBison2.4.1\u005cmanifest\u005cbison-2.4.1-bin.ver",
+                "C:\u005cflac-1.5.0-win\u005cmanuals\u005cmetaflac.md",
+                "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.html",
+                "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.md",
+                "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",
+                "C:\u005cflac-1.5.0-win\u005cWin64\u005clibFLAC++.dll",
+                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cThe Silence of the Daylight (NES, Famicom).wav",
+                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cTracks.txt",
+                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav",
+                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav.txt"
+            ],
+            "Inspector" : {
+                "Rows" : [
+                    {
+                        "Type" : 0,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 1,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 2,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 3,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 4,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 5,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 6,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 7,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 8,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 9,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 10,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 11,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 23,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 12,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 13,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 14,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 15,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 16,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 17,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 18,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 19,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 20,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 21,
+                        "Shown" : true
+                    },
+                    {
+                        "Type" : 22,
+                        "Shown" : true
+                    }
+                ],
+                "Format" : 0,
+                "DateFormat" : "MM/dd/yyyy",
+                "TimeFormat" : "HH:mm:ss",
+                "AllowDocking" : true
+            },
+            "Options" : {
+                "LastDirectory" : "C:/My Projects/MhsX/Final/",
+                "GoToHistory" : [
+
+                ],
+                "LineSpacingHistory" : [
+
+                ],
+                "LineWidthHistory" : [
+
+                ],
+                "GroupWidthHistory" : [
+
+                ],
+                "DivisionLinesHistory" : [
+
+                ]
+            },
+            "Settings" : {
+                "FixedRowFont" : {
+                    "Face" : "Droid Sans Mono",
+                    "PointSize" : 10,
+                    "Weight" : 400,
+                    "Italic" : false,
+                    "Underline" : false,
+                    "StrikeOut" : false,
+                    "CharSet" : 1,
+                    "Quality" : 6,
+                    "PitchAndFamily" : 49
+                },
+                "TextViewFont" : {
+                    "Face" : "Droid Sans Mono",
+                    "PointSize" : 10,
+                    "Weight" : 400,
+                    "Italic" : false,
+                    "Underline" : false,
+                    "StrikeOut" : false,
+                    "CharSet" : 1,
+                    "Quality" : 6,
+                    "PitchAndFamily" : 49
+                },
+                "Colors" : [
+                    {
+                        "Name" : "Editor",
+                        "Fore" : 4292203989,
+                        "Back" : 4280295971
+                    },
+                    {
+                        "Name" : "Selected",
+                        "Fore" : 1726671594,
+                        "Back" : 3434113825
+                    },
+                    {
+                        "Name" : "Highlight Line",
+                        "Fore" : 0,
+                        "Back" : 452946958
+                    },
+                    {
+                        "Name" : "Line Numbers/Addresses",
+                        "Fore" : 4287795858,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Address Separator Line",
+                        "Fore" : 4342338,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Address Hover Marker",
+                        "Fore" : 4289440683,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Address End Marker",
+                        "Fore" : 4288059030,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Address Highlight",
+                        "Fore" : 0,
+                        "Back" : 452946958
+                    },
+                    {
+                        "Name" : "Ruler/File Bar",
+                        "Fore" : 4283914071,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Ruler Line",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Ruler Marker",
+                        "Fore" : 8487297,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Input Method Editor",
+                        "Fore" : 0,
+                        "Back" : 4283914071
+                    },
+                    {
+                        "Name" : "Caret",
+                        "Fore" : 4294967295,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Inactive Caret",
+                        "Fore" : 1593835519,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Highlighting (Text)",
+                        "Fore" : 0,
+                        "Back" : 4281736806
+                    },
+                    {
+                        "Name" : "Highlighting (Hex)",
+                        "Fore" : 16760445,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Unreadable Address",
+                        "Fore" : 0,
+                        "Back" : 4280032321
+                    },
+                    {
+                        "Name" : "Executable Address",
+                        "Fore" : 0,
+                        "Back" : 4282393123
+                    },
+                    {
+                        "Name" : "Static Address",
+                        "Fore" : 0,
+                        "Back" : 4282397475
+                    },
+                    {
+                        "Name" : "Bookmarks",
+                        "Fore" : 0,
+                        "Back" : 4286545664
+                    },
+                    {
+                        "Name" : "Show Whitespace",
+                        "Fore" : 4294934656,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Wrap Line",
+                        "Fore" : 4283914071,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Breakpoint",
+                        "Fore" : 0,
+                        "Back" : 4278190280
+                    },
+                    {
+                        "Name" : "Debug Active Line",
+                        "Fore" : 4283914071,
+                        "Back" : 4282761151
+                    },
+                    {
+                        "Name" : "Scroll Indicator Line",
+                        "Fore" : 0,
+                        "Back" : 4282532418
+                    },
+                    {
+                        "Name" : "Middle-Click Scroller",
+                        "Fore" : 4280230178,
+                        "Back" : 3264648854
+                    },
+                    {
+                        "Name" : "Word Wrap Indicator",
+                        "Fore" : 4283914071,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Match Brace/Tag",
+                        "Fore" : 4286677377,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Auto-Highlight Selection",
+                        "Fore" : 4286677377,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Section Lines",
+                        "Fore" : 4284177243,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Modified",
+                        "Fore" : 4282818810,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Alternating Hex Lines",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Addresses",
+                        "Fore" : 4287795858,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Highlight Byte",
+                        "Fore" : 0,
+                        "Back" : 4285295724
+                    },
+                    {
+                        "Name" : "Highlight Struct",
+                        "Fore" : 0,
+                        "Back" : 1728053247
+                    },
+                    {
+                        "Name" : "Highlight Variable",
+                        "Fore" : 0,
+                        "Back" : 872415231
+                    },
+                    {
+                        "Name" : "Highlight Variable Brackets",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Highlight Line",
+                        "Fore" : 0,
+                        "Back" : 620733276
+                    },
+                    {
+                        "Name" : "Empty Area",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Area Separator",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Division Lines",
+                        "Fore" : 4283914071,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Sector Lines",
+                        "Fore" : 4287664272,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Template Results Header",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Template Results Line",
+                        "Fore" : 0,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Separator Line",
+                        "Fore" : 4281742902,
+                        "Back" : 0
+                    },
+                    {
+                        "Name" : "Text Selection Box",
+                        "Fore" : 0,
+                        "Back" : 16777215
+                    },
+                    {
+                        "Name" : "Text Selection Box Highlight",
+                        "Fore" : 0,
+                        "Back" : 452984831
+                    },
+                    {
+                        "Name" : "Hex Selection Box",
+                        "Fore" : 0,
+                        "Back" : 16777215
+                    },
+                    {
+                        "Name" : "Hex Selection Box Highlight",
+                        "Fore" : 0,
+                        "Back" : 654311423
+                    },
+                    {
+                        "Name" : "Hex Highlight Line",
+                        "Fore" : 0,
+                        "Back" : 2153392406
+                    },
+                    {
+                        "Name" : "Hex Highlight Struct",
+                        "Fore" : 0,
+                        "Back" : 402653183
+                    }
+                ],
+                "Styles" : [
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 36,
+                        "MiniMapHigh" : 164,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 3,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    },
+                    {
+                        "CharSet" : 0,
+                        "AddressFormat" : 0,
+                        "AddressLowercaseHex" : 0,
+                        "AddressColonIn" : 1,
+                        "AddressColonAfter" : 0,
+                        "AddressTypeSpec" : 0,
+                        "AddressMinimizeDigits" : 0,
+                        "AddressShortSuffixW" : 1,
+                        "BytesPerRow" : 16,
+                        "DesiredBytesPerRow" : 16,
+                        "DivisionSpacing" : 4,
+                        "FloatDigits" : 18,
+                        "ShowAddressGutter" : 1,
+                        "ShowLeftNumbers" : 1,
+                        "ShowRightArea" : 1,
+                        "ShowMiniMap" : 1,
+                        "ShowRuler" : 1,
+                        "ShowRulerLabels" : 1,
+                        "ShowRulerArrows" : 1,
+                        "SelectColumnMode" : 0,
+                        "LeftFormat" : 0,
+                        "GroupSize" : 1,
+                        "SpacesBetweenBytes" : 1,
+                        "ExtraSpacesBetweenGroups" : 1,
+                        "RightFormat" : 4,
+                        "LeftAddrPadding" : 3,
+                        "PadAfterGutter" : 8,
+                        "PadBetweenNumbersAndText" : 3,
+                        "PadNumbersLeft" : 3,
+                        "PadNumbersRight" : 3,
+                        "PadScrollableLeft" : 0,
+                        "PadScrollableRight" : 0,
+                        "PadBeforeMiniMap" : 1,
+                        "LineSpacing" : 2,
+                        "RulerFormat" : 0,
+                        "RulerDecimal" : 0,
+                        "RulerNumbers" : 1,
+                        "MiniMapWidth" : 65,
+                        "MiniMapColors" : 0,
+                        "MiniMapBrightness" : 0,
+                        "MiniMapContrast" : 50,
+                        "MiniMapZoom" : 4,
+                        "MiniMapBytesPerRow" : 16,
+                        "MiniMapSnapLines" : 16,
+                        "MiniMapCustomLow" : 0,
+                        "MiniMapCustomHigh" : 16777215,
+                        "MiniMapAutoSnap" : 1,
+                        "MiniMapRightSide" : 1,
+                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapLow" : 0,
+                        "MiniMapHigh" : 0,
+                        "HighlightNewLines" : 0,
+                        "HighlightAlphaNumeric" : 0,
+                        "HighlightControl" : 0,
+                        "HighlightNonAscii" : 0,
+                        "HighlightZeros" : 0,
+                        "HighlightPointers" : 0
+                    }
+                ]
+            }
         }
     }
 }

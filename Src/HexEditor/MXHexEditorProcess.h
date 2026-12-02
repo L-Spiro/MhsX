@@ -202,6 +202,29 @@ namespace mx {
 		// Does the given range of addresses contain anything real-time?
 		virtual bool						RangeContainsRealTime( uint64_t _ui64Start, uint64_t _ui64Total ) const override;
 
+		/**
+		 * Gets the parts of a range that can be read (committed pages that are not guard or no-access pages).
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vRanges Receives the readable [start, end) ranges, sorted and merged.
+		 * \return Returns true (the gaps between the ranges cannot be read).
+		 **/
+		virtual bool						ReadableRanges( uint64_t _ui64Start, uint64_t _ui64End, std::vector<std::pair<uint64_t, uint64_t>> &_vRanges ) const override {
+			return GatherReadableRanges( Process(), _ui64Start, _ui64End, _vRanges );
+		}
+
+		/**
+		 * Gets the parts of a range of a process's memory that can be read (committed pages that are not guard or no-access pages).
+		 *
+		 * \param _pProcess The process.
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vRanges Receives the readable [start, end) ranges, sorted and merged.
+		 * \return Returns true (the gaps between the ranges cannot be read).
+		 **/
+		static bool							GatherReadableRanges( const CProcess &_pProcess, uint64_t _ui64Start, uint64_t _ui64End, std::vector<std::pair<uint64_t, uint64_t>> &_vRanges );
+
 		// Begins an Undo sequence.  Call before making multiple overwrite operations in a row.
 		virtual bool						BeginUndo() { return m_puUndo.BeginUndo(); }
 

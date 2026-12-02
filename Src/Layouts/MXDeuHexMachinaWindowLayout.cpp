@@ -362,6 +362,8 @@ namespace mx {
 		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_M_FIND_GOTO,									FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E37279C2__Goto___, _LEN_E37279C2 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'G', MX_M_FIND_GOTO } },
 		{ FALSE,		MX_M_FIND_GOTO_AGAIN,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9367A5D7_G_oto_Again, _LEN_9367A5D7 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'G', MX_M_FIND_GOTO_AGAIN } },
+		{ FALSE,		MX_M_FIND_PREV_SECTOR,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9F183C37_Previous__Sector, _LEN_9F183C37 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_UP, MX_M_FIND_PREV_SECTOR } },
+		{ FALSE,		MX_M_FIND_NEXT_SECTOR,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_86BCBF3D_Next_S_ector, _LEN_86BCBF3D ),							false,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_DOWN, MX_M_FIND_NEXT_SECTOR } },
 		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_M_FIND_ADD_BOOKMARK,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CB091DF0__Add_Edit_Bookmark, _LEN_CB091DF0 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'B', MX_M_FIND_ADD_BOOKMARK } },
 		{ FALSE,		MX_M_FIND_TOGGLE_BOOKMARK,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_88AE7C0F_Toggle__Bookmark, _LEN_88AE7C0F ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), VK_F2, MX_M_FIND_TOGGLE_BOOKMARK } },

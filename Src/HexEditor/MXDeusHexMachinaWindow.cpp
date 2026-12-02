@@ -1,4 +1,5 @@
 #include "MXDeusHexMachinaWindow.h"
+#include "../Layouts/MXBookmarkLayout.h"
 #include "../Layouts/MXLayoutMacros.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXExportHexLayout.h"
@@ -919,6 +920,34 @@ namespace mx {
 			}
 			case Layout::MX_M_FIND_GOTO_AGAIN : {
 				GoToAgain();
+				break;
+			}
+			case Layout::MX_M_FIND_PREV_SECTOR : {
+				GoToSector( true );
+				break;
+			}
+			case Layout::MX_M_FIND_NEXT_SECTOR : {
+				GoToSector( false );
+				break;
+			}
+			case Layout::MX_M_FIND_ADD_BOOKMARK : {
+				ShowAddBookmark();
+				break;
+			}
+			case Layout::MX_M_FIND_TOGGLE_BOOKMARK : {
+				ToggleBookmark();
+				break;
+			}
+			case Layout::MX_M_FIND_NEXT_BOOKMARK : {
+				GoToBookmark( false );
+				break;
+			}
+			case Layout::MX_M_FIND_PREV_BOOKMARK : {
+				GoToBookmark( true );
+				break;
+			}
+			case Layout::MX_M_FIND_CLEAR_BOOKMARKS : {
+				ClearBookmarks();
 				break;
 			}
 
@@ -2650,6 +2679,8 @@ namespace mx {
 				htTab.phecWidget->SetCaretAddr( std::min( ui64Caret, spInterface->Size() ), 0, false, true );
 			}
 			spOld.reset();
+			RefreshFindColors();
+			RefreshBookmarkColors( _sIdx );
 
 			UpdateTabText( _sIdx );
 			if ( _sIdx == CurrentTab() ) { TabSelChanged( Tab(), int( _sIdx ), nullptr ); }
@@ -3580,6 +3611,7 @@ namespace mx {
 				ui64Start = std::min( fpParms.ui64LockStart, ui64Size );
 				ui64End = std::min( ui64Size - ui64Start, fpParms.ui64LockSize ) + ui64Start;
 			}
+			SetFindReadableRanges( (*spSource), hfFind, ui64Start, ui64End );
 			CHexEditorInterface * pheiSource = spSource.get();
 			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
 				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
@@ -3723,25 +3755,49 @@ namespace mx {
 			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
 				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
 			};
+			std::vector<std::pair<uint64_t, uint64_t>> vPieces;
+			if ( !spSource->ReadableRanges( ui64Start, ui64End, vPieces ) ) {
+				vPieces.clear();
+				if ( ui64End > ui64Start ) { vPieces.push_back( { ui64Start, ui64End } ); }
+			}
+			uint64_t ui64Total = 0;
+			for ( const auto & pThis : vPieces ) { ui64Total += pThis.second - pThis.first; }
+
 			MX_FIND_WAIT fwWait;
 			fwWait.Begin( this );
 
 			std::vector<CFindResults::MX_FIND_SET> vSets;
 			bool bTooMany = false;
+			bool bStopped = false;
 			uint64_t ui64Found = 0;
 			const uint64_t ui64Limit = m_fpFindParms.bLimit ? m_fpFindParms.ui64Limit : 0;
-			for ( size_t I = 0; I < vEncodings.size(); ++I ) {
+			for ( size_t I = 0; I < vEncodings.size() && !bStopped; ++I ) {
 				const double dBase = double( I ) / double( vEncodings.size() );
 				const double dScale = 1.0 / double( vEncodings.size() );
-				CHexFind::CProgress pProgress = [&fwWait, dBase, dScale]( double _dProgress ) { return fwWait.Progress( dBase + _dProgress * dScale ); };
 				CFindResults::MX_FIND_SET fsSet;
 				bool bSetTooMany = false;
-				const uint64_t ui64Left = ui64Limit ? (ui64Limit - std::min( ui64Limit, ui64Found )) : 0;
-				if ( (!fsFind.Find( vEncodings[I], rReader, ui64Start, ui64End, ui64Left, fsSet.vMatches, bSetTooMany, pProgress ) && !bSetTooMany) ||
-					fwWait.bCancel ) {
-					_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
-					return false;
+				uint64_t ui64Done = 0;
+				for ( const auto & pThis : vPieces ) {
+					const uint64_t ui64Len = pThis.second - pThis.first;
+					const double dPieceBase = dBase + dScale * (ui64Total ? double( ui64Done ) / double( ui64Total ) : 0.0);
+					const double dPieceScale = dScale * (ui64Total ? double( ui64Len ) / double( ui64Total ) : 0.0);
+					CHexFind::CProgress pProgress = [&fwWait, dPieceBase, dPieceScale]( double _dProgress ) { return fwWait.Progress( dPieceBase + _dProgress * dPieceScale ); };
+					const uint64_t ui64Left = ui64Limit ? (ui64Limit - std::min<uint64_t>( ui64Limit, ui64Found + fsSet.vMatches.size() )) : 0;
+					std::vector<CHexFind::MX_FIND_MATCH> vPiece;
+					bool bPieceTooMany = false;
+					const bool bOk = fsFind.Find( vEncodings[I], rReader, pThis.first, pThis.second, ui64Left, vPiece, bPieceTooMany, pProgress );
+					fsSet.vMatches.insert( fsSet.vMatches.end(), vPiece.begin(), vPiece.end() );
+					if ( bPieceTooMany ) {
+						bSetTooMany = true;
+						break;
+					}
+					if ( !bOk || fwWait.bCancel ) {
+						bStopped = true;
+						break;
+					}
+					ui64Done += ui64Len;
 				}
+				if ( bStopped && fsSet.vMatches.empty() ) { break; }
 				ui64Found += fsSet.vMatches.size();
 				const bool bWide = vEncodings[I] == CFindStrings::MX_E_UTF16LE || vEncodings[I] == CFindStrings::MX_E_UTF16BE;
 				fsSet.swsQuery = CFindStrings::TypeName( bWide ? CFindStrings::MX_ST_UNICODE :
@@ -3761,6 +3817,10 @@ namespace mx {
 				}
 			}
 
+			if ( bStopped && !ui64Found ) {
+				_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
+				return false;
+			}
 			bool bFirst = true;
 			bool bHaveFirst = false;
 			CHexFind::MX_FIND_MATCH fmFirst;
@@ -3772,11 +3832,23 @@ namespace mx {
 				m_frFindResults.Add( std::move( fsThis ), bFirst ? m_fpFindParms.bMultipleRanges : true );
 				bFirst = false;
 			}
+			RefreshFindColors();
 			ShowFindResults();
 
-			_swsStatus = std::to_wstring( ui64Found );
-			_swsStatus += (ui64Found == 1) ? _DEC_WS_3003BC6D__string_found_ : _DEC_WS_4CD36451__strings_found_;
-			if ( bTooMany ) { _swsStatus += _DEC_WS_817D7866___The_limit_was_reached__so_there_may_be_more_; }
+			if ( bStopped ) {
+				_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
+				if ( ui64Found == 1 ) { _swsStatus += _DEC_WS_056AEC2C__1_string_was_found_before_it_stopped_; }
+				else {
+					_swsStatus += L' ';
+					_swsStatus += std::to_wstring( ui64Found );
+					_swsStatus += _DEC_WS_626F37C1__strings_were_found_before_it_stopped_;
+				}
+			}
+			else {
+				_swsStatus = std::to_wstring( ui64Found );
+				_swsStatus += (ui64Found == 1) ? _DEC_WS_3003BC6D__string_found_ : _DEC_WS_4CD36451__strings_found_;
+				if ( bTooMany ) { _swsStatus += _DEC_WS_817D7866___The_limit_was_reached__so_there_may_be_more_; }
+			}
 			for ( const auto & htTab : m_vTabs ) {
 				if ( htTab.pheiInterface == spSource && htTab.phecWidget && bHaveFirst ) {
 					htTab.phecWidget->SelectRange( fmFirst.ui64Addr, fmFirst.ui64Size );
@@ -3822,6 +3894,322 @@ namespace mx {
 		phecControl->SetCaretAddr( ui64Target );
 		phecControl->EnsureVisible( ui64Target );
 		UpdateStatusBar_PosValue_StartSize();
+	}
+
+	/**
+	 * Moves the caret to the previous or next sector (multiple of 0x200 bytes, counting the starting address) (Find -> Previous
+	 *	Sector/Next Sector).
+	 *
+	 * \param _bPrev Moves to the previous sector.
+	 **/
+	void CDeusHexMachinaWindow::GoToSector( bool _bPrev ) {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+		constexpr uint64_t ui64Sector = 0x200;
+		const uint64_t ui64Size = phecControl->Size();
+		const uint64_t ui64Bias = phecControl->StartingAddress();
+		const uint64_t ui64Caret = std::min( phecControl->GetCaretAddr(), ui64Size );
+		const uint64_t ui64Shown = ui64Caret + ui64Bias;
+		uint64_t ui64Target;
+		if ( _bPrev ) {
+			const uint64_t ui64Into = ui64Shown % ui64Sector;
+			ui64Target = ui64Into ? (ui64Shown - ui64Into) : (ui64Shown >= ui64Sector ? ui64Shown - ui64Sector : 0);
+		}
+		else {
+			const uint64_t ui64Base = ui64Shown - (ui64Shown % ui64Sector);
+			ui64Target = (UINT64_MAX - ui64Base < ui64Sector) ? UINT64_MAX : (ui64Base + ui64Sector);
+		}
+		ui64Target = std::clamp( ui64Target, ui64Bias, ui64Bias + ui64Size ) - ui64Bias;
+		phecControl->SetCaretAddr( ui64Target );
+		phecControl->EnsureVisible( ui64Target );
+		UpdateStatusBar_PosValue_StartSize();
+	}
+
+	/**
+	 * Shows the Add/Edit Bookmark dialog (Find -> Add/Edit Bookmark...).  A bookmark at the caret is edited; otherwise a bookmark
+	 *	is added at the selection or caret.
+	 **/
+	void CDeusHexMachinaWindow::ShowAddBookmark() {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
+		try {
+			std::shared_ptr<CHexEditorInterface> spSource = m_vTabs[sTab].pheiInterface;
+			const uint64_t ui64Caret = phecControl->GetCaretAddr();
+			CBookmarkLayout::MX_BOOKMARK_PARMS bpParms;
+			bpParms.ui64Bias = phecControl->StartingAddress();
+			bpParms.ui64DataSize = spSource->Size();
+			const size_t sIdx = CBookmarks::FindAt( m_vTabs[sTab].vBookmarks, ui64Caret );
+			if ( sIdx != SIZE_MAX ) {
+				bpParms.bBookmark = m_vTabs[sTab].vBookmarks[sIdx];
+				bpParms.bEditing = true;
+			}
+			else {
+				bpParms.bBookmark.ui32Type = CBookmarks::MX_T_UCHAR;
+				bpParms.bBookmark.ui64Start = ui64Caret;
+				if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
+					const uint64_t ui64Sel = phecControl->GetTotalSelectedBytes();
+					bpParms.bBookmark.ui64Start = phecControl->GetSelctStartOrCaret();
+					if ( ui64Sel > 1 && ui64Sel <= 0x7FFFFFFFULL ) { bpParms.bBookmark.ui32ArraySize = uint32_t( ui64Sel ); }
+				}
+				bpParms.bBookmark.ui64Size = CBookmarks::SizeOf( bpParms.bBookmark.ui32Type, bpParms.bBookmark.ui32ArraySize );
+			}
+			if ( !CBookmarkLayout::CreateBookmarkDialog( this, bpParms ) ) { return; }
+
+			const size_t sNowTab = TabOf( spSource.get() );
+			if ( sNowTab == SIZE_MAX ) { return; }
+			std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[sNowTab].vBookmarks;
+			if ( bpParms.bEditing && sIdx < vBookmarks.size() ) {
+				vBookmarks[sIdx] = bpParms.bBookmark;
+				SetStatusBarText( _DEC_WS_9D1411DA_Bookmark_updated_.c_str() );
+			}
+			else {
+				if ( vBookmarks.size() >= CUiState::MX_MAX_BOOKMARKS ) {
+					SetStatusBarText( _DEC_WS_C4BBACC4_There_are_too_many_bookmarks_.c_str(), true );
+					return;
+				}
+				vBookmarks.push_back( bpParms.bBookmark );
+				SetStatusBarText( _DEC_WS_AEAD286B_Bookmark_added_.c_str() );
+			}
+			BookmarksChanged( sNowTab );
+		}
+		catch ( ... ) {
+			SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
+		}
+	}
+
+	/**
+	 * Removes the bookmark at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
+	 **/
+	void CDeusHexMachinaWindow::ToggleBookmark() {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
+		try {
+			std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[sTab].vBookmarks;
+			const uint64_t ui64Caret = phecControl->GetCaretAddr();
+			const size_t sIdx = CBookmarks::FindAt( vBookmarks, ui64Caret );
+			if ( sIdx != SIZE_MAX ) {
+				vBookmarks.erase( vBookmarks.begin() + sIdx );
+				SetStatusBarText( _DEC_WS_90018C88_Bookmark_removed_.c_str() );
+			}
+			else {
+				if ( vBookmarks.size() >= CUiState::MX_MAX_BOOKMARKS ) {
+					SetStatusBarText( _DEC_WS_C4BBACC4_There_are_too_many_bookmarks_.c_str(), true );
+					return;
+				}
+				CBookmarks::MX_BOOKMARK bNew;
+				bNew.ui32Type = CBookmarks::MX_T_UCHAR;
+				bNew.ui64Start = ui64Caret;
+				if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
+					const uint64_t ui64Sel = phecControl->GetTotalSelectedBytes();
+					bNew.ui64Start = phecControl->GetSelctStartOrCaret();
+					if ( ui64Sel > 1 && ui64Sel <= 0x7FFFFFFFULL ) { bNew.ui32ArraySize = uint32_t( ui64Sel ); }
+				}
+				bNew.ui64Size = CBookmarks::SizeOf( bNew.ui32Type, bNew.ui32ArraySize );
+				vBookmarks.push_back( std::move( bNew ) );
+				SetStatusBarText( _DEC_WS_AEAD286B_Bookmark_added_.c_str() );
+			}
+			BookmarksChanged( sTab );
+		}
+		catch ( ... ) {
+			SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
+		}
+	}
+
+	/**
+	 * Selects the next or previous bookmark of the current tab, wrapping around (Find -> Next Bookmark/Previous Bookmark).
+	 *
+	 * \param _bPrev Selects the previous bookmark.
+	 **/
+	void CDeusHexMachinaWindow::GoToBookmark( bool _bPrev ) {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() || !m_vTabs[sTab].pheiInterface ) { return; }
+		const std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[sTab].vBookmarks;
+		if ( vBookmarks.empty() ) {
+			SetStatusBarText( _DEC_WS_CD7DDA03_There_are_no_bookmarks_.c_str(), true );
+			return;
+		}
+		const uint64_t ui64Caret = phecControl->GetCaretAddr();
+		size_t sBest = SIZE_MAX, sWrap = SIZE_MAX;
+		for ( size_t I = 0; I < vBookmarks.size(); ++I ) {
+			const uint64_t ui64Start = vBookmarks[I].ui64Start;
+			if ( _bPrev ) {
+				if ( ui64Start < ui64Caret && (sBest == SIZE_MAX || ui64Start > vBookmarks[sBest].ui64Start) ) { sBest = I; }
+				if ( sWrap == SIZE_MAX || ui64Start > vBookmarks[sWrap].ui64Start ) { sWrap = I; }
+			}
+			else {
+				if ( ui64Start > ui64Caret && (sBest == SIZE_MAX || ui64Start < vBookmarks[sBest].ui64Start) ) { sBest = I; }
+				if ( sWrap == SIZE_MAX || ui64Start < vBookmarks[sWrap].ui64Start ) { sWrap = I; }
+			}
+		}
+		if ( sBest == SIZE_MAX ) { sBest = sWrap; }
+		if ( sBest >= vBookmarks.size() ) { return; }
+		try {
+			const CBookmarks::MX_BOOKMARK bMark = vBookmarks[sBest];
+			const uint64_t ui64Size = phecControl->Size();
+			const uint64_t ui64Start = std::min( bMark.ui64Start, ui64Size );
+			const uint64_t ui64Len = std::min( bMark.ui64Size, ui64Size - ui64Start );
+			phecControl->SelectRange( ui64Start, ui64Len );
+			UpdateStatusBar_PosValue_StartSize();
+
+			CSecureWString swsStatus = bMark.swsName.empty() ? _DEC_WS_AA654656__bookmark_ : bMark.swsName;
+			swsStatus.push_back( L':' );
+			swsStatus.push_back( L' ' );
+			CHexEditorInterface::CBuffer bData;
+			const size_t sRead = size_t( std::min<uint64_t>( ui64Len, 64 ) );
+			if ( !sRead || !m_vTabs[sTab].pheiInterface->Read( ui64Start, bData, sRead ) ) { bData.clear(); }
+			swsStatus += CBookmarks::ValueText( bMark, bData );
+			SetStatusBarText( swsStatus.c_str() );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Removes every bookmark of the current tab (Find -> Clear All Bookmarks).
+	 **/
+	void CDeusHexMachinaWindow::ClearBookmarks() {
+		const size_t sTab = CurrentTab();
+		if ( sTab >= m_vTabs.size() || m_vTabs[sTab].vBookmarks.empty() ) { return; }
+		m_vTabs[sTab].vBookmarks.clear();
+		BookmarksChanged( sTab );
+		SetStatusBarText( _DEC_WS_FAAE4063_All_bookmarks_were_removed_.c_str() );
+	}
+
+	/**
+	 * Updates the colors and the saved copy of the bookmarks of a tab after they change, and redraws the tab.
+	 *
+	 * \param _sTab The tab.
+	 **/
+	void CDeusHexMachinaWindow::BookmarksChanged( size_t _sTab ) {
+		if ( _sTab >= m_vTabs.size() ) { return; }
+		RefreshBookmarkColors( _sTab );
+		const std::wstring wsPath = BookmarkPath( _sTab );
+		if ( m_pmhMemHack && !wsPath.empty() ) { m_pmhMemHack->UiState().SetFileBookmarks( wsPath, m_vTabs[_sTab].vBookmarks ); }
+		if ( m_vTabs[_sTab].phecWidget && m_vTabs[_sTab].phecWidget->Wnd() ) { ::InvalidateRect( m_vTabs[_sTab].phecWidget->Wnd(), nullptr, FALSE ); }
+	}
+
+	/**
+	 * Moves the bookmarks of the current tab that follow the caret to the caret.
+	 **/
+	void CDeusHexMachinaWindow::MoveCursorBookmarks() {
+		auto phecControl = CurrentEditor();
+		const size_t sTab = CurrentTab();
+		if ( !phecControl || sTab >= m_vTabs.size() ) { return; }
+		bool bMoved = false;
+		const uint64_t ui64Caret = phecControl->GetCaretAddr();
+		const uint64_t ui64Size = phecControl->Size();
+		for ( auto & bThis : m_vTabs[sTab].vBookmarks ) {
+			if ( bThis.bMoveWithCursor && bThis.ui64Start != ui64Caret && ui64Caret < ui64Size ) {
+				bThis.ui64Start = ui64Caret;
+				bMoved = true;
+			}
+		}
+		if ( bMoved ) { BookmarksChanged( sTab ); }
+	}
+
+	/**
+	 * Gives the bookmarks of a tab their colors.
+	 *
+	 * \param _sTab The tab.
+	 **/
+	void CDeusHexMachinaWindow::RefreshBookmarkColors( size_t _sTab ) {
+		if ( _sTab >= m_vTabs.size() || !m_vTabs[_sTab].spColors ) { return; }
+		try {
+			std::vector<CAddressColors::MX_RANGE> vRanges;
+			vRanges.reserve( m_vTabs[_sTab].vBookmarks.size() );
+			for ( const auto & bThis : m_vTabs[_sTab].vBookmarks ) {
+				CAddressColors::MX_RANGE rRange;
+				rRange.ui64Start = bThis.ui64Start;
+				rRange.ui64Size = std::max<uint64_t>( bThis.ui64Size, 1 );
+				rRange.bFore = rRange.bBack = true;
+				if ( bThis.bCustomColor ) {
+					rRange.crFore = MX_GetRgbValue( bThis.crFore ) | 0xFF000000;
+					rRange.crBack = MX_GetRgbValue( bThis.crBack ) | 0xFF000000;
+				}
+				else {
+					rRange.pcrFore = &m_hecFgColors.crBookmarks;
+					rRange.pcrBack = &m_hecBgColors.crBookmarks;
+				}
+				vRanges.push_back( rRange );
+			}
+			(*m_vTabs[_sTab].spColors).SetLayer( CAddressColors::MX_L_BOOKMARKS, vRanges );
+		}
+		catch ( ... ) {
+			(*m_vTabs[_sTab].spColors).ClearLayer( CAddressColors::MX_L_BOOKMARKS );
+		}
+	}
+
+	/**
+	 * Gives the matches in the Find Results their colors in every tab, and redraws the tabs whose colors changed.
+	 **/
+	void CDeusHexMachinaWindow::RefreshFindColors() {
+		for ( auto & htTab : m_vTabs ) {
+			if ( !htTab.spColors ) { continue; }
+			bool bHad = false;
+			try {
+				std::vector<CAddressColors::MX_RANGE> vRanges;
+				for ( const auto & fsSet : m_frFindResults.Sets() ) {
+					auto spSource = fsSet.wpSource.lock();
+					if ( !spSource || spSource != htTab.pheiInterface ) { continue; }
+					CAddressColors::MX_RANGE rRange;
+					rRange.bFore = rRange.bBack = true;
+					if ( fsSet.bCustomColor ) {
+						rRange.crBack = MX_GetRgbValue( fsSet.crBack ) | 0xFF000000;
+						rRange.crFore = MX_GetRgbValue( fsSet.crFore ) | 0xFF000000;
+						rRange.bFore = fsSet.bCustomFore;
+					}
+					else {
+						rRange.pcrFore = &m_hecFgColors.crFindResults;
+						rRange.pcrBack = &m_hecBgColors.crFindResults;
+					}
+					vRanges.reserve( vRanges.size() + fsSet.vMatches.size() );
+					for ( const auto & fmThis : fsSet.vMatches ) {
+						rRange.ui64Start = fmThis.ui64Addr;
+						rRange.ui64Size = std::max<uint64_t>( fmThis.ui64Size, 1 );
+						vRanges.push_back( rRange );
+					}
+				}
+				bHad = !(*htTab.spColors).Empty() || vRanges.size();
+				(*htTab.spColors).SetLayer( CAddressColors::MX_L_FIND, vRanges );
+			}
+			catch ( ... ) {
+				(*htTab.spColors).ClearLayer( CAddressColors::MX_L_FIND );
+				bHad = true;
+			}
+			if ( bHad && htTab.phecWidget && htTab.phecWidget->Wnd() ) { ::InvalidateRect( htTab.phecWidget->Wnd(), nullptr, FALSE ); }
+		}
+	}
+
+	/**
+	 * Gets the path under which the bookmarks of a tab are saved.
+	 *
+	 * \param _sTab The tab.
+	 * \return Returns the full path of the file in the tab, or an empty string if the tab is not a file saved on disk.
+	 **/
+	std::wstring CDeusHexMachinaWindow::BookmarkPath( size_t _sTab ) {
+		try {
+			const CHexEditorFile * phefFile = FileAt( _sTab );
+			if ( !phefFile || phefFile->IsUntitled() ) { return std::wstring(); }
+			std::error_code ecErr;
+			std::filesystem::path pFull = std::filesystem::absolute( phefFile->Path(), ecErr );
+			return ecErr ? phefFile->Path().wstring() : pFull.wstring();
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Finds the tab that shows a data source.
+	 *
+	 * \param _pheiSource The data source.
+	 * \return Returns the index of the tab or SIZE_MAX.
+	 **/
+	size_t CDeusHexMachinaWindow::TabOf( const CHexEditorInterface * _pheiSource ) const {
+		for ( size_t I = 0; I < m_vTabs.size(); ++I ) {
+			if ( m_vTabs[I].pheiInterface.get() == _pheiSource ) { return I; }
+		}
+		return SIZE_MAX;
 	}
 
 	/**
@@ -3879,6 +4267,19 @@ namespace mx {
 	}
 
 	/**
+	 * Limits a search to the readable parts of a range of a source (process memory), so unallocated memory is skipped.
+	 *
+	 * \param _heiSource The source.
+	 * \param _hfFind The search.
+	 * \param _ui64Start The start of the searched range.
+	 * \param _ui64End The end of the searched range.
+	 **/
+	void CDeusHexMachinaWindow::SetFindReadableRanges( const CHexEditorInterface &_heiSource, CHexFind &_hfFind, uint64_t _ui64Start, uint64_t _ui64End ) {
+		CHexFind::CRanges rRanges;
+		if ( _heiSource.ReadableRanges( _ui64Start, _ui64End, rRanges ) ) { _hfFind.SetReadableRanges( rRanges ); }
+	}
+
+	/**
 	 * Searches the current tab.  Find Next/Previous selects the match; Find All stores the matches in the Find results.
 	 *
 	 * \param _fpParms The search.
@@ -3908,6 +4309,7 @@ namespace mx {
 				ui64Start = std::min( fpParms.ui64LockStart, ui64Size );
 				ui64End = std::min( ui64Size - ui64Start, fpParms.ui64LockSize ) + ui64Start;
 			}
+			SetFindReadableRanges( (*spSource), hfFind, ui64Start, ui64End );
 			CHexEditorInterface * pheiSource = spSource.get();
 			CHexFind::CReader rReader = [pheiSource]( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vDst ) {
 				return pheiSource->Read( _ui64Addr, _vDst, _sSize );
@@ -3927,8 +4329,9 @@ namespace mx {
 			if ( _faAction == CFindLayout::MX_FA_ALL ) {
 				CFindResults::MX_FIND_SET fsSet;
 				bool bTooMany = false;
-				if ( (!hfFind.FindAll( rReader, ui64Start, ui64End, fpParms.bLimit ? fpParms.ui64Limit : 0, fsSet.vMatches, bTooMany, pProgress ) && !bTooMany) ||
-					fwWait.bCancel ) {
+				const bool bStopped = (!hfFind.FindAll( rReader, ui64Start, ui64End, fpParms.bLimit ? fpParms.ui64Limit : 0, fsSet.vMatches, bTooMany, pProgress ) && !bTooMany) ||
+					fwWait.bCancel;
+				if ( bStopped && fsSet.vMatches.empty() ) {
 					_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
 					return false;
 				}
@@ -3947,15 +4350,25 @@ namespace mx {
 				fsSet.crBack = fpParms.crBack;
 				fsSet.bTooMany = bTooMany;
 				m_frFindResults.Add( std::move( fsSet ), fpParms.bMultipleRanges );
+				RefreshFindColors();
 				ShowFindResults();
 
-				if ( bTooMany ) {
+				if ( bStopped ) {
+					_swsStatus = _DEC_WS_CE5EEB4C_The_search_was_stopped_;
+					if ( sFound == 1 ) { _swsStatus += _DEC_WS_4504A029__1_occurrence_was_found_before_it_stopped_; }
+					else {
+						_swsStatus += L' ';
+						_swsStatus += std::to_wstring( sFound );
+						_swsStatus += _DEC_WS_79D8FCFD__occurrences_were_found_before_it_stopped_;
+					}
+				}
+				else if ( bTooMany ) {
 					_swsStatus = _DEC_WS_BBA58F10_Stopped_after_the_limit_of_ + std::to_wstring( sFound ) + _DEC_WS_FBEC4128__occurrences_;
 				}
 				else if ( !sFound ) { _swsStatus = _DEC_WS_01A4AED5_Not_found_; }
 				else if ( sFound == 1 ) { _swsStatus = _DEC_WS_3507F809_1_occurrence_found_; }
 				else { _swsStatus = std::to_wstring( sFound ) + _DEC_WS_4C8957DE__occurrences_found_; }
-				SetStatusBarText( _swsStatus.c_str(), sFound == 0 );
+				SetStatusBarText( _swsStatus.c_str(), sFound == 0 || bStopped );
 				// The first one is selected.
 				if ( sFound && phecControl ) { phecControl->SelectRange( fmFirst.ui64Addr, fmFirst.ui64Size ); }
 				return true;
@@ -4393,6 +4806,7 @@ namespace mx {
 	 **/
 	void CDeusHexMachinaWindow::FindResultsClear() {
 		m_frFindResults.Clear();
+		RefreshFindColors();
 	}
 
 	/**
@@ -5505,6 +5919,7 @@ namespace mx {
 
 	// Updates the status-bar selection ranges/current position/value.
 	void CDeusHexMachinaWindow::UpdateStatusBar_PosValue_StartSize() {
+		MoveCursorBookmarks();
 		// Called when the caret, the selection, or the data under the caret changes, which is what Cut/Copy/Undo/Redo depend on.
 		UpdateToolBar();
 		// The Inspector shows the values at the caret.
@@ -5875,12 +6290,36 @@ namespace mx {
 				case Layout::MX_M_FIND_REPLACE : {}									MX_FALLTHROUGH
 				case Layout::MX_M_FIND_REPLACE_NEXT : {}							MX_FALLTHROUGH
 				case Layout::MX_M_FIND_REPLACE_PREV : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((phecControl && phecControl->CanWrite()) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && phecControl->CanWrite()) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
+				case Layout::MX_M_FIND_FIND : {}									MX_FALLTHROUGH
+				case Layout::MX_M_FIND_FIND_NEXT : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FIND_FIND_PREV : {}								MX_FALLTHROUGH
 				case Layout::MX_M_FIND_FIND_STRINGS : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_GOTO : {}									MX_FALLTHROUGH
+				case Layout::MX_M_FIND_PREV_SECTOR : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FIND_NEXT_SECTOR : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FIND_ADD_BOOKMARK : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_TOGGLE_BOOKMARK : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (bTabIsOpen ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
 				case Layout::MX_M_FIND_GOTO_AGAIN : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (phecControl ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && m_bHaveGoTo) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FIND_NEXT_BOOKMARK : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_PREV_BOOKMARK : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_CLEAR_BOOKMARKS : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && m_vTabs[sIdx].vBookmarks.size()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FIND_FIND_IN_FILES : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FIND_REPLACE_IN_FILES : {}						MX_FALLTHROUGH
+				case Layout::MX_M_FIND_JUMP_TO_TEMPLATE_VARIABLE : {}				MX_FALLTHROUGH
+				case Layout::MX_M_FIND_JUMP_TO_MATCHING_BRACE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | MF_GRAYED );
 					break;
 				}
 				case Layout::MX_M_EDIT_PASTE_SPECIAL : {
@@ -6644,6 +7083,7 @@ namespace mx {
 		MX_HEX_TAB htTab;
 		htTab.pheiInterface = _spInterface;
 		try {
+			htTab.spColors = std::make_shared<CAddressColors>();
 			auto ptTab = Tab();
 			if ( ptTab ) {
 				CHexEditorControl::PrepareControl();
@@ -6709,6 +7149,18 @@ namespace mx {
 				}
 
 				htTab.phecWidget->SetStream( htTab.pheiInterface.get(), this );
+				htTab.phecWidget->SetAddressColors( htTab.spColors );
+				if ( m_vTabs.size() && m_vTabs[0].pheiInterface == htTab.pheiInterface ) {
+					const std::wstring wsPath = BookmarkPath( 0 );
+					const std::vector<CBookmarks::MX_BOOKMARK> * pvSaved = (m_pmhMemHack && !wsPath.empty()) ? m_pmhMemHack->UiState().FileBookmarks( wsPath ) : nullptr;
+					if ( pvSaved ) {
+						const uint64_t ui64Size = htTab.pheiInterface->Size();
+						for ( const auto & bThis : (*pvSaved) ) {
+							if ( bThis.ui64Start < ui64Size ) { m_vTabs[0].vBookmarks.push_back( bThis ); }
+						}
+						RefreshBookmarkColors( 0 );
+					}
+				}
 
 				LSW_RECT rInternalSize = ptTab->WindowRect().ScreenToClient( ptTab->Wnd() );
 				ptTab->AdjustRect( FALSE, &rInternalSize );

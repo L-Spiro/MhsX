@@ -354,6 +354,47 @@ namespace mx {
 		catch ( ... ) { return false; }
 	}
 
+	/**
+	 * Finds the stored value at an address.  Lookups must be made in ascending address order with the same cursor, which lets each
+	 *	lookup continue where the previous one stopped.  The results must not change between lookups.
+	 *
+	 * \param _ui64Address The address to find.
+	 * \param _pui8Value Receives a pointer to the stored value.
+	 * \param _ui16Size Receives the size of the stored value.
+	 * \param _stCursor The cursor; set it to 0 before the first lookup.
+	 * \return Returns true if the address is in the results.
+	 **/
+	bool CSearchResult1::FindValue( uint64_t _ui64Address, const uint8_t * &_pui8Value, uint16_t &_ui16Size, size_t &_stCursor ) const {
+		for ( size_t I = _stCursor; I < m_vAddressLists.size(); ++I ) {
+			const MX_ADDRESS_ARRAY * paaArray = m_vAddressLists[I];
+			if ( !paaArray || !paaArray->ui64NumberOfEntries ) {
+				_stCursor = I + 1;
+				continue;
+			}
+			uint64_t ui64Last = 0;
+			GetAddress( I, static_cast<size_t>(paaArray->ui64NumberOfEntries - 1), ui64Last );
+			if ( ui64Last < _ui64Address ) {
+				_stCursor = I + 1;
+				continue;
+			}
+			_stCursor = I;
+			size_t stLo = 0, stHi = static_cast<size_t>(paaArray->ui64NumberOfEntries - 1);
+			while ( stLo < stHi ) {
+				const size_t stMid = stLo + (stHi - stLo) / 2;
+				uint64_t ui64Mid = 0;
+				GetAddress( I, stMid, ui64Mid );
+				if ( ui64Mid < _ui64Address ) { stLo = stMid + 1; }
+				else { stHi = stMid; }
+			}
+			uint64_t ui64Found = 0;
+			GetAddressAndValue( I, stLo, ui64Found, _pui8Value );
+			if ( ui64Found != _ui64Address ) { return false; }
+			_ui16Size = paaArray->ui16SizeOfValues;
+			return true;
+		}
+		return false;
+	}
+
 	// Adds a new address list to m_vAddressLists.
 	bool CSearchResult1::AddAddressList( size_t _sAddrSize, uint64_t _ui64Size ) {
 		size_t sIdx = m_vAddressLists.size();

@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 
@@ -92,6 +93,9 @@ namespace mx {
 
 		/** Reports progress (0 to 1).  Returns false to stop. */
 		typedef std::function<bool ( double _dProgress )>			CProgress;
+
+		/** Ranges of addresses that can be read ([start, end) pairs, sorted, not touching). */
+		typedef std::vector<std::pair<uint64_t, uint64_t>>			CRanges;
 
 
 		// == Functions.
@@ -183,6 +187,17 @@ namespace mx {
 		static bool													EncodeReplacement( const MX_FIND_PARMS &_fpParms, MX_FIND_TYPE _ftType, const CSecureWString &_swsText,
 			std::vector<uint8_t> &_vBytes, CSecureWString &_swsError );
 
+		/**
+		 * Limits searches to the given ranges (the readable parts of process memory).  Addresses outside them are neither read nor
+		 *	matched, so the gaps between them cost nothing.
+		 *
+		 * \param _rRanges The ranges ([start, end) pairs, sorted, not touching).
+		 **/
+		void														SetReadableRanges( const CRanges &_rRanges ) {
+			m_vRanges = _rRanges;
+			m_bHaveRanges = true;
+		}
+
 
 	protected :
 		// == Enumerations.
@@ -235,6 +250,10 @@ namespace mx {
 		bool														m_bEbcdic = false;
 		/** The regular expression. */
 		std::unique_ptr<MX_REGEX>									m_prRegex;
+		/** The only ranges that are searched, if m_bHaveRanges. */
+		CRanges														m_vRanges;
+		/** If true, only m_vRanges are searched. */
+		bool														m_bHaveRanges = false;
 
 
 		// == Functions.
@@ -272,6 +291,23 @@ namespace mx {
 			bool _bOverlap, const std::function<bool ( uint64_t, uint64_t )> &_fFound, const CProgress &_pProgress, bool &_bStopped ) const;
 
 		/**
+		 * Finds the matches that start in part of one contiguous readable range, reading the data in chunks.
+		 *
+		 * \param _rReader Reads the data.
+		 * \param _ui64RangeStart The start of the readable range (no data before it is used).
+		 * \param _ui64RangeEnd The end of the readable range (no data after it is used).
+		 * \param _ui64From Matches start at or after this.
+		 * \param _ui64To Matches start before this.
+		 * \param _bOverlap Matches may overlap.
+		 * \param _fFound Called for each match (address, size), in order; returns false to stop.
+		 * \param _pProgress Optional progress callback.
+		 * \param _bStopped Receives true if the progress callback stopped the search.
+		 * \return Returns false if data could not be read or the search was stopped.
+		 **/
+		bool														ScanSpan( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
+			bool _bOverlap, const std::function<bool ( uint64_t, uint64_t )> &_fFound, const CProgress &_pProgress, bool &_bStopped ) const;
+
+		/**
 		 * Finds the last match that starts in part of a range.
 		 *
 		 * \param _rReader Reads the data.
@@ -286,6 +322,31 @@ namespace mx {
 		 **/
 		bool														FindLast( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
 			MX_FIND_MATCH &_fmMatch, const CProgress &_pProgress, bool &_bStopped ) const;
+
+		/**
+		 * Finds the last match that starts in part of one contiguous readable range.
+		 *
+		 * \param _rReader Reads the data.
+		 * \param _ui64RangeStart The start of the readable range.
+		 * \param _ui64RangeEnd The end of the readable range.
+		 * \param _ui64From Matches start at or after this.
+		 * \param _ui64To Matches start before this.
+		 * \param _fmMatch Receives the match.
+		 * \param _pProgress Optional progress callback.
+		 * \param _bStopped Receives true if the progress callback stopped the search.
+		 * \return Returns true if a match was found.
+		 **/
+		bool														FindLastSpan( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
+			MX_FIND_MATCH &_fmMatch, const CProgress &_pProgress, bool &_bStopped ) const;
+
+		/**
+		 * Counts the bytes of the readable ranges that lie inside a range.
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \return Returns the number of readable bytes in the range.
+		 **/
+		uint64_t													ReadableBytes( uint64_t _ui64Start, uint64_t _ui64End ) const;
 
 		/**
 		 * Matches the pattern at a position.

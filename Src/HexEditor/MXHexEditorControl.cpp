@@ -3875,6 +3875,15 @@ namespace mx {
 			bDefaultBaseColor = false;
 		}*/
 
+		if ( m_spAddrColors && _ui64Address < Size() ) {
+			COLORREF crFore = 0, crBack = 0;
+			bool bFore = false, bBack = false;
+			if ( (*m_spAddrColors).GetColors( _ui64Address, crFore, bFore, crBack, bBack ) && bFore ) {
+				crBaseColor = crFore;
+				bDefaultBaseColor = false;
+			}
+		}
+
 		// Values that changed (any of their bytes).
 		if ( _ui64Address < Size() ) {
 			const uint32_t ui32Stride = StrideForFormat( _bRightArea ? stAll.dfRightNumbersFmt : stAll.dfLeftNumbersFmt );
@@ -3947,6 +3956,14 @@ namespace mx {
 
 		crBaseColor = BackColors()->crEditor;
 	PostBase :
+		if ( m_spAddrColors && _ui64Address < Size() ) {
+			COLORREF crFore = 0, crBack = 0;
+			bool bFore = false, bBack = false;
+			if ( (*m_spAddrColors).GetColors( _ui64Address, crFore, bFore, crBack, bBack ) && bBack ) {
+				crBaseColor = (MX_GetAValue( crBack ) == 0xFF) ? crBack : Mix( crBaseColor, crBack );
+				bDefaultBaseColor = false;
+			}
+		}
 		// Mix colors.
 		uint64_t ui64Caret = m_sgSelGesture.ui64CaretAddr;
 		if ( !m_sSel.HasSelection() ) {

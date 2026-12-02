@@ -2,6 +2,7 @@
 #include "../Strings/MXStringDecoder.h"
 #include "../Strings/MXStringMacros.h"
 
+#include <algorithm>
 #include <filesystem>
 
 
@@ -358,6 +359,43 @@ namespace mx {
 			if ( Process().IsWritableByQuery( I ) ) { return true; }
 		}
 		return false;
+	}
+
+	/**
+	 * Gets the parts of a range of a process's memory that can be read (committed pages that are not guard or no-access pages).
+	 *
+	 * \param _pProcess The process.
+	 * \param _ui64Start The start of the range.
+	 * \param _ui64End The end of the range.
+	 * \param _vRanges Receives the readable [start, end) ranges, sorted and merged.
+	 * \return Returns true (the gaps between the ranges cannot be read).
+	 **/
+	bool CHexEditorProcess::GatherReadableRanges( const CProcess &_pProcess, uint64_t _ui64Start, uint64_t _ui64End, std::vector<std::pair<uint64_t, uint64_t>> &_vRanges ) {
+		_vRanges.clear();
+		if ( !_pProcess.ProcIsOpened() ) { return true; }
+		try {
+			uint64_t ui64Addr = _ui64Start;
+			for ( size_t I = 0; I < 0x400000 && ui64Addr < _ui64End; ++I ) {
+				MEMORY_BASIC_INFORMATION64 mbiInfo = {};
+				if ( !_pProcess.VirtualQueryEx( ui64Addr, &mbiInfo ) ) { break; }
+				const uint64_t ui64RegStart = mbiInfo.BaseAddress;
+				const uint64_t ui64RegEnd = mbiInfo.BaseAddress + mbiInfo.RegionSize;
+				if ( !mbiInfo.RegionSize || ui64RegEnd <= ui64Addr ) { break; }
+				if ( mbiInfo.State == MEM_COMMIT && mbiInfo.Protect && !(mbiInfo.Protect & (PAGE_NOACCESS | PAGE_GUARD)) ) {
+					const uint64_t ui64From = std::max( ui64RegStart, _ui64Start );
+					const uint64_t ui64To = std::min( ui64RegEnd, _ui64End );
+					if ( ui64To > ui64From ) {
+						if ( _vRanges.size() && _vRanges.back().second == ui64From ) { _vRanges.back().second = ui64To; }
+						else { _vRanges.push_back( { ui64From, ui64To } ); }
+					}
+				}
+				ui64Addr = ui64RegEnd;
+			}
+		}
+		catch ( ... ) {
+			_vRanges.clear();
+		}
+		return true;
 	}
 
 }	// namespace mx

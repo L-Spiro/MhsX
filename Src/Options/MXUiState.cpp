@@ -80,6 +80,42 @@ namespace mx {
 	}
 
 	/**
+	 * Sets the bookmarks kept for a file (moving the file to the top of the list).  No bookmarks removes the file from the list.
+	 *
+	 * \param _wsPath The full path of the file.
+	 * \param _vBookmarks The bookmarks.
+	 **/
+	void CUiState::SetFileBookmarks( const std::wstring &_wsPath, const std::vector<CBookmarks::MX_BOOKMARK> &_vBookmarks ) {
+		if ( _wsPath.empty() ) { return; }
+		try {
+			vFileBookmarks.erase( std::remove_if( vFileBookmarks.begin(), vFileBookmarks.end(), [&]( const MX_FILE_BOOKMARKS &_fbThis ) {
+				return ::_wcsicmp( _fbThis.wsPath.c_str(), _wsPath.c_str() ) == 0;
+			} ), vFileBookmarks.end() );
+			if ( _vBookmarks.empty() ) { return; }
+			MX_FILE_BOOKMARKS fbNew;
+			fbNew.wsPath = _wsPath;
+			fbNew.vBookmarks.assign( _vBookmarks.begin(), _vBookmarks.begin() + std::min( _vBookmarks.size(), MX_MAX_BOOKMARKS ) );
+			vFileBookmarks.insert( vFileBookmarks.begin(), std::move( fbNew ) );
+			if ( vFileBookmarks.size() > MX_MAX_BOOKMARK_FILES ) { vFileBookmarks.resize( MX_MAX_BOOKMARK_FILES ); }
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Gets the bookmarks kept for a file.
+	 *
+	 * \param _wsPath The full path of the file.
+	 * \return Returns the bookmarks or nullptr if none are kept for the file.
+	 **/
+	const std::vector<CBookmarks::MX_BOOKMARK> * CUiState::FileBookmarks( const std::wstring &_wsPath ) const {
+		if ( _wsPath.empty() ) { return nullptr; }
+		for ( const auto & fbThis : vFileBookmarks ) {
+			if ( ::_wcsicmp( fbThis.wsPath.c_str(), _wsPath.c_str() ) == 0 ) { return &fbThis.vBookmarks; }
+		}
+		return nullptr;
+	}
+
+	/**
 	 * Saves the state as a "Ui" member of a JSON object.
 	 *
 	 * \param _peRoot The JSON object.
@@ -107,6 +143,7 @@ namespace mx {
 			SaveStrings( _oOptions.heHexEditorOptions.vDivisionLinesHistory, _DEC_S_68683655_DivisionLinesHistory, peOptions );
 
 			if ( hsHexSettings.bValid ) { SaveHexSettings( hsHexSettings, MX_AddContainer( peHex, _DEC_S_1C33C293_Settings, false ) ); }
+			if ( vFileBookmarks.size() ) { SaveFileBookmarks( vFileBookmarks, MX_AddContainer( peHex, _DEC_S_FA2343E3_Bookmarks, true ) ); }
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -174,6 +211,9 @@ namespace mx {
 
 				MX_HEX_SETTINGS hsTmp;
 				if ( LoadHexSettings( pjcContainer->GetMemberByName( (*pjvHex), _DEC_S_1C33C293_Settings ), pjcContainer, hsTmp ) ) { hsHexSettings = std::move( hsTmp ); }
+
+				std::vector<MX_FILE_BOOKMARKS> vBookmarksTmp;
+				if ( LoadFileBookmarks( pjcContainer->GetMemberByName( (*pjvHex), _DEC_S_FA2343E3_Bookmarks ), pjcContainer, vBookmarksTmp ) ) { vFileBookmarks = std::move( vBookmarksTmp ); }
 			}
 			return true;
 		}
@@ -631,6 +671,105 @@ namespace mx {
 		}
 		hsTmp.bValid = true;
 		_hsSettings = std::move( hsTmp );
+		return true;
+	}
+
+	/**
+	 * Saves the bookmarks of files.
+	 *
+	 * \param _vFiles The bookmarks of the files.
+	 * \param _peParent The JSON object to which to add them.
+	 **/
+	void CUiState::SaveFileBookmarks( const std::vector<MX_FILE_BOOKMARKS> &_vFiles, lson::CJson::LSON_ELEMENT * _peParent ) {
+		for ( size_t I = 0; I < _vFiles.size(); ++I ) {
+			lson::CJson::LSON_ELEMENT * peFile = MX_AddContainer( _peParent, std::to_string( I ), false );
+			MX_AddString( peFile, _DEC_S_AB662431_Path, _vFiles[I].wsPath );
+			lson::CJson::LSON_ELEMENT * peList = MX_AddContainer( peFile, _DEC_S_E4FA5726_List, true );
+			for ( size_t J = 0; J < _vFiles[I].vBookmarks.size(); ++J ) {
+				const CBookmarks::MX_BOOKMARK & bThis = _vFiles[I].vBookmarks[J];
+				lson::CJson::LSON_ELEMENT * peMark = MX_AddContainer( peList, std::to_string( J ), false );
+				MX_AddString( peMark, _DEC_S_FE11D138_Name, std::wstring( bThis.swsName.c_str() ) );
+				MX_AddString( peMark, _DEC_S_5EB87A8B_Start, std::to_wstring( bThis.ui64Start ) );
+				MX_AddString( peMark, _DEC_S_57F28B54_Size, std::to_wstring( bThis.ui64Size ) );
+				MX_JSON_NUMBER( _DEC_S_2CECF817_Type, bThis.ui32Type, peMark );
+				MX_JSON_NUMBER( _DEC_S_60CDC1B3_Array, bThis.ui32ArraySize, peMark );
+				MX_JSON_BOOL( _DEC_S_ACD51655_MoveWithCursor, bThis.bMoveWithCursor, peMark );
+				MX_JSON_BOOL( _DEC_S_7D5850DC_CustomColor, bThis.bCustomColor, peMark );
+				MX_JSON_NUMBER( _DEC_S_FC61DA43_Fore, bThis.crFore, peMark );
+				MX_JSON_NUMBER( _DEC_S_CDFC6E09_Back, bThis.crBack, peMark );
+				MX_JSON_BOOL( _DEC_S_CBE12265_BigEndian, bThis.bBigEndian, peMark );
+			}
+		}
+	}
+
+	/**
+	 * Loads the bookmarks of files.
+	 *
+	 * \param _pjvArray The JSON array.
+	 * \param _pjcContainer The JSON container.
+	 * \param _vFiles Receives the bookmarks of the files.
+	 * \return Returns true if the array was read.
+	 **/
+	bool CUiState::LoadFileBookmarks( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvArray, lson::CJsonContainer * _pjcContainer,
+		std::vector<MX_FILE_BOOKMARKS> &_vFiles ) {
+		if ( !_pjvArray || _pjvArray->vtType != lson::CJsonContainer::LSON_VT_ARRAY ) { return false; }
+		std::vector<MX_FILE_BOOKMARKS> vTmp;
+		for ( size_t I = 0; I < _pjvArray->vArray.size() && vTmp.size() < MX_MAX_BOOKMARK_FILES; ++I ) {
+			const lson::CJsonContainer::LSON_JSON_VALUE * pjvFile = &_pjcContainer->GetValue( _pjvArray->vArray[I] );
+			if ( pjvFile->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { continue; }
+			MX_FILE_BOOKMARKS fbFile;
+			const lson::CJsonContainer::LSON_JSON_VALUE * pjvPath = _pjcContainer->GetMemberByName( (*pjvFile), _DEC_S_AB662431_Path );
+			if ( !pjvPath || !GetString( (*pjvPath), _pjcContainer, fbFile.wsPath ) || fbFile.wsPath.empty() ) { continue; }
+			const lson::CJsonContainer::LSON_JSON_VALUE * pjvList = _pjcContainer->GetMemberByName( (*pjvFile), _DEC_S_E4FA5726_List );
+			if ( !pjvList || pjvList->vtType != lson::CJsonContainer::LSON_VT_ARRAY ) { continue; }
+			for ( size_t J = 0; J < pjvList->vArray.size() && fbFile.vBookmarks.size() < MX_MAX_BOOKMARKS; ++J ) {
+				const lson::CJsonContainer::LSON_JSON_VALUE * pjvMark = &_pjcContainer->GetValue( pjvList->vArray[J] );
+				if ( pjvMark->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { continue; }
+				CBookmarks::MX_BOOKMARK bMark;
+				if ( !GetU64String( pjvMark, _pjcContainer, _DEC_S_5EB87A8B_Start, bMark.ui64Start ) ) { continue; }
+				if ( !GetU64String( pjvMark, _pjcContainer, _DEC_S_57F28B54_Size, bMark.ui64Size ) || !bMark.ui64Size ) { continue; }
+				const lson::CJsonContainer::LSON_JSON_VALUE * pjvName = _pjcContainer->GetMemberByName( (*pjvMark), _DEC_S_FE11D138_Name );
+				std::wstring wsName;
+				if ( pjvName && GetString( (*pjvName), _pjcContainer, wsName ) ) { bMark.swsName = CSecureWString( wsName ); }
+				double dVal = 0.0;
+				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_2CECF817_Type, dVal ) && dVal >= 0.0 && dVal < double( CBookmarks::MX_T_TOTAL ) ) { bMark.ui32Type = uint32_t( dVal ); }
+				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_60CDC1B3_Array, dVal ) && dVal >= 0.0 && dVal <= 2147483647.0 ) { bMark.ui32ArraySize = uint32_t( dVal ); }
+				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_FC61DA43_Fore, dVal ) && dVal >= 0.0 && dVal <= 4294967295.0 ) { bMark.crFore = COLORREF( dVal ); }
+				if ( GetNumber( pjvMark, _pjcContainer, _DEC_S_CDFC6E09_Back, dVal ) && dVal >= 0.0 && dVal <= 4294967295.0 ) { bMark.crBack = COLORREF( dVal ); }
+				GetBool( pjvMark, _pjcContainer, _DEC_S_ACD51655_MoveWithCursor, bMark.bMoveWithCursor );
+				GetBool( pjvMark, _pjcContainer, _DEC_S_7D5850DC_CustomColor, bMark.bCustomColor );
+				GetBool( pjvMark, _pjcContainer, _DEC_S_CBE12265_BigEndian, bMark.bBigEndian );
+				fbFile.vBookmarks.push_back( std::move( bMark ) );
+			}
+			if ( fbFile.vBookmarks.size() ) { vTmp.push_back( std::move( fbFile ) ); }
+		}
+		_vFiles = std::move( vTmp );
+		return true;
+	}
+
+	/**
+	 * Reads a member of a JSON object that holds an unsigned 64-bit number as a decimal string.
+	 *
+	 * \param _pjvObject The JSON object.
+	 * \param _pjcContainer The JSON container.
+	 * \param _sName The name of the member.
+	 * \param _ui64Value Receives the value.
+	 * \return Returns true if the member is a valid number.
+	 **/
+	bool CUiState::GetU64String( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvObject, lson::CJsonContainer * _pjcContainer,
+		const std::string &_sName, uint64_t &_ui64Value ) {
+		if ( !_pjvObject ) { return false; }
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvVal = _pjcContainer->GetMemberByName( (*_pjvObject), _sName );
+		std::wstring wsText;
+		if ( !pjvVal || !GetString( (*pjvVal), _pjcContainer, wsText ) || wsText.empty() || wsText.size() > 20 ) { return false; }
+		uint64_t ui64Val = 0;
+		for ( wchar_t wcThis : wsText ) {
+			if ( wcThis < L'0' || wcThis > L'9' ) { return false; }
+			const uint64_t ui64Digit = uint64_t( wcThis - L'0' );
+			if ( ui64Val > (UINT64_MAX - ui64Digit) / 10 ) { return false; }
+			ui64Val = ui64Val * 10 + ui64Digit;
+		}
+		_ui64Value = ui64Val;
 		return true;
 	}
 

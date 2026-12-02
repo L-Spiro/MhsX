@@ -382,7 +382,7 @@ namespace mx {
 	}
 
 	/**
-	 * Finds the matches that start in part of a range, reading the data in chunks.
+	 * Finds the matches that start in part of a range, reading only the readable parts of it if readable ranges were set.
 	 *
 	 * \param _rReader Reads the data.
 	 * \param _ui64RangeStart The start of the searched range (no data before it is used).
@@ -396,6 +396,140 @@ namespace mx {
 	 * \return Returns false if data could not be read or the search was stopped.
 	 **/
 	bool CHexFind::ScanRange( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
+		bool _bOverlap, const std::function<bool ( uint64_t, uint64_t )> &_fFound, const CProgress &_pProgress, bool &_bStopped ) const {
+		_bStopped = false;
+		if ( !m_bHaveRanges ) { return ScanSpan( _rReader, _ui64RangeStart, _ui64RangeEnd, _ui64From, _ui64To, _bOverlap, _fFound, _pProgress, _bStopped ); }
+		_ui64From = std::max( _ui64From, _ui64RangeStart );
+		_ui64To = std::min( _ui64To, _ui64RangeEnd );
+		if ( _ui64From >= _ui64To ) { return true; }
+		const uint64_t ui64Total = ReadableBytes( _ui64From, _ui64To );
+		if ( !ui64Total ) { return true; }
+		uint64_t ui64Done = 0;
+		bool bHalt = false;
+		auto fWrap = [&]( uint64_t _ui64Addr, uint64_t _ui64Size ) {
+			if ( !_fFound( _ui64Addr, _ui64Size ) ) {
+				bHalt = true;
+				return false;
+			}
+			return true;
+		};
+		auto aIt = std::partition_point( m_vRanges.begin(), m_vRanges.end(), [&]( const std::pair<uint64_t, uint64_t> &_pRange ) { return _pRange.second <= _ui64From; } );
+		for ( ; aIt != m_vRanges.end() && (*aIt).first < _ui64To; ++aIt ) {
+			const uint64_t ui64SpanStart = std::max( (*aIt).first, _ui64RangeStart );
+			const uint64_t ui64SpanEnd = std::min( (*aIt).second, _ui64RangeEnd );
+			const uint64_t ui64From = std::max( _ui64From, ui64SpanStart );
+			const uint64_t ui64To = std::min( _ui64To, ui64SpanEnd );
+			if ( ui64From >= ui64To ) { continue; }
+			const uint64_t ui64Len = ui64To - ui64From;
+			CProgress pSub;
+			if ( _pProgress ) {
+				pSub = [&, ui64Len]( double _dProgress ) {
+					return _pProgress( (double( ui64Done ) + _dProgress * double( ui64Len )) / double( ui64Total ) );
+				};
+			}
+			bool bStopped = false;
+			ScanSpan( _rReader, ui64SpanStart, ui64SpanEnd, ui64From, ui64To, _bOverlap, fWrap, pSub, bStopped );
+			if ( bStopped ) {
+				_bStopped = true;
+				return false;
+			}
+			if ( bHalt ) { return true; }
+			ui64Done += ui64Len;
+			if ( _pProgress && !_pProgress( double( ui64Done ) / double( ui64Total ) ) ) {
+				_bStopped = true;
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Finds the last match that starts in part of a range, reading only the readable parts of it if readable ranges were set.
+	 *
+	 * \param _rReader Reads the data.
+	 * \param _ui64RangeStart The start of the searched range.
+	 * \param _ui64RangeEnd The end of the searched range.
+	 * \param _ui64From Matches start at or after this.
+	 * \param _ui64To Matches start before this.
+	 * \param _fmMatch Receives the match.
+	 * \param _pProgress Optional progress callback.
+	 * \param _bStopped Receives true if the progress callback stopped the search.
+	 * \return Returns true if a match was found.
+	 **/
+	bool CHexFind::FindLast( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
+		MX_FIND_MATCH &_fmMatch, const CProgress &_pProgress, bool &_bStopped ) const {
+		_bStopped = false;
+		if ( !m_bHaveRanges ) { return FindLastSpan( _rReader, _ui64RangeStart, _ui64RangeEnd, _ui64From, _ui64To, _fmMatch, _pProgress, _bStopped ); }
+		_ui64From = std::max( _ui64From, _ui64RangeStart );
+		_ui64To = std::min( _ui64To, _ui64RangeEnd );
+		if ( _ui64From >= _ui64To ) { return false; }
+		const uint64_t ui64Total = ReadableBytes( _ui64From, _ui64To );
+		if ( !ui64Total ) { return false; }
+		uint64_t ui64Done = 0;
+		auto aEnd = std::partition_point( m_vRanges.begin(), m_vRanges.end(), [&]( const std::pair<uint64_t, uint64_t> &_pRange ) { return _pRange.first < _ui64To; } );
+		for ( auto aIt = aEnd; aIt != m_vRanges.begin(); ) {
+			--aIt;
+			if ( (*aIt).second <= _ui64From ) { break; }
+			const uint64_t ui64SpanStart = std::max( (*aIt).first, _ui64RangeStart );
+			const uint64_t ui64SpanEnd = std::min( (*aIt).second, _ui64RangeEnd );
+			const uint64_t ui64From = std::max( _ui64From, ui64SpanStart );
+			const uint64_t ui64To = std::min( _ui64To, ui64SpanEnd );
+			if ( ui64From >= ui64To ) { continue; }
+			const uint64_t ui64Len = ui64To - ui64From;
+			CProgress pSub;
+			if ( _pProgress ) {
+				pSub = [&, ui64Len]( double _dProgress ) {
+					return _pProgress( (double( ui64Done ) + _dProgress * double( ui64Len )) / double( ui64Total ) );
+				};
+			}
+			bool bStopped = false;
+			if ( FindLastSpan( _rReader, ui64SpanStart, ui64SpanEnd, ui64From, ui64To, _fmMatch, pSub, bStopped ) ) { return true; }
+			if ( bStopped ) {
+				_bStopped = true;
+				return false;
+			}
+			ui64Done += ui64Len;
+			if ( _pProgress && !_pProgress( double( ui64Done ) / double( ui64Total ) ) ) {
+				_bStopped = true;
+				return false;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Counts the bytes of the readable ranges that lie inside a range.
+	 *
+	 * \param _ui64Start The start of the range.
+	 * \param _ui64End The end of the range.
+	 * \return Returns the number of readable bytes in the range.
+	 **/
+	uint64_t CHexFind::ReadableBytes( uint64_t _ui64Start, uint64_t _ui64End ) const {
+		uint64_t ui64Total = 0;
+		auto aIt = std::partition_point( m_vRanges.begin(), m_vRanges.end(), [&]( const std::pair<uint64_t, uint64_t> &_pRange ) { return _pRange.second <= _ui64Start; } );
+		for ( ; aIt != m_vRanges.end() && (*aIt).first < _ui64End; ++aIt ) {
+			const uint64_t ui64From = std::max( (*aIt).first, _ui64Start );
+			const uint64_t ui64To = std::min( (*aIt).second, _ui64End );
+			if ( ui64To > ui64From ) { ui64Total += ui64To - ui64From; }
+		}
+		return ui64Total;
+	}
+
+	/**
+	 * Finds the matches that start in part of one contiguous readable range, reading the data in chunks.
+	 *
+	 * \param _rReader Reads the data.
+	 * \param _ui64RangeStart The start of the readable range (no data before it is used).
+	 * \param _ui64RangeEnd The end of the readable range (no data after it is used).
+	 * \param _ui64From Matches start at or after this.
+	 * \param _ui64To Matches start before this.
+	 * \param _bOverlap Matches may overlap.
+	 * \param _fFound Called for each match (address, size), in order; returns false to stop.
+	 * \param _pProgress Optional progress callback.
+	 * \param _bStopped Receives true if the progress callback stopped the search.
+	 * \return Returns false if data could not be read or the search was stopped.
+	 **/
+	bool CHexFind::ScanSpan( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
 		bool _bOverlap, const std::function<bool ( uint64_t, uint64_t )> &_fFound, const CProgress &_pProgress, bool &_bStopped ) const {
 		_bStopped = false;
 		_ui64To = std::min( _ui64To, _ui64RangeEnd );
@@ -432,11 +566,11 @@ namespace mx {
 	}
 
 	/**
-	 * Finds the last match that starts in part of a range.
+	 * Finds the last match that starts in part of one contiguous readable range.
 	 *
 	 * \param _rReader Reads the data.
-	 * \param _ui64RangeStart The start of the searched range.
-	 * \param _ui64RangeEnd The end of the searched range.
+	 * \param _ui64RangeStart The start of the readable range.
+	 * \param _ui64RangeEnd The end of the readable range.
 	 * \param _ui64From Matches start at or after this.
 	 * \param _ui64To Matches start before this.
 	 * \param _fmMatch Receives the match.
@@ -444,7 +578,7 @@ namespace mx {
 	 * \param _bStopped Receives true if the progress callback stopped the search.
 	 * \return Returns true if a match was found.
 	 **/
-	bool CHexFind::FindLast( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
+	bool CHexFind::FindLastSpan( const CReader &_rReader, uint64_t _ui64RangeStart, uint64_t _ui64RangeEnd, uint64_t _ui64From, uint64_t _ui64To,
 		MX_FIND_MATCH &_fmMatch, const CProgress &_pProgress, bool &_bStopped ) const {
 		_bStopped = false;
 		_ui64To = std::min( _ui64To, _ui64RangeEnd );
@@ -454,7 +588,7 @@ namespace mx {
 			const uint64_t ui64Start = ui64End - std::min<uint64_t>( MX_HF_CHUNK, ui64End - _ui64From );
 			bool bFound = false;
 			bool bStopped = false;
-			ScanRange( _rReader, _ui64RangeStart, _ui64RangeEnd, ui64Start, ui64End, true,
+			ScanSpan( _rReader, _ui64RangeStart, _ui64RangeEnd, ui64Start, ui64End, true,
 				[&]( uint64_t _ui64Addr, uint64_t _ui64Size ) {
 					_fmMatch.ui64Addr = _ui64Addr;
 					_fmMatch.ui64Size = _ui64Size;

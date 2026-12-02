@@ -122,7 +122,7 @@ namespace mx {
 			int								iThreadPriority = 0;
 			bool							bPause = false;
 
-			size_t							sBaseSearch = SIZE_MAX;						/**< The search whose results are searched (an index into the search records), or SIZE_MAX for the current results. */
+			size_t							sBaseSearch = SIZE_MAX;						/**< The search whose stored values are compared against (an index into the search records), or SIZE_MAX for the current results.  Only the current results' addresses are searched. */
 		};
 
 		/** A search whose results were kept (in RAM if it is the current search, and backed up to disk). */
@@ -130,6 +130,7 @@ namespace mx {
 			bool							bSubsearch = false;							/**< Is it a subsearch? */
 			MX_SUBSEARCH_PARMS				spSubsearch;								/**< The subsearch parameters, if it is a subsearch. */
 			size_t							sBase = 0;									/**< The search whose results were searched, if it is a subsearch. */
+			size_t							sCompare = SIZE_MAX;						/**< The search whose values the results were compared against, or SIZE_MAX if it is sBase. */
 			uint64_t						ui64Total = 0;								/**< The number of results. */
 			bool							bOnDisk = false;							/**< Were the results backed up? */
 		};
@@ -460,6 +461,34 @@ namespace mx {
 		 * \return Returns true if the results were loaded.
 		 **/
 		bool								LoadSearchRecord( size_t _sIdx );
+
+		/**
+		 * Replaces the current results with results that hold only the current results' addresses, each paired with the value that another
+		 *	search stored for it (addresses that search did not keep are dropped).  The current results leave RAM while this is done.
+		 *
+		 * \param _sCompare The index of the search record whose values are used.
+		 * \param _psrbHeld Receives the current results if they could not be backed up (so they can be restored later); otherwise they are
+		 *	deleted and can be loaded back from their backup.
+		 * \return Returns true if the results were replaced.  On failure the current results are restored.
+		 **/
+		bool								BuildCompareResults( size_t _sCompare, std::unique_ptr<CSearchResultBase> &_psrbHeld );
+
+		/**
+		 * Reads the backup file of a search record into a new results object.
+		 *
+		 * \param _sIdx The index of the record to read.
+		 * \param _psrbLoaded Receives the results.
+		 * \return Returns true if the results were read.
+		 **/
+		bool								ReadSearchRecordFile( size_t _sIdx, std::unique_ptr<CSearchResultBase> &_psrbLoaded );
+
+		/**
+		 * Makes results the current results and records which search they belong to.
+		 *
+		 * \param _psrbResults The results.
+		 * \param _sIdx The index of their search record, or SIZE_MAX if they belong to no record.
+		 **/
+		void								InstallResults( std::unique_ptr<CSearchResultBase> &_psrbResults, size_t _sIdx );
 
 		/**
 		 * Replaces the results in RAM with empty results to free their memory.
