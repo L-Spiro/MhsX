@@ -565,9 +565,19 @@ namespace mx {
 		void										ShowBookmarks();
 
 		/**
-		 * Removes the bookmark at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
+		 * Removes the bookmarks at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
 		 **/
 		void										ToggleBookmark();
+
+		/**
+		 * Finds the bookmark under the caret of a tab.  The start of the selection is checked first, then the caret (which can be just
+		 *	past a selection).
+		 *
+		 * \param _sTab The tab (the current tab).
+		 * \param _ui64Address Receives the address at which the bookmark was found.
+		 * \return Returns the index of the bookmark, or SIZE_MAX.
+		 **/
+		size_t										BookmarkAtCaret( size_t _sTab, uint64_t &_ui64Address );
 
 		/**
 		 * Selects the next or previous bookmark of the current tab, wrapping around (Find -> Next Bookmark/Previous Bookmark).

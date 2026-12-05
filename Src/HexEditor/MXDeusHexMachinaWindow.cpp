@@ -3972,7 +3972,8 @@ namespace mx {
 			CBookmarkLayout::MX_BOOKMARK_PARMS bpParms;
 			bpParms.ui64Bias = phecControl->StartingAddress();
 			bpParms.ui64DataSize = spSource->Size();
-			const size_t sIdx = (_sEdit != SIZE_MAX) ? _sEdit : CBookmarks::FindAt( m_vTabs[sTab].vBookmarks, ui64Caret );
+			uint64_t ui64At = ui64Caret;
+			const size_t sIdx = (_sEdit != SIZE_MAX) ? _sEdit : BookmarkAtCaret( sTab, ui64At );
 			if ( sIdx != SIZE_MAX ) {
 				bpParms.bBookmark = m_vTabs[sTab].vBookmarks[sIdx];
 				bpParms.bEditing = true;
@@ -4012,7 +4013,31 @@ namespace mx {
 	}
 
 	/**
-	 * Removes the bookmark at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
+	 * Finds the bookmark under the caret of a tab.  The start of the selection is checked first, then the caret (which can be just
+	 *	past a selection).
+	 *
+	 * \param _sTab The tab (the current tab).
+	 * \param _ui64Address Receives the address at which the bookmark was found.
+	 * \return Returns the index of the bookmark, or SIZE_MAX.
+	 **/
+	size_t CDeusHexMachinaWindow::BookmarkAtCaret( size_t _sTab, uint64_t &_ui64Address ) {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl || _sTab >= m_vTabs.size() ) { return SIZE_MAX; }
+		const std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[_sTab].vBookmarks;
+		if ( phecControl->HasSelection() && !phecControl->SelectionIsColumn() ) {
+			const uint64_t ui64Start = phecControl->GetSelctStartOrCaret();
+			const size_t sIdx = CBookmarks::FindAt( vBookmarks, ui64Start );
+			if ( sIdx != SIZE_MAX ) {
+				_ui64Address = ui64Start;
+				return sIdx;
+			}
+		}
+		_ui64Address = phecControl->GetCaretAddr();
+		return CBookmarks::FindAt( vBookmarks, _ui64Address );
+	}
+
+	/**
+	 * Removes the bookmarks at the caret or adds one at the selection or caret (Find -> Toggle Bookmark).
 	 **/
 	void CDeusHexMachinaWindow::ToggleBookmark() {
 		auto phecControl = CurrentEditor();
@@ -4021,9 +4046,15 @@ namespace mx {
 		try {
 			std::vector<CBookmarks::MX_BOOKMARK> & vBookmarks = m_vTabs[sTab].vBookmarks;
 			const uint64_t ui64Caret = phecControl->GetCaretAddr();
-			const size_t sIdx = CBookmarks::FindAt( vBookmarks, ui64Caret );
+			uint64_t ui64At = ui64Caret;
+			const size_t sIdx = BookmarkAtCaret( sTab, ui64At );
 			if ( sIdx != SIZE_MAX ) {
-				vBookmarks.erase( vBookmarks.begin() + sIdx );
+				for ( size_t I = vBookmarks.size(); I--; ) {
+					const CBookmarks::MX_BOOKMARK & bThis = vBookmarks[I];
+					if ( ui64At >= bThis.ui64Start && ui64At - bThis.ui64Start < std::max<uint64_t>( bThis.ui64Size, 1 ) ) {
+						vBookmarks.erase( vBookmarks.begin() + I );
+					}
+				}
 				SetStatusBarText( _DEC_WS_90018C88_Bookmark_removed_.c_str() );
 			}
 			else {
