@@ -1163,6 +1163,383 @@ namespace mx {
 	}
 
 	/**
+	 * Changes the case of the letters in the selection, as one Undo step (Format -> Uppercase, Lowercase, Capitalize).  The
+	 *	selected bytes are read as characters in the current character set; a letter is changed only if its new form has the
+	 *	same number of bytes in that character set, so the size of the data never changes.
+	 *
+	 * \param _ccMode The case change.
+	 * \param _swsStatus The string to print in the status bar.
+	 * \return Returns false if the message should be treated as a warning.
+	 **/
+	bool CHexEditorControl::ChangeCase( MX_CASE_CHANGE _ccMode, CSecureWString &_swsStatus ) {
+		try {
+			CancelEdit();
+			FlushRealTimeUndo();
+			if ( !m_pheiTarget ) {
+				_swsStatus = _DEC_WS_1468A1DF_Internal_error_;
+				return false;
+			}
+			if ( m_pheiTarget->ReadOnly() ) {
+				_swsStatus = _DEC_WS_D4FFE2E0_File_is_Read_Only;
+				return false;
+			}
+			if ( !HasSelection() ) {
+				_swsStatus = _DEC_WS_3F13F557_There_is_nothing_to_write_;
+				return false;
+			}
+
+			const MX_STYLE & stAll = (*CurStyle());
+			if ( size_t( stAll.csCharSet ) >= CCharSets::Total() ) {
+				_swsStatus = _DEC_WS_1468A1DF_Internal_error_;
+				return false;
+			}
+			const CCharSets::MX_CHAR_SET & csSet = CCharSets::m_csSets[stAll.csCharSet];
+			const bool bUtf16 = stAll.csCharSet == CCharSets::MX_CS_UNICODE;
+
+			std::vector<wchar_t> vUpper( 0x10000, wchar_t( 0 ) ), vLower( 0x10000, wchar_t( 0 ) );
+			auto fMap = [&]( wchar_t _wcChar, bool _bUpper ) -> wchar_t {
+				std::vector<wchar_t> & vCache = _bUpper ? vUpper : vLower;
+				if ( !vCache[_wcChar] ) {
+					wchar_t wcOut = _wcChar;
+					if ( ::LCMapStringW( LOCALE_INVARIANT, _bUpper ? LCMAP_UPPERCASE : LCMAP_LOWERCASE, &_wcChar, 1, &wcOut, 1 ) != 1 ) { wcOut = _wcChar; }
+					vCache[_wcChar] = wcOut ? wcOut : _wcChar;
+				}
+				return vCache[_wcChar];
+			};
+			auto fDisplay = [&]( const uint8_t * _pui8Char, size_t _sSize, wchar_t &_wcChar ) -> size_t {
+				_wcChar = L'.';
+				if ( !_sSize ) { return 0; }
+				size_t sLen = csSet.pfDisplayable( _pui8Char, _sSize, _wcChar );
+				if ( csSet.bHideOver127 && _wcChar >= 0x80 ) { _wcChar = L'.'; }
+				if ( csSet.bSinglePage ) { sLen = 1; }
+				else if ( bUtf16 ) { sLen = 2; }
+				return std::min<size_t>( std::max<size_t>( sLen, 1 ), _sSize );
+			};
+
+			std::vector<int32_t> vSingleRev;
+			if ( csSet.bSinglePage ) {
+				vSingleRev.assign( 0x10000, -1 );
+				for ( uint32_t I = 0; I < 256; ++I ) {
+					const uint8_t ui8Byte = uint8_t( I );
+					wchar_t wcChar;
+					fDisplay( &ui8Byte, 1, wcChar );
+					if ( wcChar != L'.' && vSingleRev[wcChar] < 0 ) { vSingleRev[wcChar] = int32_t( I ); }
+				}
+			}
+			const UINT uiCodePage = UINT( csSet.ui32Code );
+			const bool bNoFlags = uiCodePage == CCodePages::MX_utf_8 || uiCodePage == CCodePages::MX_GB18030 || uiCodePage == 42 ||
+				(uiCodePage >= 50220 && uiCodePage <= 50229) || (uiCodePage >= 57002 && uiCodePage <= 57011) || uiCodePage == 65000;
+			auto fEncode = [&]( wchar_t _wcChar, size_t _sLen, uint8_t * _pui8Dst ) -> bool {
+				if ( csSet.bSinglePage ) {
+					if ( vSingleRev[_wcChar] < 0 ) { return false; }
+					_pui8Dst[0] = uint8_t( vSingleRev[_wcChar] );
+					return true;
+				}
+				if ( bUtf16 ) {
+					_pui8Dst[0] = uint8_t( _wcChar & 0xFF );
+					_pui8Dst[1] = uint8_t( _wcChar >> 8 );
+					return true;
+				}
+				char szBuffer[16];
+				BOOL bUsedDefault = FALSE;
+				const int iLen = ::WideCharToMultiByte( uiCodePage, bNoFlags ? 0 : WC_NO_BEST_FIT_CHARS, &_wcChar, 1, szBuffer, int( std::size( szBuffer ) ),
+					nullptr, bNoFlags ? nullptr : &bUsedDefault );
+				if ( iLen <= 0 || bUsedDefault || size_t( iLen ) != _sLen ) { return false; }
+				wchar_t wcCheck;
+				if ( fDisplay( reinterpret_cast<const uint8_t *>(szBuffer), size_t( iLen ), wcCheck ) != _sLen || wcCheck != _wcChar ) { return false; }
+				std::memcpy( _pui8Dst, szBuffer, _sLen );
+				return true;
+			};
+
+			const MX_SELECTION sOldSel = m_sSel;
+			const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
+			constexpr size_t sChunk = 1024 * 1024;
+			constexpr size_t sTail = 16;
+			uint64_t ui64Changed = 0;
+			bool bOk = true;
+			{
+				CHexEditorInterface::MX_UNDO uUndo( m_pheiTarget );
+				std::vector<MX_SEL_RANGE> vRanges;
+				CHexEditorInterface::CBuffer bBuffer;
+				for ( uint64_t ui64Group = 0; bOk; ++ui64Group ) {
+					if ( !GatherSelection( vRanges, 1024, ui64Group ) ) { throw std::bad_alloc(); }
+					if ( vRanges.empty() ) { break; }
+					for ( size_t R = 0; R < vRanges.size() && bOk; ++R ) {
+						const uint64_t ui64Size = Size();
+						uint64_t ui64Addr = vRanges[R].ui64Start;
+						if ( ui64Addr >= ui64Size ) { continue; }
+						const uint64_t ui64End = (vRanges[R].ui64Size > ui64Size - ui64Addr) ? ui64Size : (ui64Addr + vRanges[R].ui64Size);
+						if ( bUtf16 && (ui64Addr & 1) ) { ++ui64Addr; }
+						bool bInWord = false;
+						while ( bOk && ui64Addr < ui64End ) {
+							const size_t sRead = size_t( std::min<uint64_t>( ui64End - ui64Addr, sChunk + sTail ) );
+							bBuffer.clear();
+							if ( !m_pheiTarget->Read( ui64Addr, bBuffer, sRead ) || bBuffer.size() < sRead ) {
+								_swsStatus = _DEC_WS_58763A46_Failed_to_write_to_the_target_;
+								bOk = false;
+								break;
+							}
+							const size_t sLimit = (ui64Addr + sRead >= ui64End) ? sRead : (sRead - sTail);
+							size_t sFirst = SIZE_MAX, sLast = 0;
+							size_t I = 0;
+							while ( I < sLimit ) {
+								wchar_t wcChar;
+								const size_t sLen = fDisplay( &bBuffer[I], sRead - I, wcChar );
+								if ( bUtf16 && sLen < 2 ) {
+									I += sLen;
+									continue;
+								}
+								const bool bLetter = wcChar != L'.' && ::IsCharAlphaW( wcChar );
+								const bool bAlnum = bLetter || (wcChar != L'.' && ::IsCharAlphaNumericW( wcChar ));
+								wchar_t wcNew = wcChar;
+								if ( bLetter ) {
+									switch ( _ccMode ) {
+										case MX_CC_UPPER : { wcNew = fMap( wcChar, true ); break; }
+										case MX_CC_LOWER : { wcNew = fMap( wcChar, false ); break; }
+										default : { wcNew = fMap( wcChar, !bInWord ); }
+									}
+								}
+								if ( bAlnum ) { bInWord = true; }
+								else if ( !(bInWord && (wcChar == L'\'' || wcChar == wchar_t( 0x2019 ))) ) { bInWord = false; }
+								if ( wcNew != wcChar ) {
+									uint8_t ui8New[16];
+									if ( sLen <= std::size( ui8New ) && fEncode( wcNew, sLen, ui8New ) && std::memcmp( ui8New, &bBuffer[I], sLen ) != 0 ) {
+										std::memcpy( &bBuffer[I], ui8New, sLen );
+										sFirst = std::min( sFirst, I );
+										sLast = std::max( sLast, I + sLen );
+									}
+								}
+								I += sLen;
+							}
+							if ( sFirst != SIZE_MAX ) {
+								std::vector<uint8_t> vWrite( bBuffer.begin() + sFirst, bBuffer.begin() + sLast );
+								if ( !WriteBytes( ui64Addr + sFirst, vWrite, false, _swsStatus ) ) {
+									bOk = false;
+									break;
+								}
+								ui64Changed += vWrite.size();
+							}
+							if ( !I ) { break; }
+							ui64Addr += I;
+						}
+					}
+				}
+			}
+			AddSelectionUndo( sOldSel, sgOldGesture );
+			::InvalidateRect( Wnd(), nullptr, FALSE );
+			if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+			if ( !bOk ) { return false; }
+			BytesMessage( _DEC_WS_622ACD6C_Changed_the_case_of_, ui64Changed, _swsStatus );
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
+	 * Inserts a copy of the selection after it and selects the copy, or, with nothing selected, inserts a copy of the line
+	 *	holding the caret after that line and moves the caret down a line, as one Undo step (Format -> Duplicate).
+	 *
+	 * \param _swsStatus The string to print in the status bar.
+	 * \return Returns false if the message should be treated as a warning.
+	 **/
+	bool CHexEditorControl::Duplicate( CSecureWString &_swsStatus ) {
+		try {
+			CancelEdit();
+			FlushRealTimeUndo();
+			if ( !m_pheiTarget ) {
+				_swsStatus = _DEC_WS_1468A1DF_Internal_error_;
+				return false;
+			}
+			if ( m_pheiTarget->ReadOnly() ) {
+				_swsStatus = _DEC_WS_D4FFE2E0_File_is_Read_Only;
+				return false;
+			}
+			if ( m_pheiTarget->OverwriteOnly() ) {
+				_swsStatus = _DEC_WS_126322C5_Bytes_cannot_be_inserted_here_because_the_size_of_the_data_cannot_change_;
+				return false;
+			}
+			if ( HasColumnSelection() ) {
+				_swsStatus = _DEC_WS_0907027E_Column_selections_cannot_be_duplicated_or_moved_;
+				return false;
+			}
+			const uint64_t ui64Size = Size();
+			const uint64_t ui64Bpr = std::max<uint64_t>( RowBytes(), 1 );
+			const bool bSel = HasSelection();
+			const uint64_t ui64Caret = GetCaretAddr();
+			uint64_t ui64Start, ui64Len;
+			if ( bSel ) {
+				ui64Start = SelectionStart();
+				ui64Len = GetTotalSelectedBytes();
+			}
+			else {
+				ui64Start = (std::min( ui64Caret, ui64Size ? ui64Size - 1 : 0 ) / ui64Bpr) * ui64Bpr;
+				ui64Len = ui64Bpr;
+			}
+			if ( ui64Start >= ui64Size ) {
+				_swsStatus = _DEC_WS_3F13F557_There_is_nothing_to_write_;
+				return false;
+			}
+			ui64Len = std::min( ui64Len, ui64Size - ui64Start );
+			if ( !ui64Len ) {
+				_swsStatus = _DEC_WS_3F13F557_There_is_nothing_to_write_;
+				return false;
+			}
+
+			const MX_SELECTION sOldSel = m_sSel;
+			const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
+			const uint64_t ui64Dest = ui64Start + ui64Len;
+			uint64_t ui64Done = 0;
+			bool bOk = true;
+			{
+				CHexEditorInterface::MX_UNDO uUndo( m_pheiTarget );
+				constexpr uint64_t ui64Chunk = 16ULL * 1024ULL * 1024ULL;
+				CHexEditorInterface::CBuffer bBuffer;
+				while ( bOk && ui64Done < ui64Len ) {
+					const size_t sThis = size_t( std::min( ui64Len - ui64Done, ui64Chunk ) );
+					bBuffer.clear();
+					if ( !m_pheiTarget->Read( ui64Start + ui64Done, bBuffer, sThis ) || bBuffer.size() < sThis ) {
+						_swsStatus = _DEC_WS_58763A46_Failed_to_write_to_the_target_;
+						bOk = false;
+						break;
+					}
+					bBuffer.resize( sThis );
+					bOk = WriteBytes( ui64Dest + ui64Done, bBuffer, true, _swsStatus );
+					if ( bOk ) { ui64Done += sThis; }
+				}
+			}
+			if ( bSel ) { SelectRange( ui64Dest, ui64Done ); }
+			else { SetCaretAddr( std::min( ui64Caret + ui64Len, Size() ), 0, false, false ); }
+			AddSelectionUndo( sOldSel, sgOldGesture );
+			UpdateScrollbars();
+			if ( m_pwHexParent ) {
+				m_pwHexParent->UpdateStatusBar_Size();
+				m_pwHexParent->UpdateStatusBar_PosValue_StartSize();
+			}
+			EnsureVisible( m_sgSelGesture.ui64CaretAddr, FALSE );
+			::InvalidateRect( Wnd(), nullptr, FALSE );
+			if ( !bOk ) { return false; }
+			BytesMessage( _DEC_WS_CE337928_Duplicated_, ui64Done, _swsStatus );
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
+	 * Moves the lines touched by the selection, or the line holding the caret, up or down one line, as one Undo step (Format
+	 *	-> Move Lines Up, Move Lines Down).  The size of the data does not change.
+	 *
+	 * \param _bUp If true, the lines move up; otherwise they move down.
+	 * \param _swsStatus The string to print in the status bar.
+	 * \return Returns false if the message should be treated as a warning.
+	 **/
+	bool CHexEditorControl::MoveLines( bool _bUp, CSecureWString &_swsStatus ) {
+		try {
+			CancelEdit();
+			FlushRealTimeUndo();
+			if ( !m_pheiTarget ) {
+				_swsStatus = _DEC_WS_1468A1DF_Internal_error_;
+				return false;
+			}
+			if ( m_pheiTarget->ReadOnly() ) {
+				_swsStatus = _DEC_WS_D4FFE2E0_File_is_Read_Only;
+				return false;
+			}
+			if ( HasColumnSelection() ) {
+				_swsStatus = _DEC_WS_0907027E_Column_selections_cannot_be_duplicated_or_moved_;
+				return false;
+			}
+			const uint64_t ui64Size = Size();
+			if ( !ui64Size ) {
+				_swsStatus = _DEC_WS_3F13F557_There_is_nothing_to_write_;
+				return false;
+			}
+			const uint64_t ui64Bpr = std::max<uint64_t>( RowBytes(), 1 );
+			const bool bSel = HasSelection();
+			const uint64_t ui64Caret = GetCaretAddr();
+			uint64_t ui64First, ui64Last, ui64SelLen = 0;
+			if ( bSel ) {
+				ui64First = std::min( SelectionStart(), ui64Size - 1 );
+				ui64SelLen = GetTotalSelectedBytes();
+				ui64Last = (ui64SelLen && ui64SelLen - 1 < ui64Size - ui64First) ? (ui64First + ui64SelLen - 1) : (ui64Size - 1);
+			}
+			else {
+				ui64First = ui64Last = std::min( ui64Caret, ui64Size - 1 );
+			}
+			const uint64_t ui64LineFirst = ui64First / ui64Bpr;
+			const uint64_t ui64LineLast = ui64Last / ui64Bpr;
+			const uint64_t ui64BlockStart = ui64LineFirst * ui64Bpr;
+			const uint64_t ui64BlockEnd = std::min( (ui64LineLast + 1) * ui64Bpr, ui64Size );
+			uint64_t ui64RegionStart, ui64RegionEnd;
+			if ( _bUp ) {
+				if ( !ui64LineFirst ) {
+					_swsStatus = _DEC_WS_4A3C8B43_The_lines_are_already_at_the_top_;
+					return false;
+				}
+				ui64RegionStart = ui64BlockStart - ui64Bpr;
+				ui64RegionEnd = ui64BlockEnd;
+			}
+			else {
+				if ( ui64BlockEnd >= ui64Size ) {
+					_swsStatus = _DEC_WS_60B5A30C_The_lines_are_already_at_the_bottom_;
+					return false;
+				}
+				ui64RegionStart = ui64BlockStart;
+				ui64RegionEnd = std::min( ui64BlockEnd + ui64Bpr, ui64Size );
+			}
+			if ( ui64RegionEnd - ui64RegionStart > uint64_t( SIZE_MAX ) ) {
+				_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+				return false;
+			}
+			const size_t sRegion = size_t( ui64RegionEnd - ui64RegionStart );
+			CHexEditorInterface::CBuffer bOld;
+			if ( !m_pheiTarget->Read( ui64RegionStart, bOld, sRegion ) || bOld.size() < sRegion ) {
+				_swsStatus = _DEC_WS_58763A46_Failed_to_write_to_the_target_;
+				return false;
+			}
+			const size_t sSplit = size_t( (_bUp ? ui64BlockStart : ui64BlockEnd) - ui64RegionStart );
+			std::vector<uint8_t> vNew;
+			vNew.reserve( sRegion );
+			vNew.insert( vNew.end(), bOld.begin() + sSplit, bOld.begin() + sRegion );
+			vNew.insert( vNew.end(), bOld.begin(), bOld.begin() + sSplit );
+			const uint64_t ui64Moved = uint64_t( _bUp ? (sRegion - sSplit) : sSplit );
+
+			const MX_SELECTION sOldSel = m_sSel;
+			const MX_SELECT_GESTURE sgOldGesture = m_sgSelGesture;
+			bool bOk;
+			{
+				CHexEditorInterface::MX_UNDO uUndo( m_pheiTarget );
+				bOk = WriteBytes( ui64RegionStart, vNew, false, _swsStatus );
+			}
+			if ( bOk ) {
+				const uint64_t ui64Shift = _bUp ? ui64Bpr : (sRegion - sSplit);
+				if ( bSel ) {
+					SelectRange( _bUp ? (ui64First - ui64Shift) : (ui64First + ui64Shift), ui64SelLen );
+				}
+				else {
+					SetCaretAddr( _bUp ? (ui64Caret - ui64Shift) : std::min( ui64Caret + ui64Shift, ui64Size ), 0, false, false );
+				}
+				AddSelectionUndo( sOldSel, sgOldGesture );
+			}
+			if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
+			EnsureVisible( m_sgSelGesture.ui64CaretAddr, FALSE );
+			::InvalidateRect( Wnd(), nullptr, FALSE );
+			if ( !bOk ) { return false; }
+			BytesMessage( _DEC_WS_23D1206D_Moved_, ui64Moved, _swsStatus );
+			return true;
+		}
+		catch ( ... ) {
+			_swsStatus = _DEC_WS_F39F91A5_Out_of_memory_;
+			return false;
+		}
+	}
+
+	/**
 	 * Replaces matches with the same bytes, as one Undo step (Replace, Replace All).  Matches of the same size as the replacement
 	 *	are written over; others are deleted and the replacement inserted.  Afterwards nothing is selected and the caret is after
 	 *	the replacement of the first match.

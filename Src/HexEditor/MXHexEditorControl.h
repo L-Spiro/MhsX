@@ -32,6 +32,13 @@ namespace mx {
 
 
 		// == Enumerations.
+		/** Case changes (Format -> Uppercase, Lowercase, Capitalize). */
+		enum MX_CASE_CHANGE {
+			MX_CC_UPPER,
+			MX_CC_LOWER,
+			MX_CC_CAPITALIZE,
+		};
+
 		/** Shared fonts. */
 		enum MX_FONT_TYPE {
 			MX_FT_FIXED_ROW,
@@ -1046,6 +1053,43 @@ namespace mx {
 		 * \return Returns false if the message should be treated as a warning.
 		 **/
 		bool										FillBytes( uint64_t _ui64Addr, uint64_t _ui64Size, uint8_t _ui8Value, bool _bInsert, CSecureWString &_swsStatus );
+
+		/**
+		 * Changes the case of the letters in the selection, as one Undo step (Format -> Uppercase, Lowercase, Capitalize).  The
+		 *	selected bytes are read as characters in the current character set; a letter is changed only if its new form has the
+		 *	same number of bytes in that character set, so the size of the data never changes.
+		 *
+		 * \param _ccMode The case change.
+		 * \param _swsStatus The string to print in the status bar.
+		 * \return Returns false if the message should be treated as a warning.
+		 **/
+		bool										ChangeCase( MX_CASE_CHANGE _ccMode, CSecureWString &_swsStatus );
+
+		/**
+		 * Inserts a copy of the selection after it and selects the copy, or, with nothing selected, inserts a copy of the line
+		 *	holding the caret after that line and moves the caret down a line, as one Undo step (Format -> Duplicate).
+		 *
+		 * \param _swsStatus The string to print in the status bar.
+		 * \return Returns false if the message should be treated as a warning.
+		 **/
+		bool										Duplicate( CSecureWString &_swsStatus );
+
+		/**
+		 * Moves the lines touched by the selection, or the line holding the caret, up or down one line, as one Undo step (Format
+		 *	-> Move Lines Up, Move Lines Down).  The size of the data does not change.
+		 *
+		 * \param _bUp If true, the lines move up; otherwise they move down.
+		 * \param _swsStatus The string to print in the status bar.
+		 * \return Returns false if the message should be treated as a warning.
+		 **/
+		bool										MoveLines( bool _bUp, CSecureWString &_swsStatus );
+
+		/**
+		 * Determines whether the selection is a Column selection.
+		 *
+		 * \return Returns true if bytes are selected and the selection is a Column selection.
+		 **/
+		inline bool									HasColumnSelection() const { return HasSelection() && m_sSel.smMode != MX_SM_NORMAL; }
 
 		/**
 		 * Replaces matches with the same bytes, as one Undo step (Replace, Replace All).  Matches of the same size as the replacement

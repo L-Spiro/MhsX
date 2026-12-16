@@ -732,13 +732,13 @@ namespace mx {
 	// Format menu.
 	LSW_MENU_ITEM CDeusHexMachinaLayout::m_miFormatMenu[] = {
 		//bIsSeperator	dwId											bCheckable	bChecked	bEnabled	lpwcText, stTextLen															bSkip	aHotkey
-		{ FALSE,		MX_M_FORMAT_UPPERCASE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5B53353D__Uppercase, _LEN_5B53353D ) },
-		{ FALSE,		MX_M_FORMAT_LOWERCASE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3B0CDC1E__Lowercase, _LEN_3B0CDC1E ) },
+		{ FALSE,		MX_M_FORMAT_UPPERCASE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5B53353D__Uppercase, _LEN_5B53353D ),						false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'U', MX_M_FORMAT_UPPERCASE } },
+		{ FALSE,		MX_M_FORMAT_LOWERCASE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3B0CDC1E__Lowercase, _LEN_3B0CDC1E ),						false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'U', MX_M_FORMAT_LOWERCASE } },
 		{ FALSE,		MX_M_FORMAT_CAPITALIZE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_75171D41_C_apitalize, _LEN_75171D41 ) },
 		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
-		{ FALSE,		MX_M_FORMAT_DUPLICATE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E087F80E_Du_plicate, _LEN_E087F80E ) },
-		{ FALSE,		MX_M_FORMAT_MOVE_LINES_UP,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_18339527_M_ove_Lines_Up, _LEN_18339527 ) },
-		{ FALSE,		MX_M_FORMAT_MOVE_LINES_DOWN,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D182ED9C__Move_Lines_Down, _LEN_D182ED9C ) },
+		{ FALSE,		MX_M_FORMAT_DUPLICATE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E087F80E_Du_plicate, _LEN_E087F80E ),						false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'D', MX_M_FORMAT_DUPLICATE } },
+		{ FALSE,		MX_M_FORMAT_MOVE_LINES_UP,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_18339527_M_ove_Lines_Up, _LEN_18339527 ),					false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), VK_UP, MX_M_FORMAT_MOVE_LINES_UP } },
+		{ FALSE,		MX_M_FORMAT_MOVE_LINES_DOWN,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D182ED9C__Move_Lines_Down, _LEN_D182ED9C ),					false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), VK_DOWN, MX_M_FORMAT_MOVE_LINES_DOWN } },
 		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_M_FORMAT_TABIFY,								FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CE1B0D5A__Tabify, _LEN_CE1B0D5A ) },
 		{ FALSE,		MX_M_FORMAT_UNTABIFY,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_291BFE29__Untabify, _LEN_291BFE29 ) },

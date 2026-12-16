@@ -519,6 +519,23 @@ namespace mx {
 				CloseAllTabs();
 				break;
 			}
+			case Layout::MX_M_FILE_CLOSE_ALL_EXCEPT : {
+				CloseOtherTabs();
+				break;
+			}
+			case Layout::MX_M_FILE_COPY_FILE_PATH : {
+				CopyFilePath();
+				break;
+			}
+			case Layout::MX_M_FORMAT_UPPERCASE : {}								MX_FALLTHROUGH
+			case Layout::MX_M_FORMAT_LOWERCASE : {}								MX_FALLTHROUGH
+			case Layout::MX_M_FORMAT_CAPITALIZE : {}							MX_FALLTHROUGH
+			case Layout::MX_M_FORMAT_DUPLICATE : {}								MX_FALLTHROUGH
+			case Layout::MX_M_FORMAT_MOVE_LINES_UP : {}							MX_FALLTHROUGH
+			case Layout::MX_M_FORMAT_MOVE_LINES_DOWN : {
+				FormatCommand( _wId );
+				break;
+			}
 			case Layout::MX_M_FILE_EXIT : {
 				Close();
 				// The window may be gone.
@@ -2089,6 +2106,7 @@ namespace mx {
 	 */
 	CWidget::LSW_HANDLED CDeusHexMachinaWindow::ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) {
 		if ( ShowHexContextMenu( _pwControl, _iX, _iY ) ) { return LSW_H_HANDLED; }
+		if ( _pwControl && _pwControl == Tab() && ShowTabContextMenu( _iX, _iY ) ) { return LSW_H_HANDLED; }
 		return lsw::CMainWindow::ContextMenu( _pwControl, _iX, _iY );
 	}
 
@@ -2169,6 +2187,58 @@ namespace mx {
 			return plmLayout->CreatePopupMenuEx( this, miMenus, std::size( miMenus ), _iX, _iY );
 		}
 		return false;
+	}
+
+	/**
+	 * Shows the menu of a tab when its header is right-clicked.  The right-clicked tab becomes the current tab.
+	 *
+	 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+	 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+	 * \return Returns true if a menu was shown.
+	 **/
+	bool CDeusHexMachinaWindow::ShowTabContextMenu( INT _iX, INT _iY ) {
+		auto ptTab = Tab();
+		if ( !ptTab || m_vTabs.empty() ) { return false; }
+		int iTab = ptTab->GetCurSel();
+		if ( !(_iX == -1 && _iY == -1) ) {
+			POINT ptClient = { _iX, _iY };
+			if ( !::ScreenToClient( ptTab->Wnd(), &ptClient ) ) { return false; }
+			iTab = ptTab->HitTestTab( ptClient.x, ptClient.y );
+		}
+		if ( iTab < 0 || size_t( iTab ) >= m_vTabs.size() ) { return false; }
+		if ( ptTab->GetCurSel() != iTab ) {
+			ptTab->SetCurSel( iTab );
+			TabSelChanged( ptTab, iTab, nullptr );
+		}
+
+		LSW_MENU_ITEM miMenuBar[] = {
+			//bIsSeperator	dwId											bCheckable	bChecked	bEnabled	lpwcText, stTextLen																bSkip	aHotkey
+			{ FALSE,		Layout::MX_M_FILE_CLOSE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', Layout::MX_M_FILE_CLOSE } },
+			{ FALSE,		Layout::MX_M_FILE_CLOSE_ALL_EXCEPT,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2437A9AB_Close_All_E_xcept_This, _LEN_2437A9AB ),								FALSE },
+			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
+			{ FALSE,		Layout::MX_M_FILE_SAVE,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5CB36745__Save, _LEN_5CB36745 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'S', Layout::MX_M_FILE_SAVE } },
+			{ FALSE,		Layout::MX_M_FILE_SAVE_AS,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_034D4A63_Save__As___, _LEN_034D4A63 ),							FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'S', Layout::MX_M_FILE_SAVE_AS } },
+			{ FALSE,		Layout::MX_M_FILE_RENAME_FILE,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_C5BD4991__Rename_File___, _LEN_C5BD4991 ),						FALSE },
+			{ FALSE,		Layout::MX_M_FILE_EXPORT_HEX,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_33C7BDA7__Export_Hex___, _LEN_33C7BDA7 ),						FALSE },
+			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
+			{ FALSE,		Layout::MX_M_FILE_COPY_FILE_PATH,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AD36D31B_Copy_File__Path, _LEN_AD36D31B ),										FALSE },
+			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
+			{ FALSE,		Layout::MX_M_EDIT_READ_ONLY,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_03A5AEDB_Read__Only, _LEN_03A5AEDB ),							FALSE },
+			{ FALSE,		Layout::MX_M_EDIT_KEEP_FILE_TIME,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_381FB8E7__Keep_File_Time, _LEN_381FB8E7 ),						FALSE },
+			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
+			{ FALSE,		Layout::MX_M_EDIT_PROPERTIES,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CB94BF68_Prop_erties, _LEN_CB94BF68 ),							FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_RETURN, Layout::MX_M_EDIT_PROPERTIES } },
+		};
+		const LSW_MENU_LAYOUT miMenus[] = {
+			{
+				MX_M_CONTEXT_MENU,
+				0,
+				0,
+				std::size( miMenuBar ),
+				miMenuBar
+			},
+		};
+		mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
+		return plmLayout->CreatePopupMenuEx( this, miMenus, std::size( miMenus ), _iX, _iY );
 	}
 
 	// WM_CLOSE.
@@ -3220,6 +3290,85 @@ namespace mx {
 		if ( !QueryCloseAll() ) { return; }
 		while ( m_vTabs.size() ) {
 			RemoveTab( m_vTabs.size() - 1 );
+		}
+	}
+
+	/**
+	 * Closes every tab but the current one (Close All Except This).  Modified files are offered to be saved first; cancelling
+	 *	stops the closing.
+	 **/
+	void CDeusHexMachinaWindow::CloseOtherTabs() {
+		size_t sKeep = CurrentTab();
+		if ( sKeep == SIZE_MAX ) { return; }
+		for ( size_t I = m_vTabs.size(); I--; ) {
+			if ( I == sKeep ) { continue; }
+			if ( I >= m_vTabs.size() ) { continue; }
+			if ( !QueryCloseTab( I ) ) { break; }
+			RemoveTab( I );
+			if ( I < sKeep ) { --sKeep; }
+		}
+		auto ptTab = Tab();
+		if ( ptTab && sKeep < m_vTabs.size() && size_t( ptTab->GetCurSel() ) != sKeep ) {
+			ptTab->SetCurSel( int( sKeep ) );
+			TabSelChanged( ptTab, int( sKeep ), nullptr );
+		}
+	}
+
+	/**
+	 * Copies the full path of the current file to the clipboard as text (Copy File Path).
+	 **/
+	void CDeusHexMachinaWindow::CopyFilePath() {
+		const CHexEditorFile * phefFile = CurrentFile();
+		if ( !phefFile || phefFile->IsUntitled() ) { return; }
+		try {
+			const std::wstring wsPath = phefFile->Path().wstring();
+			if ( wsPath.empty() ) { return; }
+			lsw::LSW_CLIPBOARD cbClipBoard( Wnd(), true );
+			if ( cbClipBoard.SetText( wsPath.c_str(), wsPath.size() ) ) {
+				SetStatusBarText( _DEC_WS_A4DBD29D_Copied_the_file_path_.c_str(), false );
+			}
+			else {
+				SetStatusBarText( _DEC_WS_DFDD78A8_Failed_to_copy_the_file_path_.c_str(), true );
+			}
+		}
+		catch ( ... ) {
+			SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
+		}
+	}
+
+	/**
+	 * Runs a Format-menu command on the current tab (Uppercase, Lowercase, Capitalize, Duplicate, Move Lines Up, Move Lines
+	 *	Down).
+	 *
+	 * \param _wId The command.
+	 **/
+	void CDeusHexMachinaWindow::FormatCommand( WORD _wId ) {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+		try {
+			HCURSOR hOld = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+			CSecureWString swsMsg;
+			bool bOk = false;
+			switch ( _wId ) {
+				case Layout::MX_M_FORMAT_UPPERCASE : { bOk = phecControl->ChangeCase( CHexEditorControl::MX_CC_UPPER, swsMsg ); break; }
+				case Layout::MX_M_FORMAT_LOWERCASE : { bOk = phecControl->ChangeCase( CHexEditorControl::MX_CC_LOWER, swsMsg ); break; }
+				case Layout::MX_M_FORMAT_CAPITALIZE : { bOk = phecControl->ChangeCase( CHexEditorControl::MX_CC_CAPITALIZE, swsMsg ); break; }
+				case Layout::MX_M_FORMAT_DUPLICATE : { bOk = phecControl->Duplicate( swsMsg ); break; }
+				case Layout::MX_M_FORMAT_MOVE_LINES_UP : { bOk = phecControl->MoveLines( true, swsMsg ); break; }
+				case Layout::MX_M_FORMAT_MOVE_LINES_DOWN : { bOk = phecControl->MoveLines( false, swsMsg ); break; }
+				default : {
+					::SetCursor( hOld );
+					return;
+				}
+			}
+			::SetCursor( hOld );
+			LSW_SETREDRAW srRedraw( StatusBar() );
+			SetStatusBarText( swsMsg.c_str(), !bOk );
+			UpdateStatusBar_PosValue_StartSize();
+			UpdateStatusBar_Size();
+		}
+		catch ( ... ) {
+			SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
 		}
 	}
 
@@ -6498,6 +6647,47 @@ namespace mx {
 				case Layout::MX_M_FILE_CLOSE : {}									MX_FALLTHROUGH
 				case Layout::MX_M_FILE_CLOSE_ALL : {
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (bTabIsOpen ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FILE_CLOSE_ALL_EXCEPT : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && m_vTabs.size() > 1) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FILE_COPY_FILE_PATH : {
+					const CHexEditorFile * phefFile = CurrentFile();
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((phefFile && !phefFile->IsUntitled()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FORMAT_UPPERCASE : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_LOWERCASE : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_CAPITALIZE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && phecControl->CanWrite() && phecControl->HasSelection()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FORMAT_DUPLICATE : {
+					const bool bOn = bTabIsOpen && phecControl->CanWrite() && !phecControl->HasColumnSelection() && phecControl->Size() &&
+						m_vTabs[sIdx].pheiInterface && !m_vTabs[sIdx].pheiInterface->OverwriteOnly();
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (bOn ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FORMAT_MOVE_LINES_UP : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_MOVE_LINES_DOWN : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && phecControl->CanWrite() && !phecControl->HasColumnSelection() && phecControl->Size()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case Layout::MX_M_FORMAT_TABIFY : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_UNTABIFY : {}								MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_COMMENT_SELECTION : {}						MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_UNCOMMENT_SELECTION : {}					MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_INCREASE_LINE_INDENT : {}					MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DECREASE_LINE_INDENT : {}					MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DELETE_LINE : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DELETE_BLANK_LINES : {}					MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DELETE_LEFT_WORD : {}						MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DELETE_RIGHT_WORD : {}						MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_DELETE_TO_END_OF_LINE : {}					MX_FALLTHROUGH
+				case Layout::MX_M_FORMAT_TRIM_TRAILING_WHITESPACE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | MF_GRAYED );
 					break;
 				}
 				case Layout::MX_M_FILE_REVERT_REFRESH : {}							MX_FALLTHROUGH

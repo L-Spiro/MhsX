@@ -420,6 +420,34 @@ namespace mx {
 		// Close all tabs.
 		void										CloseAllTabs();
 
+		/**
+		 * Closes every tab but the current one (Close All Except This).  Modified files are offered to be saved first; cancelling
+		 *	stops the closing.
+		 **/
+		void										CloseOtherTabs();
+
+		/**
+		 * Copies the full path of the current file to the clipboard as text (Copy File Path).
+		 **/
+		void										CopyFilePath();
+
+		/**
+		 * Runs a Format-menu command on the current tab (Uppercase, Lowercase, Capitalize, Duplicate, Move Lines Up, Move Lines
+		 *	Down).
+		 *
+		 * \param _wId The command.
+		 **/
+		void										FormatCommand( WORD _wId );
+
+		/**
+		 * Shows the menu of a tab when its header is right-clicked.  The right-clicked tab becomes the current tab.
+		 *
+		 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \return Returns true if a menu was shown.
+		 **/
+		bool										ShowTabContextMenu( INT _iX, INT _iY );
+
 		// Performs an Undo.
 		void										Undo();
 
