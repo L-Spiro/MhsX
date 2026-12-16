@@ -902,11 +902,28 @@ namespace lsw {
 				}
 				break;
 			}
+			case WM_RBUTTONUP : {
+				::CallWindowProcW( reinterpret_cast<WNDPROC>(pOld), _hWnd, _uMsg, _wParam, pmwThis->ToNativePoint( _lParam ) );
+				POINT pScreen = { GET_X_LPARAM( _lParam ), GET_Y_LPARAM( _lParam ) };
+				HWND hParent = ::GetParent( _hWnd );
+				if ( hParent && ::ClientToScreen( _hWnd, &pScreen ) ) {
+					::SendMessageW( hParent, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(_hWnd), MAKELPARAM( pScreen.x, pScreen.y ) );
+				}
+				return 0;
+			}
+			case WM_CONTEXTMENU : {
+				if ( reinterpret_cast<HWND>(_wParam) == _hWnd ) {
+					if ( GET_X_LPARAM( _lParam ) != -1 || GET_Y_LPARAM( _lParam ) != -1 ) { return 0; }
+					HWND hParent = ::GetParent( _hWnd );
+					if ( hParent ) { ::SendMessageW( hParent, WM_CONTEXTMENU, _wParam, _lParam ); }
+					return 0;
+				}
+				break;
+			}
 			case WM_LBUTTONDOWN : {}
 			case WM_LBUTTONUP : {}
 			case WM_LBUTTONDBLCLK : {}
 			case WM_RBUTTONDOWN : {}
-			case WM_RBUTTONUP : {}
 			case WM_RBUTTONDBLCLK : {}
 			case WM_MBUTTONDOWN : {}
 			case WM_MBUTTONUP : {
