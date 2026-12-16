@@ -319,11 +319,12 @@ namespace mx {
 	 *
 	 * \param _sIdx The slot.
 	 * \param _csCharSet The character set of the view being pasted into.
+	 * \param _bBigEndian If true, text pasted into a Unicode view becomes UTF-16BE; otherwise UTF-16LE.
 	 * \param _pdData Receives the data to paste.
 	 * \param _swsMsg Receives an error message on failure, including when there is nothing to paste.
 	 * \return Returns true if there is data to paste.
 	 */
-	bool CCopyPasteManager::GetPasteData( size_t _sIdx, CCharSets::MX_CHAR_SETS _csCharSet, MX_PASTE_DATA &_pdData, CSecureWString &_swsMsg ) {
+	bool CCopyPasteManager::GetPasteData( size_t _sIdx, CCharSets::MX_CHAR_SETS _csCharSet, bool _bBigEndian, MX_PASTE_DATA &_pdData, CSecureWString &_swsMsg ) {
 		try {
 			_pdData = MX_PASTE_DATA();
 			if ( _sIdx >= TotalClipboards ) {
@@ -348,7 +349,7 @@ namespace mx {
 					if ( !spSource->RenderClipboard( _sIdx, CF_UNICODETEXT, cvsText, _swsMsg ) ) { return false; }
 					const wchar_t * pwcText = reinterpret_cast<const wchar_t *>(cvsText.Data().data());
 					const size_t sLen = ::wcsnlen( pwcText, cvsText.Data().size() / sizeof( wchar_t ) );
-					if ( !TextToBytes( pwcText, sLen, _csCharSet, _pdData.vBytes ) ) {
+					if ( !TextToBytes( pwcText, sLen, _csCharSet, _pdData.vBytes, _bBigEndian ) ) {
 						_swsMsg = _DEC_WS_F39F91A5_Out_of_memory_;
 						return false;
 					}
@@ -357,7 +358,7 @@ namespace mx {
 			}
 			else if ( _sIdx == WindowsClipboard ) {
 				// Another application's data, or a process's Copy that was placed on the clipboard directly.
-				if ( !ReadWindowsClipboard( _csCharSet, _pdData.vBytes, _swsMsg ) ) { return false; }
+				if ( !ReadWindowsClipboard( _csCharSet, _bBigEndian, _pdData.vBytes, _swsMsg ) ) { return false; }
 				_pdData.ui64Size = _pdData.vBytes.size();
 			}
 
@@ -499,11 +500,12 @@ namespace mx {
 	 * \brief Reads the Windows clipboard data of another application for pasting.  UI thread only.
 	 *
 	 * \param _csCharSet The character set into which text is converted.
+	 * \param _bBigEndian If true, text converted to Unicode is UTF-16BE; otherwise UTF-16LE.
 	 * \param _vBytes Receives the bytes.
 	 * \param _swsMsg Receives an error message on failure.
 	 * \return Returns true if there was binary data or text to read.
 	 */
-	bool CCopyPasteManager::ReadWindowsClipboard( CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes, CSecureWString &_swsMsg ) {
+	bool CCopyPasteManager::ReadWindowsClipboard( CCharSets::MX_CHAR_SETS _csCharSet, bool _bBigEndian, std::vector<uint8_t> &_vBytes, CSecureWString &_swsMsg ) {
 		_vBytes.clear();
 		try {
 			lsw::LSW_CLIPBOARD cbClip( ClipboardWindow(), false );
@@ -518,7 +520,7 @@ namespace mx {
 			if ( cbClip.GetData( CF_UNICODETEXT, vTmp ) ) {
 				const wchar_t * pwcText = reinterpret_cast<const wchar_t *>(vTmp.data());
 				const size_t sLen = ::wcsnlen( pwcText, vTmp.size() / sizeof( wchar_t ) );
-				if ( !TextToBytes( pwcText, sLen, _csCharSet, _vBytes ) ) {
+				if ( !TextToBytes( pwcText, sLen, _csCharSet, _vBytes, _bBigEndian ) ) {
 					_swsMsg = _DEC_WS_F39F91A5_Out_of_memory_;
 					return false;
 				}
@@ -547,9 +549,10 @@ namespace mx {
 	 * \param _sLen The number of characters to which _pwcText points.
 	 * \param _csCharSet The character set.
 	 * \param _vBytes Receives the bytes.
+	 * \param _bBigEndian If true and _csCharSet is MX_CS_UNICODE, the bytes are UTF-16BE; otherwise UTF-16LE.
 	 * \return Returns false on a memory or conversion failure.
 	 */
-	bool CCopyPasteManager::TextToBytes( const wchar_t * _pwcText, size_t _sLen, CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes ) {
+	bool CCopyPasteManager::TextToBytes( const wchar_t * _pwcText, size_t _sLen, CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes, bool _bBigEndian ) {
 		try {
 			_vBytes.clear();
 			if ( !_sLen ) { return true; }
@@ -557,6 +560,9 @@ namespace mx {
 			if ( _csCharSet == CCharSets::MX_CS_UNICODE || uiCodePage == CCodePages::MX_utf_16 ) {
 				const uint8_t * pui8Text = reinterpret_cast<const uint8_t *>(_pwcText);
 				_vBytes.assign( pui8Text, pui8Text + _sLen * sizeof( wchar_t ) );
+				if ( _bBigEndian ) {
+					for ( size_t I = 0; I + 1 < _vBytes.size(); I += 2 ) { std::swap( _vBytes[I], _vBytes[I+1] ); }
+				}
 				return true;
 			}
 			// Probe the code page; it might not be installed.

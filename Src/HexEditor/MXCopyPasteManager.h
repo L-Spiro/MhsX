@@ -179,11 +179,12 @@ namespace mx {
 		 *
 		 * \param _sIdx The slot.
 		 * \param _csCharSet The character set of the view being pasted into.
+		 * \param _bBigEndian If true, text pasted into a Unicode view becomes UTF-16BE; otherwise UTF-16LE.
 		 * \param _pdData Receives the data to paste.
 		 * \param _swsMsg Receives an error message on failure, including when there is nothing to paste.
 		 * \return Returns true if there is data to paste.
 		 */
-		static bool												GetPasteData( size_t _sIdx, CCharSets::MX_CHAR_SETS _csCharSet, MX_PASTE_DATA &_pdData, CSecureWString &_swsMsg );
+		static bool												GetPasteData( size_t _sIdx, CCharSets::MX_CHAR_SETS _csCharSet, bool _bBigEndian, MX_PASTE_DATA &_pdData, CSecureWString &_swsMsg );
 
 		/**
 		 * \brief Empties every slot.  The Windows clipboard is emptied only if it holds this application's data.  UI thread only.
@@ -240,9 +241,10 @@ namespace mx {
 		 * \param _sLen The number of characters to which _pwcText points.
 		 * \param _csCharSet The character set.
 		 * \param _vBytes Receives the bytes.
+		 * \param _bBigEndian If true and _csCharSet is MX_CS_UNICODE, the bytes are UTF-16BE; otherwise UTF-16LE.
 		 * \return Returns false on a memory or conversion failure.
 		 */
-		static bool												TextToBytes( const wchar_t * _pwcText, size_t _sLen, CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes );
+		static bool												TextToBytes( const wchar_t * _pwcText, size_t _sLen, CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes, bool _bBigEndian = false );
 
 
 	protected :
@@ -283,11 +285,12 @@ namespace mx {
 		 * \brief Reads the Windows clipboard data of another application for pasting.  UI thread only.
 		 *
 		 * \param _csCharSet The character set into which text is converted.
+		 * \param _bBigEndian If true, text converted to Unicode is UTF-16BE; otherwise UTF-16LE.
 		 * \param _vBytes Receives the bytes.
 		 * \param _swsMsg Receives an error message on failure.
 		 * \return Returns true if there was binary data or text to read.
 		 */
-		static bool												ReadWindowsClipboard( CCharSets::MX_CHAR_SETS _csCharSet, std::vector<uint8_t> &_vBytes, CSecureWString &_swsMsg );
+		static bool												ReadWindowsClipboard( CCharSets::MX_CHAR_SETS _csCharSet, bool _bBigEndian, std::vector<uint8_t> &_vBytes, CSecureWString &_swsMsg );
 
 		/**
 		 * \brief The window procedure of m_hWnd.  Handles WM_RENDERFORMAT, WM_RENDERALLFORMATS, and WM_DESTROYCLIPBOARD.

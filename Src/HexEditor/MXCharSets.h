@@ -68,6 +68,24 @@ namespace mx {
 		// Gets the total number of presets.
 		static size_t													Total();
 
+		/**
+		 * Determines if a character is displayable in a character set, reading Unicode (UTF-16) in the given byte order.
+		 * 
+		 * \param _csSet The character set.
+		 * \param _bBigEndian If true and _csSet is MX_CS_UNICODE, the character is read as UTF-16BE; otherwise as UTF-16LE.
+		 * \param _pui8Char The character buffer to examine.
+		 * \param _sSize The length of the buffer to which _pui8Char points.
+		 * \param _wcChar The actual character to display.
+		 * \return Returns 0 if not displayable, otherwise the number of bytes that make up the character.  _wcChar is filled with the character to print.
+		 **/
+		static uint32_t													Display( MX_CHAR_SETS _csSet, bool _bBigEndian, const uint8_t * _pui8Char, size_t _sSize, wchar_t &_wcChar ) {
+			if ( _csSet == MX_CS_UNICODE && _bBigEndian && _sSize >= 2 ) {
+				alignas( wchar_t ) uint8_t ui8Swapped[2] = { _pui8Char[1], _pui8Char[0] };
+				return Utf16Display( ui8Swapped, 2, _wcChar );
+			}
+			return m_csSets[_csSet].pfDisplayable( _pui8Char, _sSize, _wcChar );
+		}
+
 
 		// == Display Functions.
 		/**

@@ -693,6 +693,8 @@
                 }
             ],
             "RecentFiles" : [
+                "C:\u005cUsers\u005cyogur\u005cDownloads\u005cLSNErrorEnum UTF16 BE.inl",
+                "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c13.png",
                 "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c1.png",
                 "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c97.bmp",
                 "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c27.bmp",
@@ -706,9 +708,7 @@
                 "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",
                 "C:\u005cflac-1.5.0-win\u005cWin64\u005clibFLAC++.dll",
                 "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cThe Silence of the Daylight (NES, Famicom).wav",
-                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cTracks.txt",
-                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav",
-                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cRAW\u005cThe Silence of The Daylight N34169630.wav.txt"
+                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cTracks.txt"
             ],
             "Inspector" : {
                 "Rows" : [
@@ -815,7 +815,7 @@
                 "AllowDocking" : true
             },
             "Options" : {
-                "LastDirectory" : "C:/My Projects/MhsX/Final/Resources/",
+                "LastDirectory" : "C:/Users/yogur/Downloads/",
                 "GoToHistory" : [
 
                 ],
@@ -1198,7 +1198,7 @@
                         "HighlightPointers" : 0
                     },
                     {
-                        "CharSet" : 0,
+                        "CharSet" : 4,
                         "AddressFormat" : 0,
                         "AddressLowercaseHex" : 0,
                         "AddressColonIn" : 1,

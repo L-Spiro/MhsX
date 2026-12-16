@@ -888,7 +888,7 @@ namespace mx {
 
 			// Resolve the data first so that nothing is changed when there is nothing to paste.
 			MX_PASTE_DATA pdData;
-			if ( !CCopyPasteManager::GetPasteData( CCopyPasteManager::ActiveClipboard(), CurStyle()->csCharSet, pdData, _swsStatus ) ) { return false; }
+			if ( !CCopyPasteManager::GetPasteData( CCopyPasteManager::ActiveClipboard(), CurStyle()->csCharSet, m_bBigEnd, pdData, _swsStatus ) ) { return false; }
 			return PasteData( pdData, _swsStatus );
 		}
 		catch ( ... ) { return false; }
@@ -1209,7 +1209,7 @@ namespace mx {
 			auto fDisplay = [&]( const uint8_t * _pui8Char, size_t _sSize, wchar_t &_wcChar ) -> size_t {
 				_wcChar = L'.';
 				if ( !_sSize ) { return 0; }
-				size_t sLen = csSet.pfDisplayable( _pui8Char, _sSize, _wcChar );
+				size_t sLen = CCharSets::Display( stAll.csCharSet, m_bBigEnd, _pui8Char, _sSize, _wcChar );
 				if ( csSet.bHideOver127 && _wcChar >= 0x80 ) { _wcChar = L'.'; }
 				if ( csSet.bSinglePage ) { sLen = 1; }
 				else if ( bUtf16 ) { sLen = 2; }
@@ -1236,8 +1236,8 @@ namespace mx {
 					return true;
 				}
 				if ( bUtf16 ) {
-					_pui8Dst[0] = uint8_t( _wcChar & 0xFF );
-					_pui8Dst[1] = uint8_t( _wcChar >> 8 );
+					_pui8Dst[m_bBigEnd ? 1 : 0] = uint8_t( _wcChar & 0xFF );
+					_pui8Dst[m_bBigEnd ? 0 : 1] = uint8_t( _wcChar >> 8 );
 					return true;
 				}
 				char szBuffer[16];
@@ -3892,7 +3892,7 @@ namespace mx {
 										bHolding = false;
 									}
 									else {
-										i32CharSizeCounter = int32_t( CCharSets::m_csSets[stAll.csCharSet].pfDisplayable( pui8Value, sBuffSize, wcHold ) );
+										i32CharSizeCounter = int32_t( CCharSets::Display( stAll.csCharSet, m_bBigEnd, pui8Value, sBuffSize, wcHold ) );
 										if MX_UNLIKELY( (wcHold >= 0x80 && CCharSets::m_csSets[stAll.csCharSet].bHideOver127) ) {
 											wcHold = L'.';
 										}

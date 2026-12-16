@@ -5516,7 +5516,7 @@ namespace mx {
 			phecControl = CurrentEditor();
 			if ( !phecControl ) { return; }
 			std::vector<uint8_t> vBytes;
-			if ( !CCopyPasteManager::TextToBytes( wsText.c_str(), wsText.size(), phecControl->GetCharacterSet(), vBytes ) ) {
+			if ( !CCopyPasteManager::TextToBytes( wsText.c_str(), wsText.size(), phecControl->GetCharacterSet(), vBytes, phecControl->IsBigEndian() ) ) {
 				SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
 				return;
 			}
@@ -5558,7 +5558,7 @@ namespace mx {
 			}
 			if ( wsText.empty() ) { return; }
 			std::vector<uint8_t> vBytes;
-			if ( !CCopyPasteManager::TextToBytes( wsText.c_str(), wsText.size(), phecControl->GetCharacterSet(), vBytes ) ) {
+			if ( !CCopyPasteManager::TextToBytes( wsText.c_str(), wsText.size(), phecControl->GetCharacterSet(), vBytes, phecControl->IsBigEndian() ) ) {
 				SetStatusBarText( _DEC_WS_F39F91A5_Out_of_memory_.c_str(), true );
 				return;
 			}

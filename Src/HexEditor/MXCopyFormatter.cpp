@@ -1878,7 +1878,7 @@ namespace mx {
 						continue;
 					}
 					wchar_t wcChar = L'.';
-					const uint32_t ui32Len = csSet.pfDisplayable( &_pui8Row[J], _sAvail - J, wcChar );
+					const uint32_t ui32Len = CCharSets::Display( caParms.csCharSet, caParms.bBigEndian, &_pui8Row[J], _sAvail - J, wcChar );
 					if ( wcChar >= 0x80 && csSet.bHideOver127 ) { wcChar = L'.'; }
 					wsLine.push_back( wcChar );
 					if ( ui32Len > _aArea.ui32Stride ) { i32Continuation = int32_t( ui32Len - _aArea.ui32Stride ); }
