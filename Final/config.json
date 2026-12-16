@@ -551,10 +551,10 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 82,
-            "Top" : 29,
-            "Right" : 1278,
-            "Bottom" : 938,
+            "Left" : 205,
+            "Top" : 81,
+            "Right" : 1401,
+            "Bottom" : 990,
             "Maximized" : false,
             "Layout" : {
                 "Layer" : true,
@@ -634,7 +634,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 602,
+                        "Dist" : 596,
                         "Far" : false,
                         "Widgets" : [
                             6900
@@ -643,7 +643,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 908,
+                        "Dist" : 914,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -685,9 +685,15 @@
                     "Id" : 6900,
                     "Open" : true,
                     "Floating" : false
+                },
+                {
+                    "Id" : 7400,
+                    "Open" : false,
+                    "Floating" : false
                 }
             ],
             "RecentFiles" : [
+                "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c27.bmp",
                 "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cMhsX.exe",
                 "C:\u005cBison2.4.1\u005cbin\u005cbison.exe",
                 "C:\u005cBison2.4.1\u005cmanifest\u005cbison-2.4.1-bin.mft",
@@ -807,7 +813,7 @@
                 "AllowDocking" : true
             },
             "Options" : {
-                "LastDirectory" : "C:/My Projects/MhsX/Final/",
+                "LastDirectory" : "C:/My Projects/MhsX/Final/Resources/",
                 "GoToHistory" : [
 
                 ],
@@ -949,6 +955,11 @@
                         "Back" : 4286545664
                     },
                     {
+                        "Name" : "Find Results",
+                        "Fore" : 0,
+                        "Back" : 1711314632
+                    },
+                    {
                         "Name" : "Show Whitespace",
                         "Fore" : 4294934656,
                         "Back" : 0
@@ -1036,7 +1047,7 @@
                     {
                         "Name" : "Highlight Line",
                         "Fore" : 0,
-                        "Back" : 620733276
+                        "Back" : 452946958
                     },
                     {
                         "Name" : "Empty Area",
@@ -1116,6 +1127,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1175,6 +1188,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 1,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1186,7 +1201,7 @@
                         "ShowRulerArrows" : 1,
                         "SelectColumnMode" : 0,
                         "LeftFormat" : 0,
-                        "GroupSize" : 1,
+                        "GroupSize" : 8,
                         "SpacesBetweenBytes" : 1,
                         "ExtraSpacesBetweenGroups" : 1,
                         "RightFormat" : 4,
@@ -1234,6 +1249,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1293,6 +1310,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1352,6 +1371,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1411,6 +1432,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1470,6 +1493,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1529,6 +1554,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1588,6 +1615,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1647,6 +1676,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1706,6 +1737,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,
@@ -1765,6 +1798,8 @@
                         "AddressShortSuffixW" : 1,
                         "BytesPerRow" : 16,
                         "DesiredBytesPerRow" : 16,
+                        "AutoWidth" : 0,
+                        "SwapLittleEndianGroups" : 0,
                         "DivisionSpacing" : 4,
                         "FloatDigits" : 18,
                         "ShowAddressGutter" : 1,

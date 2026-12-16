@@ -540,6 +540,7 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_DIVISION_LINES_4_BYTES,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_B7C1AB18__4_Bytes, _LEN_B7C1AB18 ) },
 		{ FALSE,		MX_M_VIEW_DIVISION_LINES_8_BYTES,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_7061C16C__8_Bytes, _LEN_7061C16C ) },
 		{ FALSE,		MX_M_VIEW_DIVISION_LINES_CUSTOM,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_932B6BAC__Custom___, _LEN_932B6BAC ) },
+		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_M_VIEW_DIVISION_LINES_SET_STARTING,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3646976F_Set_Starting_Division__Offset___, _LEN_3646976F ) },
 	};
 
@@ -626,7 +627,14 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_POINTERS,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_4887B201__Pointers, _LEN_4887B201 ) },
 		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_SEL,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_488682EC_Auto__Highlight_Selection, _LEN_488682EC ) },
-		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A217AC73_Auto_Highlight_Options, _LEN_A217AC73 ) },
+		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A217AC73_Auto_Highlight_Options, _LEN_A217AC73 ) },
+	};
+
+	// View -> Highlighting -> Auto-Highlight Options menu.
+	LSW_MENU_ITEM CDeusHexMachinaLayout::m_miViewHighlightAutoOpsMenu[] = {
+		//bIsSeperator	dwId											bCheckable	bChecked	bEnabled	
+		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_CASE,	TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_B35F8BFD_Match__Case, _LEN_B35F8BFD ) },
+		{ FALSE,		MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_WORD,	TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6D9B37FA_Match__Whole_Word, _LEN_6D9B37FA ) },
 	};
 
 	// View -> Ruler menu.
@@ -946,6 +954,13 @@ namespace mx {
 			MX_M_VIEW_HIGHLIGHTING,
 			std::size( m_miViewHighlightMenu ),
 			m_miViewHighlightMenu
+		},
+		{
+			MX_M_HIGHLIGHTING_AUTO_OPS,
+			MX_M_HIGHLIGHTING,
+			MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS,
+			std::size( m_miViewHighlightAutoOpsMenu ),
+			m_miViewHighlightAutoOpsMenu
 		},
 		{
 			MX_M_RULER,

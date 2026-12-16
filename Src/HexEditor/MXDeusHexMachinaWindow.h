@@ -97,6 +97,28 @@ namespace mx {
 			MX_SB_TOTAL
 		};
 
+		/** Status-bar formats of positions, sizes, and selection sizes (in the order of the View -> Status Bar menus). */
+		enum MX_STATUS_FMT : uint32_t {
+			MX_SBF_BYTE_HEX,
+			MX_SBF_BYTE_DEC,
+			MX_SBF_BYTE_DEC_HEX,
+			MX_SBF_BYTE_OCT,
+			MX_SBF_LINE_DEC,
+			MX_SBF_SHORT_HEX,
+			MX_SBF_SHORT_DEC,
+			MX_SBF_TOTAL
+		};
+
+		/** Status-bar formats of the byte at the caret (in the order of the View -> Status Bar -> Byte Value Format menu). */
+		enum MX_STATUS_VALUE_FMT : uint32_t {
+			MX_SBV_DEC,
+			MX_SBV_HEX,
+			MX_SBV_DEC_HEX,
+			MX_SBV_DEC_HEX_BIN,
+			MX_SBV_NONE,
+			MX_SBV_TOTAL
+		};
+
 
 		// == Functions.
 		// WM_INITDIALOG.
@@ -994,6 +1016,49 @@ namespace mx {
 
 		// Shows the Set Division Lines dialog.
 		void										ShowSetDivisionLines();
+
+		/**
+		 * Shows the dialog that sets the address at which division lines start (View -> Division Lines -> Set Starting Division
+		 *	Offset).
+		 **/
+		void										ShowSetDivisionOffset();
+
+		/**
+		 * Sets the byte order of the current tab (View -> Endian) and updates everything that shows values.
+		 *
+		 * \param _bBigEndian If true, the tab becomes big-endian.
+		 **/
+		void										SetEndian( bool _bBigEndian );
+
+		/**
+		 * Changes one of the status-bar formats (View -> Status Bar) and updates the status bar.
+		 *
+		 * \param _pui32Field The field of the Hex Editor options to change.
+		 * \param _ui32Fmt The new format.
+		 **/
+		void										SetStatusFormat( uint32_t MX_OPTIONS::MX_HEX_EDITOR::* _pui32Field, uint32_t _ui32Fmt );
+
+		/**
+		 * Formats a position, size, or selection size for the status bar.
+		 *
+		 * \param _ui64Value The address or number of bytes.
+		 * \param _ui32Fmt The format (an MX_STATUS_FMT value).
+		 * \param _bCount If true, _ui64Value is a number of bytes (lines and shorts are rounded up); otherwise it is an address
+		 *	(lines are counted from 1).
+		 * \param _bCommas If true, decimal numbers have commas between groups of 3 digits.
+		 * \param _ui32Bpr The number of bytes per row (for lines).
+		 * \return Returns the text.
+		 **/
+		static CSecureWString						StatusNumber( uint64_t _ui64Value, uint32_t _ui32Fmt, bool _bCount, bool _bCommas, uint32_t _ui32Bpr );
+
+		/**
+		 * Appends a number in decimal.
+		 *
+		 * \param _swsText The text to which to append the number.
+		 * \param _ui64Value The number.
+		 * \param _bCommas If true, commas are put between groups of 3 digits.
+		 **/
+		static void									AppendDecimal( CSecureWString &_swsText, uint64_t _ui64Value, bool _bCommas );
 
 		// Sets a status-bar item’s text and "warning" status.
 		void										SetStatusBarText( const wchar_t * _pwcText, bool _bWarning = false, size_t _sIdx = 0, bool _bUpdateStore = true ) override;

@@ -422,6 +422,7 @@ namespace mx {
 			MX_M_LEFT_AREA,
 			MX_M_RIGHT_AREA,
 			MX_M_HIGHLIGHTING,
+			MX_M_HIGHLIGHTING_AUTO_OPS,
 			MX_M_RULER,
 			MX_M_RULER_FMT,
 			MX_M_MINI_MAP,
@@ -583,6 +584,9 @@ namespace mx {
 
 		// View -> Highlighting menu.
 		static LSW_MENU_ITEM					m_miViewHighlightMenu[];
+
+		// View -> Highlighting -> Auto-Highlight Options menu.
+		static LSW_MENU_ITEM					m_miViewHighlightAutoOpsMenu[];
 
 		// View -> Ruler menu.
 		static LSW_MENU_ITEM					m_miViewRulerMenu[];

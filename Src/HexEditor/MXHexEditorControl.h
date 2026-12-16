@@ -124,6 +124,7 @@ namespace mx {
 			uint32_t								uiDesiredBytesPerRow			= 16;						/**< Desired bytes per row. */
 			bool									bAutoWidth						= false;					/**< The bytes per row fill the width of the view. */
 			uint64_t								ui64DivisionSpacing				= 4;						/**< Spacing between division lines. */
+			uint64_t								ui64DivisionOffset				= 0;						/**< The address at which division lines start (no lines are drawn before it). */
 			uint32_t								ui32FloatDigits					= 18;						/**< Number of digits to display for floating-point numbers. */
 
 			// Visibility.
@@ -173,6 +174,9 @@ namespace mx {
 			bool									bHighlightNonAscii				= false;					/**< Highilght characters above 127. */
 			bool									bHighlightZeros					= false;					/**< Highlight zeros. */
 			bool									bHighlightPointers				= false;					/**< Highlight pointers. */
+			bool									bAutoHighlightSel				= true;						/**< Other occurrences of the selected bytes are outlined. */
+			bool									bAutoHighlightCase				= true;						/**< Auto-Highlight Selection matches letters only of the same case. */
+			bool									bAutoHighlightWord				= false;					/**< Auto-Highlight Selection matches only whole words. */
 		};
 
 		/** Creation parameters. */
@@ -440,6 +444,26 @@ namespace mx {
 		// Gets the division-line spacing.
 		inline uint64_t								GetDivisionLines() const { return CurStyle()->ui64DivisionSpacing; }
 
+		/**
+		 * Sets the address at which division lines start (View -> Division Lines -> Set Starting Division Offset).  No division
+		 *	lines are drawn before it, so a header can be skipped before fixed-size records.
+		 *
+		 * \param _ui64Offset The address (not counting the starting address of the view).
+		 **/
+		void										SetDivisionOffset( uint64_t _ui64Offset ) {
+			if ( CurStyle()->ui64DivisionOffset != _ui64Offset ) {
+				CurStyle()->ui64DivisionOffset = _ui64Offset;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+			}
+		}
+
+		/**
+		 * Gets the address at which division lines start.
+		 *
+		 * \return Returns the address (not counting the starting address of the view).
+		 **/
+		inline uint64_t								GetDivisionOffset() const { return CurStyle()->ui64DivisionOffset; }
+
 		// Sets the left area format.
 		void										SetLeftAreaFormat( MX_DATA_FMT _fdfFmt ) {
 			if ( CurStyle()->dfLeftNumbersFmt != _fdfFmt ) {
@@ -534,6 +558,58 @@ namespace mx {
 		// Gets pointer highlighing.
 		inline bool									GetHighlightingPointers() const { return CurStyle()->bHighlightPointers; }
 
+		/**
+		 * Turns Auto-Highlight Selection on or off.  When it is on, the other occurrences of the selected bytes that are in view are
+		 *	outlined.
+		 *
+		 * \param _bEnable If true, other occurrences of the selection are outlined.
+		 **/
+		void										SetAutoHighlightSel( bool _bEnable ) {
+			CurStyle()->bAutoHighlightSel = _bEnable;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+
+		/**
+		 * Determines whether Auto-Highlight Selection is on.
+		 *
+		 * \return Returns true if other occurrences of the selection are outlined.
+		 **/
+		inline bool									GetAutoHighlightSel() const { return CurStyle()->bAutoHighlightSel; }
+
+		/**
+		 * Sets whether Auto-Highlight Selection matches letters only of the same case.
+		 *
+		 * \param _bEnable If true, the case of letters must match.
+		 **/
+		void										SetAutoHighlightCase( bool _bEnable ) {
+			CurStyle()->bAutoHighlightCase = _bEnable;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+
+		/**
+		 * Determines whether Auto-Highlight Selection matches letters only of the same case.
+		 *
+		 * \return Returns true if the case of letters must match.
+		 **/
+		inline bool									GetAutoHighlightCase() const { return CurStyle()->bAutoHighlightCase; }
+
+		/**
+		 * Sets whether Auto-Highlight Selection matches only whole words.
+		 *
+		 * \param _bEnable If true, a match must not be next to letters, digits, or underscores.
+		 **/
+		void										SetAutoHighlightWord( bool _bEnable ) {
+			CurStyle()->bAutoHighlightWord = _bEnable;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+
+		/**
+		 * Determines whether Auto-Highlight Selection matches only whole words.
+		 *
+		 * \return Returns true if a match must not be next to letters, digits, or underscores.
+		 **/
+		inline bool									GetAutoHighlightWord() const { return CurStyle()->bAutoHighlightWord; }
+
 		// Sets the showing of the ruler.
 		void										SetShowRuler( bool _bEnable ) {
 			CurStyle()->bShowRuler = _bEnable;
@@ -577,6 +653,7 @@ namespace mx {
 		// Sets the showing of the ruler caret.
 		void										SetShowMiniMap( bool _bEnable ) {
 			CurStyle()->bShowMiniMap = _bEnable;
+			UpdateScrollbars();
 			::InvalidateRect( Wnd(), NULL, FALSE );
 		}
 		
@@ -1029,6 +1106,19 @@ namespace mx {
 		 * \return Returns true if we are in Big Endian mode (impacts how Unicode characters are displayed).
 		 **/
 		bool										IsBigEndian() const { return m_bBigEnd; }
+
+		/**
+		 * Sets the byte order of this view (View -> Endian).  It decides how values are read by the Inspector, Find, etc., and how
+		 *	Unicode characters are shown.
+		 *
+		 * \param _bBigEndian If true, the view is big-endian.
+		 **/
+		void										SetBigEndian( bool _bBigEndian ) {
+			if ( m_bBigEnd != _bBigEndian ) {
+				m_bBigEnd = _bBigEndian;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+			}
+		}
 
 		/**
 		 * Gets the character-set Status-Bar string.
@@ -1759,6 +1849,8 @@ namespace mx {
 		static constexpr uint32_t					MX_CHANGE_FADE_MS	= 0;
 		/** The most bytes per row. */
 		static constexpr uint32_t					MX_MAX_ROW_BYTES	= 65536;
+		/** The longest selection for which Auto-Highlight Selection looks for other occurrences. */
+		static constexpr uint64_t					MX_AUTO_HIGHLIGHT_MAX = 256;
 
 
 		// == Members.
@@ -1783,6 +1875,7 @@ namespace mx {
 		std::map<uint64_t, COLORREF>				m_mColorLookup;											/**< Quick mixing of colors. */
 
 		CHexEditorInterface::CBuffer				m_bCurBuffer;											/**< The current data buffer being displayed. */
+		std::vector<std::pair<uint64_t, uint64_t>>	m_vAutoHighlights;										/**< The [start, end) ranges outlined by Auto-Highlight Selection in the current paint. */
 
 		CHexEditorInterface *						m_pheiTarget = nullptr;									/**< The stream of data to handle. */
 		std::shared_ptr<CAddressColors>				m_spAddrColors;											/**< Colors given to ranges of addresses. */
@@ -1840,6 +1933,22 @@ namespace mx {
 
 		// Draws the hex-editor view.
 		bool										PaintHex( HDC _hDc, const lsw::LSW_RECT &_rRect, bool _bDrawMiniMap = true );
+
+		/**
+		 * Finds the other occurrences of the selected bytes that are in view, for Auto-Highlight Selection.  Fills m_vAutoHighlights.
+		 *
+		 * \param _ui64BufAddr The first address in view.
+		 * \param _sBufSize The number of bytes in view.
+		 **/
+		void										FindAutoHighlights( uint64_t _ui64BufAddr, size_t _sBufSize );
+
+		/**
+		 * Finds the Auto-Highlight Selection range that holds an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the index of the range in m_vAutoHighlights, or SIZE_MAX.
+		 **/
+		size_t										AutoHighlightAt( uint64_t _ui64Address ) const;
 
 		/**
 		 * \brief Draws the mini-map.

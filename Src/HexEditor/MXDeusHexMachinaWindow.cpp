@@ -69,6 +69,10 @@ namespace mx {
 		MX_STYLE_FIELD_ENTRY( _DEC_S_A12C489F_AutoWidth, bAutoWidth, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_04AEEA24_SwapLittleEndianGroups, bSwapLittleEndianGroups, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_EDCCC562_DivisionSpacing, ui64DivisionSpacing, uint64_t, 0, 0xFFFFFFFFULL );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_30BEBFBC_DivisionOffset, ui64DivisionOffset, uint64_t, 0, 0x1FFFFFFFFFFFFFULL );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_1B71C5CD_AutoHighlightSelection, bAutoHighlightSel, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_239AFF20_AutoHighlightCase, bAutoHighlightCase, bool, 0, 1 );
+		MX_STYLE_FIELD_ENTRY( _DEC_S_ED8CC685_AutoHighlightWholeWord, bAutoHighlightWord, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_7A5E62F1_FloatDigits, ui32FloatDigits, uint32_t, 1, 100 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_813AC135_ShowAddressGutter, bShowAddressGutter, bool, 0, 1 );
 		MX_STYLE_FIELD_ENTRY( _DEC_S_475274E0_ShowLeftNumbers, bShowLeftNumbers, bool, 0, 1 );
@@ -1471,7 +1475,7 @@ namespace mx {
 				break;
 			}
 			case Layout::MX_M_VIEW_DIVISION_LINES_SET_STARTING : {
-				
+				ShowSetDivisionOffset();
 				break;
 			}
 
@@ -1884,6 +1888,88 @@ namespace mx {
 				if ( phecControl ) {
 					phecControl->SetHighlightingPointers( !phecControl->GetHighlightingPointers() );
 				}
+				break;
+			}
+			case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_SEL : {
+				if ( phecControl ) {
+					phecControl->SetAutoHighlightSel( !phecControl->GetAutoHighlightSel() );
+					RecalcAllBut( phecControl );
+				}
+				break;
+			}
+			case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_CASE : {
+				if ( phecControl ) {
+					phecControl->SetAutoHighlightCase( !phecControl->GetAutoHighlightCase() );
+					RecalcAllBut( phecControl );
+				}
+				break;
+			}
+			case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_WORD : {
+				if ( phecControl ) {
+					phecControl->SetAutoHighlightWord( !phecControl->GetAutoHighlightWord() );
+					RecalcAllBut( phecControl );
+				}
+				break;
+			}
+
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_HEX : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_DEC : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_DEC_HEX : {}			MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_OCT : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_LINE_DEC : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_SHORT_HEX : {}			MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_SHORT_DEC : {
+				SetStatusFormat( &MX_OPTIONS::MX_HEX_EDITOR::ui32StatusPosFmt, uint32_t( _wId - Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_HEX ) );
+				break;
+			}
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_HEX : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_DEC : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_DEC_HEX : {}	MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_OCT : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_LINE_DEC : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_SHORT_HEX : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_SHORT_DEC : {
+				SetStatusFormat( &MX_OPTIONS::MX_HEX_EDITOR::ui32StatusSizeFmt, uint32_t( _wId - Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_HEX ) );
+				break;
+			}
+			case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_COMMAS : {
+				if ( m_pmhMemHack ) {
+					MX_OPTIONS oOptions = m_pmhMemHack->Options();
+					oOptions.heHexEditorOptions.bStatusSizeCommas = !oOptions.heHexEditorOptions.bStatusSizeCommas;
+					m_pmhMemHack->SetOptions( oOptions );
+					UpdateStatusBar_Size();
+				}
+				break;
+			}
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_HEX : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_DEC : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_DEC_HEX : {}	MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_OCT : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_LINE_DEC : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_SHORT_HEX : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_SHORT_DEC : {
+				SetStatusFormat( &MX_OPTIONS::MX_HEX_EDITOR::ui32StatusSelFmt, uint32_t( _wId - Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_HEX ) );
+				break;
+			}
+			case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_HEX : {}				MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC_HEX : {}			MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC_HEX_BIN : {}		MX_FALLTHROUGH
+			case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_NONE : {
+				SetStatusFormat( &MX_OPTIONS::MX_HEX_EDITOR::ui32StatusValueFmt, uint32_t( _wId - Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC ) );
+				break;
+			}
+
+			case Layout::MX_M_VIEW_ENDIAN_LE : {
+				SetEndian( false );
+				break;
+			}
+			case Layout::MX_M_VIEW_ENDIAN_BE : {
+				SetEndian( true );
+				break;
+			}
+			case Layout::MX_M_VIEW_ENDIAN_TOGGLE : {
+				if ( phecControl ) { SetEndian( !phecControl->IsBigEndian() ); }
 				break;
 			}
 
@@ -6001,6 +6087,150 @@ namespace mx {
 		}
 	}
 
+	/**
+	 * Shows the dialog that sets the address at which division lines start (View -> Division Lines -> Set Starting Division
+	 *	Offset).
+	 **/
+	void CDeusHexMachinaWindow::ShowSetDivisionOffset() {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+
+		CNumberInputLayout::MX_NUMBER_DIALOG_PARMS ndpParms;
+		ndpParms.swsHeaderText = _DEC_WS_52616C30_Starting_Division_Offset;
+		ndpParms.swsLabelText = _DEC_WS_56F228E5_Enter_the_address_at_which_division_lines_start__no_lines_are_drawn_before_it__;
+		ndpParms.bHexInput = true;
+		{
+			std::wstring wsDefault;
+			CUtilities::ToHex( phecControl->GetDivisionOffset() + phecControl->StartingAddress(), wsDefault, 1, false );
+			ndpParms.swsDefaultText = CSecureWString( wsDefault );
+		}
+		if ( m_pmhMemHack ) {
+			const auto & oOptions = m_pmhMemHack->Options();
+			for ( size_t I = 0; I < oOptions.heHexEditorOptions.vDivisionOffsetHistory.size(); ++I ) {
+				ndpParms.vComboItems.push_back( CUtilities::MX_COMBO_ENTRY{ .pwcName = oOptions.heHexEditorOptions.vDivisionOffsetHistory[I].c_str(), .lpParm = LPARAM( I ) } );
+			}
+		}
+		ndpParms.pfVerifyFunc = &CDeusHexMachinaWindow::ConstantRange_Verify<std::numeric_limits<uint64_t>::max()>;
+		ndpParms.pvVerifyParm = this;
+		if ( TRUE == CNumberInputLayout::CreateNumberInputDialog( this, ndpParms ) ) {
+			const uint64_t ui64Value = uint64_t( ndpParms.rResult.u.ui64Val );
+			const uint64_t ui64Bias = phecControl->StartingAddress();
+			const uint64_t ui64Offset = (ui64Value >= ui64Bias) ? (ui64Value - ui64Bias) : 0;
+			phecControl->SetDivisionOffset( ui64Offset );
+			RecalcAllBut( phecControl );
+			if ( m_pmhMemHack ) {
+				MX_OPTIONS oOptions = m_pmhMemHack->Options();
+				CUtilities::AddOrMove( oOptions.heHexEditorOptions.vDivisionOffsetHistory, ndpParms.swsExpression );
+				m_pmhMemHack->SetOptions( oOptions );
+			}
+		}
+	}
+
+	/**
+	 * Sets the byte order of the current tab (View -> Endian) and updates everything that shows values.
+	 *
+	 * \param _bBigEndian If true, the tab becomes big-endian.
+	 **/
+	void CDeusHexMachinaWindow::SetEndian( bool _bBigEndian ) {
+		auto phecControl = CurrentEditor();
+		if ( !phecControl ) { return; }
+		phecControl->SetBigEndian( _bBigEndian );
+		UpdateStatusBar_Endian();
+		if ( m_piInspector ) { m_piInspector->Refresh(); }
+	}
+
+	/**
+	 * Changes one of the status-bar formats (View -> Status Bar) and updates the status bar.
+	 *
+	 * \param _pui32Field The field of the Hex Editor options to change.
+	 * \param _ui32Fmt The new format.
+	 **/
+	void CDeusHexMachinaWindow::SetStatusFormat( uint32_t MX_OPTIONS::MX_HEX_EDITOR::* _pui32Field, uint32_t _ui32Fmt ) {
+		if ( !m_pmhMemHack ) { return; }
+		try {
+			MX_OPTIONS oOptions = m_pmhMemHack->Options();
+			oOptions.heHexEditorOptions.*_pui32Field = _ui32Fmt;
+			m_pmhMemHack->SetOptions( oOptions );
+		}
+		catch ( ... ) { return; }
+		UpdateStatusBar_Size();
+		UpdateStatusBar_PosValue_StartSize();
+	}
+
+	/**
+	 * Formats a position, size, or selection size for the status bar.
+	 *
+	 * \param _ui64Value The address or number of bytes.
+	 * \param _ui32Fmt The format (an MX_STATUS_FMT value).
+	 * \param _bCount If true, _ui64Value is a number of bytes (lines and shorts are rounded up); otherwise it is an address
+	 *	(lines are counted from 1).
+	 * \param _bCommas If true, decimal numbers have commas between groups of 3 digits.
+	 * \param _ui32Bpr The number of bytes per row (for lines).
+	 * \return Returns the text.
+	 **/
+	CSecureWString CDeusHexMachinaWindow::StatusNumber( uint64_t _ui64Value, uint32_t _ui32Fmt, bool _bCount, bool _bCommas, uint32_t _ui32Bpr ) {
+		CSecureWString swsRet;
+		try {
+			uint64_t ui64Val = _ui64Value;
+			switch ( _ui32Fmt ) {
+				case MX_SBF_LINE_DEC : {
+					const uint64_t ui64Bpr = std::max<uint32_t>( _ui32Bpr, 1 );
+					ui64Val = _bCount ? (ui64Val / ui64Bpr + ((ui64Val % ui64Bpr) ? 1 : 0)) : (ui64Val / ui64Bpr + 1);
+					break;
+				}
+				case MX_SBF_SHORT_HEX : {}		MX_FALLTHROUGH
+				case MX_SBF_SHORT_DEC : {
+					ui64Val = _bCount ? ((ui64Val >> 1) + (ui64Val & 1)) : (ui64Val >> 1);
+					break;
+				}
+			}
+			std::wstring wsHex;
+			switch ( _ui32Fmt ) {
+				case MX_SBF_BYTE_HEX : {}		MX_FALLTHROUGH
+				case MX_SBF_SHORT_HEX : {
+					CUtilities::ToHex( ui64Val, wsHex, 1 );
+					swsRet = CSecureWString( wsHex );
+					break;
+				}
+				case MX_SBF_BYTE_OCT : {
+					CUtilities::ToOct( ui64Val, wsHex, 1 );
+					swsRet = CSecureWString( wsHex );
+					break;
+				}
+				case MX_SBF_BYTE_DEC_HEX : {
+					AppendDecimal( swsRet, ui64Val, _bCommas );
+					swsRet.push_back( L' ' );
+					swsRet.push_back( L'[' );
+					CUtilities::ToHex( ui64Val, wsHex, 1 );
+					swsRet += wsHex;
+					swsRet.push_back( L']' );
+					break;
+				}
+				default : {
+					AppendDecimal( swsRet, ui64Val, _bCommas );
+				}
+			}
+		}
+		catch ( ... ) {}
+		return swsRet;
+	}
+
+	/**
+	 * Appends a number in decimal.
+	 *
+	 * \param _swsText The text to which to append the number.
+	 * \param _ui64Value The number.
+	 * \param _bCommas If true, commas are put between groups of 3 digits.
+	 **/
+	void CDeusHexMachinaWindow::AppendDecimal( CSecureWString &_swsText, uint64_t _ui64Value, bool _bCommas ) {
+		const std::wstring wsDigits = std::to_wstring( _ui64Value );
+		for ( size_t I = 0; I < wsDigits.size(); ++I ) {
+			if ( _bCommas && I && ((wsDigits.size() - I) % 3) == 0 ) { _swsText.push_back( L',' ); }
+			_swsText.push_back( wsDigits[I] );
+		}
+	}
+
+
 	// Sets a status-bar item’s text and "warning" status.
 	void CDeusHexMachinaWindow::SetStatusBarText( const wchar_t * _pwcText, bool _bWarning, size_t _sIdx, bool _bUpdateStore ) {
 		auto psbStatus = StatusBar();
@@ -6054,7 +6284,7 @@ namespace mx {
 		if ( phecControl ) {
 			auto psbStatus = StatusBar();
 			if ( psbStatus ) {
-				psbStatus->SetTextW( MX_SB_ENDIAN, 0, phecControl->IsBigEndian() ? L"BIG" : L"LIT" );
+				psbStatus->SetTextW( MX_SB_ENDIAN, 0, (phecControl->IsBigEndian() ? _DEC_WS_455CA0C3_BIG : _DEC_WS_CB7CCC17_LIT).c_str() );
 			}
 		}
 	}
@@ -6090,17 +6320,9 @@ namespace mx {
 			auto psbStatus = StatusBar();
 			if ( psbStatus ) {
 				CSecureWString swsTmp = _DEC_WS_FBA37944_Size__;
-				
-				const std::locale lLoc( "" );
-				swsTmp += std::format( lLoc, L"{:L}\n", phecControl->Size() );
-				/*CSecureWString swsSize = std::to_wstring( phecControl->Size() );
-				int32_t iCommIdx = int32_t( swsSize.size() ) - 3;
-				while ( iCommIdx > 0 ) {
-					swsSize.insert( swsSize.begin() + iCommIdx, L',' );
-					iCommIdx -= 3;
-				}
-				swsTmp += swsSize;*/
-
+				const uint32_t ui32Fmt = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions.ui32StatusSizeFmt : uint32_t( MX_SBF_BYTE_DEC );
+				const bool bCommas = !m_pmhMemHack || m_pmhMemHack->Options().heHexEditorOptions.bStatusSizeCommas;
+				swsTmp += StatusNumber( phecControl->Size(), ui32Fmt, true, bCommas, phecControl->BytesPerRow() );
 				psbStatus->SetTextW( MX_SB_FILE_SIZE, 0, swsTmp.c_str() );
 			}
 		}
@@ -6118,6 +6340,9 @@ namespace mx {
 			if ( phecControl ) {
 				auto psbStatus = StatusBar();
 				if ( psbStatus ) {
+					const MX_OPTIONS::MX_HEX_EDITOR heDefault;
+					const MX_OPTIONS::MX_HEX_EDITOR & heOpts = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions : heDefault;
+					const uint32_t ui32Bpr = phecControl->BytesPerRow();
 					std::wstring wsTmp, wsTmp2;
 					uint64_t ui64Start = phecControl->GetSelctStartOrCaret();
 					// A custom starting address is added to the position shown, and OFFSET says so.
@@ -6130,27 +6355,37 @@ namespace mx {
 						wsTmp += _DEC_WS_D504F73B_Pos__;
 					}
 					const uint64_t ui64Shown = ui64Start + ui64Bias;
-					wsTmp += std::format( L"{} [{}]", ui64Shown, CUtilities::ToHex( ui64Shown, wsTmp2, 0 ) );
+					wsTmp += StatusNumber( (heOpts.ui32StatusPosFmt == MX_SBF_LINE_DEC) ? ui64Start : ui64Shown, heOpts.ui32StatusPosFmt, false, false, ui32Bpr ).c_str();
 					psbStatus->SetTextW( MX_SB_POSITION_START, 0, wsTmp.c_str() );
 
 					if ( phecControl->HasSelection() ) {
 						wsTmp = _DEC_WS_EA6389C2_Sel__;
-						auto ui64Total = phecControl->GetTotalSelectedBytes();
-						wsTmp2.clear();
-						wsTmp += std::format( L"{} [{}]", ui64Total, CUtilities::ToHex( ui64Total, wsTmp2, 0 ) );
+						wsTmp += StatusNumber( phecControl->GetTotalSelectedBytes(), heOpts.ui32StatusSelFmt, true, false, ui32Bpr ).c_str();
 						psbStatus->SetTextW( MX_SB_VALUE_SEL, 0, wsTmp.c_str() );
 					}
 					else {
-						if ( ui64Start >= phecControl->Size() ) {
-							psbStatus->SetTextW( MX_SB_VALUE_SEL, 0, L"" );
+						if ( ui64Start >= phecControl->Size() || heOpts.ui32StatusValueFmt == MX_SBV_NONE ) {
+							psbStatus->SetTextW( MX_SB_VALUE_SEL, 0, std::wstring().c_str() );
 						}
 						else {
 							wsTmp = _DEC_WS_ADE191E5_Val__;
 							std::vector<uint8_t> vReadMe;
-							if ( phecControl->Read( ui64Start, vReadMe, 1 ) ) {
-								wsTmp2.clear();
-								wsTmp += std::format( L"{} [{}]", vReadMe[0], CUtilities::ToHex( vReadMe[0], wsTmp2, 0 ) );
-								psbStatus->SetTextW( MX_SB_VALUE_SEL, 0, wsTmp.c_str() );
+							if ( phecControl->Read( ui64Start, vReadMe, 1 ) && vReadMe.size() ) {
+								const uint64_t ui64Val = vReadMe[0];
+								if ( heOpts.ui32StatusValueFmt != MX_SBV_HEX ) { wsTmp += std::to_wstring( ui64Val ); }
+								if ( heOpts.ui32StatusValueFmt == MX_SBV_HEX ) { CUtilities::ToHex( ui64Val, wsTmp, 2 ); }
+								else if ( heOpts.ui32StatusValueFmt == MX_SBV_DEC_HEX || heOpts.ui32StatusValueFmt == MX_SBV_DEC_HEX_BIN ) {
+									wsTmp.push_back( L' ' );
+									wsTmp.push_back( L'[' );
+									CUtilities::ToHex( ui64Val, wsTmp, 2 );
+									wsTmp.push_back( L']' );
+									if ( heOpts.ui32StatusValueFmt == MX_SBV_DEC_HEX_BIN ) {
+										wsTmp.push_back( L' ' );
+										wsTmp.push_back( L'[' );
+										CUtilities::ToBinary( ui64Val, wsTmp, 8 );
+										wsTmp.push_back( L']' );
+									}
+								}
 							}
 							else {
 								wsTmp += _DEC_WS_968230B3_N_A;
@@ -7237,6 +7472,89 @@ namespace mx {
 				case Layout::MX_M_VIEW_HIGHLIGHTING_POINTERS : {
 					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetHighlightingPointers()) ? MFS_CHECKED : MFS_UNCHECKED ) };
 					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_SEL : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetAutoHighlightSel()) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_CASE : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetAutoHighlightCase()) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_HIGHLIGHTING_AUTO_HIGHLIGHT_OPS_WORD : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE, .fState = UINT( (phecControl && phecControl->GetAutoHighlightWord()) ? MFS_CHECKED : MFS_UNCHECKED ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_DIVISION_LINES_SET_STARTING : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
+						.fState = UINT( (phecControl ? MFS_ENABLED : MFS_DISABLED) | ((phecControl && phecControl->GetDivisionOffset()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_HEX : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_DEC : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_DEC_HEX : {}			MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_OCT : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_LINE_DEC : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_SHORT_HEX : {}			MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_SHORT_DEC : {
+					const uint32_t ui32Fmt = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions.ui32StatusPosFmt : uint32_t( MX_SBF_BYTE_DEC_HEX );
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((uiId - Layout::MX_M_VIEW_STATUS_BAR_POS_FMT_BYTE_HEX == ui32Fmt) ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_HEX : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_DEC : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_DEC_HEX : {}	MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_OCT : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_LINE_DEC : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_SHORT_HEX : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_SHORT_DEC : {
+					const uint32_t ui32Fmt = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions.ui32StatusSizeFmt : uint32_t( MX_SBF_BYTE_DEC );
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((uiId - Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_BYTE_HEX == ui32Fmt) ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
+				case Layout::MX_M_VIEW_STATUS_BAR_FILE_SIZE_FMT_COMMAS : {
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((!m_pmhMemHack || m_pmhMemHack->Options().heHexEditorOptions.bStatusSizeCommas) ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_HEX : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_DEC : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_DEC_HEX : {}	MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_OCT : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_LINE_DEC : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_SHORT_HEX : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_SHORT_DEC : {
+					const uint32_t ui32Fmt = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions.ui32StatusSelFmt : uint32_t( MX_SBF_BYTE_DEC_HEX );
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((uiId - Layout::MX_M_VIEW_STATUS_BAR_SEL_SIZE_FMT_BYTE_HEX == ui32Fmt) ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
+				case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_HEX : {}				MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC_HEX : {}			MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC_HEX_BIN : {}		MX_FALLTHROUGH
+				case Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_NONE : {
+					const uint32_t ui32Fmt = m_pmhMemHack ? m_pmhMemHack->Options().heHexEditorOptions.ui32StatusValueFmt : uint32_t( MX_SBV_DEC_HEX );
+					::CheckMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((uiId - Layout::MX_M_VIEW_STATUS_BAR_BYTE_VAL_FMT_DEC == ui32Fmt) ? MF_CHECKED : MF_UNCHECKED) );
+					break;
+				}
+				case Layout::MX_M_VIEW_ENDIAN_LE : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE | MIIM_FTYPE, .fType = MFT_RADIOCHECK,
+						.fState = UINT( (phecControl ? MFS_ENABLED : MFS_DISABLED) | ((phecControl && !phecControl->IsBigEndian()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_ENDIAN_BE : {
+					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE | MIIM_FTYPE, .fType = MFT_RADIOCHECK,
+						.fState = UINT( (phecControl ? MFS_ENABLED : MFS_DISABLED) | ((phecControl && phecControl->IsBigEndian()) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+					::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					break;
+				}
+				case Layout::MX_M_VIEW_ENDIAN_TOGGLE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (phecControl ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 

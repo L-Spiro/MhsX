@@ -115,6 +115,13 @@ namespace mx {
 			std::vector<CSecureWString>	vLineWidthHistory;
 			std::vector<CSecureWString>	vGroupWidthHistory;
 			std::vector<CSecureWString>	vDivisionLinesHistory;
+			std::vector<CSecureWString>	vDivisionOffsetHistory;
+
+			uint32_t					ui32StatusPosFmt				= 2;
+			uint32_t					ui32StatusSizeFmt				= 1;
+			bool						bStatusSizeCommas				= true;
+			uint32_t					ui32StatusSelFmt				= 2;
+			uint32_t					ui32StatusValueFmt				= 2;
 		}								heHexEditorOptions;
 	};
 

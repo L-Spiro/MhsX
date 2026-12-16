@@ -141,6 +141,12 @@ namespace mx {
 			SaveStrings( _oOptions.heHexEditorOptions.vLineWidthHistory, _DEC_S_656D8F45_LineWidthHistory, peOptions );
 			SaveStrings( _oOptions.heHexEditorOptions.vGroupWidthHistory, _DEC_S_4E2F59E0_GroupWidthHistory, peOptions );
 			SaveStrings( _oOptions.heHexEditorOptions.vDivisionLinesHistory, _DEC_S_68683655_DivisionLinesHistory, peOptions );
+			SaveStrings( _oOptions.heHexEditorOptions.vDivisionOffsetHistory, _DEC_S_BB928377_DivisionOffsetHistory, peOptions );
+			MX_JSON_NUMBER( _DEC_S_8AEE46C0_StatusPositionFormat, _oOptions.heHexEditorOptions.ui32StatusPosFmt, peOptions );
+			MX_JSON_NUMBER( _DEC_S_1F9500B3_StatusSizeFormat, _oOptions.heHexEditorOptions.ui32StatusSizeFmt, peOptions );
+			MX_JSON_BOOL( _DEC_S_D946436A_StatusSizeCommas, _oOptions.heHexEditorOptions.bStatusSizeCommas, peOptions );
+			MX_JSON_NUMBER( _DEC_S_D3CA7259_StatusSelectionFormat, _oOptions.heHexEditorOptions.ui32StatusSelFmt, peOptions );
+			MX_JSON_NUMBER( _DEC_S_66AFB78D_StatusValueFormat, _oOptions.heHexEditorOptions.ui32StatusValueFmt, peOptions );
 
 			if ( hsHexSettings.bValid ) { SaveHexSettings( hsHexSettings, MX_AddContainer( peHex, _DEC_S_1C33C293_Settings, false ) ); }
 			if ( vFileBookmarks.size() ) { SaveFileBookmarks( vFileBookmarks, MX_AddContainer( peHex, _DEC_S_FA2343E3_Bookmarks, true ) ); }
@@ -207,6 +213,14 @@ namespace mx {
 					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_4E2F59E0_GroupWidthHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vGroupWidthHistory = std::move( vTmp ); }
 					vTmp.clear();
 					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_68683655_DivisionLinesHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vDivisionLinesHistory = std::move( vTmp ); }
+					vTmp.clear();
+					if ( LoadStrings( pjvOptions, pjcContainer, _DEC_S_BB928377_DivisionOffsetHistory, vTmp, MX_MAX_HISTORY ) ) { heHex.vDivisionOffsetHistory = std::move( vTmp ); }
+					double dFmt = 0.0;
+					if ( GetNumber( pjvOptions, pjcContainer, _DEC_S_8AEE46C0_StatusPositionFormat, dFmt ) && dFmt >= 0.0 && dFmt < 7.0 ) { heHex.ui32StatusPosFmt = uint32_t( dFmt ); }
+					if ( GetNumber( pjvOptions, pjcContainer, _DEC_S_1F9500B3_StatusSizeFormat, dFmt ) && dFmt >= 0.0 && dFmt < 7.0 ) { heHex.ui32StatusSizeFmt = uint32_t( dFmt ); }
+					GetBool( pjvOptions, pjcContainer, _DEC_S_D946436A_StatusSizeCommas, heHex.bStatusSizeCommas );
+					if ( GetNumber( pjvOptions, pjcContainer, _DEC_S_D3CA7259_StatusSelectionFormat, dFmt ) && dFmt >= 0.0 && dFmt < 7.0 ) { heHex.ui32StatusSelFmt = uint32_t( dFmt ); }
+					if ( GetNumber( pjvOptions, pjcContainer, _DEC_S_66AFB78D_StatusValueFormat, dFmt ) && dFmt >= 0.0 && dFmt < 5.0 ) { heHex.ui32StatusValueFmt = uint32_t( dFmt ); }
 				}
 
 				MX_HEX_SETTINGS hsTmp;

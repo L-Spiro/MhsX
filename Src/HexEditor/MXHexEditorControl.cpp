@@ -2121,6 +2121,7 @@ namespace mx {
 				const int32_t i32NewW = MiniMapClampWidth( m_mmsMiniMap.i32DragStartWidth + i32Delta );
 				if ( i32NewW != CurStyle()->i32MiniMapWidthPx ) {
 					CurStyle()->i32MiniMapWidthPx = i32NewW;
+					UpdateScrollbars();
 					::InvalidateRect( Wnd(), NULL, FALSE );
 				}
 
@@ -2782,6 +2783,7 @@ namespace mx {
 				const uint64_t ui64BufAddr = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
 				const size_t sBufCap = size_t( (m_sdScrollView[m_eaEditAs].i32PageLines + 1) * RowBytes() );
 				if MX_LIKELY( m_pheiTarget->Read( ui64BufAddr, m_bCurBuffer, sBufCap ) ) {
+					FindAutoHighlights( ui64BufAddr, sBufCap );
 					// What the edit box would write is shown in both areas.
 					const CHexEditorInterface::CBuffer &bShown = DisplayBuffer( ui64BufAddr, sBufCap );
 					int32_t i32Top = GetRulerHeightPx();
@@ -3343,6 +3345,9 @@ namespace mx {
 		switch ( _dfFmt ) {
 			case MX_DF_CHAR : { bDivLines = false; break; }
 		}
+		const uint64_t ui64DivPhase = stAll.ui64DivisionSpacing ? (stAll.ui64DivisionSpacing - (stAll.ui64DivisionOffset % stAll.ui64DivisionSpacing)) % stAll.ui64DivisionSpacing : 0;
+		const COLORREF crAutoHighlight = MX_GetRgbValue( ForeColors()->crAutoHighlight );
+		const bool bAutoHighlight = !m_vAutoHighlights.empty() && MX_GetAValue( ForeColors()->crAutoHighlight );
 		
 		std::vector<COLORREF> vBgColors;
 		try {
@@ -3427,13 +3432,41 @@ namespace mx {
 						rRect.right = iL2 + iW2 + 1;
 						rRect.bottom = iY + iLineAdv;
 
-						uint64_t ui64ThisMod = ui64ColAddr % stAll.ui64DivisionSpacing;
-						uint64_t ui64ThisDiv = ui64ColAddr / stAll.ui64DivisionSpacing;
-						lsw::CHelpers::DrawRectOutlineMasked( _hDc, rRect,
-							//(ui64ThisAddr >= ui32Bpr && ((ui64ThisAddr - ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod) ? lsw::CHelpers::LSW_RS_TOP : 0) |																						// Cell above this one.
-							(((ui64ColAddr + ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod && (ui64ColAddr + ui32Bpr) / stAll.ui64DivisionSpacing != ui64ThisDiv) ? lsw::CHelpers::LSW_RS_BOTTOM : 0) |											// Cell below this one.
-							((((ui64ColAddr + 1) % stAll.ui64DivisionSpacing) == 0) ? lsw::CHelpers::LSW_RS_RIGHT : 0),																																// Cell to the right.
-							MX_GetRgbValue( ForeColors()->crDivisionLines ) );
+						const uint64_t ui64DivAddr = ui64ColAddr + ui64DivPhase;
+						uint64_t ui64ThisMod = ui64DivAddr % stAll.ui64DivisionSpacing;
+						uint64_t ui64ThisDiv = ui64DivAddr / stAll.ui64DivisionSpacing;
+						UINT uiMask;
+						if ( ui64ColAddr >= stAll.ui64DivisionOffset ) {
+							uiMask = (((ui64DivAddr + ui32Bpr) % stAll.ui64DivisionSpacing != ui64ThisMod && (ui64DivAddr + ui32Bpr) / stAll.ui64DivisionSpacing != ui64ThisDiv) ? lsw::CHelpers::LSW_RS_BOTTOM : 0) |
+								((((ui64DivAddr + 1) % stAll.ui64DivisionSpacing) == 0) ? lsw::CHelpers::LSW_RS_RIGHT : 0);
+						}
+						else {
+							uiMask = ((ui64ColAddr + 1 == stAll.ui64DivisionOffset) ? lsw::CHelpers::LSW_RS_RIGHT : 0) |
+								((ui64ColAddr + ui32Bpr >= stAll.ui64DivisionOffset && stAll.ui64DivisionSpacing > ui32Bpr) ? lsw::CHelpers::LSW_RS_BOTTOM : 0);
+						}
+						if ( uiMask ) {
+							lsw::CHelpers::DrawRectOutlineMasked( _hDc, rRect, uiMask, MX_GetRgbValue( ForeColors()->crDivisionLines ) );
+						}
+					}
+					if ( bAutoHighlight ) {
+						const size_t sMatch = AutoHighlightAt( ui64ThisAddr );
+						if ( sMatch != SIZE_MAX ) {
+							int32_t iL2, iW2;
+							GetBackgrondRectForIndex( _dfFmt, J, _iXLeft, iL2, iW2 );
+							lsw::LSW_RECT rRect;
+							rRect.top = iY - 1;
+							rRect.left = iL2 - 1;
+							rRect.right = iL2 + iW2 + 1;
+							rRect.bottom = iY + iLineAdv;
+							const uint64_t ui64RowStart = ui64StartAddress + I * ui32Bpr;
+							auto fSame = [&]( uint64_t _ui64Addr ) { return AutoHighlightAt( _ui64Addr ) == sMatch; };
+							UINT uiMask = 0;
+							if ( J == 0 || !fSame( ui64RowStart + SwapColumn( uint32_t( J - 1 ), _dfFmt, _bRightArea ) ) ) { uiMask |= lsw::CHelpers::LSW_RS_LEFT; }
+							if ( uint32_t( J + 1 ) >= ui32Bpr || !fSame( ui64RowStart + SwapColumn( uint32_t( J + 1 ), _dfFmt, _bRightArea ) ) ) { uiMask |= lsw::CHelpers::LSW_RS_RIGHT; }
+							if ( ui64ThisAddr < ui32Bpr || !fSame( ui64ThisAddr - ui32Bpr ) ) { uiMask |= lsw::CHelpers::LSW_RS_TOP; }
+							if ( !fSame( ui64ThisAddr + ui32Bpr ) ) { uiMask |= lsw::CHelpers::LSW_RS_BOTTOM; }
+							lsw::CHelpers::DrawRectOutlineMasked( _hDc, rRect, uiMask, crAutoHighlight );
+						}
 					}
 					if ( J % ui32Stride != 0 ) { continue; }
 					switch ( _dfFmt ) {
@@ -4931,6 +4964,99 @@ namespace mx {
 		RecalcAndInvalidate();
 		if ( m_pwHexParent ) { m_pwHexParent->UpdateStatusBar_PosValue_StartSize(); }
 		return true;
+	}
+
+	/**
+	 * Finds the other occurrences of the selected bytes that are in view, for Auto-Highlight Selection.  Fills m_vAutoHighlights.
+	 *
+	 * \param _ui64BufAddr The first address in view.
+	 * \param _sBufSize The number of bytes in view.
+	 **/
+	void CHexEditorControl::FindAutoHighlights( uint64_t _ui64BufAddr, size_t _sBufSize ) {
+		m_vAutoHighlights.clear();
+		const MX_STYLE & stAll = (*CurStyle());
+		if ( !stAll.bAutoHighlightSel || !m_pheiTarget || !m_sSel.HasSelection() || SelectionIsColumn() ) { return; }
+		try {
+			const uint64_t ui64Size = Size();
+			const uint64_t ui64SelStart = GetSelctStartOrCaret();
+			const uint64_t ui64Len = GetTotalSelectedBytes();
+			if ( !ui64Len || ui64Len > MX_AUTO_HIGHLIGHT_MAX || ui64SelStart >= ui64Size || ui64Len > ui64Size - ui64SelStart ) { return; }
+			const size_t sLen = size_t( ui64Len );
+			CHexEditorInterface::CBuffer bPattern;
+			if ( !m_pheiTarget->Read( ui64SelStart, bPattern, sLen ) || bPattern.size() < sLen ) { return; }
+
+			const uint64_t ui64From = (_ui64BufAddr > ui64Len) ? (_ui64BufAddr - ui64Len) : 0;
+			const uint64_t ui64To = std::min<uint64_t>( ui64Size, _ui64BufAddr + uint64_t( _sBufSize ) + ui64Len );
+			if ( ui64To <= ui64From || ui64To - ui64From < ui64Len ) { return; }
+			CHexEditorInterface::CBuffer bData;
+			if ( !m_pheiTarget->Read( ui64From, bData, size_t( ui64To - ui64From ) ) ) { return; }
+			const size_t sData = std::min<size_t>( bData.size(), size_t( ui64To - ui64From ) );
+
+			auto fLower = []( uint8_t _ui8Val ) -> uint8_t { return (_ui8Val >= 'A' && _ui8Val <= 'Z') ? uint8_t( _ui8Val + ('a' - 'A') ) : _ui8Val; };
+			auto fWordChar = []( uint8_t _ui8Val ) {
+				return (_ui8Val >= 'A' && _ui8Val <= 'Z') || (_ui8Val >= 'a' && _ui8Val <= 'z') || (_ui8Val >= '0' && _ui8Val <= '9') || _ui8Val == '_';
+			};
+			const bool bCase = stAll.bAutoHighlightCase;
+			const bool bWord = stAll.bAutoHighlightWord;
+			for ( size_t I = 0; I + sLen <= sData; ) {
+				bool bMatch = true;
+				for ( size_t J = 0; J < sLen; ++J ) {
+					if ( bCase ? (bData[I+J] != bPattern[J]) : (fLower( bData[I+J] ) != fLower( bPattern[J] )) ) {
+						bMatch = false;
+						break;
+					}
+				}
+				if ( bMatch && bWord ) {
+					const uint64_t ui64At = ui64From + I;
+					uint8_t ui8Before = 0, ui8After = 0;
+					bool bHaveBefore = false, bHaveAfter = false;
+					if ( I ) {
+						ui8Before = bData[I-1];
+						bHaveBefore = true;
+					}
+					else if ( ui64At ) {
+						CHexEditorInterface::CBuffer bOne;
+						if ( m_pheiTarget->Read( ui64At - 1, bOne, 1 ) && bOne.size() ) {
+							ui8Before = bOne[0];
+							bHaveBefore = true;
+						}
+					}
+					if ( I + sLen < sData ) {
+						ui8After = bData[I+sLen];
+						bHaveAfter = true;
+					}
+					else if ( ui64At + ui64Len < ui64Size ) {
+						CHexEditorInterface::CBuffer bOne;
+						if ( m_pheiTarget->Read( ui64At + ui64Len, bOne, 1 ) && bOne.size() ) {
+							ui8After = bOne[0];
+							bHaveAfter = true;
+						}
+					}
+					if ( (bHaveBefore && fWordChar( ui8Before )) || (bHaveAfter && fWordChar( ui8After )) ) { bMatch = false; }
+				}
+				if ( bMatch ) {
+					const uint64_t ui64At = ui64From + I;
+					if ( ui64At != ui64SelStart ) { m_vAutoHighlights.push_back( { ui64At, ui64At + ui64Len } ); }
+					I += sLen;
+				}
+				else { ++I; }
+			}
+		}
+		catch ( ... ) { m_vAutoHighlights.clear(); }
+	}
+
+	/**
+	 * Finds the Auto-Highlight Selection range that holds an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the index of the range in m_vAutoHighlights, or SIZE_MAX.
+	 **/
+	size_t CHexEditorControl::AutoHighlightAt( uint64_t _ui64Address ) const {
+		auto aIt = std::upper_bound( m_vAutoHighlights.begin(), m_vAutoHighlights.end(), _ui64Address,
+			[]( uint64_t _ui64Addr, const std::pair<uint64_t, uint64_t> &_pRange ) { return _ui64Addr < _pRange.first; } );
+		if ( aIt == m_vAutoHighlights.begin() ) { return SIZE_MAX; }
+		--aIt;
+		return (_ui64Address < (*aIt).second) ? size_t( aIt - m_vAutoHighlights.begin() ) : SIZE_MAX;
 	}
 
 	// Gets the total number of lines based on which view type is active.

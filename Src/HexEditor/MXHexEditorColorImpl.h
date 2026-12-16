@@ -27,6 +27,7 @@ MX_COLOR( DebugActiveLine,						_DEC_WS_42A30D8E_Debug_Active_Line,				MX_RGBA( 
 MX_COLOR( ScrollIndicatorLine,					_DEC_WS_0075DEAE_Scroll_Indicator_Line,			MX_RGBA( 0x00, 0x00, 0x00, 0x00 ), MX_RGBA( 0x42, 0x42, 0x42, 0xFF ) );				// 100%.
 MX_COLOR( MiddleClickScroller,					_DEC_WS_A14CC119_Middle_Click_Scroller,			MX_RGBA( 0x22, 0x21, 0x1F, 0xFF ), MX_RGBA( 0x96, 0x96, 0x96, 0xC2 ) );				// 76%.
 MX_COLOR( WordWrapIndicator,					_DEC_WS_25DF8A7C_Word_Wrap_Indicator,			MX_RGBA( 0x57, 0x57, 0x57, 0xFF ), MX_RGBA( 0x00, 0x00, 0x00, 0x00 ) );
+MX_COLOR( AutoHighlight,						_DEC_WS_647DAE8D_Auto_Highlight_Selection,					MX_RGBA( 0xFF, 0xA5, 0x00, 0xFF ), MX_RGBA( 0x00, 0x00, 0x00, 0x00 ) );
 MX_COLOR( MatchBraceTag,						_DEC_WS_A0895063_Match_Brace_Tag,				MX_RGBA( 0x81, 0x81, 0x81, 0xFF ), MX_RGBA( 0x00, 0x00, 0x00, 0x00 ) );
 MX_COLOR( AutoHighlightSelection,				_DEC_WS_647DAE8D_Auto_Highlight_Selection,		MX_RGBA( 0x81, 0x81, 0x81, 0xFF ), MX_RGBA( 0x00, 0x00, 0x00, 0x00 ) );
 MX_COLOR( SectionLines,							_DEC_WS_509D3017_Section_Lines,					MX_RGBA( 0x5B, 0x5B, 0x5B, 0xFF ), MX_RGBA( 0x00, 0x00, 0x00, 0x00 ) );				// 100%.
