@@ -300,6 +300,17 @@ namespace mx {
 		 */
 		virtual bool								ChildTabClosing( CWidget * _pwChild, INT _iTab ) override;
 
+		/**
+		 * Asked when a tab header is right-clicked (or its menu is opened with the keyboard).  Shows the tab's menu.
+		 *
+		 * \param _pwChild The tab control.
+		 * \param _iTab The index of the tab whose menu is requested.
+		 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \return Returns true if a menu was shown.
+		 */
+		virtual bool								ChildTabContextMenu( CWidget * _pwChild, INT _iTab, INT _iX, INT _iY ) override;
+
 		// Gets the multi-splitter.
 		CMultiSplitter *							MultiSplitter() {
 			return static_cast<CMultiSplitter *>(FindChild( Layout::MX_W_MAIN_SPLITTER ));
@@ -442,11 +453,12 @@ namespace mx {
 		/**
 		 * Shows the menu of a tab when its header is right-clicked.  The right-clicked tab becomes the current tab.
 		 *
+		 * \param _iTab The index of the tab.
 		 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
 		 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
 		 * \return Returns true if a menu was shown.
 		 **/
-		bool										ShowTabContextMenu( INT _iX, INT _iY );
+		bool										ShowTabContextMenu( INT _iTab, INT _iX, INT _iY );
 
 		// Performs an Undo.
 		void										Undo();

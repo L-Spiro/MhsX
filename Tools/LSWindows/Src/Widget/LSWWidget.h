@@ -2250,6 +2250,23 @@ namespace lsw {
 		}
 
 		/**
+		 * Asked when one of a child tab control's headers is right-clicked (or its menu is opened with the keyboard).  Bubbles to the
+		 *	parent by default.
+		 *
+		 * \param _pwChild The child tab control.
+		 * \param _iTab The index of the tab whose menu is requested.
+		 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+		 * \return Returns true if a menu was shown.
+		 */
+		virtual bool						ChildTabContextMenu( CWidget * _pwChild, INT _iTab, INT _iX, INT _iY ) {
+			if ( Parent() ) {
+				return Parent()->ChildTabContextMenu( _pwChild, _iTab, _iX, _iY );
+			}
+			return false;
+		}
+
+		/**
 		 * Asked when the close box of one of a child tab control's headers is clicked, before the tab is closed.  Bubbles to the parent
 		 *	by default.
 		 *

@@ -2106,7 +2106,6 @@ namespace mx {
 	 */
 	CWidget::LSW_HANDLED CDeusHexMachinaWindow::ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) {
 		if ( ShowHexContextMenu( _pwControl, _iX, _iY ) ) { return LSW_H_HANDLED; }
-		if ( _pwControl && _pwControl == Tab() && ShowTabContextMenu( _iX, _iY ) ) { return LSW_H_HANDLED; }
 		return lsw::CMainWindow::ContextMenu( _pwControl, _iX, _iY );
 	}
 
@@ -2192,19 +2191,15 @@ namespace mx {
 	/**
 	 * Shows the menu of a tab when its header is right-clicked.  The right-clicked tab becomes the current tab.
 	 *
+	 * \param _iTab The index of the tab.
 	 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
 	 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
 	 * \return Returns true if a menu was shown.
 	 **/
-	bool CDeusHexMachinaWindow::ShowTabContextMenu( INT _iX, INT _iY ) {
+	bool CDeusHexMachinaWindow::ShowTabContextMenu( INT _iTab, INT _iX, INT _iY ) {
 		auto ptTab = Tab();
 		if ( !ptTab || m_vTabs.empty() ) { return false; }
-		int iTab = ptTab->GetCurSel();
-		if ( !(_iX == -1 && _iY == -1) ) {
-			POINT ptClient = { _iX, _iY };
-			if ( !::ScreenToClient( ptTab->Wnd(), &ptClient ) ) { return false; }
-			iTab = ptTab->HitTestTab( ptClient.x, ptClient.y );
-		}
+		const int iTab = _iTab;
 		if ( iTab < 0 || size_t( iTab ) >= m_vTabs.size() ) { return false; }
 		if ( ptTab->GetCurSel() != iTab ) {
 			ptTab->SetCurSel( iTab );
@@ -2792,6 +2787,20 @@ namespace mx {
 	bool CDeusHexMachinaWindow::ChildTabClosing( CWidget * _pwChild, INT _iTab ) {
 		if ( _pwChild == Tab() && _iTab >= 0 ) { return QueryCloseTab( size_t( _iTab ) ); }
 		return true;
+	}
+
+	/**
+	 * Asked when a tab header is right-clicked (or its menu is opened with the keyboard).  Shows the tab's menu.
+	 *
+	 * \param _pwChild The tab control.
+	 * \param _iTab The index of the tab whose menu is requested.
+	 * \param _iX The horizontal position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+	 * \param _iY The vertical position of the cursor in screen coordinates, or -1 if the menu was opened with the keyboard.
+	 * \return Returns true if a menu was shown.
+	 */
+	bool CDeusHexMachinaWindow::ChildTabContextMenu( CWidget * _pwChild, INT _iTab, INT _iX, INT _iY ) {
+		if ( _pwChild && _pwChild == Tab() ) { return ShowTabContextMenu( _iTab, _iX, _iY ); }
+		return false;
 	}
 
 	/**

@@ -904,18 +904,20 @@ namespace lsw {
 			}
 			case WM_RBUTTONUP : {
 				::CallWindowProcW( reinterpret_cast<WNDPROC>(pOld), _hWnd, _uMsg, _wParam, pmwThis->ToNativePoint( _lParam ) );
-				POINT pScreen = { GET_X_LPARAM( _lParam ), GET_Y_LPARAM( _lParam ) };
-				HWND hParent = ::GetParent( _hWnd );
-				if ( hParent && ::ClientToScreen( _hWnd, &pScreen ) ) {
-					::SendMessageW( hParent, WM_CONTEXTMENU, reinterpret_cast<WPARAM>(_hWnd), MAKELPARAM( pScreen.x, pScreen.y ) );
+				const POINT pClient = { GET_X_LPARAM( _lParam ), GET_Y_LPARAM( _lParam ) };
+				const INT iTab = pmwThis->TabFromPoint( pClient );
+				POINT pScreen = pClient;
+				if ( iTab >= 0 && ::ClientToScreen( _hWnd, &pScreen ) ) {
+					pmwThis->ChildTabContextMenu( pmwThis, iTab, pScreen.x, pScreen.y );
 				}
 				return 0;
 			}
 			case WM_CONTEXTMENU : {
 				if ( reinterpret_cast<HWND>(_wParam) == _hWnd ) {
-					if ( GET_X_LPARAM( _lParam ) != -1 || GET_Y_LPARAM( _lParam ) != -1 ) { return 0; }
-					HWND hParent = ::GetParent( _hWnd );
-					if ( hParent ) { ::SendMessageW( hParent, WM_CONTEXTMENU, _wParam, _lParam ); }
+					if ( GET_X_LPARAM( _lParam ) == -1 && GET_Y_LPARAM( _lParam ) == -1 ) {
+						const INT iTab = pmwThis->GetCurSel();
+						if ( iTab >= 0 ) { pmwThis->ChildTabContextMenu( pmwThis, iTab, -1, -1 ); }
+					}
 					return 0;
 				}
 				break;
