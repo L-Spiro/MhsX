@@ -527,6 +527,10 @@ namespace mx {
 				CopyFilePath();
 				break;
 			}
+			case Layout::MX_M_FILE_COPY_FILE_NAME : {
+				CopyFilePath( true );
+				break;
+			}
 			case Layout::MX_M_FORMAT_UPPERCASE : {}								MX_FALLTHROUGH
 			case Layout::MX_M_FORMAT_LOWERCASE : {}								MX_FALLTHROUGH
 			case Layout::MX_M_FORMAT_CAPITALIZE : {}							MX_FALLTHROUGH
@@ -2217,6 +2221,7 @@ namespace mx {
 			{ FALSE,		Layout::MX_M_FILE_EXPORT_HEX,					FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_33C7BDA7__Export_Hex___, _LEN_33C7BDA7 ),						FALSE },
 			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
 			{ FALSE,		Layout::MX_M_FILE_COPY_FILE_PATH,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AD36D31B_Copy_File__Path, _LEN_AD36D31B ),										FALSE },
+			{ FALSE,		Layout::MX_M_FILE_COPY_FILE_NAME,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F8412612_Copy_File__Name, _LEN_F8412612 ),										FALSE },
 			{ TRUE,			0,												FALSE,		FALSE,		FALSE,		nullptr,  0,																	FALSE },
 			{ FALSE,		Layout::MX_M_EDIT_READ_ONLY,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_03A5AEDB_Read__Only, _LEN_03A5AEDB ),							FALSE },
 			{ FALSE,		Layout::MX_M_EDIT_KEEP_FILE_TIME,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_381FB8E7__Keep_File_Time, _LEN_381FB8E7 ),						FALSE },
@@ -3324,20 +3329,22 @@ namespace mx {
 	}
 
 	/**
-	 * Copies the full path of the current file to the clipboard as text (Copy File Path).
+	 * Copies the full path of the current file, or only its name, to the clipboard as text (Copy File Path, Copy File Name).
+	 *
+	 * \param _bNameOnly If true, only the file name (with its extension) is copied.
 	 **/
-	void CDeusHexMachinaWindow::CopyFilePath() {
+	void CDeusHexMachinaWindow::CopyFilePath( bool _bNameOnly ) {
 		const CHexEditorFile * phefFile = CurrentFile();
 		if ( !phefFile || phefFile->IsUntitled() ) { return; }
 		try {
-			const std::wstring wsPath = phefFile->Path().wstring();
+			const std::wstring wsPath = _bNameOnly ? phefFile->Path().filename().wstring() : phefFile->Path().wstring();
 			if ( wsPath.empty() ) { return; }
 			lsw::LSW_CLIPBOARD cbClipBoard( Wnd(), true );
 			if ( cbClipBoard.SetText( wsPath.c_str(), wsPath.size() ) ) {
-				SetStatusBarText( _DEC_WS_A4DBD29D_Copied_the_file_path_.c_str(), false );
+				SetStatusBarText( (_bNameOnly ? _DEC_WS_DD521DCC_Copied_the_file_name_ : _DEC_WS_A4DBD29D_Copied_the_file_path_).c_str(), false );
 			}
 			else {
-				SetStatusBarText( _DEC_WS_DFDD78A8_Failed_to_copy_the_file_path_.c_str(), true );
+				SetStatusBarText( (_bNameOnly ? _DEC_WS_A654B7F9_Failed_to_copy_the_file_name_ : _DEC_WS_DFDD78A8_Failed_to_copy_the_file_path_).c_str(), true );
 			}
 		}
 		catch ( ... ) {
@@ -6662,7 +6669,8 @@ namespace mx {
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bTabIsOpen && m_vTabs.size() > 1) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
-				case Layout::MX_M_FILE_COPY_FILE_PATH : {
+				case Layout::MX_M_FILE_COPY_FILE_PATH : {}							MX_FALLTHROUGH
+				case Layout::MX_M_FILE_COPY_FILE_NAME : {
 					const CHexEditorFile * phefFile = CurrentFile();
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((phefFile && !phefFile->IsUntitled()) ? MF_ENABLED : MF_GRAYED) );
 					break;

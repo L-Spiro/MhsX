@@ -28882,3 +28882,30 @@
 #define _DEC_S_DFDD78A8_Failed_to_copy_the_file_path_ mx::CStringDecoder::DecodeToString( _T_DFDD78A8_Failed_to_copy_the_file_path_, _LEN_DFDD78A8 )
 #define _DEC_WS_DFDD78A8_Failed_to_copy_the_file_path_ mx::CStringDecoder::DecodeToWString( _T_DFDD78A8_Failed_to_copy_the_file_path_, _LEN_DFDD78A8 )
 
+// Copy File &Name
+
+#define _T_F8412612_Copy_File__Name "\xCB\x3D\x40\x14\xB2\x0F\xF7\x33\x35\xE8\xEF\x1C\xF3\x08\x2C"
+#define _LEN_F8412612 15
+#define _T_LEN_F8412612_Copy_File__Name _T_F8412612_Copy_File__Name, _LEN_F8412612
+#define _DEC_F8412612_Copy_File__Name( STR ) mx::CStringDecoder::Decode( _T_F8412612_Copy_File__Name, _LEN_F8412612, STR )
+#define _DEC_S_F8412612_Copy_File__Name mx::CStringDecoder::DecodeToString( _T_F8412612_Copy_File__Name, _LEN_F8412612 )
+#define _DEC_WS_F8412612_Copy_File__Name mx::CStringDecoder::DecodeToWString( _T_F8412612_Copy_File__Name, _LEN_F8412612 )
+
+// Copied the file name.
+
+#define _T_DD521DCC_Copied_the_file_name_ "\xCB\x3D\x40\x04\xF7\x2D\xAE\x3B\x38\x2D\xE9\x34\xFB\x07\x2C\xA8\x3C\x31\x08\xF7\xF7"
+#define _LEN_DD521DCC 21
+#define _T_LEN_DD521DCC_Copied_the_file_name_ _T_DD521DCC_Copied_the_file_name_, _LEN_DD521DCC
+#define _DEC_DD521DCC_Copied_the_file_name_( STR ) mx::CStringDecoder::Decode( _T_DD521DCC_Copied_the_file_name_, _LEN_DD521DCC, STR )
+#define _DEC_S_DD521DCC_Copied_the_file_name_ mx::CStringDecoder::DecodeToString( _T_DD521DCC_Copied_the_file_name_, _LEN_DD521DCC )
+#define _DEC_WS_DD521DCC_Copied_the_file_name_ mx::CStringDecoder::DecodeToWString( _T_DD521DCC_Copied_the_file_name_, _LEN_DD521DCC )
+
+// Failed to copy the file name.
+
+#define _T_A654B7F9_Failed_to_copy_the_file_name_ "\xCE\x2F\x39\x07\xF7\x2D\xAE\x3B\x3F\xE8\x2C\x3D\x02\x14\xE7\xFC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x36\x2A\x3B\xF7\xC9"
+#define _LEN_A654B7F9 29
+#define _T_LEN_A654B7F9_Failed_to_copy_the_file_name_ _T_A654B7F9_Failed_to_copy_the_file_name_, _LEN_A654B7F9
+#define _DEC_A654B7F9_Failed_to_copy_the_file_name_( STR ) mx::CStringDecoder::Decode( _T_A654B7F9_Failed_to_copy_the_file_name_, _LEN_A654B7F9, STR )
+#define _DEC_S_A654B7F9_Failed_to_copy_the_file_name_ mx::CStringDecoder::DecodeToString( _T_A654B7F9_Failed_to_copy_the_file_name_, _LEN_A654B7F9 )
+#define _DEC_WS_A654B7F9_Failed_to_copy_the_file_name_ mx::CStringDecoder::DecodeToWString( _T_A654B7F9_Failed_to_copy_the_file_name_, _LEN_A654B7F9 )
+

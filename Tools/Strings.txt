@@ -3206,3 +3206,6 @@
 "Copy File &Path"
 "Copied the file path."
 "Failed to copy the file path."
+"Copy File &Name"
+"Copied the file name."
+"Failed to copy the file name."

@@ -438,9 +438,11 @@ namespace mx {
 		void										CloseOtherTabs();
 
 		/**
-		 * Copies the full path of the current file to the clipboard as text (Copy File Path).
+		 * Copies the full path of the current file, or only its name, to the clipboard as text (Copy File Path, Copy File Name).
+		 *
+		 * \param _bNameOnly If true, only the file name (with its extension) is copied.
 		 **/
-		void										CopyFilePath();
+		void										CopyFilePath( bool _bNameOnly = false );
 
 		/**
 		 * Runs a Format-menu command on the current tab (Uppercase, Lowercase, Capitalize, Duplicate, Move Lines Up, Move Lines

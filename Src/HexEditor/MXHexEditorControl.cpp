@@ -1236,8 +1236,8 @@ namespace mx {
 					return true;
 				}
 				if ( bUtf16 ) {
-					_pui8Dst[m_bBigEnd ? 1 : 0] = uint8_t( _wcChar & 0xFF );
-					_pui8Dst[m_bBigEnd ? 0 : 1] = uint8_t( _wcChar >> 8 );
+					_pui8Dst[m_bBigEnd?1:0] = uint8_t( _wcChar & 0xFF );
+					_pui8Dst[m_bBigEnd?0:1] = uint8_t( _wcChar >> 8 );
 					return true;
 				}
 				char szBuffer[16];
