@@ -579,7 +579,7 @@
                         "Children" : [
                             {
                                 "Layer" : false,
-                                "Dist" : 360,
+                                "Dist" : 436,
                                 "Far" : false,
                                 "Widgets" : [
                                     3000
@@ -588,7 +588,7 @@
                             },
                             {
                                 "Layer" : false,
-                                "Dist" : 460,
+                                "Dist" : 384,
                                 "Far" : false,
                                 "Widgets" : [
                                     2
@@ -634,7 +634,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 406,
+                        "Dist" : 354,
                         "Far" : false,
                         "Widgets" : [
                             6900
@@ -643,7 +643,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 1104,
+                        "Dist" : 1130,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -660,11 +660,12 @@
                     },
                     {
                         "Layer" : false,
-                        "Dist" : 273,
+                        "Dist" : 299,
                         "Far" : false,
                         "Widgets" : [
                             3000,
-                            3100
+                            3100,
+                            7400
                         ],
                         "Selected" : 1
                     }
@@ -688,11 +689,13 @@
                 },
                 {
                     "Id" : 7400,
-                    "Open" : false,
+                    "Open" : true,
                     "Floating" : false
                 }
             ],
             "RecentFiles" : [
+                "C:\u005cMy Projects\u005cMIDIWorks\u005cExports\u005cTetrisphere\u005cDBG\u005cTetrisphere (U) 000000A1 001D7782.dcm",
+                "C:\u005cUsers\u005cyogur\u005cDownloads\u005cIndyRacing2000.zip",
                 "C:\u005cUsers\u005cyogur\u005cDownloads\u005c65816-main (1).zip",
                 "C:\u005cUsers\u005cyogur\u005cDownloads\u005cLSNErrorEnum UTF16 BE.inl",
                 "C:\u005cMy Projects\u005cMhsX\u005cFinal\u005cResources\u005c13.png",
@@ -706,9 +709,7 @@
                 "C:\u005cflac-1.5.0-win\u005cmanuals\u005cmetaflac.md",
                 "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.html",
                 "C:\u005cflac-1.5.0-win\u005cmanuals\u005cflac.md",
-                "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll",
-                "C:\u005cflac-1.5.0-win\u005cWin64\u005clibFLAC++.dll",
-                "C:\u005cNES Restores\u005cCastlevania II Simon's Quest\u005cThe Silence of the Daylight (NES, Famicom).wav"
+                "C:\u005cflac-1.5.0-win\u005cWin32\u005clibFLAC++.dll"
             ],
             "Inspector" : {
                 "Rows" : [
@@ -815,7 +816,7 @@
                 "AllowDocking" : true
             },
             "Options" : {
-                "LastDirectory" : "C:/Users/yogur/Downloads/",
+                "LastDirectory" : "C:/My Projects/MIDIWorks/Exports/Tetrisphere/DBG/",
                 "GoToHistory" : [
 
                 ],
@@ -829,7 +830,7 @@
 
                 ],
                 "DivisionLinesHistory" : [
-
+                    "3"
                 ],
                 "DivisionOffsetHistory" : [
                     "0",
@@ -1198,7 +1199,7 @@
                         "HighlightPointers" : 0
                     },
                     {
-                        "CharSet" : 4,
+                        "CharSet" : 1,
                         "AddressFormat" : 0,
                         "AddressLowercaseHex" : 0,
                         "AddressColonIn" : 1,
@@ -1252,7 +1253,7 @@
                         "MiniMapCustomHigh" : 16777215,
                         "MiniMapAutoSnap" : 1,
                         "MiniMapRightSide" : 1,
-                        "MiniMapHighlightStructs" : 1,
+                        "MiniMapHighlightStructs" : 0,
                         "MiniMapLow" : 36,
                         "MiniMapHigh" : 164,
                         "HighlightNewLines" : 0,
@@ -1913,7 +1914,26 @@
                         "HighlightPointers" : 0
                     }
                 ]
-            }
+            },
+            "Bookmarks" : [
+                {
+                    "Path" : "C:\u005cUsers\u005cyogur\u005cDownloads\u005cIndyRacing2000.zip",
+                    "List" : [
+                        {
+                            "Name" : "No$",
+                            "Start" : "52364954",
+                            "Size" : "2",
+                            "DataType" : 3,
+                            "Array" : 0,
+                            "MoveWithCursor" : false,
+                            "CustomColor" : true,
+                            "Fore" : 0,
+                            "Back" : 16777088,
+                            "BigEndian" : false
+                        }
+                    ]
+                }
+            ]
         }
     }
 }
