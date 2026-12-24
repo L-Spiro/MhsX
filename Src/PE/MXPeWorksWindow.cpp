@@ -38,22 +38,25 @@ namespace mx {
 
 	CPeWorksWindow::CPeWorksWindow( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget, HMENU _hMenu, uint64_t _ui64Data ) :
 		lsw::CMainWindow( _wlLayout.ChangeClass( reinterpret_cast<LPCWSTR>(m_aAtom) ), _pwParent, _bCreateWidget, _hMenu, _ui64Data ) {
-		//CUtilities::PrintTotalGuiObjects( GR_GDIOBJECTS );
-		static const struct {
-			LPCWSTR				lpwsImageName;
-			DWORD				dwConst;
-		} sImages[] = {
-			{ L"52", MX_I_OPENFILE },
+		const CSecureWString swsImages[MX_I_TOTAL] = {
+			_DEC_WS_AF73A217_fo,
+			_DEC_WS_A6C5EE3C_fc,
+			_DEC_WS_C4B6B3E2_his,
+			_DEC_WS_F7E03A4A_97,
+			_DEC_WS_4DBABB82_copy,
+			_DEC_WS_EE1CB326_60,
+			_DEC_WS_BCED5841_59,
 		};
+		const CSecureWString swsExt = _DEC_WS_AAAC7C89__bmp;
 		m_iImages.Create( 24, 24, ILC_COLOR32, MX_I_TOTAL, MX_I_TOTAL );
 
 		for ( size_t I = 0; I < MX_I_TOTAL; ++I ) {
 			CSecureWString wsTemp = CSystem::GetResourcesPathW();
-			wsTemp += sImages[I].lpwsImageName;
-			wsTemp += L".bmp";
+			wsTemp += swsImages[I];
+			wsTemp += swsExt;
 
-			m_bBitmaps[sImages[I].dwConst].LoadFromFile( wsTemp.c_str(), 0, 0, LR_CREATEDIBSECTION );
-			m_iImageMap[sImages[I].dwConst] = m_iImages.Add( m_bBitmaps[sImages[I].dwConst].Handle() );
+			m_bBitmaps[I].LoadFromFile( wsTemp.c_str(), 0, 0, LR_CREATEDIBSECTION );
+			m_iImageMap[I] = m_iImages.Add( m_bBitmaps[I].Handle() );
 		}
 	}
 	CPeWorksWindow::~CPeWorksWindow() {
@@ -70,7 +73,7 @@ namespace mx {
 		CTab * ptTab = GetTab();
 		if ( !ptTab ) { return false; }
 
-		MX_TAB tTab;
+		MX_TAB tTab = {};
 		tTab.ppoPeObject = new( std::nothrow ) CPeObject();
 		if ( !tTab.ppoPeObject ) { return false; }
 		if ( !tTab.ppoPeObject->LoadImageFromFile( _pwcFile ) ) {
@@ -86,39 +89,24 @@ namespace mx {
 		mx::CStringDecoder::Decode( _T_340E6055_____P__VCT, _LEN_340E6055, sTopSizeExp );
 		CSecureString sBottomSizeExp;
 		mx::CStringDecoder::Decode( _T_C0DAD504_____P__VCB, _LEN_C0DAD504, sBottomSizeExp );
-		LSW_WIDGET_LAYOUT wlLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager())->FixLayout( LSW_WIDGET_LAYOUT{
-			LSW_LT_TREELISTVIEW,//LSW_LT_TREELIST,						// ltType
-			static_cast<WORD>(CPeWorksLayout::MX_PEW_TAB_TREELIST_START + m_vTabs.size()),	// wId
-			nullptr,								// lpwcClass
-			TRUE,									// bEnabled
-			TRUE,									// bActive
-			0,										// iLeft
-			20,										// iTop
-			0,										// dwWidth
-			0,										// dwHeight
-			WS_CHILDWINDOW | WS_VISIBLE | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT,			// dwStyle
-			WS_EX_CLIENTEDGE | LVS_EX_FULLROWSELECT,																						// dwStyleEx
-			nullptr,								// pwcText
-			0,										// sTextLen
-			static_cast<DWORD>(ptTab->Id()),		// dwParentId
-
-//#if 0
-			sLeftSizeExp.c_str(), 0,				// pcLeftSizeExp
-			sRightSizeExp.c_str(), 0,				// pcRightSizeExp
-			sTopSizeExp.c_str(), 0,					// pcTopSizeExp
-			sBottomSizeExp.c_str(), 0,				// pcBottomSizeExp
-			nullptr, 0,								// pcWidthSizeExp
-			nullptr, 0,								// pcHeightSizeExp
-//#endif
-		} );
-		tTab.ptWidget = static_cast<CTreeListView *>(static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager())->CreateWidget( wlLayout, ptTab, TRUE, NULL, 0 ));
-		if ( !tTab.ptWidget ) {
+		LSW_WIDGET_LAYOUT wlLayout = CPeControl::ChildLayout( static_cast<WORD>(CPeWorksLayout::MX_PEW_TAB_TREELIST_START + m_vTabs.size()), WS_CLIPCHILDREN );
+		wlLayout.dwParentId = static_cast<DWORD>(ptTab->Id());
+		wlLayout.pcLeftSizeExp = sLeftSizeExp.c_str();
+		wlLayout.pcRightSizeExp = sRightSizeExp.c_str();
+		wlLayout.pcTopSizeExp = sTopSizeExp.c_str();
+		wlLayout.pcBottomSizeExp = sBottomSizeExp.c_str();
+		tTab.pfvView = new( std::nothrow ) CPeFileView( wlLayout, ptTab );
+		if ( !tTab.pfvView ) {
 			delete tTab.ppoPeObject;
 			return false;
 		}
-		//std::vector<CWidget *> vNewTab;
-		//CWidget::ControlSetup( tTab.ptWidget, vNewTab );
-		tTab.ptWidget->InitControl( tTab.ptWidget->Wnd() );
+		if ( !tTab.pfvView->Initialize( tTab.ppoPeObject ) || !tTab.pfvView->Tree() ) {
+			delete tTab.pfvView;
+			delete tTab.ppoPeObject;
+			return false;
+		}
+		tTab.ptWidget = tTab.pfvView->Tree();
+		tTab.pfvView->SetOnPageChanged( [this]() { UpdateToolbar(); } );
 
 
 		TCITEMW tciItem = { 0 };
@@ -129,24 +117,22 @@ namespace mx {
 
 		tTab.ptWidget->BeginLargeUpdate();
 		if ( !FillTree( tTab ) ) {
+			delete tTab.pfvView;
 			delete tTab.ppoPeObject;
-			delete tTab.ptWidget;
 			return false;
 		}
 		tTab.ptWidget->FinishUpdate();
 
-
-		if ( ptTab->InsertItem( 0, &tciItem, tTab.ptWidget ) == -1 ) {
+		m_vTabs.insert( m_vTabs.begin(), tTab );
+		if ( ptTab->InsertItem( 0, &tciItem, tTab.pfvView ) == -1 ) {
+			m_vTabs.erase( m_vTabs.begin() );
+			delete tTab.pfvView;
 			delete tTab.ppoPeObject;
-			delete tTab.ptWidget;
 			return false;
 		}
-		
-		m_vTabs.insert( m_vTabs.begin(), tTab );
-
-		
 
 		ForceSizeUpdate();
+		UpdateToolbar();
 
 		return true;
 	}
@@ -162,13 +148,18 @@ namespace mx {
 		CRebar * plvRebar = static_cast<CRebar *>(FindChild( CPeWorksLayout::MX_PEW_REBAR0 ));
 
 		plvToolBar->SetImageList( 0, m_iImages );
-		//#define MX_TOOL_STR( TXT )					reinterpret_cast<INT_PTR>(TXT)
-#define MX_TOOL_STR( TXT )						0
 		const TBBUTTON bButtons[] = {
-			// iBitmap							idCommand									fsState				fsStyle			bReserved	dwData	iString
-			{ m_iImageMap[MX_I_OPENFILE],		CPeWorksLayout::MX_PEW_OPENPE,				TBSTATE_ENABLED,	BTNS_AUTOSIZE,	{ 0 },		0,		MX_TOOL_STR( L"Open File" ) },
+			// iBitmap							idCommand																fsState				fsStyle							bReserved	dwData	iString
+			{ m_iImageMap[MX_I_OPENFILE],		CPeWorksLayout::MX_PEW_OPENPE,											TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_CLOSE],			CPeWorksLayout::MX_PEW_CLOSE,											0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_OVERVIEW],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_STRUCTURE],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_COPY],			CPeWorksLayout::MX_PEW_COPY_PAGE,										0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_EXPAND],			CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL,									0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_COLLAPSE],		CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL,								0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 		};
-#undef MX_TOOL_STR
 
 		plvToolBar->AddButtons( bButtons, std::size( bButtons ) );
 
@@ -207,6 +198,7 @@ namespace mx {
 		}
 
 		ForceSizeUpdate();
+		UpdateToolbar();
 
 		return LSW_H_CONTINUE;
 	}
@@ -278,6 +270,23 @@ namespace mx {
 				CurTabCollapseAll();
 				break;
 			}
+			case CPeWorksLayout::MX_PEW_CLOSE : {
+				CloseTab( CurrentTabIndex() );
+				break;
+			}
+			case CPeWorksLayout::MX_PEW_CLOSE_ALL : {
+				CloseAllTabs();
+				break;
+			}
+			case CPeWorksLayout::MX_PEW_COPY_PAGE : {
+				CopyPage();
+				break;
+			}
+			default : {
+				if ( _Id >= CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE && _Id < CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_TOTAL ) {
+					ShowPage( uint32_t( _Id - CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE ) );
+				}
+			}
 		}
 		return LSW_H_CONTINUE;
 	}
@@ -294,6 +303,93 @@ namespace mx {
 	// WM_ERASEBKGND.
 	CWidget::LSW_HANDLED CPeWorksWindow::EraseBkgnd( HDC _hDc ) {
 		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_INITMENUPOPUP.  Enables, disables, and checks the menu items.
+	 *
+	 * \param _hMenu The menu.
+	 * \param _wPos The position of the menu.
+	 * \param _bIsWindowMenu TRUE for the window menu.
+	 * \return Returns an LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CPeWorksWindow::InitMenuPopup( HMENU _hMenu, WORD /*_wPos*/, BOOL _bIsWindowMenu ) {
+		if ( _bIsWindowMenu ) { return LSW_H_CONTINUE; }
+		const CPeFileView * pfvView = CurrentView();
+		const bool bStructure = StructureShown();
+		bool bAnySel = false;
+		if ( bStructure ) {
+			const size_t sIdx = CurrentTabIndex();
+			if ( sIdx < m_vTabs.size() && m_vTabs[sIdx].ptWidget ) {
+				std::vector<HTREEITEM> vItems;
+				bAnySel = m_vTabs[sIdx].ptWidget->GatherSelected( vItems, false ) != 0;
+			}
+		}
+		for ( int I = ::GetMenuItemCount( _hMenu ); --I >= 0; ) {
+			const UINT uiId = ::GetMenuItemID( _hMenu, I );
+			switch ( uiId ) {
+				case CPeWorksLayout::MX_PEW_OPENRECENT : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | MF_GRAYED );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_CLOSE : {}						MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_CLOSE_ALL : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (pfvView ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_VALUE : {}					MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_OFFSET : {}				MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_BYTES : {}					MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_DESC : {}					MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_ALL : {}					MX_FALLTHROUGH
+				case CPeWorksLayout::MX_PEW_COPY_FIELD_VALUE : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (bAnySel ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_EXPAND_SELECTED : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bStructure && CurTabAnySelectedHasUnexpandedChildren()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bStructure && CurTabAnyHasUnexpandedChildren()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_COLLAPSE_SELECTED : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bStructure && CurTabAnySelectedHasExpandedChildren()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((bStructure && CurTabAnyHasExpandedChildren()) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				default : {
+					if ( uiId >= CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE && uiId < CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_TOTAL ) {
+						const uint32_t ui32Page = uint32_t( uiId - CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE );
+						MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE | MIIM_FTYPE, .fType = MFT_RADIOCHECK,
+							.fState = UINT( ((pfvView && CPeFileView::PageImplemented( ui32Page )) ? MFS_ENABLED : MFS_DISABLED) |
+								((pfvView && pfvView->Page() == ui32Page) ? MFS_CHECKED : MFS_UNCHECKED) ) };
+						::SetMenuItemInfoW( _hMenu, uiId, FALSE, &miiInfo );
+					}
+				}
+			}
+		}
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * Called when the selected tab changes.
+	 *
+	 * \param _pwTab The tab control.
+	 * \param _iTab The new tab.
+	 * \param _lpnHdr The notification header.
+	 **/
+	void CPeWorksWindow::TabSelChanged( CWidget * /*_pwTab*/, int /*_iTab*/, LPNMHDR /*_lpnHdr*/ ) {
+		UpdateToolbar();
 	}
 
 	/**
@@ -363,9 +459,120 @@ namespace mx {
 
 	// Closes down the PE Works library.
 	void CPeWorksWindow::ShutDown() {
-		// Since it was registered with lsw::CBase::RegisterClassExW(), it will
-		//	be unregistered automatically.
 		m_aAtom = 0;
+		CPeControl::ShutDown();
+	}
+
+	/**
+	 * Gets the index of the current tab.
+	 *
+	 * \return Returns the index of the current tab, or SIZE_MAX if there is none.
+	 **/
+	size_t CPeWorksWindow::CurrentTabIndex() const {
+		CTab * ptTab = GetTab();
+		if ( !ptTab ) { return SIZE_MAX; }
+		const int iSel = ptTab->GetCurSel();
+		if ( iSel < 0 || size_t( iSel ) >= m_vTabs.size() ) { return SIZE_MAX; }
+		return size_t( iSel );
+	}
+
+	/**
+	 * Gets the view of the current tab.
+	 *
+	 * \return Returns the view of the current tab, or nullptr if there is none.
+	 **/
+	CPeFileView * CPeWorksWindow::CurrentView() const {
+		const size_t sIdx = CurrentTabIndex();
+		return sIdx < m_vTabs.size() ? m_vTabs[sIdx].pfvView : nullptr;
+	}
+
+	/**
+	 * Shows a page in the current tab.
+	 *
+	 * \param _ui32Page The page (CPeFileView::MX_PAGES).
+	 **/
+	void CPeWorksWindow::ShowPage( uint32_t _ui32Page ) {
+		CPeFileView * pfvView = CurrentView();
+		if ( pfvView ) { pfvView->SetPage( _ui32Page, true ); }
+		UpdateToolbar();
+	}
+
+	/**
+	 * Closes a tab.
+	 *
+	 * \param _sIdx The index of the tab.
+	 **/
+	void CPeWorksWindow::CloseTab( size_t _sIdx ) {
+		CTab * ptTab = GetTab();
+		if ( !ptTab || _sIdx >= m_vTabs.size() || _sIdx >= size_t( ptTab->GetItemCount() ) ) { return; }
+		ptTab->DeleteItem( int( _sIdx ) );
+		ChildTabClosed( ptTab, INT( _sIdx ) );
+	}
+
+	/**
+	 * Closes every tab.
+	 **/
+	void CPeWorksWindow::CloseAllTabs() {
+		for ( size_t I = m_vTabs.size(); I--; ) { CloseTab( I ); }
+		UpdateToolbar();
+	}
+
+	/**
+	 * Updates the toolbar buttons and the status bar to match the current tab and page.
+	 **/
+	void CPeWorksWindow::UpdateToolbar() {
+		const CPeFileView * pfvView = CurrentView();
+		const bool bStructure = StructureShown();
+		CToolBar * ptbToolBar = static_cast<CToolBar *>(FindChild( CPeWorksLayout::MX_PEW_TOOLBAR0 ));
+		if ( ptbToolBar && ptbToolBar->Wnd() ) {
+			auto fEnable = [&]( WORD _wId, bool _bEnable ) {
+				::SendMessageW( ptbToolBar->Wnd(), TB_ENABLEBUTTON, _wId, MAKELPARAM( _bEnable ? TRUE : FALSE, 0 ) );
+			};
+			auto fCheck = [&]( WORD _wId, bool _bCheck ) {
+				::SendMessageW( ptbToolBar->Wnd(), TB_CHECKBUTTON, _wId, MAKELPARAM( _bCheck ? TRUE : FALSE, 0 ) );
+			};
+			const WORD wOverview = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW );
+			const WORD wStructure = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE );
+			fEnable( CPeWorksLayout::MX_PEW_CLOSE, pfvView != nullptr );
+			fEnable( wOverview, pfvView != nullptr );
+			fEnable( wStructure, pfvView != nullptr );
+			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
+			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
+		}
+		CStatusBar * psbStatus = StatusBar();
+		if ( psbStatus ) {
+			const size_t sIdx = CurrentTabIndex();
+			if ( sIdx < m_vTabs.size() && m_vTabs[sIdx].ppoPeObject ) { psbStatus->SetTextW( 0, 0, m_vTabs[sIdx].ppoPeObject->GetPath().c_str() ); }
+			else { psbStatus->SetTextW( 0, 0, CSecureWString().c_str() ); }
+		}
+	}
+
+	/**
+	 * Copies the current page as text (the Overview page, or every row of the PE Structure page).
+	 *
+	 * \return Returns true if anything was copied.
+	 **/
+	bool CPeWorksWindow::CopyPage() {
+		const CPeFileView * pfvView = CurrentView();
+		if ( !pfvView ) { return false; }
+		if ( pfvView->Page() == CPeFileView::MX_P_OVERVIEW && pfvView->Overview() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->Overview()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_STRUCTURE ) { return CopyAll( false ); }
+		return false;
+	}
+
+	/**
+	 * Determines whether the PE Structure page of the current tab is shown.
+	 *
+	 * \return Returns true if the PE Structure page of the current tab is shown.
+	 **/
+	bool CPeWorksWindow::StructureShown() const {
+		const CPeFileView * pfvView = CurrentView();
+		return pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE && pfvView->Tree();
 	}
 
 	// Fills a tree-list with the associated PE object's information.
@@ -3253,7 +3460,28 @@ namespace mx {
 
 	// WM_CONTEXTMENU.
 	CWidget::LSW_HANDLED CPeWorksWindow::ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) {
-		if ( _pwControl->Id() == CPeWorksLayout::MX_PEW_TABS ) {
+		const CPeFileView * pfvView = CurrentView();
+		if ( pfvView && pfvView->Overview() && _pwControl == pfvView->Overview() && pfvView->Page() == CPeFileView::MX_P_OVERVIEW ) {
+			LSW_MENU_ITEM miMenuBar[] = {
+				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
+				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },
+			};
+			const LSW_MENU_LAYOUT miMenus[] = {
+				{
+					MX_M_CONTEXT_MENU,
+					0,
+					0,
+					std::size( miMenuBar ),
+					miMenuBar
+				},
+			};
+			mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
+			plmLayout->CreatePopupMenuEx( this, miMenus, std::size( miMenus ), _iX, _iY );
+			return LSW_H_HANDLED;
+		}
+		const bool bTree = pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE && pfvView->Tree() &&
+			(_pwControl == pfvView->Tree() || _pwControl == pfvView);
+		if ( bTree || (_pwControl && _pwControl->Id() == CPeWorksLayout::MX_PEW_TABS && StructureShown()) ) {
 			bool bExpSel = CurTabAnySelectedHasUnexpandedChildren();
 			bool bExpAll = CurTabAnyHasUnexpandedChildren();
 			bool bColSel = CurTabAnySelectedHasExpandedChildren();
@@ -3301,9 +3529,9 @@ namespace mx {
 		//CTab * ptTab = reinterpret_cast<CTab *>(_pwChild);
 		if ( _iTab < m_vTabs.size() ) {
 			delete m_vTabs[_iTab].ppoPeObject;
-			//delete m_vTabs[_iTab].ptWidget;	// Deleted by the tab.
 			m_vTabs.erase( m_vTabs.begin() + _iTab );
 		}
+		UpdateToolbar();
 	}
 
 	// Copies all of the given field in the current tab.

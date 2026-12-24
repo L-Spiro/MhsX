@@ -2,6 +2,7 @@
 
 #include "../MXMhsX.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXPeFileView.h"
 #include "MXPeObject.h"
 #include "MXPeStructs.h"
 
@@ -27,6 +28,12 @@ namespace mx {
 		// Images.
 		enum MX_IMAGES {
 			MX_I_OPENFILE,
+			MX_I_CLOSE,
+			MX_I_OVERVIEW,
+			MX_I_STRUCTURE,
+			MX_I_COPY,
+			MX_I_EXPAND,
+			MX_I_COLLAPSE,
 
 			MX_I_TOTAL,
 		};
@@ -58,6 +65,25 @@ namespace mx {
 
 		// WM_ERASEBKGND.
 		virtual LSW_HANDLED					EraseBkgnd( HDC _hDc ) override;
+
+		/**
+		 * Handles WM_INITMENUPOPUP.  Enables, disables, and checks the menu items.
+		 *
+		 * \param _hMenu The menu.
+		 * \param _wPos The position of the menu.
+		 * \param _bIsWindowMenu TRUE for the window menu.
+		 * \return Returns an LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED					InitMenuPopup( HMENU _hMenu, WORD _wPos, BOOL _bIsWindowMenu ) override;
+
+		/**
+		 * Called when the selected tab changes.
+		 *
+		 * \param _pwTab The tab control.
+		 * \param _iTab The new tab.
+		 * \param _lpnHdr The notification header.
+		 **/
+		virtual void						TabSelChanged( CWidget * _pwTab, int _iTab, LPNMHDR _lpnHdr ) override;
 
 		/**
 		 * Called when the mouse enters a tab.
@@ -100,6 +126,7 @@ namespace mx {
 		struct MX_TAB {
 			CTreeListView *					ptWidget;				// The CTreeListView pointer.
 			CPeObject *						ppoPeObject;			// The PE file.
+			CPeFileView *					pfvView;				// The view of the file (the widget of the tab).
 		};
 
 		// == Members.
@@ -117,6 +144,58 @@ namespace mx {
 
 
 		// == Functions.
+		/**
+		 * Gets the index of the current tab.
+		 *
+		 * \return Returns the index of the current tab, or SIZE_MAX if there is none.
+		 **/
+		size_t								CurrentTabIndex() const;
+
+		/**
+		 * Gets the view of the current tab.
+		 *
+		 * \return Returns the view of the current tab, or nullptr if there is none.
+		 **/
+		CPeFileView *						CurrentView() const;
+
+		/**
+		 * Shows a page in the current tab.
+		 *
+		 * \param _ui32Page The page (CPeFileView::MX_PAGES).
+		 **/
+		void								ShowPage( uint32_t _ui32Page );
+
+		/**
+		 * Closes a tab.
+		 *
+		 * \param _sIdx The index of the tab.
+		 **/
+		void								CloseTab( size_t _sIdx );
+
+		/**
+		 * Closes every tab.
+		 **/
+		void								CloseAllTabs();
+
+		/**
+		 * Updates the toolbar buttons and the status bar to match the current tab and page.
+		 **/
+		void								UpdateToolbar();
+
+		/**
+		 * Copies the current page as text (the Overview page, or every row of the PE Structure page).
+		 *
+		 * \return Returns true if anything was copied.
+		 **/
+		bool								CopyPage();
+
+		/**
+		 * Determines whether the PE Structure page of the current tab is shown.
+		 *
+		 * \return Returns true if the PE Structure page of the current tab is shown.
+		 **/
+		bool								StructureShown() const;
+
 		// Fills a tree-list with the associated PE object's information.
 		bool								FillTree( MX_TAB &_tTab );
 

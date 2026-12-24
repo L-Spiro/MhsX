@@ -1,11 +1,28 @@
 #include "MXPeObject.h"
+#include "../CRC/MXCrc.h"
+#include "../Utilities/MXHashes.h"
 #include "../Utilities/MXUtilities.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace mx {
 
-	CPeObject::CPeObject() {
+	CPeObject::CPeObject() :
+		m_piedExportDesc( nullptr ),
+		m_pirdResourceDir( nullptr ),
+		m_uiImageBase( 0 ),
+		m_uiDosHeaderOffset( 0 ),
+		m_uiDosStubOffset( 0 ),
+		m_uiCoffHeaderOffset( 0 ),
+		m_uiWinOptHeaderOffset( 0 ),
+		m_uiWin6432HeaderOffset( 0 ),
+		m_uiDataDirsOffset( 0 ),
+		m_uiSectionsOffset( 0 ),
+		m_uiExportOffset( 0 ),
+		m_uiImportOffset( 0 ),
+		m_uiResourceOffset( 0 ),
+		m_uiRelocOffset( 0 ) {
 		::ZeroMemory( &m_dhDosHeader, sizeof( m_dhDosHeader ) );
 		::ZeroMemory( &m_chHeader, sizeof( m_chHeader ) );
 		::ZeroMemory( &m_woWinOpt, sizeof( m_woWinOpt ) );
@@ -24,9 +41,24 @@ namespace mx {
 	}
 
 	BOOL CPeObject::LoadImageFromMemory( CFile &_fFile ) {
+		try {
+			return LoadImage( _fFile );
+		}
+		catch ( ... ) { return FALSE; }
+	}
+
+	/**
+	 * Loads the image from an opened file.
+	 *
+	 * \param _fFile The file, with its pointer at the start of the image.
+	 * \return Returns TRUE if the file is a PE file that could be loaded.
+	 **/
+	BOOL CPeObject::LoadImage( CFile &_fFile ) {
+		m_ui64FileSize = _fFile.Size();
 		m_uiDosHeaderOffset = static_cast<uint32_t>(_fFile.MovePointerBy( 0 ));
 		if ( _fFile.Read( &m_dhDosHeader, sizeof( m_dhDosHeader ) ) != sizeof( m_dhDosHeader ) ) { return FALSE; }
 		if ( m_dhDosHeader.Signature != 0x5A4D ) { return FALSE; }
+		if ( m_dhDosHeader.PeOffset <= sizeof( m_dhDosHeader ) ) { return FALSE; }
 		
 
 		// Actual DOS block.
@@ -83,12 +115,13 @@ namespace mx {
 
 		m_vSectionData.resize( CoffHeader().NumberOfSections );
 		for ( size_t I = 0; I < m_vSectionData.size(); ++I ) {
-			if ( m_vSections[I].SizeOfRawData ) {
+			m_vSectionData[I].ui64FileOffset = m_vSections[I].PointerToRawData;
+			m_vSectionData[I].ui64RelocAddress = m_vSections[I].VirtualAddress;
+			if ( m_vSections[I].SizeOfRawData && m_vSections[I].PointerToRawData < m_ui64FileSize ) {
+				const uint32_t ui32Size = uint32_t( std::min<uint64_t>( m_vSections[I].SizeOfRawData, m_ui64FileSize - m_vSections[I].PointerToRawData ) );
 				if ( !_fFile.MovePointerTo( m_vSections[I].PointerToRawData ) ) { return FALSE; }
-				m_vSectionData[I].ui64FileOffset = m_vSections[I].PointerToRawData;
-				m_vSectionData[I].ui64RelocAddress = m_vSections[I].VirtualAddress;
-				m_vSectionData[I].vData.resize( m_vSections[I].SizeOfRawData );
-				if ( _fFile.Read( &m_vSectionData[I].vData[0], m_vSections[I].SizeOfRawData ) != m_vSections[I].SizeOfRawData ) { return FALSE; }
+				m_vSectionData[I].vData.resize( ui32Size );
+				if ( _fFile.Read( &m_vSectionData[I].vData[0], ui32Size ) != ui32Size ) { return FALSE; }
 			}
 		}
 
@@ -166,11 +199,13 @@ namespace mx {
 			if ( uiIndex == MX_ERROR ) { return FALSE; }
 			
 			m_uiRelocOffset = static_cast<uint32_t>(m_vSectionData[uiIndex].ui64FileOffset + uiOffset);
-			while ( uiOffset < m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_BASERELOC].Size ) {
+			const uint64_t ui64RelocEnd = std::min<uint64_t>( uint64_t( uiOffset ) + m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_BASERELOC].Size, m_vSectionData[uiIndex].vData.size() );
+			while ( uint64_t( uiOffset ) + sizeof( MX_IMAGE_BASE_RELOCATION ) <= ui64RelocEnd ) {
 				MX_BASE_RELOC brReloc;
 				brReloc.ui64FileOffset = m_vSectionData[uiIndex].ui64FileOffset + uiOffset;
 				
 				brReloc.pibrReloc = reinterpret_cast<MX_IMAGE_BASE_RELOCATION *>(&m_vSectionData[uiIndex].vData[uiOffset]);
+				if ( brReloc.pibrReloc->SizeOfBlock < sizeof( MX_IMAGE_BASE_RELOCATION ) || uint64_t( uiOffset ) + brReloc.pibrReloc->SizeOfBlock > ui64RelocEnd ) { break; }
 				brReloc.uiTotal = (brReloc.pibrReloc->SizeOfBlock - sizeof( MX_IMAGE_BASE_RELOCATION )) / sizeof( uint16_t );
 				brReloc.puiOffsets = reinterpret_cast<uint16_t *>(reinterpret_cast<uint8_t *>(brReloc.pibrReloc) + sizeof( MX_IMAGE_BASE_RELOCATION ));
 	
@@ -180,7 +215,30 @@ namespace mx {
 			}
 		}
 
-		//for ( uint32_t I = 0; I < m_cwpWin32.NumberOfRvaAndSizes
+		m_vSectionEntropy.assign( m_vSectionData.size(), 0.0 );
+		for ( size_t I = 0; I < m_vSectionData.size(); ++I ) {
+			uint64_t ui64Counts[256] = {};
+			for ( auto aByte : m_vSectionData[I].vData ) { ++ui64Counts[aByte]; }
+			m_vSectionEntropy[I] = Entropy( ui64Counts, m_vSectionData[I].vData.size() );
+		}
+
+		m_ui64EndOfImageData = std::min<uint64_t>( SizeOfHeaders(), m_ui64FileSize );
+		for ( size_t I = 0; I < m_vSections.size(); ++I ) {
+			if ( m_vSections[I].SizeOfRawData ) {
+				m_ui64EndOfImageData = std::max<uint64_t>( m_ui64EndOfImageData, uint64_t( m_vSections[I].PointerToRawData ) + m_vSections[I].SizeOfRawData );
+			}
+		}
+		m_ui64EndOfImageData = std::min( m_ui64EndOfImageData, m_ui64FileSize );
+		if ( m_ui64FileSize > m_ui64EndOfImageData ) {
+			m_ui64OverlayOffset = m_ui64EndOfImageData;
+			m_ui64OverlaySize = m_ui64FileSize - m_ui64EndOfImageData;
+		}
+
+		DecodeRichHeader();
+		ReadCoffStrings( _fFile );
+		DecodeExtraDirectories( _fFile );
+		m_bFileStats = ComputeFileStats( _fFile );
+		Validate();
 		return TRUE;
 	}
 
@@ -483,6 +541,7 @@ namespace mx {
 	bool CPeObject::GetAllResources( std::vector<MX_EXTRACTED_RESOURCE> &_vResult,
 		const MX_IMAGE_RESOURCE_DIRECTORY * _pirdDesc, uint32_t _uiSectionIndex,
 		std::vector<MX_IMAGE_RESOURCE_DIRECTORY_ENTRY> &_vDirStack ) const {
+		if ( _vDirStack.size() >= 16 || _vResult.size() >= 0x10000 ) { return true; }
 		uint32_t uiTotal = _pirdDesc->NumberOfNamedEntries + _pirdDesc->NumberOfIdEntries;
 		
 		const MX_IMAGE_RESOURCE_DIRECTORY_ENTRY * pirdeEntry = reinterpret_cast<const MX_IMAGE_RESOURCE_DIRECTORY_ENTRY *>(_pirdDesc + 1);
@@ -534,6 +593,579 @@ namespace mx {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Gets the name of a section.  Long names ("/4" and so on) are looked up in the COFF string table.
+	 *
+	 * \param _sIdx The index of the section.
+	 * \return Returns the name of the section, or an empty string if the index is invalid.
+	 **/
+	std::string CPeObject::SectionName( size_t _sIdx ) const {
+		std::string sRet;
+		if ( _sIdx < m_vSections.size() ) {
+			for ( size_t I = 0; I < MX_IMAGE_SIZEOF_SHORT_NAME; ++I ) {
+				if ( !m_vSections[_sIdx].Name[I] ) { break; }
+				sRet.push_back( char( m_vSections[_sIdx].Name[I] ) );
+			}
+			if ( sRet.size() > 1 && sRet[0] == '/' && m_vCoffStrings.size() ) {
+				uint64_t ui64Off = 0;
+				for ( size_t I = 1; I < sRet.size(); ++I ) {
+					if ( sRet[I] < '0' || sRet[I] > '9' ) { return sRet; }
+					ui64Off = ui64Off * 10 + uint64_t( sRet[I] - '0' );
+				}
+				if ( ui64Off >= 4 && ui64Off < m_vCoffStrings.size() ) {
+					std::string sLong;
+					for ( size_t I = size_t( ui64Off ); I < m_vCoffStrings.size() && m_vCoffStrings[I]; ++I ) { sLong.push_back( m_vCoffStrings[I] ); }
+					if ( sLong.size() ) { return sLong; }
+				}
+			}
+		}
+		return sRet;
+	}
+
+	/**
+	 * Reads the COFF string table, which holds long section names.
+	 *
+	 * \param _fFile The file.
+	 **/
+	void CPeObject::ReadCoffStrings( CFile &_fFile ) {
+		m_vCoffStrings.clear();
+		if ( !m_chHeader.PointerToSymbolTable ) { return; }
+		const uint64_t ui64Table = uint64_t( m_chHeader.PointerToSymbolTable ) + uint64_t( m_chHeader.NumberOfSymbols ) * 18;
+		uint32_t ui32Size = 0;
+		if ( !ReadFileAt( _fFile, ui64Table, &ui32Size, sizeof( ui32Size ) ) ) { return; }
+		if ( ui32Size <= 4 || ui32Size > 4 * 1024 * 1024 ) { return; }
+		try {
+			m_vCoffStrings.resize( ui32Size );
+			if ( !ReadFileAt( _fFile, ui64Table, m_vCoffStrings.data(), ui32Size ) ) { m_vCoffStrings.clear(); }
+		}
+		catch ( ... ) { m_vCoffStrings.clear(); }
+	}
+
+	/**
+	 * Gets the index of the section that contains a relative virtual address.
+	 *
+	 * \param _ui32Rva The relative virtual address.
+	 * \return Returns the index of the section or MX_ERROR.
+	 **/
+	uint32_t CPeObject::SectionByRva( uint32_t _ui32Rva ) const {
+		for ( size_t I = 0; I < m_vSections.size(); ++I ) {
+			const uint64_t ui64Size = m_vSections[I].Misc.VirtualSize ? m_vSections[I].Misc.VirtualSize : m_vSections[I].SizeOfRawData;
+			if ( _ui32Rva >= m_vSections[I].VirtualAddress && uint64_t( _ui32Rva ) < uint64_t( m_vSections[I].VirtualAddress ) + ui64Size ) {
+				return uint32_t( I );
+			}
+		}
+		return MX_ERROR;
+	}
+
+	/**
+	 * Gets the extended DLL characteristics (from IMAGE_DEBUG_TYPE_EX_DLLCHARACTERISTICS).
+	 *
+	 * \return Returns the extended DLL characteristics, or 0 if there are none.
+	 **/
+	uint32_t CPeObject::ExDllCharacteristics() const {
+		for ( size_t I = 0; I < m_vDebugInfo.size(); ++I ) {
+			if ( m_vDebugInfo[I].iddDir.Type == 20 ) { return m_vDebugInfo[I].ui32ExDllCharacteristics; }
+		}
+		return 0;
+	}
+
+	/**
+	 * Gets the number of imported DLLs (not counting the terminating descriptor).
+	 *
+	 * \return Returns the number of imported DLLs.
+	 **/
+	uint32_t CPeObject::ImportDllCount() const {
+		uint32_t ui32Count = 0;
+		for ( size_t I = 0; I < m_vImportDesc.size(); ++I ) {
+			const MX_IMAGE_IMPORT_DESCRIPTOR * piidDesc = m_vImportDesc[I];
+			if ( piidDesc && (piidDesc->Characteristics || piidDesc->FirstThunk || piidDesc->ForwarderChain || piidDesc->Name || piidDesc->TimeDateStamp) ) {
+				++ui32Count;
+			}
+		}
+		return ui32Count;
+	}
+
+	/**
+	 * Gets the total number of imported functions.
+	 *
+	 * \return Returns the number of imported functions.
+	 **/
+	uint64_t CPeObject::ImportFunctionCount() const {
+		uint64_t ui64Count = 0;
+		try {
+			std::vector<CPeObject::MX_IMPORT> vImports;
+			for ( size_t I = 0; I < m_vImportDesc.size(); ++I ) {
+				const MX_IMAGE_IMPORT_DESCRIPTOR * piidDesc = m_vImportDesc[I];
+				if ( !piidDesc || !(piidDesc->Characteristics || piidDesc->FirstThunk || piidDesc->ForwarderChain || piidDesc->Name || piidDesc->TimeDateStamp) ) { continue; }
+				vImports.clear();
+				GetImportsFromImportDescByIndex( uint32_t( I ), vImports );
+				ui64Count += vImports.size();
+			}
+		}
+		catch ( ... ) {}
+		return ui64Count;
+	}
+
+	/**
+	 * Decodes the first version resource (RT_VERSION).
+	 *
+	 * \param _viInfo Receives the version information.
+	 * \return Returns true if a version resource was found and decoded.
+	 **/
+	bool CPeObject::GetVersionInfo( MX_VERSION_INFO &_viInfo ) const {
+		_viInfo = MX_VERSION_INFO();
+		try {
+			std::vector<MX_EXTRACTED_RESOURCE> vResources;
+			GetAllResources( vResources );
+			for ( size_t I = 0; I < vResources.size(); ++I ) {
+				if ( vResources[I].vDirEntries.size() && vResources[I].vDirEntries[0].NameId == 16 && vResources[I].vResourceData.size() ) {
+					DecodeVersionBlock( vResources[I].vResourceData.data(), vResources[I].vResourceData.size(), 0, vResources[I].vResourceData.size(), 0, _viInfo );
+					if ( _viInfo.bHasFixed || _viInfo.vStrings.size() ) { return true; }
+				}
+			}
+		}
+		catch ( ... ) {
+			_viInfo = MX_VERSION_INFO();
+		}
+		return false;
+	}
+
+	/**
+	 * Reads the whole file once to compute its checksum, hashes, CRC-32, and entropy.
+	 *
+	 * \param _fFile The file.
+	 * \return Returns true if the whole file was read.
+	 **/
+	bool CPeObject::ComputeFileStats( CFile &_fFile ) {
+		if ( !m_ui64FileSize || m_ui64FileSize > 1024ULL * 1024ULL * 1024ULL ) { return false; }
+		try {
+			constexpr uint32_t ui32Chunk = 1024 * 1024;
+			std::vector<uint8_t> vBuffer( ui32Chunk );
+			CHashes::MX_ALL aHashes;
+			CCrc::Init();
+			const uint32_t * pui32Table = CCrc::StdTable();
+			uint32_t ui32Crc = UINT32_MAX;
+			uint64_t ui64Counts[256] = {};
+			uint64_t ui64Sum = 0;
+			const uint64_t ui64CheckSumOff = uint64_t( m_uiWinOptHeaderOffset ) + 64;
+
+			_fFile.MovePointerTo( 0 );
+			uint64_t ui64Pos = 0;
+			while ( ui64Pos < m_ui64FileSize ) {
+				const uint32_t ui32Want = uint32_t( std::min<uint64_t>( ui32Chunk, m_ui64FileSize - ui64Pos ) );
+				if ( _fFile.Read( vBuffer.data(), ui32Want ) != ui32Want ) { return false; }
+				aHashes.Update( vBuffer.data(), ui32Want );
+				for ( uint32_t I = 0; I < ui32Want; ++I ) {
+					const uint8_t ui8Byte = vBuffer[I];
+					ui32Crc = (ui32Crc >> 8) ^ pui32Table[ui8Byte^(ui32Crc&0xFF)];
+					++ui64Counts[ui8Byte];
+				}
+				for ( uint64_t J = ui64CheckSumOff; J < ui64CheckSumOff + 4; ++J ) {
+					if ( J >= ui64Pos && J < ui64Pos + ui32Want ) { vBuffer[size_t(J-ui64Pos)] = 0; }
+				}
+				for ( uint32_t I = 0; I < ui32Want; I += 2 ) {
+					const uint32_t ui32Word = uint32_t( vBuffer[I] ) | ((I + 1 < ui32Want) ? (uint32_t( vBuffer[I+1] ) << 8) : 0);
+					ui64Sum += ui32Word;
+					ui64Sum = (ui64Sum & 0xFFFF) + (ui64Sum >> 16);
+				}
+				ui64Pos += ui32Want;
+			}
+			ui64Sum = (ui64Sum & 0xFFFF) + (ui64Sum >> 16);
+			m_ui32ComputedChecksum = uint32_t( ui64Sum + m_ui64FileSize );
+			m_ui32Crc32 = ~ui32Crc;
+			m_dFileEntropy = Entropy( ui64Counts, m_ui64FileSize );
+			aHashes.mMd5.Final( m_ui8Md5 );
+			aHashes.sSha1.Final( m_ui8Sha1 );
+			aHashes.sSha256.Final( m_ui8Sha256 );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Finds and decodes the Rich header in the DOS stub.
+	 **/
+	void CPeObject::DecodeRichHeader() {
+		m_vRichEntries.clear();
+		m_bHasRich = false;
+		const size_t sBase = sizeof( m_dhDosHeader );
+		const size_t sTotal = sBase + m_vDosStub.size();
+		auto fRead32 = [&]( size_t _sOff ) -> uint32_t {
+			uint32_t ui32Ret = 0;
+			for ( size_t I = 0; I < 4; ++I ) {
+				const size_t sPos = _sOff + I;
+				const uint8_t ui8Byte = sPos < sBase ? reinterpret_cast<const uint8_t *>(&m_dhDosHeader)[sPos] : m_vDosStub[sPos-sBase];
+				ui32Ret |= uint32_t( ui8Byte ) << (I * 8);
+			}
+			return ui32Ret;
+		};
+		if ( sTotal < sBase + 16 ) { return; }
+		for ( size_t sRich = sBase; sRich + 8 <= sTotal; sRich += 4 ) {
+			if ( fRead32( sRich ) != 0x68636952 ) { continue; }
+			const uint32_t ui32Key = fRead32( sRich + 4 );
+			for ( size_t sDans = sRich; sDans >= sBase + 4; ) {
+				sDans -= 4;
+				if ( (fRead32( sDans ) ^ ui32Key) == 0x536E6144 ) {
+					m_bHasRich = true;
+					m_ui32RichOffset = uint32_t( sDans ) + m_uiDosHeaderOffset;
+					m_ui32RichKey = ui32Key;
+					for ( size_t sEntry = sDans + 16; sEntry + 8 <= sRich && m_vRichEntries.size() < 1024; sEntry += 8 ) {
+						const uint32_t ui32CompId = fRead32( sEntry ) ^ ui32Key;
+						MX_RICH_ENTRY reEntry;
+						reEntry.ui16ProductId = uint16_t( ui32CompId >> 16 );
+						reEntry.ui16Build = uint16_t( ui32CompId );
+						reEntry.ui32Count = fRead32( sEntry + 4 ) ^ ui32Key;
+						m_vRichEntries.push_back( reEntry );
+					}
+					return;
+				}
+			}
+			return;
+		}
+	}
+
+	/**
+	 * Decodes the debug directory, the TLS directory, the load configuration, the CLR header, the delay-load table, and the
+	 *	certificate table.  Failures are not errors; whatever cannot be decoded is left empty.
+	 *
+	 * \param _fFile The file.
+	 **/
+	void CPeObject::DecodeExtraDirectories( CFile &_fFile ) {
+		auto fReadRva = [&]( uint64_t _ui64Rva, void * _pvDst, uint32_t _ui32Size ) -> bool {
+			return ReadRelocBytes( _ui64Rva, _pvDst, _ui32Size ) == _ui32Size;
+		};
+		const uint32_t ui32PtrSize = Is64() ? 8 : 4;
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_DEBUG ) ) {
+			const uint32_t ui32Count = std::min<uint32_t>( m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_DEBUG].Size / sizeof( MX_IMAGE_DEBUG_DIRECTORY ), 64 );
+			for ( uint32_t I = 0; I < ui32Count; ++I ) {
+				MX_DEBUG_INFO diInfo = {};
+				if ( !fReadRva( uint64_t( m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_DEBUG].VirtualAddress ) + I * sizeof( MX_IMAGE_DEBUG_DIRECTORY ), &diInfo.iddDir, sizeof( diInfo.iddDir ) ) ) { break; }
+				const uint32_t ui32DataSize = std::min<uint32_t>( diInfo.iddDir.SizeOfData, 4096 );
+				std::vector<uint8_t> vData;
+				if ( ui32DataSize && (diInfo.iddDir.Type == MX_IMAGE_DEBUG_TYPE_CODEVIEW || diInfo.iddDir.Type == 20) ) {
+					vData.resize( ui32DataSize );
+					bool bRead = false;
+					if ( diInfo.iddDir.PointerToRawData ) { bRead = ReadFileAt( _fFile, diInfo.iddDir.PointerToRawData, vData.data(), ui32DataSize ); }
+					if ( !bRead && diInfo.iddDir.AddressOfRawData ) { bRead = fReadRva( diInfo.iddDir.AddressOfRawData, vData.data(), ui32DataSize ); }
+					if ( !bRead ) { vData.clear(); }
+				}
+				if ( diInfo.iddDir.Type == MX_IMAGE_DEBUG_TYPE_CODEVIEW && vData.size() >= 24 ) {
+					uint32_t ui32Sig;
+					std::memcpy( &ui32Sig, vData.data(), sizeof( ui32Sig ) );
+					size_t sPath = 0;
+					if ( ui32Sig == 0x53445352 ) {
+						diInfo.bCodeView = true;
+						diInfo.bRsds = true;
+						std::memcpy( diInfo.ui8Guid, vData.data() + 4, 16 );
+						std::memcpy( &diInfo.ui32Age, vData.data() + 20, 4 );
+						sPath = 24;
+					}
+					else if ( ui32Sig == 0x3031424E && vData.size() >= 16 ) {
+						diInfo.bCodeView = true;
+						std::memcpy( diInfo.ui8Guid, vData.data() + 8, 4 );
+						std::memcpy( &diInfo.ui32Age, vData.data() + 12, 4 );
+						sPath = 16;
+					}
+					if ( diInfo.bCodeView ) {
+						for ( size_t J = sPath; J < vData.size() && vData[J]; ++J ) { diInfo.sPdbPath.push_back( char( vData[J] ) ); }
+					}
+				}
+				else if ( diInfo.iddDir.Type == 20 && vData.size() >= 4 ) {
+					std::memcpy( &diInfo.ui32ExDllCharacteristics, vData.data(), 4 );
+				}
+				m_vDebugInfo.push_back( diInfo );
+			}
+		}
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_TLS ) ) {
+			uint64_t ui64CallBacks = 0;
+			const uint64_t ui64Rva = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_TLS].VirtualAddress;
+			if ( fReadRva( ui64Rva + ui32PtrSize * 3, &ui64CallBacks, ui32PtrSize ) && ui64CallBacks >= m_uiImageBase ) {
+				uint64_t ui64List = ui64CallBacks - m_uiImageBase;
+				for ( uint32_t I = 0; I < 1024; ++I ) {
+					uint64_t ui64Callback = 0;
+					if ( !fReadRva( ui64List + uint64_t( I ) * ui32PtrSize, &ui64Callback, ui32PtrSize ) || !ui64Callback ) { break; }
+					++m_ui32TlsCallbacks;
+				}
+			}
+		}
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG ) ) {
+			uint8_t ui8Config[0x100] = {};
+			const uint64_t ui64Rva = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG].VirtualAddress;
+			uint32_t ui32Size = 0;
+			if ( fReadRva( ui64Rva, &ui32Size, sizeof( ui32Size ) ) && ui32Size >= 8 ) {
+				const uint32_t ui32Read = uint32_t( ReadRelocBytes( ui64Rva, ui8Config, std::min<uint32_t>( ui32Size, sizeof( ui8Config ) ) ) );
+				const uint32_t ui32Have = std::min( ui32Read, ui32Size );
+				m_ui32LoadConfigSize = ui32Size;
+				auto fField = [&]( uint32_t _ui32Off, uint32_t _ui32Len, uint64_t &_ui64Dst ) {
+					if ( _ui32Off + _ui32Len <= ui32Have ) {
+						_ui64Dst = 0;
+						std::memcpy( &_ui64Dst, ui8Config + _ui32Off, _ui32Len );
+					}
+				};
+				uint64_t ui64GuardFlags = 0;
+				if ( Is64() ) {
+					fField( 0x58, 8, m_ui64SecurityCookie );
+					fField( 0x68, 8, m_ui64SafeSehCount );
+					fField( 0x88, 8, m_ui64GuardCfCount );
+					fField( 0x90, 4, ui64GuardFlags );
+				}
+				else {
+					fField( 0x3C, 4, m_ui64SecurityCookie );
+					fField( 0x44, 4, m_ui64SafeSehCount );
+					fField( 0x54, 4, m_ui64GuardCfCount );
+					fField( 0x58, 4, ui64GuardFlags );
+				}
+				m_ui32GuardFlags = uint32_t( ui64GuardFlags );
+			}
+		}
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR ) ) {
+			uint8_t ui8Cor[24] = {};
+			if ( fReadRva( m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR].VirtualAddress, ui8Cor, sizeof( ui8Cor ) ) ) {
+				m_bClr = true;
+				std::memcpy( &m_ui16ClrMajor, ui8Cor + 4, 2 );
+				std::memcpy( &m_ui16ClrMinor, ui8Cor + 6, 2 );
+				std::memcpy( &m_ui32ClrFlags, ui8Cor + 16, 4 );
+			}
+		}
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT ) ) {
+			const uint64_t ui64Rva = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT].VirtualAddress;
+			for ( uint32_t I = 0; I < 4096; ++I ) {
+				uint32_t ui32Desc[8] = {};
+				if ( !fReadRva( ui64Rva + uint64_t( I ) * sizeof( ui32Desc ), ui32Desc, sizeof( ui32Desc ) ) ) { break; }
+				bool bAllZero = true;
+				for ( auto aVal : ui32Desc ) {
+					if ( aVal ) {
+						bAllZero = false;
+						break;
+					}
+				}
+				if ( bAllZero ) { break; }
+				++m_ui32DelayImports;
+			}
+		}
+
+		if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_SECURITY ) ) {
+			uint64_t ui64Off = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_SECURITY].VirtualAddress;
+			const uint64_t ui64End = std::min<uint64_t>( ui64Off + m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_SECURITY].Size, m_ui64FileSize );
+			while ( ui64Off + 8 <= ui64End && m_vCertificates.size() < 32 ) {
+				uint8_t ui8Hdr[8];
+				if ( !ReadFileAt( _fFile, ui64Off, ui8Hdr, sizeof( ui8Hdr ) ) ) { break; }
+				MX_CERTIFICATE cCert;
+				cCert.ui64FileOffset = ui64Off;
+				std::memcpy( &cCert.ui32Length, ui8Hdr, 4 );
+				std::memcpy( &cCert.ui16Revision, ui8Hdr + 4, 2 );
+				std::memcpy( &cCert.ui16Type, ui8Hdr + 6, 2 );
+				if ( cCert.ui32Length < 8 ) { break; }
+				m_vCertificates.push_back( cCert );
+				ui64Off += (uint64_t( cCert.ui32Length ) + 7) & ~uint64_t( 7 );
+			}
+		}
+	}
+
+	/**
+	 * Reads bytes at a file offset.
+	 *
+	 * \param _fFile The file.
+	 * \param _ui64Offset The file offset.
+	 * \param _pvDst The destination.
+	 * \param _ui32Size The number of bytes to read.
+	 * \return Returns true if all of the bytes were read.
+	 **/
+	bool CPeObject::ReadFileAt( CFile &_fFile, uint64_t _ui64Offset, void * _pvDst, uint32_t _ui32Size ) const {
+		if ( _ui64Offset > m_ui64FileSize || uint64_t( _ui32Size ) > m_ui64FileSize - _ui64Offset ) { return false; }
+		if ( _fFile.MovePointerTo( _ui64Offset ) != _ui64Offset ) { return false; }
+		return _fFile.Read( _pvDst, _ui32Size ) == _ui32Size;
+	}
+
+	/**
+	 * Checks the headers and sections for errors and oddities and fills m_vFindings.
+	 **/
+	void CPeObject::Validate() {
+		m_vFindings.clear();
+		auto fIsPow2 = []( uint64_t _ui64Val ) { return _ui64Val && !(_ui64Val & (_ui64Val - 1)); };
+		const uint32_t ui32FileAlign = FileAlignment();
+		const uint32_t ui32SectAlign = SectionAlignment();
+		const bool bFileAlignOk = fIsPow2( ui32FileAlign ) && ui32FileAlign <= 0x10000 && (ui32FileAlign >= 512 || ui32FileAlign == ui32SectAlign);
+
+		if ( m_vSections.empty() ) { AddFinding( MX_F_NO_SECTIONS, MX_FS_ERROR ); }
+		if ( !bFileAlignOk ) { AddFinding( MX_F_FILE_ALIGNMENT, MX_FS_WARNING, 0, ui32FileAlign ); }
+		if ( !fIsPow2( ui32SectAlign ) || ui32SectAlign < ui32FileAlign ) { AddFinding( MX_F_SECTION_ALIGNMENT, MX_FS_ERROR, 0, ui32SectAlign, ui32FileAlign ); }
+
+		const uint64_t ui64HeadersEnd = uint64_t( m_uiSectionsOffset ) + m_vSections.size() * sizeof( MX_IMAGE_SECTION_HEADER );
+		if ( SizeOfHeaders() < ui64HeadersEnd ) { AddFinding( MX_F_SIZE_OF_HEADERS, MX_FS_ERROR, 0, SizeOfHeaders(), ui64HeadersEnd ); }
+		else if ( bFileAlignOk && (SizeOfHeaders() % ui32FileAlign) ) { AddFinding( MX_F_SIZE_OF_HEADERS, MX_FS_WARNING, 0, SizeOfHeaders(), ui64HeadersEnd ); }
+
+		if ( m_bFileStats ) {
+			if ( !StoredChecksum() ) { AddFinding( MX_F_CHECKSUM_ZERO, MX_FS_INFO ); }
+			else if ( StoredChecksum() != m_ui32ComputedChecksum ) { AddFinding( MX_F_CHECKSUM_MISMATCH, MX_FS_WARNING, 0, StoredChecksum(), m_ui32ComputedChecksum ); }
+		}
+
+		const uint32_t ui32Entry = m_woWinOpt.AddressOfEntryPoint;
+		if ( ui32Entry ) {
+			const uint32_t ui32Sect = SectionByRva( ui32Entry );
+			if ( ui32Sect == MX_ERROR ) {
+				if ( ui32Entry >= SizeOfHeaders() ) { AddFinding( MX_F_ENTRY_OUTSIDE_SECTIONS, MX_FS_WARNING, 0, ui32Entry ); }
+			}
+			else if ( !(m_vSections[ui32Sect].Characteristics & (MX_IMAGE_SCN_MEM_EXECUTE | MX_IMAGE_SCN_CNT_CODE)) ) {
+				AddFinding( MX_F_ENTRY_NOT_EXECUTABLE, MX_FS_WARNING, ui32Sect, ui32Entry );
+			}
+		}
+
+		uint64_t ui64ImageEnd = 0;
+		for ( size_t I = 0; I < m_vSections.size(); ++I ) {
+			const MX_IMAGE_SECTION_HEADER & ishSect = m_vSections[I];
+			const uint64_t ui64RawEnd = uint64_t( ishSect.PointerToRawData ) + ishSect.SizeOfRawData;
+			if ( ishSect.SizeOfRawData && ui64RawEnd > m_ui64FileSize ) { AddFinding( MX_F_SECTION_BEYOND_EOF, MX_FS_ERROR, uint32_t( I ), ui64RawEnd, m_ui64FileSize ); }
+			if ( ishSect.SizeOfRawData && bFileAlignOk && (ishSect.PointerToRawData % ui32FileAlign) ) { AddFinding( MX_F_SECTION_RAW_MISALIGNED, MX_FS_WARNING, uint32_t( I ), ishSect.PointerToRawData, ui32FileAlign ); }
+			if ( fIsPow2( ui32SectAlign ) && (ishSect.VirtualAddress % ui32SectAlign) ) { AddFinding( MX_F_SECTION_VA_MISALIGNED, MX_FS_ERROR, uint32_t( I ), ishSect.VirtualAddress, ui32SectAlign ); }
+			if ( (ishSect.Characteristics & MX_IMAGE_SCN_MEM_WRITE) && (ishSect.Characteristics & MX_IMAGE_SCN_MEM_EXECUTE) ) { AddFinding( MX_F_SECTION_WRITE_EXECUTE, MX_FS_WARNING, uint32_t( I ) ); }
+
+			const uint64_t ui64VSize = ishSect.Misc.VirtualSize ? ishSect.Misc.VirtualSize : ishSect.SizeOfRawData;
+			ui64ImageEnd = std::max( ui64ImageEnd, uint64_t( ishSect.VirtualAddress ) + ui64VSize );
+			for ( size_t J = 0; J < I; ++J ) {
+				const MX_IMAGE_SECTION_HEADER & ishOther = m_vSections[J];
+				if ( ishSect.SizeOfRawData && ishOther.SizeOfRawData &&
+					ishSect.PointerToRawData < uint64_t( ishOther.PointerToRawData ) + ishOther.SizeOfRawData &&
+					ishOther.PointerToRawData < ui64RawEnd ) {
+					AddFinding( MX_F_SECTION_RAW_OVERLAP, MX_FS_WARNING, uint32_t( I ), J );
+				}
+				const uint64_t ui64OtherVSize = ishOther.Misc.VirtualSize ? ishOther.Misc.VirtualSize : ishOther.SizeOfRawData;
+				if ( ui64VSize && ui64OtherVSize &&
+					ishSect.VirtualAddress < uint64_t( ishOther.VirtualAddress ) + ui64OtherVSize &&
+					ishOther.VirtualAddress < uint64_t( ishSect.VirtualAddress ) + ui64VSize ) {
+					AddFinding( MX_F_SECTION_VA_OVERLAP, MX_FS_ERROR, uint32_t( I ), J );
+				}
+			}
+		}
+		if ( m_vSections.size() && fIsPow2( ui32SectAlign ) ) {
+			const uint64_t ui64Expected = (ui64ImageEnd + ui32SectAlign - 1) & ~uint64_t( ui32SectAlign - 1 );
+			if ( SizeOfImage() != ui64Expected ) { AddFinding( MX_F_SIZE_OF_IMAGE, SizeOfImage() < ui64ImageEnd ? MX_FS_ERROR : MX_FS_WARNING, 0, SizeOfImage(), ui64Expected ); }
+		}
+
+		for ( uint32_t I = 0; I < uint32_t( m_vDataDirectories.size() ); ++I ) {
+			if ( !HasDirectory( I ) ) { continue; }
+			const uint64_t ui64End = uint64_t( m_vDataDirectories[I].VirtualAddress ) + m_vDataDirectories[I].Size;
+			if ( I == MX_IMAGE_DIRECTORY_ENTRY_SECURITY ) {
+				if ( ui64End > m_ui64FileSize ) { AddFinding( MX_F_CERTIFICATE_OUTSIDE, MX_FS_ERROR, I, m_vDataDirectories[I].VirtualAddress, m_vDataDirectories[I].Size ); }
+			}
+			else if ( ui64End > SizeOfImage() ) {
+				AddFinding( MX_F_DIRECTORY_OUTSIDE, MX_FS_WARNING, I, m_vDataDirectories[I].VirtualAddress, m_vDataDirectories[I].Size );
+			}
+		}
+
+		if ( m_ui64OverlaySize ) { AddFinding( MX_F_OVERLAY, MX_FS_INFO, 0, m_ui64OverlayOffset, m_ui64OverlaySize ); }
+	}
+
+	/**
+	 * Adds a validation finding.
+	 *
+	 * \param _fFinding The finding.
+	 * \param _fsSeverity How serious it is.
+	 * \param _ui32Index A section or directory index.
+	 * \param _ui64Value0 A value.
+	 * \param _ui64Value1 A value.
+	 **/
+	void CPeObject::AddFinding( MX_FINDING _fFinding, MX_FINDING_SEVERITY _fsSeverity, uint32_t _ui32Index, uint64_t _ui64Value0, uint64_t _ui64Value1 ) {
+		if ( m_vFindings.size() >= 512 ) { return; }
+		MX_VALIDATION_FINDING vfFinding;
+		vfFinding.fFinding = _fFinding;
+		vfFinding.fsSeverity = _fsSeverity;
+		vfFinding.ui32Index = _ui32Index;
+		vfFinding.ui64Value0 = _ui64Value0;
+		vfFinding.ui64Value1 = _ui64Value1;
+		m_vFindings.push_back( vfFinding );
+	}
+
+	/**
+	 * Decodes one block of a version resource and its children.
+	 *
+	 * \param _pui8Data The version resource.
+	 * \param _sSize The size of the version resource.
+	 * \param _sOffset The offset of the block.
+	 * \param _sEnd The end of the parent block.
+	 * \param _ui32Depth The depth of the block (0 for VS_VERSIONINFO).
+	 * \param _viInfo Receives the decoded information.
+	 * \return Returns the offset just past the block, or _sEnd if the block is malformed.
+	 **/
+	size_t CPeObject::DecodeVersionBlock( const uint8_t * _pui8Data, size_t _sSize, size_t _sOffset, size_t _sEnd, uint32_t _ui32Depth, MX_VERSION_INFO &_viInfo ) {
+		auto fRead16 = [&]( size_t _sOff ) -> uint16_t { return uint16_t( _pui8Data[_sOff] | (_pui8Data[_sOff+1] << 8) ); };
+		auto fRead32 = [&]( size_t _sOff ) -> uint32_t { return uint32_t( fRead16( _sOff ) ) | (uint32_t( fRead16( _sOff + 2 ) ) << 16); };
+		auto fAlign4 = []( size_t _sOff ) -> size_t { return (_sOff + 3) & ~size_t( 3 ); };
+		_sEnd = std::min( _sEnd, _sSize );
+		if ( _ui32Depth > 4 || _sOffset + 6 > _sEnd ) { return _sEnd; }
+		const uint16_t ui16Length = fRead16( _sOffset );
+		const uint16_t ui16ValueLength = fRead16( _sOffset + 2 );
+		const uint16_t ui16Type = fRead16( _sOffset + 4 );
+		if ( ui16Length < 6 ) { return _sEnd; }
+		const size_t sBlockEnd = std::min( _sOffset + ui16Length, _sEnd );
+
+		std::wstring wsKey;
+		size_t sPos = _sOffset + 6;
+		while ( sPos + 2 <= sBlockEnd ) {
+			const wchar_t wcChar = wchar_t( fRead16( sPos ) );
+			sPos += 2;
+			if ( !wcChar ) { break; }
+			wsKey.push_back( wcChar );
+		}
+		const size_t sValue = std::min( fAlign4( sPos ), sBlockEnd );
+		const size_t sValueBytes = std::min<size_t>( ui16Type == 1 ? size_t( ui16ValueLength ) * 2 : ui16ValueLength, sBlockEnd - sValue );
+
+		if ( _ui32Depth == 0 && sValueBytes >= 52 && fRead32( sValue ) == 0xFEEF04BD ) {
+			_viInfo.bHasFixed = true;
+			_viInfo.ui32FileVersionMs = fRead32( sValue + 8 );
+			_viInfo.ui32FileVersionLs = fRead32( sValue + 12 );
+			_viInfo.ui32ProductVersionMs = fRead32( sValue + 16 );
+			_viInfo.ui32ProductVersionLs = fRead32( sValue + 20 );
+			_viInfo.ui32FileFlags = fRead32( sValue + 28 ) & fRead32( sValue + 24 );
+			_viInfo.ui32FileOs = fRead32( sValue + 32 );
+			_viInfo.ui32FileType = fRead32( sValue + 36 );
+		}
+		else if ( _ui32Depth == 3 && ui16Type == 1 && _viInfo.vStrings.size() < 256 ) {
+			MX_VERSION_STRING vsString;
+			vsString.wsKey = wsKey;
+			for ( size_t I = sValue; I + 2 <= sValue + sValueBytes; I += 2 ) {
+				const wchar_t wcChar = wchar_t( fRead16( I ) );
+				if ( !wcChar ) { break; }
+				vsString.wsValue.push_back( wcChar );
+			}
+			_viInfo.vStrings.push_back( vsString );
+		}
+
+		if ( _ui32Depth < 3 ) {
+			size_t sChild = fAlign4( sValue + sValueBytes );
+			while ( sChild + 6 <= sBlockEnd ) {
+				const size_t sNext = DecodeVersionBlock( _pui8Data, _sSize, sChild, sBlockEnd, _ui32Depth + 1, _viInfo );
+				if ( sNext <= sChild ) { break; }
+				sChild = fAlign4( sNext );
+			}
+		}
+		return sBlockEnd;
+	}
+
+	/**
+	 * Computes the Shannon entropy of a histogram.
+	 *
+	 * \param _pui64Counts The 256 byte counts.
+	 * \param _ui64Total The total number of bytes.
+	 * \return Returns the entropy in bits per byte.
+	 **/
+	double CPeObject::Entropy( const uint64_t * _pui64Counts, uint64_t _ui64Total ) {
+		if ( !_ui64Total ) { return 0.0; }
+		double dRet = 0.0;
+		for ( size_t I = 0; I < 256; ++I ) {
+			if ( _pui64Counts[I] ) {
+				const double dP = double( _pui64Counts[I] ) / double( _ui64Total );
+				dRet -= dP * std::log2( dP );
+			}
+		}
+		return dRet;
 	}
 
 }	// namespace mx

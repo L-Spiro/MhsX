@@ -371,6 +371,9 @@
     <ClCompile Include="Src\Options\MXOptionsPageSearchEx.cpp" />
     <ClCompile Include="Src\Options\MXOptionsWindow.cpp" />
     <ClCompile Include="Src\PE\MXPeObject.cpp" />
+    <ClCompile Include="Src\PE\MXPeControls.cpp" />
+    <ClCompile Include="Src\PE\MXPeFileView.cpp" />
+    <ClCompile Include="Src\PE\MXPeOverviewPage.cpp" />
     <ClCompile Include="Src\PE\MXPeWorksWindow.cpp" />
     <ClCompile Include="Src\RamBuffer\MXRamBuffer.cpp" />
     <ClCompile Include="Src\RegEx\MXOnigurumaSystem.cpp" />
@@ -444,6 +447,7 @@
     <ClCompile Include="Src\StringTheory\MXStringTheoryWindow.cpp" />
     <ClCompile Include="Src\System\MXSystem.cpp" />
     <ClCompile Include="Src\Utilities\MXTemplateWindow.cpp" />
+    <ClCompile Include="Src\Utilities\MXHashes.cpp" />
     <ClCompile Include="Src\Utilities\MXUtilities.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -569,6 +573,9 @@
     <ClInclude Include="Src\Options\MXOptionsPageSearchEx.h" />
     <ClInclude Include="Src\Options\MXOptionsWindow.h" />
     <ClInclude Include="Src\PE\MXPeObject.h" />
+    <ClInclude Include="Src\PE\MXPeControls.h" />
+    <ClInclude Include="Src\PE\MXPeFileView.h" />
+    <ClInclude Include="Src\PE\MXPeOverviewPage.h" />
     <ClInclude Include="Src\PE\MXPeStructs.h" />
     <ClInclude Include="Src\PE\MXPeWorksWindow.h" />
     <ClInclude Include="Src\Primitives\MXPrimitiveBase.h" />
@@ -607,6 +614,7 @@
     <ClInclude Include="Src\Utilities\MXLargeVector.h" />
     <ClInclude Include="Src\Utilities\MXStream.h" />
     <ClInclude Include="Src\Utilities\MXTemplateWindow.h" />
+    <ClInclude Include="Src\Utilities\MXHashes.h" />
     <ClInclude Include="Src\Utilities\MXUtilities.h" />
     <ClInclude Include="Src\System\MXSystem.h" />
     <CustomBuild Include="Src\MXMhsX.h">

@@ -32,6 +32,10 @@ namespace mx {
 			MX_PEW_TOOLS,
 			MX_PEW_WINDOW,
 			MX_PEW_HELP,
+			MX_PEW_MENU_EDIT,
+			MX_PEW_MENU_VIEW,
+			MX_PEW_EDIT,
+			MX_PEW_VIEW,
 
 			MX_PEW_FILE							= 800,
 			MX_PEW_OPENFILE,
@@ -48,8 +52,12 @@ namespace mx {
 			MX_PEW_COPY_EXPAND_SELECTED,
 			MX_PEW_COPY_EXPAND_ALL,
 			MX_PEW_COPY_COLLAPSE_SELECTED,
-			MX_PEW_COPY_COLLAPSE_ALL
-			
+			MX_PEW_COPY_COLLAPSE_ALL,
+			MX_PEW_CLOSE,
+			MX_PEW_CLOSE_ALL,
+			MX_PEW_COPY_PAGE,
+			MX_PEW_VIEW_PAGE_BASE				= 900,
+			MX_PEW_VIEW_PAGE_LAST				= MX_PEW_VIEW_PAGE_BASE + 63,
 		};
 
 
@@ -68,6 +76,12 @@ namespace mx {
 
 		// File menu.
 		static LSW_MENU_ITEM					m_miFileMenu[];
+
+		/** The Edit menu. */
+		static LSW_MENU_ITEM					m_miEditMenu[];
+
+		/** The View menu. */
+		static LSW_MENU_ITEM					m_miViewMenu[];
 
 		// Menus.
 		static LSW_MENU_LAYOUT					m_miMenus[];

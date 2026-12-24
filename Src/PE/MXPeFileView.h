@@ -1,0 +1,147 @@
+#pragma once
+
+#include "MXPeControls.h"
+#include "MXPeObject.h"
+#include "MXPeOverviewPage.h"
+
+#include <TreeListView/LSWTreeListView.h>
+
+namespace mx {
+
+	/**
+	 * The view of one PE file in PE Works (the contents of one tab): a list of pages on the left and the selected page on the right.
+	 **/
+	class CPeFileView : public CPeControl {
+	public :
+		CPeFileView( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent ) :
+			CPeControl( _wlLayout, _pwParent ) {}
+
+
+		// == Enumerations.
+		/** The pages, in the order they are listed. */
+		enum MX_PAGES : uint32_t {
+			MX_P_OVERVIEW,												/**< The Overview page. */
+			MX_P_STRUCTURE,												/**< The PE Structure page (the tree of every field). */
+			MX_P_SECTIONS,												/**< Sections. */
+			MX_P_DATA_DIRECTORIES,										/**< Data directories. */
+			MX_P_IMPORTS,												/**< Imports. */
+			MX_P_EXPORTS,												/**< Exports. */
+			MX_P_DEPENDENCIES,											/**< Dependencies. */
+			MX_P_RELOCATIONS,											/**< Relocations. */
+			MX_P_RESOURCES,												/**< Resources. */
+			MX_P_STRINGS,												/**< Strings. */
+			MX_P_ENTROPY,												/**< Entropy analysis. */
+			MX_P_DISASSEMBLY,											/**< Disassembly. */
+			MX_P_EXCEPTIONS,											/**< The exception directory. */
+			MX_P_TLS,													/**< TLS. */
+			MX_P_LOAD_CONFIG,											/**< The load configuration. */
+			MX_P_DEBUG,													/**< Debug information. */
+			MX_P_SIGNATURES,											/**< Digital signatures. */
+			MX_P_RICH_HEADER,											/**< The Rich header. */
+			MX_P_DOTNET,												/**< The .NET inspector. */
+			MX_P_ADDRESS_CONVERTER,										/**< The address converter. */
+			MX_P_COMPARISON,											/**< File comparison. */
+			MX_P_VALIDATION,											/**< Validation. */
+			MX_P_COFF,													/**< The COFF inspector. */
+			MX_P_TOTAL
+		};
+
+		/** The IDs of the children. */
+		enum MX_CHILD_IDS : WORD {
+			MX_CI_NAV													= 10,						/**< The page list. */
+			MX_CI_OVERVIEW,																			/**< The Overview page. */
+			MX_CI_TREE,																				/**< The PE Structure tree. */
+		};
+
+
+		// == Functions.
+		/**
+		 * Creates the page list and the pages.  Must be called once, after the view is created.
+		 *
+		 * \param _poPeObject The PE file, which must remain valid while the view exists.
+		 * \return Returns true if the pages were created.
+		 **/
+		bool															Initialize( const CPeObject * _poPeObject );
+
+		/**
+		 * Gets the PE Structure tree.
+		 *
+		 * \return Returns the tree, or nullptr if it was not created.
+		 **/
+		lsw::CTreeListView *											Tree() const { return m_ptlvTree; }
+
+		/**
+		 * Gets the Overview page.
+		 *
+		 * \return Returns the Overview page, or nullptr if it was not created.
+		 **/
+		CPeOverviewPage *												Overview() const { return m_popOverview; }
+
+		/**
+		 * Gets the shown page.
+		 *
+		 * \return Returns the shown page.
+		 **/
+		uint32_t														Page() const { return m_ui32Page; }
+
+		/**
+		 * Shows a page.
+		 *
+		 * \param _ui32Page The page (MX_PAGES).
+		 * \param _bFocus If true, the page receives the keyboard focus.
+		 * \return Returns false if the page is not implemented.
+		 **/
+		bool															SetPage( uint32_t _ui32Page, bool _bFocus = false );
+
+		/**
+		 * Determines whether a page is implemented.
+		 *
+		 * \param _ui32Page The page (MX_PAGES).
+		 * \return Returns true if the page can be shown.
+		 **/
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE; }
+
+		/**
+		 * Sets the function called after the shown page changes.
+		 *
+		 * \param _fFunc The function.
+		 **/
+		void															SetOnPageChanged( const std::function<void ()> &_fFunc ) { m_fOnPageChanged = _fFunc; }
+
+
+	protected :
+		// == Members.
+		/** The PE file. */
+		const CPeObject *												m_ppoPeObject = nullptr;
+		/** The page list. */
+		CPeNavList *													m_pnlNav = nullptr;
+		/** The Overview page. */
+		CPeOverviewPage *												m_popOverview = nullptr;
+		/** The PE Structure tree. */
+		lsw::CTreeListView *											m_ptlvTree = nullptr;
+		/** The shown page. */
+		uint32_t														m_ui32Page = MX_P_OVERVIEW;
+		/** The function called after the shown page changes. */
+		std::function<void ()>											m_fOnPageChanged;
+
+
+		// == Functions.
+		/**
+		 * Positions the page list and the pages.
+		 **/
+		void															Layout();
+
+		/**
+		 * Gets the width of the page list.
+		 *
+		 * \return Returns the width of the page list in pixels.
+		 **/
+		int																NavWidth() const;
+
+		/**
+		 * WM_SIZE.
+		 **/
+		virtual LSW_HANDLED												Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) override;
+	};
+
+}	// namespace mx

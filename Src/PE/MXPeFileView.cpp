@@ -1,0 +1,147 @@
+#include "MXPeFileView.h"
+#include "../Layouts/MXLayoutManager.h"
+
+#include <Base/LSWBase.h>
+
+namespace mx {
+
+	// == Functions.
+	/**
+	 * Creates the page list and the pages.  Must be called once, after the view is created.
+	 *
+	 * \param _poPeObject The PE file, which must remain valid while the view exists.
+	 * \return Returns true if the pages were created.
+	 **/
+	bool CPeFileView::Initialize( const CPeObject * _poPeObject ) {
+		if ( m_pnlNav || !_poPeObject ) { return false; }
+		m_ppoPeObject = _poPeObject;
+		try {
+			m_pnlNav = new( std::nothrow ) CPeNavList( ChildLayout( MX_CI_NAV, WS_TABSTOP | WS_VSCROLL ), this );
+			if ( !m_pnlNav ) { return false; }
+
+			std::vector<CPeNavList::MX_ITEM> vItems;
+			auto fHeading = [&]( const CSecureWString &_swsText ) {
+				CPeNavList::MX_ITEM iItem;
+				iItem.swsText = _swsText;
+				iItem.bHeading = true;
+				iItem.bEnabled = false;
+				vItems.push_back( iItem );
+			};
+			auto fItem = [&]( uint32_t _ui32Page, wchar_t _wcIcon, const CSecureWString &_swsText ) {
+				CPeNavList::MX_ITEM iItem;
+				iItem.ui32Id = _ui32Page;
+				iItem.wcIcon = _wcIcon;
+				iItem.swsText = _swsText;
+				iItem.bEnabled = PageImplemented( _ui32Page );
+				vItems.push_back( iItem );
+			};
+			fHeading( _DEC_WS_BA0ADBA4_FILE );
+			fItem( MX_P_OVERVIEW, wchar_t( 0xE80F ), _DEC_WS_1EB5B3ED_Overview );
+			fItem( MX_P_STRUCTURE, wchar_t( 0xE8FD ), _DEC_WS_A4158BF9_PE_Structure );
+			fItem( MX_P_SECTIONS, wchar_t( 0xE8A9 ), _DEC_WS_D2E021CE_Sections );
+			fItem( MX_P_DATA_DIRECTORIES, wchar_t( 0xE8B7 ), _DEC_WS_BEA255EA_Data_Directories );
+			fHeading( _DEC_WS_644FA234_LINKING );
+			fItem( MX_P_IMPORTS, wchar_t( 0xE896 ), _DEC_WS_B728D480_Imports );
+			fItem( MX_P_EXPORTS, wchar_t( 0xE898 ), _DEC_WS_23932DDC_Exports );
+			fItem( MX_P_DEPENDENCIES, wchar_t( 0xE71B ), _DEC_WS_F23EAB75_Dependencies );
+			fItem( MX_P_RELOCATIONS, wchar_t( 0xE8AB ), _DEC_WS_8D744429_Relocations );
+			fHeading( _DEC_WS_72C98D3B_CONTENTS );
+			fItem( MX_P_RESOURCES, wchar_t( 0xE91B ), _DEC_WS_6D97690D_Resources );
+			fItem( MX_P_STRINGS, wchar_t( 0xE8D2 ), _DEC_WS_7B275369_Strings );
+			fItem( MX_P_ENTROPY, wchar_t( 0xE9D2 ), _DEC_WS_8E943FCA_Entropy_Analysis );
+			fItem( MX_P_DISASSEMBLY, wchar_t( 0xE943 ), _DEC_WS_96E13B49_Disassembly );
+			fHeading( _DEC_WS_8927A858_METADATA );
+			fItem( MX_P_EXCEPTIONS, wchar_t( 0xE7BA ), _DEC_WS_5D9467A6_Exception_Directory );
+			fItem( MX_P_TLS, wchar_t( 0xE9F5 ), _DEC_WS_3A5A5F39_TLS );
+			fItem( MX_P_LOAD_CONFIG, wchar_t( 0xE713 ), _DEC_WS_FFEF4E12_Load_Configuration );
+			fItem( MX_P_DEBUG, wchar_t( 0xEBE8 ), _DEC_WS_8F1EEB0B_Debug_Information );
+			fItem( MX_P_SIGNATURES, wchar_t( 0xE72E ), _DEC_WS_095750F7_Digital_Signatures );
+			fItem( MX_P_RICH_HEADER, wchar_t( 0xE946 ), _DEC_WS_17E6C914_Rich_Header );
+			fItem( MX_P_DOTNET, wchar_t( 0xE8F1 ), _DEC_WS_A9F06394__NET_Inspector );
+			fHeading( _DEC_WS_1DAE1CC7_TOOLS );
+			fItem( MX_P_ADDRESS_CONVERTER, wchar_t( 0xE895 ), _DEC_WS_D8124FEC_Address_Converter );
+			fItem( MX_P_COMPARISON, wchar_t( 0xE7C4 ), _DEC_WS_F6E0861B_File_Comparison );
+			fItem( MX_P_VALIDATION, wchar_t( 0xE73E ), _DEC_WS_59F158BE_Validation );
+			fItem( MX_P_COFF, wchar_t( 0xE7C3 ), _DEC_WS_CE45EA99_COFF_Inspector );
+			m_pnlNav->SetItems( vItems );
+			m_pnlNav->SetSelectedId( MX_P_OVERVIEW, false );
+			m_pnlNav->SetOnSelect( [this]( uint32_t _ui32Page ) { SetPage( _ui32Page ); } );
+
+			m_popOverview = new( std::nothrow ) CPeOverviewPage( ChildLayout( MX_CI_OVERVIEW, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_popOverview ) { return false; }
+
+			mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
+			LSW_WIDGET_LAYOUT wlTree = {};
+			wlTree.ltType = LSW_LT_TREELISTVIEW;
+			wlTree.wId = MX_CI_TREE;
+			wlTree.bEnabled = TRUE;
+			wlTree.dwWidth = 10;
+			wlTree.dwHeight = 10;
+			wlTree.dwStyle = WS_CHILDWINDOW | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP | LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT;
+			wlTree.dwStyleEx = LVS_EX_FULLROWSELECT;
+			m_ptlvTree = static_cast<lsw::CTreeListView *>(plmLayout->CreateWidget( plmLayout->FixLayout( wlTree ), this, TRUE, NULL, 0 ));
+			if ( !m_ptlvTree ) { return false; }
+			m_ptlvTree->InitControl( m_ptlvTree->Wnd() );
+
+			m_popOverview->SetPeObject( m_ppoPeObject );
+		}
+		catch ( ... ) { return false; }
+		Layout();
+		SetPage( MX_P_OVERVIEW );
+		return true;
+	}
+
+	/**
+	 * Shows a page.
+	 *
+	 * \param _ui32Page The page (MX_PAGES).
+	 * \param _bFocus If true, the page receives the keyboard focus.
+	 * \return Returns false if the page is not implemented.
+	 **/
+	bool CPeFileView::SetPage( uint32_t _ui32Page, bool _bFocus ) {
+		if ( !PageImplemented( _ui32Page ) ) { return false; }
+		const bool bChanged = _ui32Page != m_ui32Page;
+		m_ui32Page = _ui32Page;
+		if ( m_pnlNav ) { m_pnlNav->SetSelectedId( _ui32Page, false ); }
+		if ( m_popOverview ) { ::ShowWindow( m_popOverview->Wnd(), _ui32Page == MX_P_OVERVIEW ? SW_SHOW : SW_HIDE ); }
+		if ( m_ptlvTree ) { ::ShowWindow( m_ptlvTree->Wnd(), _ui32Page == MX_P_STRUCTURE ? SW_SHOW : SW_HIDE ); }
+		if ( _bFocus ) {
+			if ( _ui32Page == MX_P_OVERVIEW && m_popOverview ) { ::SetFocus( m_popOverview->Wnd() ); }
+			else if ( _ui32Page == MX_P_STRUCTURE && m_ptlvTree ) { ::SetFocus( m_ptlvTree->Wnd() ); }
+		}
+		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
+		return true;
+	}
+
+	/**
+	 * Positions the page list and the pages.
+	 **/
+	void CPeFileView::Layout() {
+		const LSW_RECT rClient = ClientRect();
+		const int iNav = NavWidth();
+		const int iPageW = std::max( int( rClient.Width() ) - iNav, 0 );
+		const int iH = int( rClient.Height() );
+		if ( m_pnlNav ) { m_pnlNav->Place( 0, 0, iNav, iH ); }
+		if ( m_popOverview ) { m_popOverview->Place( iNav, 0, iPageW, iH ); }
+		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
+	}
+
+	/**
+	 * Gets the width of the page list.
+	 *
+	 * \return Returns the width of the page list in pixels.
+	 **/
+	int CPeFileView::NavWidth() const {
+		const LSW_RECT rClient = ClientRect();
+		return std::min( Scale( 216 ), std::max( int( rClient.Width() ) * 2 / 5, Scale( 48 ) ) );
+	}
+
+	/**
+	 * WM_SIZE.
+	 **/
+	CWidget::LSW_HANDLED CPeFileView::Size( WPARAM /*_wParam*/, LONG /*_lWidth*/, LONG /*_lHeight*/ ) {
+		Layout();
+		return LSW_H_CONTINUE;
+	}
+
+}	// namespace mx
