@@ -534,6 +534,22 @@ namespace mx {
 
 	// == CPeNavList.
 	/**
+	 * Sets the badge of an item.
+	 *
+	 * \param _ui32Id The ID of the item.
+	 * \param _swsBadge The badge text, or an empty string to remove the badge.
+	 **/
+	void CPeNavList::SetBadge( uint32_t _ui32Id, const CSecureWString &_swsBadge ) {
+		for ( auto & aItem : m_vItems ) {
+			if ( !aItem.bHeading && aItem.ui32Id == _ui32Id ) {
+				aItem.swsBadge = _swsBadge;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+				return;
+			}
+		}
+	}
+
+	/**
 	 * Sets the items.
 	 *
 	 * \param _vItems The items.

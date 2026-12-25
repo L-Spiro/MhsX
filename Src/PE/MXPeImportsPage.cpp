@@ -420,6 +420,32 @@ namespace mx {
 	}
 
 	/**
+	 * Selects a module in the module list, clearing the filters if they hide it.
+	 *
+	 * \param _sModule The index of the module in CPeObject::ImportModules().
+	 * \return Returns true if the module exists.
+	 **/
+	bool CPeImportsPage::SelectModule( size_t _sModule ) {
+		if ( !m_ppoPeObject || _sModule >= m_ppoPeObject->ImportModules().size() || _sModule >= m_vModuleNames.size() ) { return false; }
+		try {
+			if ( !TypeShown( _sModule ) ) {
+				m_ui32TypeFilter = MX_TF_ALL;
+				if ( m_pwType ) { ::SendMessageW( m_pwType->Wnd(), CB_SETCURSEL, 0, 0 ); }
+			}
+			if ( m_swsFilter.size() ) {
+				m_swsFilter.clear();
+				if ( m_pwFilter ) { ::SetWindowTextW( m_pwFilter->Wnd(), CSecureWString().c_str() ); }
+			}
+			m_sSelModule = _sModule;
+			Rebuild();
+			Layout();
+		}
+		catch ( ... ) {}
+		if ( m_fOnSelChanged ) { m_fOnSelChanged(); }
+		return true;
+	}
+
+	/**
 	 * Rebuilds the function table.
 	 **/
 	void CPeImportsPage::RebuildFunctions() {

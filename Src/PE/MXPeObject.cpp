@@ -239,7 +239,7 @@ namespace mx {
 		DecodeExtraDirectories( _fFile );
 		DecodeImports( _fFile );
 		DecodeExports( _fFile );
-		m_bFileStats = ComputeFileStats( _fFile );
+		m_bFileStats = m_bComputeFileStats ? ComputeFileStats( _fFile ) : false;
 		Validate();
 		return TRUE;
 	}

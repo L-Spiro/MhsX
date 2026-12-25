@@ -361,6 +361,14 @@ namespace mx {
 		void															SetItems( const std::vector<MX_ITEM> &_vItems );
 
 		/**
+		 * Sets the badge of an item.
+		 *
+		 * \param _ui32Id The ID of the item.
+		 * \param _swsBadge The badge text, or an empty string to remove the badge.
+		 **/
+		void															SetBadge( uint32_t _ui32Id, const CSecureWString &_swsBadge );
+
+		/**
 		 * Selects the item with a given page ID.
 		 *
 		 * \param _ui32Id The page ID.

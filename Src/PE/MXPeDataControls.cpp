@@ -432,6 +432,21 @@ namespace mx {
 	}
 
 	/**
+	 * Makes the table a tree: the first column is indented by depth and shows expanders, and sorting is disabled.
+	 *
+	 * \param _bTree If true, the rows are drawn as a tree.
+	 **/
+	void CPeTable::SetTree( bool _bTree ) {
+		m_bTree = _bTree;
+		if ( _bTree ) {
+			m_bSortable = false;
+			m_sSortCol = SIZE_MAX;
+			m_bSortDesc = false;
+		}
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
 	 * Gets the height needed to show a number of rows.
 	 *
 	 * \param _sRows The number of rows.
@@ -521,6 +536,12 @@ namespace mx {
 		if ( _sIdx >= m_vRows.size() ) { return swsText; }
 		for ( size_t I = 0; I < m_vRows[_sIdx].vCells.size(); ++I ) {
 			if ( I ) { swsText.push_back( L'\t' ); }
+			if ( I == 0 && m_bTree ) {
+				for ( uint32_t J = 0; J < m_vRows[_sIdx].ui32Indent && J < 64; ++J ) {
+					swsText.push_back( L' ' );
+					swsText.push_back( L' ' );
+				}
+			}
 			swsText += m_vRows[_sIdx].vCells[I];
 			if ( I < m_vRows[_sIdx].vNotes.size() && m_vRows[_sIdx].vNotes[I].size() ) {
 				swsText.push_back( L' ' );
@@ -589,6 +610,32 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the horizontal span of the expander of a tree row.
+	 *
+	 * \param _sIdx The row.
+	 * \param _iLeft Receives the left edge in client coordinates.
+	 * \param _iRight Receives the right edge in client coordinates.
+	 * \return Returns true if the row has an expander.
+	 **/
+	bool CPeTable::ExpanderSpan( size_t _sIdx, int &_iLeft, int &_iRight ) const {
+		if ( !m_bTree || _sIdx >= m_vRows.size() || m_vRows[_sIdx].ui8Expander == MX_E_NONE || m_vColumns.empty() ) { return false; }
+		const std::vector<int> vEdges = ColumnEdges( int( ClientRect().Width() ) );
+		if ( vEdges.size() < 2 ) { return false; }
+		_iLeft = vEdges[0] + Scale( 8 ) / 2 + int( std::min<uint32_t>( m_vRows[_sIdx].ui32Indent, 64 ) ) * IndentWidth();
+		_iRight = _iLeft + IndentWidth();
+		return true;
+	}
+
+	/**
+	 * Gets the width of one level of tree indentation.
+	 *
+	 * \return Returns the width in pixels.
+	 **/
+	int CPeTable::IndentWidth() {
+		return Scale( 18 );
+	}
+
+	/**
 	 * Scrolls so that a row is visible.
 	 *
 	 * \param _sIdx The row.
@@ -647,6 +694,15 @@ namespace mx {
 			::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( Blend( cColors.crBack, cColors.crBorder, 0.55 ) ) );
 			for ( size_t J = 0; J < m_vColumns.size() && J + 1 < vEdges.size(); ++J ) {
 				LSW_RECT rCell( vEdges[J] + iCellPad / 2, rRowRect.top, vEdges[J+1] - iCellPad / 2, rRowRect.bottom );
+				if ( J == 0 && m_bTree ) {
+					rCell.left += int( std::min<uint32_t>( rRow.ui32Indent, 64 ) ) * IndentWidth();
+					if ( rRow.ui8Expander != MX_E_NONE && Font( MX_F_ICON ) ) {
+						const wchar_t wcArrow[2] = { rRow.ui8Expander == MX_E_EXPANDED ? wchar_t( 0xE70D ) : wchar_t( 0xE76C ), 0 };
+						LSW_RECT rArrow( rCell.left, rCell.top, std::min<LONG>( rCell.left + IndentWidth(), rCell.right ), rCell.bottom );
+						Text( _hDc, wcArrow, rArrow, MX_F_ICON, cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+					}
+					rCell.left = std::min<LONG>( rCell.left + IndentWidth(), rCell.right );
+				}
 				if ( J == 0 && rRow.bSwatch ) {
 					LSW_RECT rSwatch( rCell.left, rCell.top + (iRowH - iSwatch) / 2, rCell.left + iSwatch, rCell.top + (iRowH - iSwatch) / 2 + iSwatch );
 					FillRoundRect( _hDc, rSwatch, Scale( 2 ), rRow.crSwatch, rRow.crSwatch, false );
@@ -749,7 +805,13 @@ namespace mx {
 			}
 			return LSW_H_HANDLED;
 		}
-		Select( RowAt( _pCursorPos.y ), true );
+		const size_t sClicked = RowAt( _pCursorPos.y );
+		int iLeft = 0, iRight = 0;
+		if ( ExpanderSpan( sClicked, iLeft, iRight ) && _pCursorPos.x >= iLeft && _pCursorPos.x < iRight ) {
+			if ( m_fOnToggle ) { m_fOnToggle( m_vRows[sClicked].ui32Id, m_vRows[sClicked].ui8Expander == MX_E_COLLAPSED ); }
+			return LSW_H_HANDLED;
+		}
+		Select( sClicked, true );
 		return LSW_H_HANDLED;
 	}
 
@@ -758,6 +820,11 @@ namespace mx {
 	 **/
 	CWidget::LSW_HANDLED CPeTable::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
 		const size_t sRow = RowAt( _pCursorPos.y );
+		int iLeft = 0, iRight = 0;
+		if ( ExpanderSpan( sRow, iLeft, iRight ) && _pCursorPos.x >= iLeft && _pCursorPos.x < iRight ) {
+			if ( m_fOnToggle ) { m_fOnToggle( m_vRows[sRow].ui32Id, m_vRows[sRow].ui8Expander == MX_E_COLLAPSED ); }
+			return LSW_H_HANDLED;
+		}
 		if ( sRow < m_vRows.size() && m_fOnActivate ) { m_fOnActivate( m_vRows[sRow].ui32Id ); }
 		return LSW_H_HANDLED;
 	}
@@ -822,6 +889,31 @@ namespace mx {
 			}
 			case VK_RETURN : {
 				if ( m_sSel < m_vRows.size() && m_fOnActivate ) { m_fOnActivate( m_vRows[m_sSel].ui32Id ); }
+				return LSW_H_HANDLED;
+			}
+			case VK_RIGHT : {
+				if ( !m_bTree || m_sSel >= m_vRows.size() ) { break; }
+				if ( m_vRows[m_sSel].ui8Expander == MX_E_COLLAPSED ) {
+					if ( m_fOnToggle ) { m_fOnToggle( m_vRows[m_sSel].ui32Id, true ); }
+				}
+				else if ( m_vRows[m_sSel].ui8Expander == MX_E_EXPANDED && m_sSel + 1 < m_vRows.size() && m_vRows[m_sSel+1].ui32Indent > m_vRows[m_sSel].ui32Indent ) {
+					Select( m_sSel + 1, true );
+				}
+				return LSW_H_HANDLED;
+			}
+			case VK_LEFT : {
+				if ( !m_bTree || m_sSel >= m_vRows.size() ) { break; }
+				if ( m_vRows[m_sSel].ui8Expander == MX_E_EXPANDED ) {
+					if ( m_fOnToggle ) { m_fOnToggle( m_vRows[m_sSel].ui32Id, false ); }
+				}
+				else if ( m_vRows[m_sSel].ui32Indent ) {
+					for ( size_t I = m_sSel; I-- > 0; ) {
+						if ( m_vRows[I].ui32Indent < m_vRows[m_sSel].ui32Indent ) {
+							Select( I, true );
+							break;
+						}
+					}
+				}
 				return LSW_H_HANDLED;
 			}
 			case 'C' : {
@@ -909,6 +1001,11 @@ namespace mx {
 				swsText.push_back( L'\r' );
 				swsText.push_back( L'\n' );
 			}
+			if ( aGroup.swsNote.size() ) {
+				swsText += aGroup.swsNote;
+				swsText.push_back( L'\r' );
+				swsText.push_back( L'\n' );
+			}
 		}
 		return swsText;
 	}
@@ -937,6 +1034,12 @@ namespace mx {
 				vCells.push_back( { I, J, LSW_RECT( iX, iY, iX + iColW, iY + PropertyHeight() ) } );
 				iY += PropertyHeight();
 			}
+			if ( m_vGroups[I].swsNote.size() ) {
+				iY += Scale( 8 );
+				const int iNoteH = NoteHeight( m_vGroups[I].swsNote, iColW );
+				vCells.push_back( { I, SIZE_MAX - 1, LSW_RECT( iX, iY, iX + iColW, iY + iNoteH ) } );
+				iY += iNoteH;
+			}
 		}
 		_iHeight = 0;
 		for ( auto aY : vY ) { _iHeight = std::max( _iHeight, aY ); }
@@ -957,7 +1060,7 @@ namespace mx {
 		int iH = 0;
 		const std::vector<MX_CELL> vCells = Arrange( int( ClientRect().Width() ), iH );
 		for ( auto & aCell : vCells ) {
-			if ( aCell.sProp == SIZE_MAX ) { continue; }
+			if ( aCell.sProp >= m_vGroups[aCell.sGroup].vProperties.size() ) { continue; }
 			if ( _iX >= aCell.rRect.left && _iX < aCell.rRect.right && _iY >= aCell.rRect.top && _iY < aCell.rRect.bottom ) {
 				_sGroup = aCell.sGroup;
 				_sProp = aCell.sProp;
@@ -986,6 +1089,27 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the height of the box of a note.
+	 *
+	 * \param _swsNote The text of the note.
+	 * \param _iWidth The width of the box.
+	 * \return Returns the height in pixels.
+	 **/
+	int CPePropertyGrid::NoteHeight( const CSecureWString &_swsNote, int _iWidth ) const {
+		const int iPadV = Scale( 8 );
+		int iTextH = FontHeight( MX_F_NORMAL );
+		HDC hDc = ::GetDC( Wnd() );
+		if ( hDc ) {
+			LSW_SELECTOBJECT soFont( hDc, Font( MX_F_NORMAL ) );
+			RECT rCalc = { 0, 0, std::max( _iWidth - Scale( 26 ), Scale( 20 ) ), 0 };
+			::DrawTextW( hDc, _swsNote.c_str(), -1, &rCalc, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT );
+			iTextH = std::clamp( int( rCalc.bottom - rCalc.top ), FontHeight( MX_F_NORMAL ), FontHeight( MX_F_NORMAL ) * 40 );
+			::ReleaseDC( Wnd(), hDc );
+		}
+		return iTextH + iPadV * 2;
+	}
+
+	/**
 	 * Draws the control.
 	 **/
 	void CPePropertyGrid::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
@@ -1000,6 +1124,15 @@ namespace mx {
 				Text( _hDc, gGroup.swsTitle.c_str(), rTitle, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 				LSW_RECT rLine( rTitle.left, rTitle.bottom - 1, rTitle.right, rTitle.bottom );
 				::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( cColors.crBorder ) );
+				continue;
+			}
+			if ( aCell.sProp >= gGroup.vProperties.size() ) {
+				const COLORREF crBar = gGroup.crNote == CLR_INVALID ? cColors.crAccent : gGroup.crNote;
+				FillRoundRect( _hDc, aCell.rRect, Scale( 4 ), Blend( cColors.crBack, crBar, 0.08 ), Blend( cColors.crBack, crBar, 0.35 ), true );
+				LSW_RECT rBar( aCell.rRect.left, aCell.rRect.top + Scale( 1 ), aCell.rRect.left + Scale( 3 ), aCell.rRect.bottom - Scale( 1 ) );
+				::FillRect( _hDc, &rBar, lsw::CBase::BrushCache().Brush( crBar ) );
+				LSW_RECT rNote( aCell.rRect.left + Scale( 14 ), aCell.rRect.top + Scale( 8 ), aCell.rRect.right - Scale( 12 ), aCell.rRect.bottom - Scale( 8 ) );
+				Text( _hDc, gGroup.swsNote.c_str(), rNote, MX_F_NORMAL, cColors.crText, DT_LEFT | DT_TOP | DT_WORDBREAK );
 				continue;
 			}
 			const MX_PROPERTY & pProp = gGroup.vProperties[aCell.sProp];

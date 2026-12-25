@@ -273,6 +273,23 @@ namespace mx {
 		bool								ResolveForwarder( size_t _sEntry );
 
 		/**
+		 * Performs an action of the Dependencies page of the current tab.
+		 *
+		 * \param _ui32Action The action (CPeDependenciesPage::MX_ACTIONS).
+		 * \param _wsPath The file of the module.
+		 * \param _ui32Descriptor The index of the import descriptor in CPeObject::ImportModules() (for MX_A_GO_TO_IMPORTS).
+		 **/
+		void								DependencyAction( uint32_t _ui32Action, const std::wstring &_wsPath, uint32_t _ui32Descriptor );
+
+		/**
+		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
+		 *
+		 * \param _wsPath The file.
+		 * \return Returns the index of the file's tab, or SIZE_MAX if it could not be opened.
+		 **/
+		size_t								OpenInPeWorks( const std::wstring &_wsPath );
+
+		/**
 		 * Sets the status-bar parts to fit the width of the window.
 		 **/
 		void								UpdateStatusParts();

@@ -328,6 +328,13 @@ namespace mx {
 		bool								FileStatsComputed() const { return m_bFileStats; }
 
 		/**
+		 * Sets whether loading computes the file statistics (hashes, checksum, and entropy).  Call before loading.
+		 *
+		 * \param _bCompute If false, the statistics are skipped, which makes loading much faster for large files.
+		 **/
+		void								SetComputeFileStats( bool _bCompute ) { m_bComputeFileStats = _bCompute; }
+
+		/**
 		 * Gets the PE checksum computed from the file.
 		 *
 		 * \return Returns the computed checksum.
@@ -746,6 +753,7 @@ namespace mx {
 		uint64_t							m_ui64OverlaySize = 0;						/**< The size of the overlay. */
 		uint64_t							m_ui64EndOfImageData = 0;					/**< The end of the headers and section data in the file. */
 		bool								m_bFileStats = false;						/**< True if the file statistics were computed. */
+		bool								m_bComputeFileStats = true;					/**< If false, loading skips the hashes and entropy (for quick scans such as dependency analysis). */
 		uint32_t							m_ui32ComputedChecksum = 0;					/**< The computed PE checksum. */
 		uint8_t								m_ui8Md5[16] = {};							/**< The MD5 hash of the file. */
 		uint8_t								m_ui8Sha1[20] = {};							/**< The SHA-1 hash of the file. */

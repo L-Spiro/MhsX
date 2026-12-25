@@ -242,6 +242,15 @@ namespace mx {
 			std::vector<COLORREF>										vColors;									/**< The text color of each column (CLR_INVALID or a missing entry uses the normal color). */
 			std::vector<CSecureWString>									vNotes;										/**< Secondary text drawn after the text of each column in a smaller, lighter font. */
 			std::vector<wchar_t>										vIcons;										/**< A Segoe MDL2 Assets glyph drawn before the text of each column (0 for none). */
+			uint32_t													ui32Indent = 0;								/**< The tree depth of the row (tree tables only). */
+			uint8_t														ui8Expander = MX_E_NONE;					/**< The expander of the row (MX_EXPANDER; tree tables only). */
+		};
+
+		/** The expander states of tree rows. */
+		enum MX_EXPANDER : uint8_t {
+			MX_E_NONE,													/**< The row has no children. */
+			MX_E_COLLAPSED,												/**< The row has hidden children. */
+			MX_E_EXPANDED,												/**< The row's children are shown. */
 		};
 
 
@@ -361,6 +370,20 @@ namespace mx {
 		 **/
 		void															SetOnActivate( const std::function<void ( uint32_t )> &_fFunc ) { m_fOnActivate = _fFunc; }
 
+		/**
+		 * Makes the table a tree: the first column is indented by depth and shows expanders, and sorting is disabled.
+		 *
+		 * \param _bTree If true, the rows are drawn as a tree.
+		 **/
+		void															SetTree( bool _bTree );
+
+		/**
+		 * Sets the function called when an expander is clicked or Left/Right asks to collapse or expand a row.
+		 *
+		 * \param _fFunc The function, which receives the ID of the row and true to expand or false to collapse.
+		 **/
+		void															SetOnToggle( const std::function<void ( uint32_t, bool )> &_fFunc ) { m_fOnToggle = _fFunc; }
+
 
 	protected :
 		// == Members.
@@ -386,6 +409,10 @@ namespace mx {
 		std::function<void ()>											m_fOnSort;
 		/** True if clicking a header sorts the rows. */
 		bool															m_bSortable = true;
+		/** True if the rows are drawn as a tree. */
+		bool															m_bTree = false;
+		/** The function called when a row is expanded or collapsed. */
+		std::function<void ( uint32_t, bool )>							m_fOnToggle;
 
 
 		// == Functions.
@@ -439,6 +466,23 @@ namespace mx {
 		 * \param _bNotify If true, the selection callback is called when the selection changes.
 		 **/
 		void															Select( size_t _sIdx, bool _bNotify );
+
+		/**
+		 * Gets the horizontal span of the expander of a tree row.
+		 *
+		 * \param _sIdx The row.
+		 * \param _iLeft Receives the left edge in client coordinates.
+		 * \param _iRight Receives the right edge in client coordinates.
+		 * \return Returns true if the row has an expander.
+		 **/
+		bool															ExpanderSpan( size_t _sIdx, int &_iLeft, int &_iRight ) const;
+
+		/**
+		 * Gets the width of one level of tree indentation.
+		 *
+		 * \return Returns the width in pixels.
+		 **/
+		static int														IndentWidth();
 
 		/**
 		 * Scrolls so that a row is visible.
@@ -520,6 +564,8 @@ namespace mx {
 		struct MX_GROUP {
 			CSecureWString												swsTitle;									/**< The title of the group. */
 			std::vector<MX_PROPERTY>									vProperties;								/**< The pairs. */
+			CSecureWString												swsNote;									/**< Wrapped text shown in a tinted box after the pairs, or empty. */
+			COLORREF													crNote = CLR_INVALID;						/**< The color of the note's bar (CLR_INVALID for the accent color). */
 		};
 
 
@@ -600,6 +646,15 @@ namespace mx {
 		 * \return Returns the height in pixels.
 		 **/
 		static int														PropertyHeight();
+
+		/**
+		 * Gets the height of the box of a note.
+		 *
+		 * \param _swsNote The text of the note.
+		 * \param _iWidth The width of the box.
+		 * \return Returns the height in pixels.
+		 **/
+		int																NoteHeight( const CSecureWString &_swsNote, int _iWidth ) const;
 
 		/**
 		 * Draws the control.

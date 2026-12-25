@@ -128,6 +128,12 @@ namespace mx {
 			tTab.pfvView->ExportsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
 			tTab.pfvView->ExportsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sEntry ) { ExportAction( _ui32Action, _sEntry ); } );
 		}
+		if ( tTab.pfvView->DependenciesPage() ) {
+			tTab.pfvView->DependenciesPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->DependenciesPage()->SetOnAction( [this]( uint32_t _ui32Action, const std::wstring &_wsPath, uint32_t _ui32Descriptor ) {
+				DependencyAction( _ui32Action, _wsPath, _ui32Descriptor );
+			} );
+		}
 
 
 		TCITEMW tciItem = { 0 };
@@ -347,7 +353,7 @@ namespace mx {
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS)) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -548,7 +554,7 @@ namespace mx {
 			fEnable( wStructure, pfvView != nullptr );
 			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
 			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS) );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
@@ -571,6 +577,9 @@ namespace mx {
 				}
 				else if ( pfvView && pfvView->ExportsPage() && pfvView->Page() == CPeFileView::MX_P_EXPORTS ) {
 					swsParts[4] = pfvView->ExportsPage()->StatusText();
+				}
+				else if ( pfvView && pfvView->DependenciesPage() && pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES ) {
+					swsParts[4] = pfvView->DependenciesPage()->StatusText();
 				}
 				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
 			}
@@ -599,6 +608,9 @@ namespace mx {
 		}
 		if ( pfvView->Page() == CPeFileView::MX_P_EXPORTS && pfvView->ExportsPage() ) {
 			return CPeControl::CopyText( Wnd(), pfvView->ExportsPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES && pfvView->DependenciesPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->DependenciesPage()->ToText() );
 		}
 		return false;
 	}
@@ -933,7 +945,66 @@ namespace mx {
 		pepPage->SetResolution( _sEntry, swsResult );
 		upTarget.reset();
 
+		const size_t sTargetTab = OpenInPeWorks( pTarget.wstring() );
+		if ( sTargetTab == SIZE_MAX ) { return fFail( CSecureWString( pTarget.wstring() ) + _DEC_WS_F85B0788__could_not_be_opened_in_PE_Works_ ); }
+		if ( sTargetTab >= m_vTabs.size() || !m_vTabs[sTargetTab].pfvView ) { return false; }
+		CPeFileView * pfvTarget = m_vTabs[sTargetTab].pfvView;
+		pfvTarget->SetPage( CPeFileView::MX_P_EXPORTS, true );
+		if ( pfvTarget->ExportsPage() ) { pfvTarget->ExportsPage()->SelectEntry( sTargetEntry ); }
+		UpdateToolbar();
+		return true;
+	}
+
+	/**
+	 * Performs an action of the Dependencies page of the current tab.
+	 *
+	 * \param _ui32Action The action (CPeDependenciesPage::MX_ACTIONS).
+	 * \param _wsPath The file of the module.
+	 * \param _ui32Descriptor The index of the import descriptor in CPeObject::ImportModules() (for MX_A_GO_TO_IMPORTS).
+	 **/
+	void CPeWorksWindow::DependencyAction( uint32_t _ui32Action, const std::wstring &_wsPath, uint32_t _ui32Descriptor ) {
+		try {
+			switch ( _ui32Action ) {
+				case CPeDependenciesPage::MX_A_OPEN_MODULE : {
+					if ( _wsPath.empty() ) { break; }
+					if ( OpenInPeWorks( _wsPath ) == SIZE_MAX ) {
+						lsw::CBase::MessageBoxError( Wnd(), (CSecureWString( _wsPath ) + _DEC_WS_F85B0788__could_not_be_opened_in_PE_Works_).c_str(), _DEC_WS_7E1C141E_Open_Module.c_str() );
+					}
+					UpdateToolbar();
+					break;
+				}
+				case CPeDependenciesPage::MX_A_GO_TO_IMPORTS : {
+					CPeFileView * pfvView = CurrentView();
+					if ( !pfvView || !pfvView->ImportsPage() ) { break; }
+					pfvView->SetPage( CPeFileView::MX_P_IMPORTS, true );
+					pfvView->ImportsPage()->SelectModule( size_t( _ui32Descriptor ) );
+					UpdateToolbar();
+					break;
+				}
+				case CPeDependenciesPage::MX_A_LOCATE_FILE : {
+					if ( _wsPath.empty() ) { break; }
+					std::wstring wsArgs = _DEC_WS_F8CE29DA__select__.c_str();
+					wsArgs += _wsPath;
+					wsArgs.push_back( L'"' );
+					::ShellExecuteW( Wnd(), nullptr, _DEC_WS_BE037055_explorer_exe.c_str(), wsArgs.c_str(), nullptr, SW_SHOWNORMAL );
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
+	 *
+	 * \param _wsPath The file.
+	 * \return Returns the index of the file's tab, or SIZE_MAX if it could not be opened.
+	 **/
+	size_t CPeWorksWindow::OpenInPeWorks( const std::wstring &_wsPath ) {
+		if ( _wsPath.empty() ) { return SIZE_MAX; }
 		size_t sTargetTab = SIZE_MAX;
+		const std::filesystem::path pTarget( _wsPath );
 		for ( size_t I = 0; I < m_vTabs.size(); ++I ) {
 			if ( !m_vTabs[I].ppoPeObject ) { continue; }
 			std::error_code ecError;
@@ -943,17 +1014,13 @@ namespace mx {
 			}
 		}
 		if ( sTargetTab == SIZE_MAX ) {
-			if ( !LoadFile( pTarget.c_str() ) ) { return fFail( CSecureWString( pTarget.wstring() ) + _DEC_WS_F85B0788__could_not_be_opened_in_PE_Works_ ); }
+			if ( !LoadFile( _wsPath.c_str() ) ) { return SIZE_MAX; }
 			sTargetTab = 0;
 		}
 		CTab * ptTab = GetTab();
-		if ( !ptTab || sTargetTab >= m_vTabs.size() || !m_vTabs[sTargetTab].pfvView ) { return false; }
+		if ( !ptTab || sTargetTab >= m_vTabs.size() ) { return SIZE_MAX; }
 		ptTab->SetCurSel( int( sTargetTab ) );
-		CPeFileView * pfvTarget = m_vTabs[sTargetTab].pfvView;
-		pfvTarget->SetPage( CPeFileView::MX_P_EXPORTS, true );
-		if ( pfvTarget->ExportsPage() ) { pfvTarget->ExportsPage()->SelectEntry( sTargetEntry ); }
-		UpdateToolbar();
-		return true;
+		return sTargetTab;
 	}
 
 	/**
@@ -3894,7 +3961,8 @@ namespace mx {
 		const bool bSections = pfvView && pfvView->SectionsPage() && _pwControl == pfvView->SectionsPage() && pfvView->Page() == CPeFileView::MX_P_SECTIONS;
 		const bool bImports = pfvView && pfvView->ImportsPage() && _pwControl == pfvView->ImportsPage() && pfvView->Page() == CPeFileView::MX_P_IMPORTS;
 		const bool bExports = pfvView && pfvView->ExportsPage() && _pwControl == pfvView->ExportsPage() && pfvView->Page() == CPeFileView::MX_P_EXPORTS;
-		if ( bOverview || bSections || bImports || bExports ) {
+		const bool bDependencies = pfvView && pfvView->DependenciesPage() && _pwControl == pfvView->DependenciesPage() && pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES;
+		if ( bOverview || bSections || bImports || bExports || bDependencies ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },
