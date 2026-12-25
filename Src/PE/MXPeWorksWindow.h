@@ -300,6 +300,15 @@ namespace mx {
 		void								ResourceAction( uint32_t _ui32Action, uint64_t _ui64Offset, uint64_t _ui64Size, const std::wstring &_wsPath );
 
 		/**
+		 * Performs an action of the Relocations page.
+		 *
+		 * \param _ui32Action The action (CPeRelocationsPage::MX_ACTIONS).
+		 * \param _ui64Offset The file offset (the lParam of a PE Structure item, or the start of the bytes to select).
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								RelocationAction( uint32_t _ui32Action, uint64_t _ui64Offset, uint64_t _ui64Size );
+
+		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
 		 *
 		 * \param _wsPath The file.
