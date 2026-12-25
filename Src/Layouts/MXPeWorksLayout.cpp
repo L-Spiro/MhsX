@@ -193,7 +193,7 @@ namespace mx {
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RESOURCES,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AD587B09_Reso_urces, _LEN_AD587B09 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '8', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RESOURCES } },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRINGS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_50C4ADAC_Stri_ngs, _LEN_50C4ADAC ) },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_ENTROPY,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8E943FCA_Entropy_Analysis, _LEN_8E943FCA ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_ENTROPY,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_89CF563B_Entrop_y_Analysis, _LEN_89CF563B ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DISASSEMBLY,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_96E13B49_Disassembly, _LEN_96E13B49 ) },
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_EXCEPTIONS,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D391D06_E_xception_Table, _LEN_1D391D06 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '0', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_EXCEPTIONS } },

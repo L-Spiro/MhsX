@@ -36,6 +36,7 @@
 #include "../Options/MXOptionsPagePrograms.h"
 #include "../Options/MXOptionsPageSearchEx.h"
 #include "../Options/MXOptionsWindow.h"
+#include "../PE/MXPeEntropyExportDialog.h"
 #include "../PE/MXPeWorksWindow.h"
 #include "../Symbols/MXSymbolSettingsDialog.h"
 #include "../Search/MXNewDataTypeSearchWindow.h"
@@ -185,6 +186,9 @@ namespace mx {
 			}
 			case MX_SYMBOL_SETTINGS : {
 				return new CSymbolSettingsDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_ENTROPY_EXPORT : {
+				return new CPeEntropyExportDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
 			}
 			case MX_SEARCH_BACKUP_WAIT : {
 				return new CSearchBackupWaitWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );

@@ -11,6 +11,7 @@
 #include "MXPeExceptionsPage.h"
 #include "MXPeLoadConfigPage.h"
 #include "MXPeDebugPage.h"
+#include "MXPeEntropyPage.h"
 #include "MXPeSignaturesPage.h"
 #include "MXPeStringsPage.h"
 #include "MXPeTlsPage.h"
@@ -78,6 +79,7 @@ namespace mx {
 			MX_CI_TLS,																				/**< The Thread Local Storage page. */
 			MX_CI_STRINGS,																			/**< The Strings page. */
 			MX_CI_SIGNATURES,																		/**< The Digital Signatures page. */
+			MX_CI_ENTROPY,																			/**< The Entropy page. */
 		};
 
 
@@ -196,6 +198,13 @@ namespace mx {
 		CPeSignaturesPage *												SignaturesPage() const { return m_pspSignatures; }
 
 		/**
+		 * Gets the Entropy page.
+		 *
+		 * \return Returns the Entropy page, or nullptr if it was not created.
+		 **/
+		CPeEntropyPage *												EntropyPage() const { return m_pepEntropy; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -217,7 +226,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -263,6 +272,8 @@ namespace mx {
 		CPeStringsPage *												m_pspStrings = nullptr;
 		/** The Digital Signatures page. */
 		CPeSignaturesPage *												m_pspSignatures = nullptr;
+		/** The Entropy page. */
+		CPeEntropyPage *												m_pepEntropy = nullptr;
 		/** The ID of the symbol listener (0 if none). */
 		size_t															m_sSymbolListener = 0;
 		/** The shown page. */

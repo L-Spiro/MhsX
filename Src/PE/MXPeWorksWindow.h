@@ -363,6 +363,15 @@ namespace mx {
 		void								SignaturesAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
+		 * Performs an action of the Entropy page.
+		 *
+		 * \param _ui32Action The action (CPeEntropyPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset or section index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								EntropyAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
 		 *
 		 * \param _wsPath The file.
