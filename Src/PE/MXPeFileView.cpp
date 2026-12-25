@@ -108,9 +108,14 @@ namespace mx {
 			if ( !m_pipImports ) { return false; }
 			::ShowWindow( m_pipImports->Wnd(), SW_HIDE );
 
+			m_pepExports = new( std::nothrow ) CPeExportsPage( ChildLayout( MX_CI_EXPORTS, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pepExports ) { return false; }
+			::ShowWindow( m_pepExports->Wnd(), SW_HIDE );
+
 			m_popOverview->SetPeObject( m_ppoPeObject );
 			m_pspSections->SetPeObject( m_ppoPeObject );
 			m_pipImports->SetPeObject( m_ppoPeObject );
+			m_pepExports->SetPeObject( m_ppoPeObject );
 		}
 		catch ( ... ) { return false; }
 		Layout();
@@ -134,11 +139,13 @@ namespace mx {
 		if ( m_ptlvTree ) { ::ShowWindow( m_ptlvTree->Wnd(), _ui32Page == MX_P_STRUCTURE ? SW_SHOW : SW_HIDE ); }
 		if ( m_pspSections ) { ::ShowWindow( m_pspSections->Wnd(), _ui32Page == MX_P_SECTIONS ? SW_SHOW : SW_HIDE ); }
 		if ( m_pipImports ) { ::ShowWindow( m_pipImports->Wnd(), _ui32Page == MX_P_IMPORTS ? SW_SHOW : SW_HIDE ); }
+		if ( m_pepExports ) { ::ShowWindow( m_pepExports->Wnd(), _ui32Page == MX_P_EXPORTS ? SW_SHOW : SW_HIDE ); }
 		if ( _bFocus ) {
 			if ( _ui32Page == MX_P_OVERVIEW && m_popOverview ) { ::SetFocus( m_popOverview->Wnd() ); }
 			else if ( _ui32Page == MX_P_STRUCTURE && m_ptlvTree ) { ::SetFocus( m_ptlvTree->Wnd() ); }
 			else if ( _ui32Page == MX_P_SECTIONS && m_pspSections ) { ::SetFocus( m_pspSections->Wnd() ); }
 			else if ( _ui32Page == MX_P_IMPORTS && m_pipImports ) { ::SetFocus( m_pipImports->Wnd() ); }
+			else if ( _ui32Page == MX_P_EXPORTS && m_pepExports ) { ::SetFocus( m_pepExports->Wnd() ); }
 		}
 		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
 		return true;
@@ -156,6 +163,7 @@ namespace mx {
 		if ( m_popOverview ) { m_popOverview->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pspSections ) { m_pspSections->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pipImports ) { m_pipImports->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pepExports ) { m_pepExports->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
 	}
 

@@ -240,6 +240,8 @@ namespace mx {
 			bool														bSwatch = false;							/**< If true, a color swatch is drawn before the first cell. */
 			COLORREF													crSwatch = 0;								/**< The color of the swatch. */
 			std::vector<COLORREF>										vColors;									/**< The text color of each column (CLR_INVALID or a missing entry uses the normal color). */
+			std::vector<CSecureWString>									vNotes;										/**< Secondary text drawn after the text of each column in a smaller, lighter font. */
+			std::vector<wchar_t>										vIcons;										/**< A Segoe MDL2 Assets glyph drawn before the text of each column (0 for none). */
 		};
 
 

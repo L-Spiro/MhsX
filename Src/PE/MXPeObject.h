@@ -155,6 +155,25 @@ namespace mx {
 			bool							bForwarder = false;			/**< True if this entry is a forwarder reference of the previous module. */
 		};
 
+		/** An entry of the Export Name Pointer Table and its matching Export Ordinal Table entry. */
+		struct MX_EXPORT_NAME {
+			uint32_t						ui32NameIndex = 0;			/**< The index shared by the name pointer table and the ordinal table. */
+			uint32_t						ui32NameRva = 0;			/**< The name pointer (the RVA of the name string). */
+			uint16_t						ui16EatIndex = 0;			/**< The ordinal-table value (an index into the Export Address Table). */
+			std::string						sName;						/**< The name. */
+			bool							bNameRead = false;			/**< True if the name string was read. */
+		};
+
+		/** An entry of the Export Address Table. */
+		struct MX_EXPORT_ENTRY {
+			uint32_t						ui32Index = 0;				/**< The zero-based index into the Export Address Table. */
+			uint32_t						ui32Rva = 0;				/**< The RVA stored in the entry (0 for an unused slot). */
+			bool							bRead = false;				/**< True if the entry was read. */
+			bool							bForwarder = false;			/**< True if the RVA lies within the export directory (a forwarder string). */
+			std::string						sForwarder;					/**< The forwarder string. */
+			std::vector<uint32_t>			vNames;						/**< The indices (in ExportNames()) of the names that refer to this entry. */
+		};
+
 
 		// == Types.
 		// A section of data in the file, including to/from relocation offsets.
@@ -172,6 +191,7 @@ namespace mx {
 			uint64_t						ui64FileOffsetOrd;			// File address of the ordinal.
 			uint64_t						ui64FileOffsetName;			// File address of the name.
 			uint64_t						ui64FileOffsetAddr;			// File address of the address.
+			uint64_t						ui64FileOffsetEat;			// File address of the Export Address Table entry the export uses.
 
 		};
 
@@ -592,6 +612,43 @@ namespace mx {
 		const std::vector<MX_BOUND_IMPORT> &	BoundImports() const { return m_vBoundImports; }
 
 		/**
+		 * Gets the entries of the Export Address Table.
+		 *
+		 * \return Returns the entries, in table order.
+		 **/
+		const std::vector<MX_EXPORT_ENTRY> &	ExportEntries() const { return m_vExportEntries; }
+
+		/**
+		 * Gets the entries of the Export Name Pointer Table (with their ordinal-table values).
+		 *
+		 * \return Returns the names, in table order.
+		 **/
+		const std::vector<MX_EXPORT_NAME> &	ExportNames() const { return m_vExportNames; }
+
+		/**
+		 * Gets the name of the exporting module from the export directory.
+		 *
+		 * \return Returns the name.
+		 **/
+		const std::string &					ExportModuleName() const { return m_sExportModuleName; }
+
+		/**
+		 * Finds an export by name.
+		 *
+		 * \param _sName The name.
+		 * \return Returns the index of the entry in ExportEntries(), or SIZE_MAX.
+		 **/
+		size_t								FindExport( const std::string &_sName ) const;
+
+		/**
+		 * Finds an export by public ordinal.
+		 *
+		 * \param _ui32Ordinal The public ordinal.
+		 * \return Returns the index of the entry in ExportEntries(), or SIZE_MAX if the ordinal is out of range or the slot is unused.
+		 **/
+		size_t								FindExportByOrdinal( uint32_t _ui32Ordinal ) const;
+
+		/**
 		 * Converts an RVA to a file offset.
 		 *
 		 * \param _ui64Rva The RVA.
@@ -718,6 +775,9 @@ namespace mx {
 		std::vector<MX_IMPORT_MODULE>		m_vImportModules;							/**< The import descriptors (normal, then delay-load). */
 		std::vector<MX_IMPORT_FUNCTION>		m_vImportFunctions;							/**< The imported functions. */
 		std::vector<MX_BOUND_IMPORT>		m_vBoundImports;							/**< The bound import directory. */
+		std::vector<MX_EXPORT_ENTRY>		m_vExportEntries;							/**< The Export Address Table. */
+		std::vector<MX_EXPORT_NAME>			m_vExportNames;								/**< The Export Name Pointer Table and the Export Ordinal Table. */
+		std::string							m_sExportModuleName;						/**< The name of the exporting module. */
 
 
 		// == Functions.
@@ -764,6 +824,13 @@ namespace mx {
 		 * \param _fFile The file.
 		 **/
 		void								DecodeImports( CFile &_fFile );
+
+		/**
+		 * Decodes the export directory into m_vExportEntries, m_vExportNames, and m_sExportModuleName.  Failures are not errors.
+		 *
+		 * \param _fFile The file.
+		 **/
+		void								DecodeExports( CFile &_fFile );
 
 		/**
 		 * Reads bytes at an RVA from section data or, for addresses in the headers, from the file.

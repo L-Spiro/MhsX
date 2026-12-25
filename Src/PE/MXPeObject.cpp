@@ -238,6 +238,7 @@ namespace mx {
 		ReadCoffStrings( _fFile );
 		DecodeExtraDirectories( _fFile );
 		DecodeImports( _fFile );
+		DecodeExports( _fFile );
 		m_bFileStats = ComputeFileStats( _fFile );
 		Validate();
 		return TRUE;
@@ -356,6 +357,7 @@ namespace mx {
 				eExport.uiAddress = 0;
 				eExport.uiOrdinal = 0;
 				eExport.ui64FileOffsetAddr = RelocAddressToFileOffset( ExportDescriptor()->AddressOfFunctions + I * 4 );
+				eExport.ui64FileOffsetEat = eExport.ui64FileOffsetAddr;
 				eExport.ui64FileOffsetName = 0;
 				eExport.ui64FileOffsetOrd = RelocAddressToFileOffset( ExportDescriptor()->AddressOfNameOrdinals + I * 2 );
 
@@ -378,6 +380,7 @@ namespace mx {
 				}
 
 				if ( ui16AddressIndex < ExportDescriptor()->NumberOfFunctions ) {
+					eExport.ui64FileOffsetEat = RelocAddressToFileOffset( ExportDescriptor()->AddressOfFunctions + ui16AddressIndex * 4 );
 					if ( ReadRelocBytes( ExportDescriptor()->AddressOfFunctions + ui16AddressIndex * 4, &eExport.uiAddress, sizeof( uint32_t ) ) != sizeof( uint32_t ) ) { return; }
 					eExport.uiAddress += ImageBase();
 				}
@@ -699,6 +702,80 @@ namespace mx {
 			if ( aFunc.sModule < m_vImportModules.size() && !m_vImportModules[aFunc.sModule].bDelay ) { ++ui64Count; }
 		}
 		return ui64Count;
+	}
+
+	/**
+	 * Decodes the export directory into m_vExportEntries, m_vExportNames, and m_sExportModuleName.  Failures are not errors.
+	 *
+	 * \param _fFile The file.
+	 **/
+	void CPeObject::DecodeExports( CFile &_fFile ) {
+		m_vExportEntries.clear();
+		m_vExportNames.clear();
+		m_sExportModuleName.clear();
+		if ( !HasExportDesc() || !ExportDescriptor() ) { return; }
+		try {
+			const MX_IMAGE_EXPORT_DIRECTORY iedDir = (*ExportDescriptor());
+			const uint64_t ui64DirStart = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress;
+			const uint64_t ui64DirEnd = ui64DirStart + m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_EXPORT].Size;
+			ReadRvaString( _fFile, iedDir.Name, m_sExportModuleName, 512 );
+			const uint32_t ui32Funcs = std::min<uint32_t>( iedDir.NumberOfFunctions, 0x100000 );
+			m_vExportEntries.reserve( ui32Funcs );
+			for ( uint32_t I = 0; I < ui32Funcs; ++I ) {
+				MX_EXPORT_ENTRY eeEntry;
+				eeEntry.ui32Index = I;
+				uint8_t ui8Bytes[4];
+				eeEntry.bRead = ReadRva( _fFile, uint64_t( iedDir.AddressOfFunctions ) + uint64_t( I ) * 4, ui8Bytes, 4 );
+				if ( !eeEntry.bRead ) { break; }
+				eeEntry.ui32Rva = uint32_t( ui8Bytes[0] ) | (uint32_t( ui8Bytes[1] ) << 8) | (uint32_t( ui8Bytes[2] ) << 16) | (uint32_t( ui8Bytes[3] ) << 24);
+				if ( eeEntry.ui32Rva && eeEntry.ui32Rva >= ui64DirStart && eeEntry.ui32Rva < ui64DirEnd ) {
+					eeEntry.bForwarder = true;
+					ReadRvaString( _fFile, eeEntry.ui32Rva, eeEntry.sForwarder, 1024 );
+				}
+				m_vExportEntries.push_back( std::move( eeEntry ) );
+			}
+			const uint32_t ui32Names = std::min<uint32_t>( iedDir.NumberOfNames, 0x100000 );
+			m_vExportNames.reserve( ui32Names );
+			for ( uint32_t I = 0; I < ui32Names; ++I ) {
+				MX_EXPORT_NAME enName;
+				enName.ui32NameIndex = I;
+				uint8_t ui8Ptr[4], ui8Ord[2];
+				if ( !ReadRva( _fFile, uint64_t( iedDir.AddressOfNames ) + uint64_t( I ) * 4, ui8Ptr, 4 ) ) { break; }
+				if ( !ReadRva( _fFile, uint64_t( iedDir.AddressOfNameOrdinals ) + uint64_t( I ) * 2, ui8Ord, 2 ) ) { break; }
+				enName.ui32NameRva = uint32_t( ui8Ptr[0] ) | (uint32_t( ui8Ptr[1] ) << 8) | (uint32_t( ui8Ptr[2] ) << 16) | (uint32_t( ui8Ptr[3] ) << 24);
+				enName.ui16EatIndex = uint16_t( ui8Ord[0] | (uint16_t( ui8Ord[1] ) << 8) );
+				enName.bNameRead = ReadRvaString( _fFile, enName.ui32NameRva, enName.sName, 4096 );
+				if ( enName.ui16EatIndex < m_vExportEntries.size() ) { m_vExportEntries[enName.ui16EatIndex].vNames.push_back( uint32_t( m_vExportNames.size() ) ); }
+				m_vExportNames.push_back( std::move( enName ) );
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Finds an export by name.
+	 *
+	 * \param _sName The name.
+	 * \return Returns the index of the entry in ExportEntries(), or SIZE_MAX.
+	 **/
+	size_t CPeObject::FindExport( const std::string &_sName ) const {
+		for ( auto & aName : m_vExportNames ) {
+			if ( aName.bNameRead && aName.sName == _sName && aName.ui16EatIndex < m_vExportEntries.size() ) { return aName.ui16EatIndex; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Finds an export by public ordinal.
+	 *
+	 * \param _ui32Ordinal The public ordinal.
+	 * \return Returns the index of the entry in ExportEntries(), or SIZE_MAX if the ordinal is out of range or the slot is unused.
+	 **/
+	size_t CPeObject::FindExportByOrdinal( uint32_t _ui32Ordinal ) const {
+		if ( !ExportDescriptor() || _ui32Ordinal < ExportDescriptor()->Base ) { return SIZE_MAX; }
+		const uint64_t ui64Idx = uint64_t( _ui32Ordinal ) - ExportDescriptor()->Base;
+		if ( ui64Idx >= m_vExportEntries.size() || !m_vExportEntries[size_t( ui64Idx )].ui32Rva ) { return SIZE_MAX; }
+		return size_t( ui64Idx );
 	}
 
 	/**

@@ -256,6 +256,23 @@ namespace mx {
 		bool								OpenImportIatInHex( size_t _sFunction );
 
 		/**
+		 * Performs an action of the Exports page on an entry of the current tab.
+		 *
+		 * \param _ui32Action The action (CPeExportsPage::MX_ACTIONS).
+		 * \param _sEntry The EAT index of the entry.
+		 **/
+		void								ExportAction( uint32_t _ui32Action, size_t _sEntry );
+
+		/**
+		 * Follows the forwarder of an export of the current tab to the export it finally names, opens that module in PE Works, and selects
+		 *	the export.  Failures (missing modules or exports, API sets, architecture mismatches, and circular chains) are reported to the user.
+		 *
+		 * \param _sEntry The EAT index of the forwarded entry.
+		 * \return Returns true if the forwarder was resolved.
+		 **/
+		bool								ResolveForwarder( size_t _sEntry );
+
+		/**
 		 * Sets the status-bar parts to fit the width of the window.
 		 **/
 		void								UpdateStatusParts();

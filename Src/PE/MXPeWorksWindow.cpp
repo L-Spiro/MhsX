@@ -18,6 +18,10 @@
 #include <ToolBar/LSWToolBar.h>
 #include <TreeListView/LSWTreeListView.h>
 
+#include <algorithm>
+#include <filesystem>
+#include <memory>
+
 #include <commdlg.h>
 #include <strsafe.h>
 
@@ -119,6 +123,10 @@ namespace mx {
 		if ( tTab.pfvView->ImportsPage() ) {
 			tTab.pfvView->ImportsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
 			tTab.pfvView->ImportsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sFunction ) { ImportAction( _ui32Action, _sFunction ); } );
+		}
+		if ( tTab.pfvView->ExportsPage() ) {
+			tTab.pfvView->ExportsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->ExportsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sEntry ) { ExportAction( _ui32Action, _sEntry ); } );
 		}
 
 
@@ -339,7 +347,7 @@ namespace mx {
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS)) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -540,7 +548,7 @@ namespace mx {
 			fEnable( wStructure, pfvView != nullptr );
 			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
 			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS) );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
@@ -560,6 +568,9 @@ namespace mx {
 				}
 				else if ( pfvView && pfvView->ImportsPage() && pfvView->Page() == CPeFileView::MX_P_IMPORTS ) {
 					swsParts[4] = pfvView->ImportsPage()->StatusText();
+				}
+				else if ( pfvView && pfvView->ExportsPage() && pfvView->Page() == CPeFileView::MX_P_EXPORTS ) {
+					swsParts[4] = pfvView->ExportsPage()->StatusText();
 				}
 				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
 			}
@@ -585,6 +596,9 @@ namespace mx {
 		}
 		if ( pfvView->Page() == CPeFileView::MX_P_IMPORTS && pfvView->ImportsPage() ) {
 			return CPeControl::CopyText( Wnd(), pfvView->ImportsPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_EXPORTS && pfvView->ExportsPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->ExportsPage()->ToText() );
 		}
 		return false;
 	}
@@ -753,6 +767,193 @@ namespace mx {
 		CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
 		if ( !pdhmwHex ) { return false; }
 		return pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), ui64Offset, pfvView->ImportsPage()->ThunkWidth() );
+	}
+
+	/**
+	 * Performs an action of the Exports page on an entry of the current tab.
+	 *
+	 * \param _ui32Action The action (CPeExportsPage::MX_ACTIONS).
+	 * \param _sEntry The EAT index of the entry.
+	 **/
+	void CPeWorksWindow::ExportAction( uint32_t _ui32Action, size_t _sEntry ) {
+		try {
+			const size_t sTab = CurrentTabIndex();
+			if ( sTab >= m_vTabs.size() ) { return; }
+			const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+			CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+			if ( !ppoPe || !pfvView || !pfvView->ExportsPage() || _sEntry >= ppoPe->ExportEntries().size() ) { return; }
+			switch ( _ui32Action ) {
+				case CPeExportsPage::MX_A_STRUCTURE : {
+					uint64_t ui64Offset = 0;
+					bool bFound = false;
+					if ( ppoPe->ExportDescriptor() && ppoPe->RvaToFileOffset( uint64_t( ppoPe->ExportDescriptor()->AddressOfFunctions ) + uint64_t( _sEntry ) * 4, ui64Offset ) ) {
+						bFound = SelectInStructure( sTab, LPARAM( ui64Offset ), 0, std::wstring() );
+					}
+					if ( !bFound ) { SelectInStructure( sTab, LPARAM( ppoPe->ExportDescriptorOffset() ), 0, std::wstring() ); }
+					break;
+				}
+				case CPeExportsPage::MX_A_OPEN_IN_HEX : {
+					uint64_t ui64Offset, ui64Size;
+					if ( ppoPe->GetPath().empty() || !pfvView->ExportsPage()->HexTarget( _sEntry, ui64Offset, ui64Size ) ) { break; }
+					CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+					if ( !pmmwMain ) { break; }
+					pmmwMain->ShowDeusHexMachina();
+					CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+					if ( pdhmwHex ) { pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), ui64Offset, ui64Size ); }
+					break;
+				}
+				case CPeExportsPage::MX_A_RESOLVE_FORWARDER : {
+					ResolveForwarder( _sEntry );
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Follows the forwarder of an export of the current tab to the export it finally names, opens that module in PE Works, and selects
+	 *	the export.  Failures (missing modules or exports, API sets, architecture mismatches, and circular chains) are reported to the user.
+	 *
+	 * \param _sEntry The EAT index of the forwarded entry.
+	 * \return Returns true if the forwarder was resolved.
+	 **/
+	bool CPeWorksWindow::ResolveForwarder( size_t _sEntry ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		const CPeObject * ppoStart = m_vTabs[sTab].ppoPeObject;
+		CPeExportsPage * pepPage = m_vTabs[sTab].pfvView ? m_vTabs[sTab].pfvView->ExportsPage() : nullptr;
+		if ( !ppoStart || !pepPage || _sEntry >= ppoStart->ExportEntries().size() || !ppoStart->ExportEntries()[_sEntry].bForwarder ) { return false; }
+
+		auto fFail = [&]( const CSecureWString &_swsReason ) {
+			pepPage->SetResolution( _sEntry, _DEC_WS_89C90DF0_Failed__ + _swsReason );
+			lsw::CBase::MessageBoxError( Wnd(), _swsReason.c_str(), _DEC_WS_ADFCD676_Resolve_Forwarder.c_str() );
+			return false;
+		};
+		auto fLower = []( std::string _sText ) {
+			for ( auto & aChar : _sText ) {
+				if ( aChar >= 'A' && aChar <= 'Z' ) { aChar = char( aChar - 'A' + 'a' ); }
+			}
+			return _sText;
+		};
+
+		std::filesystem::path pCurrent( ppoStart->GetPath() );
+		const std::filesystem::path pStartDir = pCurrent.parent_path();
+		std::vector<std::filesystem::path> vSystemDirs;
+		{
+			wchar_t wcDir[MAX_PATH+1] = {};
+			UINT uiLen = 0;
+			if ( !ppoStart->Is64() ) {
+				uiLen = ::GetSystemWow64DirectoryW( wcDir, MAX_PATH );
+				if ( uiLen && uiLen < MAX_PATH ) { vSystemDirs.push_back( std::filesystem::path( wcDir ) ); }
+			}
+			uiLen = ::GetSystemDirectoryW( wcDir, MAX_PATH );
+			if ( uiLen && uiLen < MAX_PATH && vSystemDirs.empty() ) { vSystemDirs.push_back( std::filesystem::path( wcDir ) ); }
+			uiLen = ::GetWindowsDirectoryW( wcDir, MAX_PATH );
+			if ( uiLen && uiLen < MAX_PATH ) { vSystemDirs.push_back( std::filesystem::path( wcDir ) ); }
+		}
+
+		std::string sForwarder = ppoStart->ExportEntries()[_sEntry].sForwarder;
+		CSecureWString swsChain = CPeFormat::Wide( sForwarder );
+		std::vector<std::string> vVisited;
+		std::unique_ptr<CPeObject> upTarget;
+		std::filesystem::path pTarget;
+		size_t sTargetEntry = SIZE_MAX;
+		for ( uint32_t ui32Depth = 0; ; ++ui32Depth ) {
+			if ( ui32Depth >= 32 ) { return fFail( _DEC_WS_7B279DC5_The_forwarding_chain_is_longer_than_32_links__ + swsChain ); }
+			const std::string sKey = fLower( sForwarder );
+			if ( std::find( vVisited.begin(), vVisited.end(), sKey ) != vVisited.end() ) { return fFail( _DEC_WS_BEA6657B_The_forwarding_chain_is_circular__ + swsChain ); }
+			vVisited.push_back( sKey );
+
+			const size_t sDot = sForwarder.rfind( '.' );
+			if ( sDot == std::string::npos || sDot == 0 || sDot + 1 >= sForwarder.size() ) {
+				return fFail( _DEC_WS_7F58CCB6_The_forwarder_string_is_not_in_MODULE_Symbol_form__ + CPeFormat::Wide( sForwarder ) );
+			}
+			const std::string sModule = sForwarder.substr( 0, sDot );
+			const std::string sSymbol = sForwarder.substr( sDot + 1 );
+			const std::string sModuleLower = fLower( sModule );
+			if ( sModuleLower.compare( 0, 4, _DEC_S_07CFABB1_api_ ) == 0 || sModuleLower.compare( 0, 4, _DEC_S_79D20142_ext_ ) == 0 ) {
+				return fFail( CPeFormat::Wide( sModule ) + _DEC_WS_5CCB1F73__is_an_API_set___The_loader_maps_it_to_a_host_DLL_through_the_API_set_schema__which_PE_Works_cannot_read_from_a_file_ );
+			}
+			std::wstring wsFile = CPeFormat::Wide( sModule ).c_str();
+			if ( sModule.find( '.' ) == std::string::npos ) { wsFile += _DEC_WS_A33B6D35__dll.c_str(); }
+
+			std::vector<std::filesystem::path> vDirs = { pCurrent.parent_path(), pStartDir };
+			vDirs.insert( vDirs.end(), vSystemDirs.begin(), vSystemDirs.end() );
+			std::filesystem::path pFound;
+			for ( auto & aDir : vDirs ) {
+				if ( aDir.empty() ) { continue; }
+				std::error_code ecError;
+				const std::filesystem::path pTry = aDir / wsFile;
+				if ( std::filesystem::is_regular_file( pTry, ecError ) && !ecError ) {
+					pFound = pTry;
+					break;
+				}
+			}
+			if ( pFound.empty() ) { return fFail( CSecureWString( wsFile ) + _DEC_WS_FDEC295B__was_not_found_next_to_the_file_or_in_the_system_directories_ ); }
+
+			std::unique_ptr<CPeObject> upNext = std::make_unique<CPeObject>();
+			if ( !upNext->LoadImageFromFile( pFound.c_str() ) ) { return fFail( CSecureWString( pFound.wstring() ) + _DEC_WS_EB4F6710__could_not_be_loaded_as_a_PE_file_ ); }
+			if ( upNext->CoffHeader().Machine != ppoStart->CoffHeader().Machine ) {
+				return fFail( CSecureWString( wsFile ) + _DEC_WS_86B6BD01__is_built_for_ + CPeFormat::MachineName( upNext->CoffHeader().Machine ) + _DEC_WS_D2DB27AE___but_the_forwarding_module_is_built_for_ +
+					CPeFormat::MachineName( ppoStart->CoffHeader().Machine ) + _DEC_WS_0ED4E242__ );
+			}
+			size_t sFoundEntry = SIZE_MAX;
+			if ( sSymbol[0] == '#' ) {
+				uint64_t ui64Ord = 0;
+				bool bValid = sSymbol.size() > 1 && sSymbol.size() <= 6;
+				for ( size_t I = 1; I < sSymbol.size() && bValid; ++I ) {
+					if ( sSymbol[I] < '0' || sSymbol[I] > '9' ) { bValid = false; }
+					else { ui64Ord = ui64Ord * 10 + uint64_t( sSymbol[I] - '0' ); }
+				}
+				if ( !bValid || ui64Ord > 0xFFFF ) { return fFail( _DEC_WS_0CA1A055_The_forwarder_names_an_invalid_ordinal__ + CPeFormat::Wide( sSymbol ) ); }
+				sFoundEntry = upNext->FindExportByOrdinal( uint32_t( ui64Ord ) );
+			}
+			else { sFoundEntry = upNext->FindExport( sSymbol ); }
+			if ( sFoundEntry == SIZE_MAX ) { return fFail( CSecureWString( wsFile ) + _DEC_WS_FEAC77F3__does_not_export_ + CPeFormat::Wide( sSymbol ) + _DEC_WS_0ED4E242__ ); }
+
+			const auto & aFound = upNext->ExportEntries()[sFoundEntry];
+			if ( aFound.bForwarder ) {
+				sForwarder = aFound.sForwarder;
+				swsChain += _DEC_WS_CB489E24_____ + CPeFormat::Wide( sForwarder );
+				pCurrent = pFound;
+				continue;
+			}
+			upTarget = std::move( upNext );
+			pTarget = pFound;
+			sTargetEntry = sFoundEntry;
+			break;
+		}
+
+		CSecureWString swsResult = _DEC_WS_02046FFB_Resolved_to_ + CSecureWString( pTarget.filename().wstring() );
+		swsResult += _DEC_WS_21AB07AA___ordinal_ + CPeFormat::Dec( uint64_t( upTarget->ExportDescriptor() ? upTarget->ExportDescriptor()->Base : 0 ) + sTargetEntry );
+		swsResult += _DEC_WS_DB54804D___RVA_ + CPeFormat::Hex( upTarget->ExportEntries()[sTargetEntry].ui32Rva, 8 );
+		if ( vVisited.size() > 1 ) { swsResult += _DEC_WS_0905B591___via_ + swsChain + _DEC_WS_90B077E1__; }
+		pepPage->SetResolution( _sEntry, swsResult );
+		upTarget.reset();
+
+		size_t sTargetTab = SIZE_MAX;
+		for ( size_t I = 0; I < m_vTabs.size(); ++I ) {
+			if ( !m_vTabs[I].ppoPeObject ) { continue; }
+			std::error_code ecError;
+			if ( std::filesystem::equivalent( std::filesystem::path( m_vTabs[I].ppoPeObject->GetPath() ), pTarget, ecError ) && !ecError ) {
+				sTargetTab = I;
+				break;
+			}
+		}
+		if ( sTargetTab == SIZE_MAX ) {
+			if ( !LoadFile( pTarget.c_str() ) ) { return fFail( CSecureWString( pTarget.wstring() ) + _DEC_WS_F85B0788__could_not_be_opened_in_PE_Works_ ); }
+			sTargetTab = 0;
+		}
+		CTab * ptTab = GetTab();
+		if ( !ptTab || sTargetTab >= m_vTabs.size() || !m_vTabs[sTargetTab].pfvView ) { return false; }
+		ptTab->SetCurSel( int( sTargetTab ) );
+		CPeFileView * pfvTarget = m_vTabs[sTargetTab].pfvView;
+		pfvTarget->SetPage( CPeFileView::MX_P_EXPORTS, true );
+		if ( pfvTarget->ExportsPage() ) { pfvTarget->ExportsPage()->SelectEntry( sTargetEntry ); }
+		UpdateToolbar();
+		return true;
 	}
 
 	/**
@@ -3099,7 +3300,7 @@ namespace mx {
 
 		for ( size_t I = 0; I < _vList.size(); ++I ) {
 			swsTemp = mx::CStringDecoder::DecodeToWString( _T_LEN_9E965BE5_Address__Ordinal__Name );
-			TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
+			TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), LPARAM( _vList[I].ui64FileOffsetEat ), _tiParent );
 			HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
 
 			CHAR szHex0[32], szU0[32];
@@ -3692,7 +3893,8 @@ namespace mx {
 		const bool bOverview = pfvView && pfvView->Overview() && _pwControl == pfvView->Overview() && pfvView->Page() == CPeFileView::MX_P_OVERVIEW;
 		const bool bSections = pfvView && pfvView->SectionsPage() && _pwControl == pfvView->SectionsPage() && pfvView->Page() == CPeFileView::MX_P_SECTIONS;
 		const bool bImports = pfvView && pfvView->ImportsPage() && _pwControl == pfvView->ImportsPage() && pfvView->Page() == CPeFileView::MX_P_IMPORTS;
-		if ( bOverview || bSections || bImports ) {
+		const bool bExports = pfvView && pfvView->ExportsPage() && _pwControl == pfvView->ExportsPage() && pfvView->Page() == CPeFileView::MX_P_EXPORTS;
+		if ( bOverview || bSections || bImports || bExports ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },

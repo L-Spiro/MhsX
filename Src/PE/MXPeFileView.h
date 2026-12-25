@@ -5,6 +5,7 @@
 #include "MXPeOverviewPage.h"
 #include "MXPeSectionsPage.h"
 #include "MXPeImportsPage.h"
+#include "MXPeExportsPage.h"
 
 #include <TreeListView/LSWTreeListView.h>
 
@@ -55,6 +56,7 @@ namespace mx {
 			MX_CI_TREE,																				/**< The PE Structure tree. */
 			MX_CI_SECTIONS,																			/**< The Sections page. */
 			MX_CI_IMPORTS,																			/**< The Imports page. */
+			MX_CI_EXPORTS,																			/**< The Exports page. */
 		};
 
 
@@ -96,6 +98,13 @@ namespace mx {
 		CPeImportsPage *												ImportsPage() const { return m_pipImports; }
 
 		/**
+		 * Gets the Exports page.
+		 *
+		 * \return Returns the Exports page, or nullptr if it was not created.
+		 **/
+		CPeExportsPage *												ExportsPage() const { return m_pepExports; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -117,7 +126,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -141,6 +150,8 @@ namespace mx {
 		CPeSectionsPage *												m_pspSections = nullptr;
 		/** The Imports page. */
 		CPeImportsPage *												m_pipImports = nullptr;
+		/** The Exports page. */
+		CPeExportsPage *												m_pepExports = nullptr;
 		/** The shown page. */
 		uint32_t														m_ui32Page = MX_P_OVERVIEW;
 		/** The function called after the shown page changes. */

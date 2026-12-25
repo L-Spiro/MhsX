@@ -522,6 +522,12 @@ namespace mx {
 		for ( size_t I = 0; I < m_vRows[_sIdx].vCells.size(); ++I ) {
 			if ( I ) { swsText.push_back( L'\t' ); }
 			swsText += m_vRows[_sIdx].vCells[I];
+			if ( I < m_vRows[_sIdx].vNotes.size() && m_vRows[_sIdx].vNotes[I].size() ) {
+				swsText.push_back( L' ' );
+				swsText.push_back( L'(' );
+				swsText += m_vRows[_sIdx].vNotes[I];
+				swsText.push_back( L')' );
+			}
 		}
 		return swsText;
 	}
@@ -648,8 +654,31 @@ namespace mx {
 				}
 				if ( J < rRow.vCells.size() ) {
 					const COLORREF crCell = (J < rRow.vColors.size() && rRow.vColors[J] != CLR_INVALID) ? rRow.vColors[J] : cColors.crText;
-					Text( _hDc, rRow.vCells[J].c_str(), rCell, m_vColumns[J].bMono ? MX_F_MONO : (m_vColumns[J].bBold ? MX_F_BOLD : MX_F_NORMAL), crCell,
-						(m_vColumns[J].bRight ? DT_RIGHT : DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+					const MX_FONTS fFont = m_vColumns[J].bMono ? MX_F_MONO : (m_vColumns[J].bBold ? MX_F_BOLD : MX_F_NORMAL);
+					if ( J < rRow.vIcons.size() && rRow.vIcons[J] && Font( MX_F_ICON ) ) {
+						const wchar_t wcIcon[2] = { rRow.vIcons[J], 0 };
+						LSW_RECT rIcon( rCell.left, rCell.top, std::min<LONG>( rCell.left + Scale( 18 ), rCell.right ), rCell.bottom );
+						Text( _hDc, wcIcon, rIcon, MX_F_ICON, crCell, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
+						rCell.left = rIcon.right + Scale( 2 );
+					}
+					const bool bNote = J < rRow.vNotes.size() && rRow.vNotes[J].size() && !m_vColumns[J].bRight;
+					if ( bNote && rCell.right > rCell.left ) {
+						const int iMainW = TextWidth( _hDc, rRow.vCells[J].c_str(), fFont );
+						const int iNoteW = TextWidth( _hDc, rRow.vNotes[J].c_str(), MX_F_SMALL );
+						const int iAvail = int( rCell.Width() );
+						int iMainShown = iMainW;
+						if ( iMainW + Scale( 8 ) + iNoteW > iAvail ) { iMainShown = std::max( iAvail - Scale( 8 ) - iNoteW, std::min( iMainW, iAvail * 3 / 5 ) ); }
+						LSW_RECT rMain( rCell.left, rCell.top, std::min<LONG>( rCell.left + iMainShown, rCell.right ), rCell.bottom );
+						Text( _hDc, rRow.vCells[J].c_str(), rMain, fFont, crCell, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+						LSW_RECT rNote( rMain.right + Scale( 8 ), rCell.top, rCell.right, rCell.bottom );
+						if ( rNote.right > rNote.left ) {
+							Text( _hDc, rRow.vNotes[J].c_str(), rNote, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+						}
+					}
+					else {
+						Text( _hDc, rRow.vCells[J].c_str(), rCell, fFont, crCell,
+							(m_vColumns[J].bRight ? DT_RIGHT : DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+					}
 				}
 			}
 		}
