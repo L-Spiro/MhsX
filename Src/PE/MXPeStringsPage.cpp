@@ -21,9 +21,7 @@ namespace mx {
 		CSecureWString													Ellipsis() { return CSecureWString( 1, wchar_t( 0x2026 ) ); }
 
 		CSecureWString													Grouped( uint64_t _ui64Value ) {
-			CSecureWString swsNum = CPeFormat::Dec( _ui64Value );
-			for ( size_t I = swsNum.size(); I > 3; I -= 3 ) { swsNum.insert( swsNum.begin() + (I - 3), L',' ); }
-			return swsNum;
+			return CPeFormat::Dec( _ui64Value );
 		}
 
 		wchar_t															Fold( wchar_t _wcC ) {

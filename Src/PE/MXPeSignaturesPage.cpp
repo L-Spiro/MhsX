@@ -23,9 +23,7 @@ namespace mx {
 		CSecureWString													Ellipsis() { return CSecureWString( 1, wchar_t( 0x2026 ) ); }
 
 		CSecureWString													Grouped( uint64_t _ui64Value ) {
-			CSecureWString swsNum = CPeFormat::Dec( _ui64Value );
-			for ( size_t I = swsNum.size(); I > 3; I -= 3 ) { swsNum.insert( swsNum.begin() + (I - 3), L',' ); }
-			return swsNum;
+			return CPeFormat::Dec( _ui64Value );
 		}
 
 		wchar_t															Fold( wchar_t _wcC ) {
@@ -266,7 +264,7 @@ namespace mx {
 				const int iX = fX( i64T );
 				LSW_RECT rTick( iX, iY + iSmallH + Scale( 2 ), iX + 1, iY + iSmallH + Scale( 6 ) + int( m_vSpans.size() ) * Scale( 32 ) );
 				::FillRect( _hDc, &rTick, lsw::CBase::BrushCache().Brush( Blend( cColors.crBack, cColors.crBorder, 0.6 ) ) );
-				const CSecureWString swsYear = CPeFormat::Dec( uint64_t( iYear ) );
+				const CSecureWString swsYear = CSecureWString( std::to_wstring( iYear ) );
 				const int iTw = TextWidth( _hDc, swsYear.c_str(), MX_F_SMALL );
 				Text( _hDc, swsYear.c_str(), LSW_RECT( iX - iTw / 2, iY, iX + iTw / 2 + Scale( 2 ), iY + iSmallH ), MX_F_SMALL, cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
 			}
@@ -1288,7 +1286,7 @@ namespace mx {
 	std::wstring CPeSignaturesPage::SearchText( size_t _sEntry ) const {
 		if ( _sEntry >= m_psSigs.Entries().size() ) { return std::wstring(); }
 		const G::MX_ENTRY & eEntry = m_psSigs.Entries()[_sEntry];
-		std::wstring wsRet = G::TypeName( eEntry.ui16Type ) + std::wstring( 1, L'\n' ) + CPeFormat::Hex( eEntry.ui64Offset, 8 ) + std::wstring( 1, L'\n' ) + CPeFormat::Dec( eEntry.ui32Length ) +
+		std::wstring wsRet = G::TypeName( eEntry.ui16Type ) + std::wstring( 1, L'\n' ) + CPeFormat::Hex( eEntry.ui64Offset, 8 ) + std::wstring( 1, L'\n' ) + CPeFormat::Dec( eEntry.ui32Length ) + std::wstring( 1, L'\n' ) + std::to_wstring( eEntry.ui32Length ) +
 			std::wstring( 1, L'\n' ) + CPeFormat::Hex( eEntry.ui32Length, 1 ) + std::wstring( 1, L'\n' ) + G::StatusName( m_psSigs.EntryStatus( _sEntry ) );
 		auto fAdd = [&]( const std::wstring &_wsText ) {
 			wsRet.push_back( L'\n' );

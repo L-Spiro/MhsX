@@ -31,9 +31,7 @@ namespace mx {
 		CSecureWString													EnDash() { return CSecureWString( 1, wchar_t( 0x2013 ) ); }
 
 		CSecureWString													BytesShort( uint64_t _ui64Bytes ) {
-			CSecureWString swsNum = CPeFormat::Dec( _ui64Bytes );
-			for ( size_t I = swsNum.size(); I > 3; I -= 3 ) { swsNum.insert( swsNum.begin() + (I - 3), L',' ); }
-			return swsNum + _DEC_WS_4C8F16E1__B;
+			return CPeFormat::Dec( _ui64Bytes ) + _DEC_WS_4C8F16E1__B;
 		}
 
 	}
