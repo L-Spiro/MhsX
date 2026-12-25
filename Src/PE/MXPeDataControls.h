@@ -2,6 +2,7 @@
 
 #include "MXPeControls.h"
 
+#include <set>
 #include <functional>
 #include <vector>
 
@@ -384,6 +385,39 @@ namespace mx {
 		 **/
 		void															SetOnToggle( const std::function<void ( uint32_t, bool )> &_fFunc ) { m_fOnToggle = _fFunc; }
 
+		/**
+		 * Enables or disables selecting several rows (Ctrl+click, Shift+click, and Ctrl+A).
+		 *
+		 * \param _bMulti If true, several rows can be selected.
+		 **/
+		void															SetMultiSelect( bool _bMulti );
+
+		/**
+		 * Gets the IDs of the selected rows.
+		 *
+		 * \return Returns the IDs in display order (the focused row alone unless several rows are selected).
+		 **/
+		std::vector<uint32_t>											SelectedIds() const;
+
+		/**
+		 * Selects every row (multi-select tables only).
+		 **/
+		void															SelectAll();
+
+		/**
+		 * Gets the text of the selected rows.
+		 *
+		 * \return Returns one line per selected row, with tab-separated cells.
+		 **/
+		CSecureWString													SelectedText() const;
+
+		/**
+		 * Sets the function called on WM_CONTEXTMENU after the row under the cursor is selected.
+		 *
+		 * \param _fFunc The function, which receives the screen position (-1, -1 for the keyboard) and returns true if it showed its own menu.
+		 **/
+		void															SetOnContextMenu( const std::function<bool ( INT, INT )> &_fFunc ) { m_fOnContextMenu = _fFunc; }
+
 
 	protected :
 		// == Members.
@@ -413,6 +447,14 @@ namespace mx {
 		bool															m_bTree = false;
 		/** The function called when a row is expanded or collapsed. */
 		std::function<void ( uint32_t, bool )>							m_fOnToggle;
+		/** True if several rows can be selected. */
+		bool															m_bMulti = false;
+		/** The IDs of rows selected in addition to the focused row (multi-select tables). */
+		std::set<uint32_t>												m_sMarked;
+		/** The row a Shift+click range starts from. */
+		size_t															m_sAnchor = SIZE_MAX;
+		/** The function called on WM_CONTEXTMENU. */
+		std::function<bool ( INT, INT )>								m_fOnContextMenu;
 
 
 		// == Functions.

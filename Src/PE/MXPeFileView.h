@@ -8,6 +8,7 @@
 #include "MXPeDataDirectoriesPage.h"
 #include "MXPeDependenciesPage.h"
 #include "MXPeExportsPage.h"
+#include "MXPeExceptionsPage.h"
 #include "MXPeRelocationsPage.h"
 #include "MXPeResourcesPage.h"
 
@@ -65,6 +66,7 @@ namespace mx {
 			MX_CI_DATA_DIRECTORIES,																	/**< The Data Directories page. */
 			MX_CI_RESOURCES,																		/**< The Resources page. */
 			MX_CI_RELOCATIONS,																		/**< The Relocations page. */
+			MX_CI_EXCEPTIONS,																		/**< The Exception Table page. */
 		};
 
 
@@ -141,6 +143,13 @@ namespace mx {
 		CPeRelocationsPage *											RelocationsPage() const { return m_prpRelocations; }
 
 		/**
+		 * Gets the Exception Table page.
+		 *
+		 * \return Returns the Exception Table page, or nullptr if it was not created.
+		 **/
+		CPeExceptionsPage *												ExceptionsPage() const { return m_pepExceptions; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -162,7 +171,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -196,6 +205,8 @@ namespace mx {
 		CPeResourcesPage *												m_prpResources = nullptr;
 		/** The Relocations page. */
 		CPeRelocationsPage *											m_prpRelocations = nullptr;
+		/** The Exception Table page. */
+		CPeExceptionsPage *												m_pepExceptions = nullptr;
 		/** The shown page. */
 		uint32_t														m_ui32Page = MX_P_OVERVIEW;
 		/** The function called after the shown page changes. */

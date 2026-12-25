@@ -369,7 +369,14 @@ namespace mx {
 	void CPeTable::SetRows( const std::vector<MX_ROW> &_vRows ) {
 		const uint32_t ui32Sel = SelectedId();
 		m_vRows = _vRows;
-		m_sSel = m_sHot = SIZE_MAX;
+		m_sSel = m_sHot = m_sAnchor = SIZE_MAX;
+		if ( m_sMarked.size() ) {
+			std::set<uint32_t> sKeep;
+			for ( auto & aRow : m_vRows ) {
+				if ( m_sMarked.count( aRow.ui32Id ) ) { sKeep.insert( aRow.ui32Id ); }
+			}
+			m_sMarked.swap( sKeep );
+		}
 		Sort();
 		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
 			if ( ui32Sel != 0xFFFFFFFF && m_vRows[I].ui32Id == ui32Sel ) {
@@ -595,6 +602,59 @@ namespace mx {
 	}
 
 	/**
+	 * Enables or disables selecting several rows (Ctrl+click, Shift+click, and Ctrl+A).
+	 *
+	 * \param _bMulti If true, several rows can be selected.
+	 **/
+	void CPeTable::SetMultiSelect( bool _bMulti ) {
+		m_bMulti = _bMulti;
+		if ( !m_bMulti ) { m_sMarked.clear(); }
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the IDs of the selected rows.
+	 *
+	 * \return Returns the IDs in display order (the focused row alone unless several rows are selected).
+	 **/
+	std::vector<uint32_t> CPeTable::SelectedIds() const {
+		std::vector<uint32_t> vRet;
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			if ( I == m_sSel || (m_bMulti && m_sMarked.count( m_vRows[I].ui32Id )) ) { vRet.push_back( m_vRows[I].ui32Id ); }
+		}
+		return vRet;
+	}
+
+	/**
+	 * Selects every row (multi-select tables only).
+	 **/
+	void CPeTable::SelectAll() {
+		if ( !m_bMulti || m_vRows.empty() ) { return; }
+		for ( auto & aRow : m_vRows ) { m_sMarked.insert( aRow.ui32Id ); }
+		if ( m_sSel >= m_vRows.size() ) { Select( 0, true ); }
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the text of the selected rows.
+	 *
+	 * \return Returns one line per selected row, with tab-separated cells.
+	 **/
+	CSecureWString CPeTable::SelectedText() const {
+		CSecureWString swsRet;
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			if ( I == m_sSel || (m_bMulti && m_sMarked.count( m_vRows[I].ui32Id )) ) {
+				if ( swsRet.size() ) {
+					swsRet.push_back( L'\r' );
+					swsRet.push_back( L'\n' );
+				}
+				swsRet += RowText( I );
+			}
+		}
+		return swsRet;
+	}
+
+	/**
 	 * Selects a row.
 	 *
 	 * \param _sIdx The row.
@@ -677,7 +737,10 @@ namespace mx {
 			if ( iTop > _rClient.bottom ) { break; }
 			const MX_ROW & rRow = m_vRows[I];
 			LSW_RECT rRowRect( _rClient.left, iTop, _rClient.right, iTop + iRowH );
-			if ( I == m_sSel ) {
+			if ( I != m_sSel && m_bMulti && m_sMarked.count( rRow.ui32Id ) ) {
+				::FillRect( _hDc, &rRowRect, lsw::CBase::BrushCache().Brush( cColors.crSelected ) );
+			}
+			else if ( I == m_sSel ) {
 				::FillRect( _hDc, &rRowRect, lsw::CBase::BrushCache().Brush( cColors.crSelected ) );
 				LSW_RECT rBar( rRowRect.left, rRowRect.top, rRowRect.left + Scale( 3 ), rRowRect.bottom );
 				::FillRect( _hDc, &rBar, lsw::CBase::BrushCache().Brush( cColors.crAccent ) );
@@ -811,6 +874,33 @@ namespace mx {
 			if ( m_fOnToggle ) { m_fOnToggle( m_vRows[sClicked].ui32Id, m_vRows[sClicked].ui8Expander == MX_E_COLLAPSED ); }
 			return LSW_H_HANDLED;
 		}
+		if ( m_bMulti && sClicked < m_vRows.size() ) {
+			const bool bCtrl = (::GetKeyState( VK_CONTROL ) & 0x8000) != 0;
+			const bool bShift = (::GetKeyState( VK_SHIFT ) & 0x8000) != 0;
+			if ( bShift && m_sAnchor < m_vRows.size() ) {
+				if ( !bCtrl ) { m_sMarked.clear(); }
+				const size_t sLo = std::min( m_sAnchor, sClicked ), sHi = std::max( m_sAnchor, sClicked );
+				for ( size_t I = sLo; I <= sHi; ++I ) { m_sMarked.insert( m_vRows[I].ui32Id ); }
+				Select( sClicked, true );
+				::InvalidateRect( Wnd(), NULL, FALSE );
+				return LSW_H_HANDLED;
+			}
+			if ( bCtrl ) {
+				if ( m_sMarked.empty() && m_sSel < m_vRows.size() ) { m_sMarked.insert( m_vRows[m_sSel].ui32Id ); }
+				const uint32_t ui32Id = m_vRows[sClicked].ui32Id;
+				if ( m_sMarked.count( ui32Id ) && sClicked != m_sSel ) { m_sMarked.erase( ui32Id ); }
+				else {
+					m_sMarked.insert( ui32Id );
+					Select( sClicked, true );
+				}
+				m_sAnchor = sClicked;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+				return LSW_H_HANDLED;
+			}
+			m_sMarked.clear();
+			m_sAnchor = sClicked;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
 		Select( sClicked, true );
 		return LSW_H_HANDLED;
 	}
@@ -862,6 +952,12 @@ namespace mx {
 		const size_t sPage = size_t( std::max( (int( ClientRect().Height() ) - HeaderHeight()) / std::max( RowHeight(), 1 ), 1 ) );
 		const size_t sLast = m_vRows.size() - 1;
 		const size_t sCur = m_sSel < m_vRows.size() ? m_sSel : 0;
+		if ( m_bMulti && _uiKeyCode != VK_CONTROL && _uiKeyCode != VK_SHIFT && _uiKeyCode != VK_RETURN && !((::GetKeyState( VK_CONTROL ) & 0x8000) && (_uiKeyCode == 'A' || _uiKeyCode == 'C')) ) {
+			if ( m_sMarked.size() ) {
+				m_sMarked.clear();
+				::InvalidateRect( Wnd(), NULL, FALSE );
+			}
+		}
 		switch ( _uiKeyCode ) {
 			case VK_UP : {
 				Select( m_sSel < m_vRows.size() ? (sCur ? sCur - 1 : 0) : 0, true );
@@ -918,7 +1014,14 @@ namespace mx {
 			}
 			case 'C' : {
 				if ( (::GetKeyState( VK_CONTROL ) & 0x8000) && m_sSel < m_vRows.size() ) {
-					CopyText( Wnd(), RowText( m_sSel ) );
+					CopyText( Wnd(), SelectedText() );
+					return LSW_H_HANDLED;
+				}
+				break;
+			}
+			case 'A' : {
+				if ( m_bMulti && (::GetKeyState( VK_CONTROL ) & 0x8000) ) {
+					SelectAll();
 					return LSW_H_HANDLED;
 				}
 				break;
@@ -935,8 +1038,16 @@ namespace mx {
 			POINT pPt = { _iX, _iY };
 			::ScreenToClient( Wnd(), &pPt );
 			const size_t sRow = RowAt( pPt.y );
-			if ( sRow < m_vRows.size() ) { Select( sRow, true ); }
+			if ( sRow < m_vRows.size() ) {
+				if ( !(m_bMulti && m_sMarked.count( m_vRows[sRow].ui32Id )) ) {
+					m_sMarked.clear();
+					m_sAnchor = sRow;
+				}
+				Select( sRow, true );
+				::InvalidateRect( Wnd(), NULL, FALSE );
+			}
 		}
+		if ( m_fOnContextMenu && m_fOnContextMenu( _iX, _iY ) ) { return LSW_H_HANDLED; }
 		HMENU hMenu = ::CreatePopupMenu();
 		if ( !hMenu ) { return LSW_H_HANDLED; }
 		const CSecureWString swsCopyRow = _DEC_WS_D1E05FED__Copy_Row;
@@ -952,7 +1063,7 @@ namespace mx {
 		}
 		const int iCmd = int( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, _iX, _iY, 0, Wnd(), NULL ) );
 		::DestroyMenu( hMenu );
-		if ( iCmd == 1 ) { CopyText( Wnd(), RowText( m_sSel ) ); }
+		if ( iCmd == 1 ) { CopyText( Wnd(), SelectedText() ); }
 		else if ( iCmd == 2 ) { CopyText( Wnd(), ToText() ); }
 		return LSW_H_HANDLED;
 	}
