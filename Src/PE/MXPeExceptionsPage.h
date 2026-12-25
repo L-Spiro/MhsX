@@ -4,6 +4,7 @@
 #include "MXPeDataControls.h"
 #include "MXPeExceptions.h"
 #include "MXPeObject.h"
+#include "../Symbols/MXSymbolManager.h"
 
 #include <functional>
 #include <string>
@@ -210,6 +211,13 @@ namespace mx {
 		const CPeExceptions &											Exceptions() const { return m_eExceptions; }
 
 		/**
+		 * Called when symbols are loaded or released for any image.
+		 *
+		 * \param _wsImagePath The image.
+		 **/
+		void															SymbolsChanged( const std::wstring &_wsImagePath );
+
+		/**
 		 * Gets the text for the status bar.
 		 *
 		 * \return Returns a description of the selected entry.
@@ -345,6 +353,11 @@ namespace mx {
 		 * Positions the children and updates the scrollable height.
 		 **/
 		void															Layout();
+
+		/**
+		 * Builds the display names of the entries from exports and, when they are loaded, debugging symbols.
+		 **/
+		void															BuildNames();
 
 		/**
 		 * Applies the filters and fills the list.

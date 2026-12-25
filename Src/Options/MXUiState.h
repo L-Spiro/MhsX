@@ -251,6 +251,21 @@ namespace mx {
 			lson::CJson::LSON_ELEMENT * _peParent );
 
 		/**
+		 * Saves the settings of the symbol service.
+		 *
+		 * \param _peParent The JSON object to which to add them.
+		 **/
+		static void															SaveSymbols( lson::CJson::LSON_ELEMENT * _peParent );
+
+		/**
+		 * Loads the settings of the symbol service.  Values that are missing keep their current values.
+		 *
+		 * \param _pjvParent The JSON object that holds the "Symbols" member.
+		 * \param _pjcContainer The JSON container.
+		 **/
+		static void															LoadSymbols( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvParent, lson::CJsonContainer * _pjcContainer );
+
+		/**
 		 * Saves a font of the Hex Editor.
 		 *
 		 * \param _sfFont The font.

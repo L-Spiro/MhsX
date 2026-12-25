@@ -384,4 +384,126 @@ namespace mx {
 		for ( size_t I = 0; I < 8; ++I ) { m_ui32State[I] += ui32V[I]; }
 	}
 
+	/**
+	 * Starts a new hash.
+	 *
+	 * \param _b384 True for SHA-384, false for SHA-512.
+	 **/
+	void CHashes::MX_SHA512::Reset( bool _b384 ) {
+		static const uint64_t s_ui64Init512[8] = { 0x6A09E667F3BCC908ULL, 0xBB67AE8584CAA73BULL, 0x3C6EF372FE94F82BULL, 0xA54FF53A5F1D36F1ULL,
+			0x510E527FADE682D1ULL, 0x9B05688C2B3E6C1FULL, 0x1F83D9ABFB41BD6BULL, 0x5BE0CD19137E2179ULL };
+		static const uint64_t s_ui64Init384[8] = { 0xCBBB9D5DC1059ED8ULL, 0x629A292A367CD507ULL, 0x9159015A3070DD17ULL, 0x152FECD8F70E5939ULL,
+			0x67332667FFC00B31ULL, 0x8EB44A8768581511ULL, 0xDB0C2E0D64F98FA7ULL, 0x47B5481DBEFA4FA4ULL };
+		m_b384 = _b384;
+		for ( size_t I = 0; I < 8; ++I ) { m_ui64State[I] = _b384 ? s_ui64Init384[I] : s_ui64Init512[I]; }
+		m_ui64Bytes = 0;
+		m_sBlockLen = 0;
+	}
+
+	/**
+	 * Adds data to the hash.
+	 *
+	 * \param _pui8Data The data.
+	 * \param _sSize The number of bytes to which _pui8Data points.
+	 **/
+	void CHashes::MX_SHA512::Update( const uint8_t * _pui8Data, size_t _sSize ) {
+		if ( !_pui8Data ) { return; }
+		m_ui64Bytes += _sSize;
+		while ( _sSize ) {
+			if ( m_sBlockLen == 0 && _sSize >= 128 ) {
+				Transform( _pui8Data );
+				_pui8Data += 128;
+				_sSize -= 128;
+				continue;
+			}
+			const size_t sCopy = (128 - m_sBlockLen) < _sSize ? (128 - m_sBlockLen) : _sSize;
+			std::memcpy( m_ui8Block + m_sBlockLen, _pui8Data, sCopy );
+			m_sBlockLen += sCopy;
+			_pui8Data += sCopy;
+			_sSize -= sCopy;
+			if ( m_sBlockLen == 128 ) {
+				Transform( m_ui8Block );
+				m_sBlockLen = 0;
+			}
+		}
+	}
+
+	/**
+	 * Finishes the hash.  Reset() must be called before the object is used again.
+	 *
+	 * \param _pui8Digest Receives the 64-byte (SHA-512) or 48-byte (SHA-384) digest.
+	 **/
+	void CHashes::MX_SHA512::Final( uint8_t * _pui8Digest ) {
+		const uint64_t ui64Bits = m_ui64Bytes * 8;
+		const uint64_t ui64High = m_ui64Bytes >> 61;
+		m_ui8Block[m_sBlockLen++] = 0x80;
+		if ( m_sBlockLen > 112 ) {
+			std::memset( m_ui8Block + m_sBlockLen, 0, 128 - m_sBlockLen );
+			Transform( m_ui8Block );
+			m_sBlockLen = 0;
+		}
+		std::memset( m_ui8Block + m_sBlockLen, 0, 112 - m_sBlockLen );
+		for ( size_t I = 0; I < 8; ++I ) {
+			m_ui8Block[112+I] = uint8_t( ui64High >> (56 - I * 8) );
+			m_ui8Block[120+I] = uint8_t( ui64Bits >> (56 - I * 8) );
+		}
+		Transform( m_ui8Block );
+		m_sBlockLen = 0;
+		const size_t sWords = m_b384 ? 6 : 8;
+		for ( size_t I = 0; I < sWords; ++I ) {
+			for ( size_t J = 0; J < 8; ++J ) { _pui8Digest[I*8+J] = uint8_t( m_ui64State[I] >> (56 - J * 8) ); }
+		}
+	}
+
+	/**
+	 * Hashes one 128-byte block.
+	 *
+	 * \param _pui8Block The block.
+	 **/
+	void CHashes::MX_SHA512::Transform( const uint8_t * _pui8Block ) {
+		static const uint64_t s_ui64K[80] = {
+			0x428A2F98D728AE22ULL, 0x7137449123EF65CDULL, 0xB5C0FBCFEC4D3B2FULL, 0xE9B5DBA58189DBBCULL, 0x3956C25BF348B538ULL, 0x59F111F1B605D019ULL, 0x923F82A4AF194F9BULL, 0xAB1C5ED5DA6D8118ULL,
+			0xD807AA98A3030242ULL, 0x12835B0145706FBEULL, 0x243185BE4EE4B28CULL, 0x550C7DC3D5FFB4E2ULL, 0x72BE5D74F27B896FULL, 0x80DEB1FE3B1696B1ULL, 0x9BDC06A725C71235ULL, 0xC19BF174CF692694ULL,
+			0xE49B69C19EF14AD2ULL, 0xEFBE4786384F25E3ULL, 0x0FC19DC68B8CD5B5ULL, 0x240CA1CC77AC9C65ULL, 0x2DE92C6F592B0275ULL, 0x4A7484AA6EA6E483ULL, 0x5CB0A9DCBD41FBD4ULL, 0x76F988DA831153B5ULL,
+			0x983E5152EE66DFABULL, 0xA831C66D2DB43210ULL, 0xB00327C898FB213FULL, 0xBF597FC7BEEF0EE4ULL, 0xC6E00BF33DA88FC2ULL, 0xD5A79147930AA725ULL, 0x06CA6351E003826FULL, 0x142929670A0E6E70ULL,
+			0x27B70A8546D22FFCULL, 0x2E1B21385C26C926ULL, 0x4D2C6DFC5AC42AEDULL, 0x53380D139D95B3DFULL, 0x650A73548BAF63DEULL, 0x766A0ABB3C77B2A8ULL, 0x81C2C92E47EDAEE6ULL, 0x92722C851482353BULL,
+			0xA2BFE8A14CF10364ULL, 0xA81A664BBC423001ULL, 0xC24B8B70D0F89791ULL, 0xC76C51A30654BE30ULL, 0xD192E819D6EF5218ULL, 0xD69906245565A910ULL, 0xF40E35855771202AULL, 0x106AA07032BBD1B8ULL,
+			0x19A4C116B8D2D0C8ULL, 0x1E376C085141AB53ULL, 0x2748774CDF8EEB99ULL, 0x34B0BCB5E19B48A8ULL, 0x391C0CB3C5C95A63ULL, 0x4ED8AA4AE3418ACBULL, 0x5B9CCA4F7763E373ULL, 0x682E6FF3D6B2B8A3ULL,
+			0x748F82EE5DEFB2FCULL, 0x78A5636F43172F60ULL, 0x84C87814A1F0AB72ULL, 0x8CC702081A6439ECULL, 0x90BEFFFA23631E28ULL, 0xA4506CEBDE82BDE9ULL, 0xBEF9A3F7B2C67915ULL, 0xC67178F2E372532BULL,
+			0xCA273ECEEA26619CULL, 0xD186B8C721C0C207ULL, 0xEADA7DD6CDE0EB1EULL, 0xF57D4F7FEE6ED178ULL, 0x06F067AA72176FBAULL, 0x0A637DC5A2C898A6ULL, 0x113F9804BEF90DAEULL, 0x1B710B35131C471BULL,
+			0x28DB77F523047D84ULL, 0x32CAAB7B40C72493ULL, 0x3C9EBE0A15C9BEBCULL, 0x431D67C49C100D4CULL, 0x4CC5D4BECB3E42B6ULL, 0x597F299CFC657E2AULL, 0x5FCB6FAB3AD6FAECULL, 0x6C44198C4A475817ULL,
+		};
+		auto fRor = []( uint64_t _ui64V, uint32_t _ui32S ) { return (_ui64V >> _ui32S) | (_ui64V << (64 - _ui32S)); };
+		uint64_t ui64W[80];
+		for ( size_t I = 0; I < 16; ++I ) {
+			uint64_t ui64V = 0;
+			for ( size_t J = 0; J < 8; ++J ) { ui64V = (ui64V << 8) | _pui8Block[I*8+J]; }
+			ui64W[I] = ui64V;
+		}
+		for ( size_t I = 16; I < 80; ++I ) {
+			const uint64_t ui64S0 = fRor( ui64W[I-15], 1 ) ^ fRor( ui64W[I-15], 8 ) ^ (ui64W[I-15] >> 7);
+			const uint64_t ui64S1 = fRor( ui64W[I-2], 19 ) ^ fRor( ui64W[I-2], 61 ) ^ (ui64W[I-2] >> 6);
+			ui64W[I] = ui64W[I-16] + ui64S0 + ui64W[I-7] + ui64S1;
+		}
+		uint64_t ui64V[8];
+		for ( size_t I = 0; I < 8; ++I ) { ui64V[I] = m_ui64State[I]; }
+		for ( size_t I = 0; I < 80; ++I ) {
+			const uint64_t ui64S1 = fRor( ui64V[4], 14 ) ^ fRor( ui64V[4], 18 ) ^ fRor( ui64V[4], 41 );
+			const uint64_t ui64Ch = (ui64V[4] & ui64V[5]) ^ (~ui64V[4] & ui64V[6]);
+			const uint64_t ui64T1 = ui64V[7] + ui64S1 + ui64Ch + s_ui64K[I] + ui64W[I];
+			const uint64_t ui64S0 = fRor( ui64V[0], 28 ) ^ fRor( ui64V[0], 34 ) ^ fRor( ui64V[0], 39 );
+			const uint64_t ui64Maj = (ui64V[0] & ui64V[1]) ^ (ui64V[0] & ui64V[2]) ^ (ui64V[1] & ui64V[2]);
+			const uint64_t ui64T2 = ui64S0 + ui64Maj;
+			ui64V[7] = ui64V[6];
+			ui64V[6] = ui64V[5];
+			ui64V[5] = ui64V[4];
+			ui64V[4] = ui64V[3] + ui64T1;
+			ui64V[3] = ui64V[2];
+			ui64V[2] = ui64V[1];
+			ui64V[1] = ui64V[0];
+			ui64V[0] = ui64T1 + ui64T2;
+		}
+		for ( size_t I = 0; I < 8; ++I ) { m_ui64State[I] += ui64V[I]; }
+	}
+
 }	// namespace mx

@@ -143,8 +143,8 @@ namespace mx {
 		{ FALSE,		MX_PEW_MENU_FILE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_854A6B8B__File, _LEN_854A6B8B ) },
 		{ FALSE,		MX_PEW_MENU_EDIT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_88E08381__Edit, _LEN_88E08381 ) },
 		{ FALSE,		MX_PEW_MENU_VIEW,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F728F615__View, _LEN_F728F615 ) },
-		/*{ FALSE,		MX_PEW_MENU_SEARCH,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_339FACEA__Search, _LEN_339FACEA ) },
 		{ FALSE,		MX_PEW_MENU_TOOLS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8D2E41E6__Tools, _LEN_8D2E41E6 ) },
+		/*{ FALSE,		MX_PEW_MENU_SEARCH,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_339FACEA__Search, _LEN_339FACEA ) },
 		{ FALSE,		MX_PEW_MENU_WINDOW,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_0C8B8E90__Window, _LEN_0C8B8E90 ) },
 		{ FALSE,		MX_PEW_MENU_HELP,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_01520137__Help, _LEN_01520137 ) },*/
 	};
@@ -192,15 +192,15 @@ namespace mx {
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RELOCATIONS,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_39BA1505_Re_locations, _LEN_39BA1505 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '9', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RELOCATIONS } },
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RESOURCES,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AD587B09_Reso_urces, _LEN_AD587B09 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '8', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RESOURCES } },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRINGS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_7B275369_Strings, _LEN_7B275369 ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRINGS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_50C4ADAC_Stri_ngs, _LEN_50C4ADAC ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_ENTROPY,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8E943FCA_Entropy_Analysis, _LEN_8E943FCA ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DISASSEMBLY,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_96E13B49_Disassembly, _LEN_96E13B49 ) },
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_EXCEPTIONS,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D391D06_E_xception_Table, _LEN_1D391D06 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '0', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_EXCEPTIONS } },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_TLS,							TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3A5A5F39_TLS, _LEN_3A5A5F39 ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_TLS,							TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6106A9D5__TLS, _LEN_6106A9D5 ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_LOAD_CONFIG,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2B39883E_Load_Confi_guration, _LEN_2B39883E ) },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DEBUG,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8F1EEB0B_Debug_Information, _LEN_8F1EEB0B ) },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SIGNATURES,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_095750F7_Digital_Signatures, _LEN_095750F7 ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DEBUG,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3E7CC92C_De_bug_Information, _LEN_3E7CC92C ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SIGNATURES,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A1662C8A_Digit_al_Signatures, _LEN_A1662C8A ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RICH_HEADER,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_17E6C914_Rich_Header, _LEN_17E6C914 ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DOTNET,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A9F06394__NET_Inspector, _LEN_A9F06394 ) },
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
@@ -208,6 +208,12 @@ namespace mx {
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_COMPARISON,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F6E0861B_File_Comparison, _LEN_F6E0861B ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_VALIDATION,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_59F158BE_Validation, _LEN_59F158BE ) },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_COFF,							TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CE45EA99_COFF_Inspector, _LEN_CE45EA99 ) },
+	};
+
+	// Tools menu.
+	LSW_MENU_ITEM CPeWorksLayout::m_miToolsMenu[] = {
+		//bIsSeperator	dwId																	bCheckable	bChecked	bEnabled
+		{ FALSE,		MX_PEW_SYMBOL_SETTINGS,													FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_BEF6C5E7_Symbol__Settings___, _LEN_BEF6C5E7 ) },
 	};
 
 	// Menus.
@@ -239,6 +245,13 @@ namespace mx {
 			MX_PEW_MENU_VIEW,
 			std::size( m_miViewMenu ),
 			m_miViewMenu
+		},
+		{
+			MX_PEW_TOOLS,
+			MX_PEW_MENU_BAR,
+			MX_PEW_MENU_TOOLS,
+			std::size( m_miToolsMenu ),
+			m_miToolsMenu
 		},
 	};
 

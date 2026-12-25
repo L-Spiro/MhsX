@@ -716,6 +716,9 @@ namespace mx {
 		const bool bCet = (ui32Ex & 0x01) != 0;
 		fAdd( _DEC_WS_955338BB_CET_Compatibility, bCet ? MX_MS_YES : MX_MS_NO, bCet ? ((ui32Ex & 0x02) ? _DEC_WS_D0CBE78C_Compatible__strict_ : _DEC_WS_844C73AA_Compatible) : _DEC_WS_C5CF5B7E_Not_declared,
 			bExFound ? (_DEC_WS_72A48A4E_IMAGE_DEBUG_TYPE_EX_DLLCHARACTERISTICS_ + Hex( ui32Ex, 8 ) + _DEC_WS_17169684___CET_COMPAT_ + fYes( bCet ) + _DEC_WS_0ED4E242__) : _DEC_WS_0420C260_No_extended_DLL_characteristics_in_the_debug_directory_ );
+		const bool bCfi = (ui32Ex & 0x40) != 0;
+		fAdd( _DEC_WS_8C570A84_Forward_CFI_Compatibility, bCfi ? MX_MS_YES : MX_MS_NO, bCfi ? _DEC_WS_844C73AA_Compatible : _DEC_WS_C5CF5B7E_Not_declared,
+			bExFound ? (_DEC_WS_3D4070B1_FORWARD_CFI_COMPAT_ + fYes( bCfi ) + _DEC_WS_FED2961A___decoded_on_the_Debug_Information_page_) : _DEC_WS_0420C260_No_extended_DLL_characteristics_in_the_debug_directory_ );
 		uint64_t ui64Cast = 0, ui64Memcpy = 0;
 		Value( _DEC_WS_3555A05D_CastGuardOsDeterminedFailureMode, ui64Cast );
 		Value( _DEC_WS_15CD6081_GuardMemcpyFunctionPointer, ui64Memcpy );

@@ -10,6 +10,10 @@
 #include "MXPeExportsPage.h"
 #include "MXPeExceptionsPage.h"
 #include "MXPeLoadConfigPage.h"
+#include "MXPeDebugPage.h"
+#include "MXPeSignaturesPage.h"
+#include "MXPeStringsPage.h"
+#include "MXPeTlsPage.h"
 #include "MXPeRelocationsPage.h"
 #include "MXPeResourcesPage.h"
 
@@ -24,6 +28,7 @@ namespace mx {
 	public :
 		CPeFileView( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent ) :
 			CPeControl( _wlLayout, _pwParent ) {}
+		~CPeFileView();
 
 
 		// == Enumerations.
@@ -69,6 +74,10 @@ namespace mx {
 			MX_CI_RELOCATIONS,																		/**< The Relocations page. */
 			MX_CI_EXCEPTIONS,																		/**< The Exception Table page. */
 			MX_CI_LOAD_CONFIG,																		/**< The Load Configuration page. */
+			MX_CI_DEBUG,																			/**< The Debug Information page. */
+			MX_CI_TLS,																				/**< The Thread Local Storage page. */
+			MX_CI_STRINGS,																			/**< The Strings page. */
+			MX_CI_SIGNATURES,																		/**< The Digital Signatures page. */
 		};
 
 
@@ -159,6 +168,34 @@ namespace mx {
 		CPeLoadConfigPage *												LoadConfigPage() const { return m_plcpLoadConfig; }
 
 		/**
+		 * Gets the Debug Information page.
+		 *
+		 * \return Returns the Debug Information page, or nullptr if it was not created.
+		 **/
+		CPeDebugPage *													DebugPage() const { return m_pdpDebug; }
+
+		/**
+		 * Gets the Thread Local Storage page.
+		 *
+		 * \return Returns the Thread Local Storage page, or nullptr if it was not created.
+		 **/
+		CPeTlsPage *													TlsPage() const { return m_ptpTls; }
+
+		/**
+		 * Gets the Strings page.
+		 *
+		 * \return Returns the Strings page, or nullptr if it was not created.
+		 **/
+		CPeStringsPage *												StringsPage() const { return m_pspStrings; }
+
+		/**
+		 * Gets the Digital Signatures page.
+		 *
+		 * \return Returns the Digital Signatures page, or nullptr if it was not created.
+		 **/
+		CPeSignaturesPage *												SignaturesPage() const { return m_pspSignatures; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -180,7 +217,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -218,6 +255,16 @@ namespace mx {
 		CPeExceptionsPage *												m_pepExceptions = nullptr;
 		/** The Load Configuration page. */
 		CPeLoadConfigPage *												m_plcpLoadConfig = nullptr;
+		/** The Debug Information page. */
+		CPeDebugPage *													m_pdpDebug = nullptr;
+		/** The Thread Local Storage page. */
+		CPeTlsPage *													m_ptpTls = nullptr;
+		/** The Strings page. */
+		CPeStringsPage *												m_pspStrings = nullptr;
+		/** The Digital Signatures page. */
+		CPeSignaturesPage *												m_pspSignatures = nullptr;
+		/** The ID of the symbol listener (0 if none). */
+		size_t															m_sSymbolListener = 0;
 		/** The shown page. */
 		uint32_t														m_ui32Page = MX_P_OVERVIEW;
 		/** The function called after the shown page changes. */

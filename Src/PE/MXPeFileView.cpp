@@ -6,6 +6,13 @@
 
 namespace mx {
 
+	CPeFileView::~CPeFileView() {
+		if ( m_sSymbolListener ) {
+			CSymbolManager::Instance().RemoveListener( m_sSymbolListener );
+			m_sSymbolListener = 0;
+		}
+	}
+
 	// == Functions.
 	/**
 	 * Creates the page list and the pages.  Must be called once, after the view is created.
@@ -140,6 +147,28 @@ namespace mx {
 			if ( !m_plcpLoadConfig ) { return false; }
 			::ShowWindow( m_plcpLoadConfig->Wnd(), SW_HIDE );
 
+			m_pdpDebug = new( std::nothrow ) CPeDebugPage( ChildLayout( MX_CI_DEBUG, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pdpDebug ) { return false; }
+			::ShowWindow( m_pdpDebug->Wnd(), SW_HIDE );
+
+			m_ptpTls = new( std::nothrow ) CPeTlsPage( ChildLayout( MX_CI_TLS, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_ptpTls ) { return false; }
+			::ShowWindow( m_ptpTls->Wnd(), SW_HIDE );
+
+			m_pspStrings = new( std::nothrow ) CPeStringsPage( ChildLayout( MX_CI_STRINGS, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pspStrings ) { return false; }
+			::ShowWindow( m_pspStrings->Wnd(), SW_HIDE );
+			m_pspStrings->SetOnScanned( [this]() {
+				if ( m_pnlNav && m_pspStrings ) {
+					const size_t sCount = m_pspStrings->BadgeCount();
+					m_pnlNav->SetBadge( MX_P_STRINGS, sCount == SIZE_MAX ? CSecureWString() : CPeFormat::Dec( sCount ) );
+				}
+			} );
+
+			m_pspSignatures = new( std::nothrow ) CPeSignaturesPage( ChildLayout( MX_CI_SIGNATURES, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pspSignatures ) { return false; }
+			::ShowWindow( m_pspSignatures->Wnd(), SW_HIDE );
+
 			m_pdpDependencies = new( std::nothrow ) CPeDependenciesPage( ChildLayout( MX_CI_DEPENDENCIES, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
 			if ( !m_pdpDependencies ) { return false; }
 			::ShowWindow( m_pdpDependencies->Wnd(), SW_HIDE );
@@ -162,6 +191,20 @@ namespace mx {
 			if ( m_pepExceptions->EntryCount() ) { m_pnlNav->SetBadge( MX_P_EXCEPTIONS, CPeFormat::Dec( m_pepExceptions->EntryCount() ) ); }
 			m_plcpLoadConfig->SetPeObject( m_ppoPeObject );
 			if ( m_plcpLoadConfig->LoadConfig().Present() ) { m_pnlNav->SetBadge( MX_P_LOAD_CONFIG, CPeFormat::Dec( m_plcpLoadConfig->StoredCount() ) ); }
+			if ( !m_sSymbolListener ) {
+				m_sSymbolListener = CSymbolManager::Instance().AddListener( [this]( const std::wstring &_wsImagePath ) {
+					if ( m_pdpDebug ) { m_pdpDebug->SymbolsChanged( _wsImagePath ); }
+					if ( m_pepExceptions ) { m_pepExceptions->SymbolsChanged( _wsImagePath ); }
+					if ( m_ptpTls ) { m_ptpTls->SymbolsChanged( _wsImagePath ); }
+				} );
+			}
+			m_pdpDebug->SetPeObject( m_ppoPeObject );
+			if ( m_pdpDebug->DebugInfo().Entries().size() ) { m_pnlNav->SetBadge( MX_P_DEBUG, CPeFormat::Dec( m_pdpDebug->DebugInfo().Entries().size() ) ); }
+			m_ptpTls->SetPeObject( m_ppoPeObject );
+			m_pspStrings->SetPeObject( m_ppoPeObject );
+			m_pspSignatures->SetPeObject( m_ppoPeObject );
+			if ( m_pspSignatures->Signatures().Present() ) { m_pnlNav->SetBadge( MX_P_SIGNATURES, CPeFormat::Dec( m_pspSignatures->Signatures().Signatures().size() ) ); }
+			if ( m_ptpTls->Tls().Present() ) { m_pnlNav->SetBadge( MX_P_TLS, CPeFormat::Dec( m_ptpTls->Tls().CallbackCount() ) ); }
 			if ( m_prpRelocations->FixupCount() ) { m_pnlNav->SetBadge( MX_P_RELOCATIONS, CPeFormat::Dec( m_prpRelocations->FixupCount() ) ); }
 			if ( m_prpResources->EntryCount() ) { m_pnlNav->SetBadge( MX_P_RESOURCES, CPeFormat::Dec( m_prpResources->EntryCount() ) ); }
 		}
@@ -193,6 +236,13 @@ namespace mx {
 		if ( m_prpRelocations ) { ::ShowWindow( m_prpRelocations->Wnd(), _ui32Page == MX_P_RELOCATIONS ? SW_SHOW : SW_HIDE ); }
 		if ( m_pepExceptions ) { ::ShowWindow( m_pepExceptions->Wnd(), _ui32Page == MX_P_EXCEPTIONS ? SW_SHOW : SW_HIDE ); }
 		if ( m_plcpLoadConfig ) { ::ShowWindow( m_plcpLoadConfig->Wnd(), _ui32Page == MX_P_LOAD_CONFIG ? SW_SHOW : SW_HIDE ); }
+		if ( m_pdpDebug ) { ::ShowWindow( m_pdpDebug->Wnd(), _ui32Page == MX_P_DEBUG ? SW_SHOW : SW_HIDE ); }
+		if ( m_ptpTls ) { ::ShowWindow( m_ptpTls->Wnd(), _ui32Page == MX_P_TLS ? SW_SHOW : SW_HIDE ); }
+		if ( m_pspSignatures ) { ::ShowWindow( m_pspSignatures->Wnd(), _ui32Page == MX_P_SIGNATURES ? SW_SHOW : SW_HIDE ); }
+		if ( m_pspStrings ) {
+			::ShowWindow( m_pspStrings->Wnd(), _ui32Page == MX_P_STRINGS ? SW_SHOW : SW_HIDE );
+			if ( _ui32Page == MX_P_STRINGS ) { m_pspStrings->EnsureScanned(); }
+		}
 		if ( m_pdpDependencies ) {
 			::ShowWindow( m_pdpDependencies->Wnd(), _ui32Page == MX_P_DEPENDENCIES ? SW_SHOW : SW_HIDE );
 			if ( _ui32Page == MX_P_DEPENDENCIES ) { m_pdpDependencies->EnsureAnalyzed(); }
@@ -209,6 +259,10 @@ namespace mx {
 			else if ( _ui32Page == MX_P_RELOCATIONS && m_prpRelocations ) { ::SetFocus( m_prpRelocations->Wnd() ); }
 			else if ( _ui32Page == MX_P_EXCEPTIONS && m_pepExceptions ) { ::SetFocus( m_pepExceptions->Wnd() ); }
 			else if ( _ui32Page == MX_P_LOAD_CONFIG && m_plcpLoadConfig ) { ::SetFocus( m_plcpLoadConfig->Wnd() ); }
+			else if ( _ui32Page == MX_P_DEBUG && m_pdpDebug ) { ::SetFocus( m_pdpDebug->Wnd() ); }
+			else if ( _ui32Page == MX_P_TLS && m_ptpTls ) { ::SetFocus( m_ptpTls->Wnd() ); }
+			else if ( _ui32Page == MX_P_STRINGS && m_pspStrings ) { ::SetFocus( m_pspStrings->Wnd() ); }
+			else if ( _ui32Page == MX_P_SIGNATURES && m_pspSignatures ) { ::SetFocus( m_pspSignatures->Wnd() ); }
 		}
 		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
 		return true;
@@ -233,6 +287,10 @@ namespace mx {
 		if ( m_prpRelocations ) { m_prpRelocations->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pepExceptions ) { m_pepExceptions->Place( iNav, 0, iPageW, iH ); }
 		if ( m_plcpLoadConfig ) { m_plcpLoadConfig->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pdpDebug ) { m_pdpDebug->Place( iNav, 0, iPageW, iH ); }
+		if ( m_ptpTls ) { m_ptpTls->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pspStrings ) { m_pspStrings->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pspSignatures ) { m_pspSignatures->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
 	}
 

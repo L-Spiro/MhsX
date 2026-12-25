@@ -133,7 +133,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -158,7 +158,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -182,7 +182,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -207,7 +207,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -231,7 +231,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -256,7 +256,7 @@
       <SubSystem>Windows</SubSystem>
       <OutputFile>$(OutDir)\$(ProjectName).exe</OutputFile>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)$(Platform)\$(Configuration)\ExpressionEvaluator.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSWindows.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSXML.lib;$(SolutionDir)$(Platform)\$(Configuration)\LSon.lib;Version.lib;Winhttp.lib;Wintrust.lib;Crypt32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
     </Link>
@@ -387,6 +387,23 @@
     <ClCompile Include="Src\PE\MXPeExceptionsPage.cpp" />
     <ClCompile Include="Src\PE\MXPeLoadConfig.cpp" />
     <ClCompile Include="Src\PE\MXPeLoadConfigPage.cpp" />
+    <ClCompile Include="Src\Utilities\MXInflate.cpp" />
+    <ClCompile Include="Src\PE\MXPeDebugInfo.cpp" />
+    <ClCompile Include="Src\PE\MXPeDebugPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeTls.cpp" />
+    <ClCompile Include="Src\PE\MXPeTlsPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeStrings.cpp" />
+    <ClCompile Include="Src\PE\MXPeStringsPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeSignatures.cpp" />
+    <ClCompile Include="Src\PE\MXPeSignatureTrust.cpp" />
+    <ClCompile Include="Src\PE\MXPeSignaturesPage.cpp" />
+    <ClCompile Include="Src\Utilities\MXAsn1.cpp" />
+    <ClCompile Include="Src\Utilities\MXPublicKey.cpp" />
+    <ClCompile Include="Src\Symbols\MXPdbFile.cpp" />
+    <ClCompile Include="Src\Symbols\MXSymbolManager.cpp" />
+    <ClCompile Include="Src\Symbols\MXSymbolServer.cpp" />
+    <ClCompile Include="Src\Symbols\MXSymbolSettingsDialog.cpp" />
+    <ClCompile Include="Src\Layouts\MXSymbolSettingsLayout.cpp" />
     <ClCompile Include="Src\PE\MXPeDependencies.cpp" />
     <ClCompile Include="Src\PE\MXPeDependenciesPage.cpp" />
     <ClCompile Include="Src\PE\MXPeExportsPage.cpp" />
@@ -608,6 +625,23 @@
     <ClInclude Include="Src\PE\MXPeExceptionsPage.h" />
     <ClInclude Include="Src\PE\MXPeLoadConfig.h" />
     <ClInclude Include="Src\PE\MXPeLoadConfigPage.h" />
+    <ClInclude Include="Src\Utilities\MXInflate.h" />
+    <ClInclude Include="Src\PE\MXPeDebugInfo.h" />
+    <ClInclude Include="Src\PE\MXPeDebugPage.h" />
+    <ClInclude Include="Src\PE\MXPeTls.h" />
+    <ClInclude Include="Src\PE\MXPeTlsPage.h" />
+    <ClInclude Include="Src\PE\MXPeStrings.h" />
+    <ClInclude Include="Src\PE\MXPeStringsPage.h" />
+    <ClInclude Include="Src\PE\MXPeSignatures.h" />
+    <ClInclude Include="Src\PE\MXPeSignatureTrust.h" />
+    <ClInclude Include="Src\PE\MXPeSignaturesPage.h" />
+    <ClInclude Include="Src\Utilities\MXAsn1.h" />
+    <ClInclude Include="Src\Utilities\MXPublicKey.h" />
+    <ClInclude Include="Src\Symbols\MXPdbFile.h" />
+    <ClInclude Include="Src\Symbols\MXSymbolManager.h" />
+    <ClInclude Include="Src\Symbols\MXSymbolServer.h" />
+    <ClInclude Include="Src\Symbols\MXSymbolSettingsDialog.h" />
+    <ClInclude Include="Src\Layouts\MXSymbolSettingsLayout.h" />
     <ClInclude Include="Src\PE\MXPeDependencies.h" />
     <ClInclude Include="Src\PE\MXPeDependenciesPage.h" />
     <ClInclude Include="Src\PE\MXPeExportsPage.h" />

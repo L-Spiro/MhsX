@@ -299,6 +299,16 @@ namespace mx {
 		uint64_t							FileSize() const { return m_ui64FileSize; }
 
 		/**
+		 * Reads bytes at a file offset by opening the file.
+		 *
+		 * \param _ui64Offset The file offset.
+		 * \param _pvDst Receives the bytes.
+		 * \param _ui32Size The number of bytes.
+		 * \return Returns true if every byte was read.
+		 **/
+		bool								ReadFileBytes( uint64_t _ui64Offset, void * _pvDst, uint32_t _ui32Size ) const;
+
+		/**
 		 * Gets the file offset of the overlay (data after the last section), or 0 if there is none.
 		 *
 		 * \return Returns the file offset of the overlay.

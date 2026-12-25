@@ -551,10 +551,10 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 205,
-            "Top" : 81,
-            "Right" : 1401,
-            "Bottom" : 990,
+            "Left" : 718,
+            "Top" : 52,
+            "Right" : 1914,
+            "Bottom" : 961,
             "Maximized" : false,
             "Layout" : {
                 "Layer" : true,
@@ -620,6 +620,22 @@
         "RecentFiles" : [
             "C:\u005cMy Projects\u005cBeesNES\u005cx64\u005cVulkan 1 DirectX 12 DirectX 9 Final\u005cBeesNES x64.exe"
         ],
+        "Symbols" : {
+            "SearchPaths" : [
+
+            ],
+            "Servers" : [
+
+            ],
+            "CacheDir" : "",
+            "PrivateServer" : "",
+            "MicrosoftServer" : true,
+            "AutoLoad" : false,
+            "Offline" : false,
+            "CacheLimitMb" : 4096,
+            "TimeoutSec" : 30,
+            "ChecksumMode" : 1
+        },
         "HexEditor" : {
             "Left" : 101,
             "Top" : 0,
@@ -694,8 +710,8 @@
                 }
             ],
             "RecentFiles" : [
-                "C:\u005cWindows\u005cSystem32\u005cmfxplugin64_hw.dll",
                 "C:\u005cResource Hacker\u005csamples\u005cSample2.dll",
+                "C:\u005cWindows\u005cSystem32\u005cmfxplugin64_hw.dll",
                 "C:\u005cMy Projects\u005cBeesNES\u005cx64\u005cVulkan 1 DirectX 12 DirectX 9 Final\u005cOpenAL32.dll",
                 "C:\u005cffmpeg-2023-05-11-git-ceb050427c-essentials_build\u005cbin\u005cffmpeg.exe",
                 "C:\u005cffmpeg-2023-05-11-git-ceb050427c-essentials_build\u005cbin\u005cffplay.exe",

@@ -327,6 +327,42 @@ namespace mx {
 		void								LoadConfigAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
+		 * Performs an action of the Debug Information page.
+		 *
+		 * \param _ui32Action The action (CPeDebugPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset, PE Structure lParam, or section index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								DebugAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Thread Local Storage page.
+		 *
+		 * \param _ui32Action The action (CPeTlsPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset, PE Structure lParam, section index, or RVA.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								TlsAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Strings page.
+		 *
+		 * \param _ui32Action The action (CPeStringsPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset, section index, import index, or export index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								StringsAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Digital Signatures page.
+		 *
+		 * \param _ui32Action The action (CPeSignaturesPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								SignaturesAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
 		 *
 		 * \param _wsPath The file.

@@ -1272,13 +1272,29 @@ namespace mx {
 	}
 
 	/**
+	 * Reads bytes at a file offset by opening the file.
+	 *
+	 * \param _ui64Offset The file offset.
+	 * \param _pvDst Receives the bytes.
+	 * \param _ui32Size The number of bytes.
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CPeObject::ReadFileBytes( uint64_t _ui64Offset, void * _pvDst, uint32_t _ui32Size ) const {
+		if ( !_ui32Size ) { return true; }
+		if ( !_pvDst || m_wsPath.empty() || _ui64Offset > m_ui64FileSize || uint64_t( _ui32Size ) > m_ui64FileSize - _ui64Offset ) { return false; }
+		CFile fFile;
+		if ( !fFile.OpenFile( m_wsPath.c_str(), TRUE ) ) { return false; }
+		return ReadFileAt( fFile, _ui64Offset, _pvDst, _ui32Size );
+	}
+
+	/**
 	 * Reads bytes at a file offset.
 	 *
-	 * \param _fFile The file.
+	 * \param _fFile The open file.
 	 * \param _ui64Offset The file offset.
-	 * \param _pvDst The destination.
-	 * \param _ui32Size The number of bytes to read.
-	 * \return Returns true if all of the bytes were read.
+	 * \param _pvDst Receives the bytes.
+	 * \param _ui32Size The number of bytes.
+	 * \return Returns true if every byte was read.
 	 **/
 	bool CPeObject::ReadFileAt( CFile &_fFile, uint64_t _ui64Offset, void * _pvDst, uint32_t _ui32Size ) const {
 		if ( _ui64Offset > m_ui64FileSize || uint64_t( _ui32Size ) > m_ui64FileSize - _ui64Offset ) { return false; }

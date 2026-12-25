@@ -2,6 +2,7 @@
 #include "MXOptions.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Strings/MXStringMacros.h"
+#include "../Symbols/MXSymbolManager.h"
 #include "../Utilities/MXUtilities.h"
 
 #include <EEExpEval.h>
@@ -128,6 +129,7 @@ namespace mx {
 			MX_JSON_NUMBER( _DEC_S_70A1EA5F_Version, 2, peUi );
 			if ( wMain.bValid ) { SaveWindow( wMain, _DEC_S_1F1A625A_Main, peUi ); }
 			SaveStrings( _oOptions.vProcessHistory, _DEC_S_CB92E9AC_RecentFiles, peUi );
+			SaveSymbols( peUi );
 
 			lson::CJson::LSON_ELEMENT * peHex = MX_AddContainer( peUi, _DEC_S_BE50D00D_HexEditor, false );
 			if ( wHexEditor.bValid ) { SaveWindowFields( wHexEditor, peHex ); }
@@ -195,6 +197,7 @@ namespace mx {
 				vTmp.clear();
 				if ( LoadStrings( pjvUi, pjcContainer, _DEC_S_CB92E9AC_RecentFiles, vTmp, MX_MAX_HISTORY ) ) { _oOptions.vProcessHistory = std::move( vTmp ); }
 			}
+			LoadSymbols( pjvUi, pjcContainer );
 
 			if ( pjvHex && dVersion >= 2.0 ) {
 				const lson::CJsonContainer::LSON_JSON_VALUE * pjvOptions = pjcContainer->GetMemberByName( (*pjvHex), _DEC_S_1F88C31B_Options );
@@ -605,6 +608,66 @@ namespace mx {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Saves the settings of the symbol service.
+	 *
+	 * \param _peParent The JSON object to which to add them.
+	 **/
+	void CUiState::SaveSymbols( lson::CJson::LSON_ELEMENT * _peParent ) {
+		const CSymbolManager::MX_SETTINGS & sSet = CSymbolManager::Instance().Settings();
+		lson::CJson::LSON_ELEMENT * peSym = MX_AddContainer( _peParent, _DEC_S_103E7419_Symbols, false );
+		std::vector<CSecureWString> vList;
+		for ( auto & aPath : sSet.vSearchPaths ) { vList.push_back( CSecureWString( aPath ) ); }
+		SaveStrings( vList, _DEC_S_CAD843B0_SearchPaths, peSym );
+		vList.clear();
+		for ( auto & aServer : sSet.vServers ) { vList.push_back( CSecureWString( aServer ) ); }
+		SaveStrings( vList, _DEC_S_8037CC6B_Servers, peSym );
+		MX_AddString( peSym, _DEC_S_B98CFE9D_CacheDir, sSet.wsCacheDir );
+		MX_AddString( peSym, _DEC_S_48CE2B56_PrivateServer, sSet.wsPrivateServer );
+		MX_JSON_BOOL( _DEC_S_07CDED73_MicrosoftServer, sSet.bMicrosoftServer, peSym );
+		MX_JSON_BOOL( _DEC_S_11E4D9E2_AutoLoad, sSet.bAutoLoad, peSym );
+		MX_JSON_BOOL( _DEC_S_17A0DFAE_Offline, sSet.bOffline, peSym );
+		MX_JSON_NUMBER( _DEC_S_D65D63DD_CacheLimitMb, sSet.ui32CacheLimitMb, peSym );
+		MX_JSON_NUMBER( _DEC_S_BFD37581_TimeoutSec, sSet.ui32TimeoutSec, peSym );
+		MX_JSON_NUMBER( _DEC_S_F8EFC81B_ChecksumMode, sSet.ui32ChecksumMode, peSym );
+	}
+
+	/**
+	 * Loads the settings of the symbol service.  Values that are missing keep their current values.
+	 *
+	 * \param _pjvParent The JSON object that holds the "Symbols" member.
+	 * \param _pjcContainer The JSON container.
+	 **/
+	void CUiState::LoadSymbols( const lson::CJsonContainer::LSON_JSON_VALUE * _pjvParent, lson::CJsonContainer * _pjcContainer ) {
+		if ( !_pjvParent || _pjvParent->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return; }
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvSym = _pjcContainer->GetMemberByName( (*_pjvParent), _DEC_S_103E7419_Symbols );
+		if ( !pjvSym || pjvSym->vtType != lson::CJsonContainer::LSON_VT_OBJECT ) { return; }
+		CSymbolManager::MX_SETTINGS & sSet = CSymbolManager::Instance().Settings();
+		std::vector<CSecureWString> vList;
+		if ( LoadStrings( pjvSym, _pjcContainer, _DEC_S_CAD843B0_SearchPaths, vList, 256 ) ) {
+			sSet.vSearchPaths.clear();
+			for ( auto & aPath : vList ) { sSet.vSearchPaths.push_back( std::wstring( aPath.c_str() ) ); }
+		}
+		vList.clear();
+		if ( LoadStrings( pjvSym, _pjcContainer, _DEC_S_8037CC6B_Servers, vList, 256 ) ) {
+			sSet.vServers.clear();
+			for ( auto & aServer : vList ) { sSet.vServers.push_back( std::wstring( aServer.c_str() ) ); }
+		}
+		const lson::CJsonContainer::LSON_JSON_VALUE * pjvText = _pjcContainer->GetMemberByName( (*pjvSym), _DEC_S_B98CFE9D_CacheDir );
+		std::wstring wsText;
+		if ( pjvText && GetString( (*pjvText), _pjcContainer, wsText ) ) { sSet.wsCacheDir = wsText; }
+		pjvText = _pjcContainer->GetMemberByName( (*pjvSym), _DEC_S_48CE2B56_PrivateServer );
+		wsText.clear();
+		if ( pjvText && GetString( (*pjvText), _pjcContainer, wsText ) ) { sSet.wsPrivateServer = wsText; }
+		GetBool( pjvSym, _pjcContainer, _DEC_S_07CDED73_MicrosoftServer, sSet.bMicrosoftServer );
+		GetBool( pjvSym, _pjcContainer, _DEC_S_11E4D9E2_AutoLoad, sSet.bAutoLoad );
+		GetBool( pjvSym, _pjcContainer, _DEC_S_17A0DFAE_Offline, sSet.bOffline );
+		double dValue = 0.0;
+		if ( GetNumber( pjvSym, _pjcContainer, _DEC_S_D65D63DD_CacheLimitMb, dValue ) && dValue >= 64.0 && dValue <= 1048576.0 ) { sSet.ui32CacheLimitMb = uint32_t( dValue ); }
+		if ( GetNumber( pjvSym, _pjcContainer, _DEC_S_BFD37581_TimeoutSec, dValue ) && dValue >= 1.0 && dValue <= 600.0 ) { sSet.ui32TimeoutSec = uint32_t( dValue ); }
+		if ( GetNumber( pjvSym, _pjcContainer, _DEC_S_F8EFC81B_ChecksumMode, dValue ) && dValue >= 0.0 && dValue <= 2.0 ) { sSet.ui32ChecksumMode = uint32_t( dValue ); }
 	}
 
 	/**

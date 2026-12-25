@@ -47,6 +47,12 @@
     <Filter Include="Header Files\PE">
       <UniqueIdentifier>{1dc94a43-fd47-47b3-bfca-dc14d499cc72}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Symbols">
+      <UniqueIdentifier>{68b153b4-3a97-4a5e-86ed-e6553b44940b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Symbols">
+      <UniqueIdentifier>{451bcc3a-08b5-4e4a-8d7a-e7f031a1cc89}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source Files\PE">
       <UniqueIdentifier>{1cd8e32f-f155-4fd7-b5ba-a37eff6e4380}</UniqueIdentifier>
     </Filter>
@@ -264,6 +270,57 @@
     </ClCompile>
     <ClCompile Include="Src\PE\MXPeLoadConfigPage.cpp">
       <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Utilities\MXInflate.cpp">
+      <Filter>Source Files\Utilities</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDebugInfo.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDebugPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeTls.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeTlsPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeStrings.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeStringsPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeSignatures.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeSignatureTrust.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeSignaturesPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Utilities\MXAsn1.cpp">
+      <Filter>Source Files\Utilities</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Utilities\MXPublicKey.cpp">
+      <Filter>Source Files\Utilities</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Symbols\MXPdbFile.cpp">
+      <Filter>Source Files\Symbols</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Symbols\MXSymbolManager.cpp">
+      <Filter>Source Files\Symbols</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Symbols\MXSymbolServer.cpp">
+      <Filter>Source Files\Symbols</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Symbols\MXSymbolSettingsDialog.cpp">
+      <Filter>Source Files\Symbols</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXSymbolSettingsLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\PE\MXPeDependencies.cpp">
       <Filter>Source Files\PE</Filter>
@@ -889,6 +946,57 @@
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeLoadConfigPage.h">
       <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Utilities\MXInflate.h">
+      <Filter>Header Files\Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeDebugInfo.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeDebugPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeTls.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeTlsPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeStrings.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeStringsPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeSignatures.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeSignatureTrust.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeSignaturesPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Utilities\MXAsn1.h">
+      <Filter>Header Files\Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Utilities\MXPublicKey.h">
+      <Filter>Header Files\Utilities</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Symbols\MXPdbFile.h">
+      <Filter>Header Files\Symbols</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Symbols\MXSymbolManager.h">
+      <Filter>Header Files\Symbols</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Symbols\MXSymbolServer.h">
+      <Filter>Header Files\Symbols</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Symbols\MXSymbolSettingsDialog.h">
+      <Filter>Header Files\Symbols</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXSymbolSettingsLayout.h">
+      <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeDependencies.h">
       <Filter>Header Files\PE</Filter>

@@ -882,7 +882,7 @@ namespace mx {
 				}
 				rRow.vCells = { CPeFormat::Dec( I ), eEntry.bEntryFile ? CPeFormat::Hex( eEntry.ui64EntryOffset, 8 ) : CPeFormat::Dash(), AddressText( eEntry.ui32TargetRva ),
 					eEntry.wsMetadata.size() ? CSecureWString( eEntry.wsMetadata ) : CPeFormat::Dash(), swsTarget };
-				rRow.vSortKeys = { I, eEntry.ui64EntryOffset, eEntry.ui32TargetRva, eEntry.vMetadata.size() ? eEntry.vMetadata[0] : 0, 0 };
+				rRow.vSortKeys = { I, eEntry.ui64EntryOffset, eEntry.ui32TargetRva, size_t( eEntry.vMetadata.size() ? eEntry.vMetadata[0] : 0 ), 0 };
 				rRow.vColors = { cColors.crSubtle, CLR_INVALID, CLR_INVALID, eEntry.wsMetadata.size() ? CLR_INVALID : cColors.crSubtle, eEntry.bProblem ? cColors.crWarning : CLR_INVALID };
 				vRows.push_back( std::move( rRow ) );
 			}

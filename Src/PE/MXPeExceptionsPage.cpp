@@ -216,14 +216,7 @@ namespace mx {
 			if ( !m_ptList && !CreateChildren() ) { return false; }
 			m_eExceptions.Load( (*m_ppoPeObject) );
 			const auto & vEntries = m_eExceptions.Entries();
-			m_vNames.reserve( vEntries.size() );
-			for ( size_t I = 0; I < vEntries.size(); ++I ) { m_vNames.push_back( DisplayName( vEntries[I].sSymbol ) ); }
-			for ( size_t I = 0; I < vEntries.size(); ++I ) {
-				const auto & eEntry = vEntries[I];
-				if ( m_vNames[I].empty() && eEntry.sPrimary != I && eEntry.sPrimary < vEntries.size() && m_vNames[eEntry.sPrimary].size() ) {
-					m_vNames[I] = m_vNames[eEntry.sPrimary] + _DEC_WS_244996A8___fragment_;
-				}
-			}
+			BuildNames();
 			for ( auto & aUnwind : m_eExceptions.Unwinds() ) {
 				std::wstring wsHay;
 				AppendLower( wsHay, m_eExceptions.FlagsText( aUnwind.ui8Flags ) );
@@ -257,6 +250,50 @@ namespace mx {
 		Layout();
 		::InvalidateRect( Wnd(), NULL, FALSE );
 		return true;
+	}
+
+	/**
+	 * Called when symbols are loaded or released for any image.
+	 *
+	 * \param _wsImagePath The image.
+	 **/
+	void CPeExceptionsPage::SymbolsChanged( const std::wstring &_wsImagePath ) {
+		if ( !m_ppoPeObject || !m_ptList || CSymbolManager::Key( _wsImagePath ) != CSymbolManager::Key( m_ppoPeObject->GetPath() ) ) { return; }
+		try {
+			BuildNames();
+			ApplyFilter();
+			UpdateInspector();
+		}
+		catch ( ... ) {}
+		Layout();
+	}
+
+	/**
+	 * Builds the display names of the entries from exports and, when they are loaded, debugging symbols.
+	 **/
+	void CPeExceptionsPage::BuildNames() {
+		const auto & vEntries = m_eExceptions.Entries();
+		m_vNames.clear();
+		m_vNames.reserve( vEntries.size() );
+		auto pssSymbols = m_ppoPeObject ? CSymbolManager::Instance().Find( m_ppoPeObject->GetPath() ) : nullptr;
+		for ( size_t I = 0; I < vEntries.size(); ++I ) {
+			CSecureWString swsName = DisplayName( vEntries[I].sSymbol );
+			if ( swsName.empty() && pssSymbols ) {
+				uint32_t ui32Disp = 0;
+				const CPdbFile::MX_SYMBOL * psSym = pssSymbols->Find( vEntries[I].ui32Begin, ui32Disp, true );
+				if ( psSym && psSym->bCode ) {
+					swsName = DisplayName( psSym->sName );
+					if ( ui32Disp ) { swsName += _DEC_WS_7EBE16CD__ + CPeFormat::Hex( ui32Disp, 1 ); }
+				}
+			}
+			m_vNames.push_back( swsName );
+		}
+		for ( size_t I = 0; I < vEntries.size(); ++I ) {
+			const auto & eEntry = vEntries[I];
+			if ( m_vNames[I].empty() && eEntry.sPrimary != I && eEntry.sPrimary < vEntries.size() && m_vNames[eEntry.sPrimary].size() ) {
+				m_vNames[I] = m_vNames[eEntry.sPrimary] + _DEC_WS_244996A8___fragment_;
+			}
+		}
 	}
 
 	/**

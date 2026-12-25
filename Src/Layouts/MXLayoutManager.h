@@ -61,6 +61,7 @@ namespace mx {
 		MX_BOOKMARK_DIALOG,
 		MX_BOOKMARKS_WINDOW,
 		MX_BOOKMARKS_LIST,
+		MX_SYMBOL_SETTINGS,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {
