@@ -411,6 +411,27 @@ namespace mx {
 	}
 
 	/**
+	 * Sets the sort column and direction and re-sorts the rows.
+	 *
+	 * \param _sColumn The column, or SIZE_MAX to keep the rows in ID order.
+	 * \param _bDescending If true, the rows are sorted in descending order.
+	 **/
+	void CPeTable::SetSort( size_t _sColumn, bool _bDescending ) {
+		m_sSortCol = _sColumn < m_vColumns.size() ? _sColumn : SIZE_MAX;
+		m_bSortDesc = _bDescending;
+		const uint32_t ui32Sel = SelectedId();
+		Sort();
+		m_sSel = SIZE_MAX;
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			if ( ui32Sel != 0xFFFFFFFF && m_vRows[I].ui32Id == ui32Sel ) {
+				m_sSel = I;
+				break;
+			}
+		}
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
 	 * Gets the height needed to show a number of rows.
 	 *
 	 * \param _sRows The number of rows.
@@ -626,7 +647,8 @@ namespace mx {
 					rCell.left += iSwatch + Scale( 8 );
 				}
 				if ( J < rRow.vCells.size() ) {
-					Text( _hDc, rRow.vCells[J].c_str(), rCell, m_vColumns[J].bMono ? MX_F_MONO : (J == 0 ? MX_F_BOLD : MX_F_NORMAL), cColors.crText,
+					const COLORREF crCell = (J < rRow.vColors.size() && rRow.vColors[J] != CLR_INVALID) ? rRow.vColors[J] : cColors.crText;
+					Text( _hDc, rRow.vCells[J].c_str(), rCell, m_vColumns[J].bMono ? MX_F_MONO : (m_vColumns[J].bBold ? MX_F_BOLD : MX_F_NORMAL), crCell,
 						(m_vColumns[J].bRight ? DT_RIGHT : DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 				}
 			}
@@ -672,6 +694,7 @@ namespace mx {
 	CWidget::LSW_HANDLED CPeTable::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
 		::SetFocus( Wnd() );
 		if ( _pCursorPos.y < HeaderHeight() ) {
+			if ( !m_bSortable ) { return LSW_H_HANDLED; }
 			const std::vector<int> vEdges = ColumnEdges( int( ClientRect().Width() ) );
 			for ( size_t J = 0; J < m_vColumns.size() && J + 1 < vEdges.size(); ++J ) {
 				if ( _pCursorPos.x >= vEdges[J] && _pCursorPos.x < vEdges[J+1] ) {
@@ -691,6 +714,7 @@ namespace mx {
 					}
 					if ( m_sSel != SIZE_MAX ) { EnsureVisible( m_sSel ); }
 					::InvalidateRect( Wnd(), NULL, FALSE );
+					if ( m_fOnSort ) { m_fOnSort(); }
 					break;
 				}
 			}
@@ -1037,6 +1061,155 @@ namespace mx {
 		}
 		else if ( iCmd == 3 ) { CopyText( Wnd(), ToText() ); }
 		return LSW_H_HANDLED;
+	}
+
+	// == CPeTabStrip.
+	/**
+	 * Sets the tabs.
+	 *
+	 * \param _vTabs The text of each tab.
+	 **/
+	void CPeTabStrip::SetTabs( const std::vector<CSecureWString> &_vTabs ) {
+		m_vTabs = _vTabs;
+		if ( m_sSel >= m_vTabs.size() ) { m_sSel = 0; }
+		m_sHot = SIZE_MAX;
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Selects a tab.
+	 *
+	 * \param _sIdx The tab.
+	 * \param _bNotify If true, the selection callback is called when the selection changes.
+	 **/
+	void CPeTabStrip::SetSelected( size_t _sIdx, bool _bNotify ) {
+		if ( _sIdx >= m_vTabs.size() ) { return; }
+		const bool bChanged = _sIdx != m_sSel;
+		m_sSel = _sIdx;
+		::InvalidateRect( Wnd(), NULL, FALSE );
+		if ( bChanged && _bNotify && m_fOnSelect ) { m_fOnSelect( _sIdx ); }
+	}
+
+	/**
+	 * Gets the height the control needs.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPeTabStrip::PreferredHeight() {
+		return FontHeight( MX_F_NORMAL ) + Scale( 16 );
+	}
+
+	/**
+	 * Gets the rectangle of each tab.
+	 *
+	 * \param _hDc A device context used to measure the text.
+	 * \return Returns the rectangles.
+	 **/
+	std::vector<LSW_RECT> CPeTabStrip::TabRects( HDC _hDc ) const {
+		std::vector<LSW_RECT> vRects;
+		const LSW_RECT rClient = ClientRect();
+		int iX = 0;
+		for ( auto & aTab : m_vTabs ) {
+			const int iW = std::max( TextWidth( _hDc, aTab.c_str(), MX_F_BOLD ), TextWidth( _hDc, aTab.c_str(), MX_F_NORMAL ) ) + Scale( 24 );
+			vRects.push_back( LSW_RECT( iX, 0, iX + iW, rClient.bottom ) );
+			iX += iW;
+		}
+		return vRects;
+	}
+
+	/**
+	 * Finds the tab at a point.
+	 *
+	 * \param _iX The horizontal position in client coordinates.
+	 * \return Returns the tab or SIZE_MAX.
+	 **/
+	size_t CPeTabStrip::TabAt( int _iX ) const {
+		HDC hDc = ::GetDC( Wnd() );
+		if ( !hDc ) { return SIZE_MAX; }
+		const std::vector<LSW_RECT> vRects = TabRects( hDc );
+		::ReleaseDC( Wnd(), hDc );
+		for ( size_t I = 0; I < vRects.size(); ++I ) {
+			if ( _iX >= vRects[I].left && _iX < vRects[I].right ) { return I; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Draws the control.
+	 **/
+	void CPeTabStrip::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
+		const MX_COLORS & cColors = Colors();
+		LSW_RECT rLine( _rClient.left, _rClient.bottom - 1, _rClient.right, _rClient.bottom );
+		::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( cColors.crBorder ) );
+		const std::vector<LSW_RECT> vRects = TabRects( _hDc );
+		for ( size_t I = 0; I < vRects.size() && I < m_vTabs.size(); ++I ) {
+			LSW_RECT rTab = vRects[I];
+			const bool bSel = I == m_sSel;
+			if ( !bSel && I == m_sHot ) {
+				LSW_RECT rHot( rTab.left, rTab.top, rTab.right, rTab.bottom - 1 );
+				::FillRect( _hDc, &rHot, lsw::CBase::BrushCache().Brush( cColors.crHover ) );
+			}
+			Text( _hDc, m_vTabs[I].c_str(), rTab, bSel ? MX_F_BOLD : MX_F_NORMAL, bSel ? cColors.crText : cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+			if ( bSel ) {
+				LSW_RECT rUnder( rTab.left + Scale( 4 ), rTab.bottom - Scale( 3 ), rTab.right - Scale( 4 ), rTab.bottom );
+				::FillRect( _hDc, &rUnder, lsw::CBase::BrushCache().Brush( cColors.crAccent ) );
+				if ( m_bFocused ) {
+					LSW_RECT rFocus( rTab.left + Scale( 2 ), rTab.top + Scale( 2 ), rTab.right - Scale( 2 ), rTab.bottom - Scale( 4 ) );
+					::DrawFocusRect( _hDc, &rFocus );
+				}
+			}
+		}
+	}
+
+	/**
+	 * WM_LBUTTONDOWN.
+	 **/
+	CWidget::LSW_HANDLED CPeTabStrip::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		::SetFocus( Wnd() );
+		const size_t sTab = TabAt( _pCursorPos.x );
+		if ( sTab != SIZE_MAX ) { SetSelected( sTab, true ); }
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSEMOVE.
+	 **/
+	CWidget::LSW_HANDLED CPeTabStrip::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		TrackMouse();
+		const size_t sHot = TabAt( _pCursorPos.x );
+		if ( sHot != m_sHot ) {
+			m_sHot = sHot;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSELEAVE.
+	 **/
+	CWidget::LSW_HANDLED CPeTabStrip::MouseLeave() {
+		CPeControl::MouseLeave();
+		if ( m_sHot != SIZE_MAX ) {
+			m_sHot = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_KEYDOWN.
+	 **/
+	CWidget::LSW_HANDLED CPeTabStrip::KeyDown( UINT _uiKeyCode, UINT /*_uiFlags*/ ) {
+		if ( m_vTabs.empty() ) { return LSW_H_CONTINUE; }
+		if ( _uiKeyCode == VK_LEFT ) {
+			SetSelected( m_sSel ? m_sSel - 1 : m_vTabs.size() - 1, true );
+			return LSW_H_HANDLED;
+		}
+		if ( _uiKeyCode == VK_RIGHT ) {
+			SetSelected( (m_sSel + 1) % m_vTabs.size(), true );
+			return LSW_H_HANDLED;
+		}
+		return LSW_H_CONTINUE;
 	}
 
 }	// namespace mx

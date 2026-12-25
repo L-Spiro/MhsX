@@ -229,6 +229,7 @@ namespace mx {
 			bool														bMono = false;								/**< If true, the text uses the monospaced font. */
 			bool														bStretch = false;							/**< If true, the column takes the remaining width. */
 			bool														bTextSort = false;							/**< If true, the column sorts by its text instead of the sort values of the rows. */
+			bool														bBold = false;								/**< If true, the text uses the bold font. */
 		};
 
 		/** A row. */
@@ -238,6 +239,7 @@ namespace mx {
 			std::vector<uint64_t>										vSortKeys;									/**< The sort value of each column (rows without one sort by text). */
 			bool														bSwatch = false;							/**< If true, a color swatch is drawn before the first cell. */
 			COLORREF													crSwatch = 0;								/**< The color of the swatch. */
+			std::vector<COLORREF>										vColors;									/**< The text color of each column (CLR_INVALID or a missing entry uses the normal color). */
 		};
 
 
@@ -270,6 +272,49 @@ namespace mx {
 		 * \return Returns the ID of the selected row, or 0xFFFFFFFF if nothing is selected.
 		 **/
 		uint32_t														SelectedId() const;
+
+		/**
+		 * Enables or disables sorting by clicking the column headers.
+		 *
+		 * \param _bSortable If true, clicking a header sorts by that column.
+		 **/
+		void															SetSortable( bool _bSortable ) { m_bSortable = _bSortable; }
+
+		/**
+		 * Sets the sort column and direction and re-sorts the rows.
+		 *
+		 * \param _sColumn The column, or SIZE_MAX to keep the rows in ID order.
+		 * \param _bDescending If true, the rows are sorted in descending order.
+		 **/
+		void															SetSort( size_t _sColumn, bool _bDescending );
+
+		/**
+		 * Gets the sort column.
+		 *
+		 * \return Returns the sort column, or SIZE_MAX if the rows are in ID order.
+		 **/
+		size_t															SortColumn() const { return m_sSortCol; }
+
+		/**
+		 * Gets the sort direction.
+		 *
+		 * \return Returns true if the rows are sorted in descending order.
+		 **/
+		bool															SortDescending() const { return m_bSortDesc; }
+
+		/**
+		 * Sets the function called when the sort column or direction changes through the header.
+		 *
+		 * \param _fFunc The function.
+		 **/
+		void															SetOnSort( const std::function<void ()> &_fFunc ) { m_fOnSort = _fFunc; }
+
+		/**
+		 * Gets the vertical scroll position.
+		 *
+		 * \return Returns the scroll position in pixels.
+		 **/
+		int																ScrollPos() const { return m_iScrollY; }
 
 		/**
 		 * Sets the text shown when there are no rows.
@@ -335,6 +380,10 @@ namespace mx {
 		std::function<void ( uint32_t )>								m_fOnSelect;
 		/** The function called when a row is double-clicked or Enter is pressed. */
 		std::function<void ( uint32_t )>								m_fOnActivate;
+		/** The function called when the sort changes through the header. */
+		std::function<void ()>											m_fOnSort;
+		/** True if clicking a header sorts the rows. */
+		bool															m_bSortable = true;
 
 
 		// == Functions.
@@ -574,6 +623,113 @@ namespace mx {
 		 * WM_CONTEXTMENU.
 		 **/
 		virtual LSW_HANDLED												ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) override;
+	};
+
+	/**
+	 * A row of flat tabs with an underline under the selected tab.
+	 **/
+	class CPeTabStrip : public CPeControl {
+	public :
+		CPeTabStrip( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent ) :
+			CPeControl( _wlLayout, _pwParent ) {}
+
+
+		// == Functions.
+		/**
+		 * Sets the tabs.
+		 *
+		 * \param _vTabs The text of each tab.
+		 **/
+		void															SetTabs( const std::vector<CSecureWString> &_vTabs );
+
+		/**
+		 * Selects a tab.
+		 *
+		 * \param _sIdx The tab.
+		 * \param _bNotify If true, the selection callback is called when the selection changes.
+		 **/
+		void															SetSelected( size_t _sIdx, bool _bNotify );
+
+		/**
+		 * Gets the selected tab.
+		 *
+		 * \return Returns the selected tab.
+		 **/
+		size_t															Selected() const { return m_sSel; }
+
+		/**
+		 * Gets the height the control needs.
+		 *
+		 * \return Returns the height in pixels.
+		 **/
+		static int														PreferredHeight();
+
+		/**
+		 * Sets the function called when the selected tab changes.
+		 *
+		 * \param _fFunc The function, which receives the selected tab.
+		 **/
+		void															SetOnSelect( const std::function<void ( size_t )> &_fFunc ) { m_fOnSelect = _fFunc; }
+
+
+	protected :
+		// == Members.
+		/** The text of each tab. */
+		std::vector<CSecureWString>										m_vTabs;
+		/** The selected tab. */
+		size_t															m_sSel = 0;
+		/** The tab under the mouse, or SIZE_MAX. */
+		size_t															m_sHot = SIZE_MAX;
+		/** The function called when the selected tab changes. */
+		std::function<void ( size_t )>									m_fOnSelect;
+
+
+		// == Functions.
+		/**
+		 * Gets the rectangle of each tab.
+		 *
+		 * \param _hDc A device context used to measure the text.
+		 * \return Returns the rectangles.
+		 **/
+		std::vector<LSW_RECT>											TabRects( HDC _hDc ) const;
+
+		/**
+		 * Finds the tab at a point.
+		 *
+		 * \param _iX The horizontal position in client coordinates.
+		 * \return Returns the tab or SIZE_MAX.
+		 **/
+		size_t															TabAt( int _iX ) const;
+
+		/**
+		 * Draws the control.
+		 **/
+		virtual void													Draw( HDC _hDc, const LSW_RECT &_rClient ) override;
+
+		/**
+		 * WM_LBUTTONDOWN.
+		 **/
+		virtual LSW_HANDLED												LButtonDown( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * WM_MOUSEMOVE.
+		 **/
+		virtual LSW_HANDLED												MouseMove( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * WM_MOUSELEAVE.
+		 **/
+		virtual LSW_HANDLED												MouseLeave() override;
+
+		/**
+		 * WM_KEYDOWN.
+		 **/
+		virtual LSW_HANDLED												KeyDown( UINT _uiKeyCode, UINT _uiFlags ) override;
+
+		/**
+		 * WM_GETDLGCODE.
+		 **/
+		virtual WORD													GetDlgCode( WORD /*_wKey*/ ) override { return DLGC_WANTARROWS; }
 	};
 
 }	// namespace mx

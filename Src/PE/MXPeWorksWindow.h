@@ -221,6 +221,41 @@ namespace mx {
 		bool								OpenSectionInHex( size_t _sSection );
 
 		/**
+		 * Finds an item of the PE Structure tree of a tab by its file offset and text, then switches to the PE Structure page and selects it.
+		 *
+		 * \param _sTab The index of the tab.
+		 * \param _lpOffset The file offset stored with the item.
+		 * \param _sColumn The column whose text must match.
+		 * \param _wsText The text the column must hold, or an empty string to match the first item with the offset.
+		 * \return Returns true if the item was found.
+		 **/
+		bool								SelectInStructure( size_t _sTab, LPARAM _lpOffset, size_t _sColumn, const std::wstring &_wsText );
+
+		/**
+		 * Performs an action of the Imports page on a function of the current tab.
+		 *
+		 * \param _ui32Action The action (CPeImportsPage::MX_ACTIONS).
+		 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+		 **/
+		void								ImportAction( uint32_t _ui32Action, size_t _sFunction );
+
+		/**
+		 * Shows the descriptor of an imported function on the PE Structure page of the current tab and selects it.
+		 *
+		 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+		 * \return Returns true if the descriptor was found.
+		 **/
+		bool								ShowImportInStructure( size_t _sFunction );
+
+		/**
+		 * Opens the file of the current tab in Deus Hex Machina and selects the IAT entry of an imported function.
+		 *
+		 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+		 * \return Returns true if the entry was selected.
+		 **/
+		bool								OpenImportIatInHex( size_t _sFunction );
+
+		/**
 		 * Sets the status-bar parts to fit the width of the window.
 		 **/
 		void								UpdateStatusParts();

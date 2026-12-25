@@ -237,6 +237,7 @@ namespace mx {
 		DecodeRichHeader();
 		ReadCoffStrings( _fFile );
 		DecodeExtraDirectories( _fFile );
+		DecodeImports( _fFile );
 		m_bFileStats = ComputeFileStats( _fFile );
 		Validate();
 		return TRUE;
@@ -694,18 +695,242 @@ namespace mx {
 	 **/
 	uint64_t CPeObject::ImportFunctionCount() const {
 		uint64_t ui64Count = 0;
+		for ( auto & aFunc : m_vImportFunctions ) {
+			if ( aFunc.sModule < m_vImportModules.size() && !m_vImportModules[aFunc.sModule].bDelay ) { ++ui64Count; }
+		}
+		return ui64Count;
+	}
+
+	/**
+	 * Converts an RVA to a file offset.
+	 *
+	 * \param _ui64Rva The RVA.
+	 * \param _ui64Offset Receives the file offset.
+	 * \return Returns true if the RVA is backed by data in the file.
+	 **/
+	bool CPeObject::RvaToFileOffset( uint64_t _ui64Rva, uint64_t &_ui64Offset ) const {
+		for ( size_t I = 0; I < m_vSections.size(); ++I ) {
+			const MX_IMAGE_SECTION_HEADER & ishSect = m_vSections[I];
+			if ( _ui64Rva >= ishSect.VirtualAddress && _ui64Rva - ishSect.VirtualAddress < ishSect.SizeOfRawData ) {
+				const uint64_t ui64Off = uint64_t( ishSect.PointerToRawData ) + (_ui64Rva - ishSect.VirtualAddress);
+				if ( ui64Off >= m_ui64FileSize ) { return false; }
+				_ui64Offset = ui64Off;
+				return true;
+			}
+		}
+		if ( _ui64Rva < SizeOfHeaders() && _ui64Rva < m_ui64FileSize ) {
+			_ui64Offset = _ui64Rva;
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Reads bytes at an RVA from section data or, for addresses in the headers, from the file.
+	 *
+	 * \param _fFile The file.
+	 * \param _ui64Rva The RVA.
+	 * \param _pvDst The destination.
+	 * \param _ui32Size The number of bytes to read.
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CPeObject::ReadRva( CFile &_fFile, uint64_t _ui64Rva, void * _pvDst, uint32_t _ui32Size ) const {
+		if ( !_ui32Size ) { return true; }
+		if ( ReadRelocBytes( _ui64Rva, _pvDst, _ui32Size ) == _ui32Size ) { return true; }
+		uint64_t ui64Off;
+		if ( _ui64Rva + _ui32Size <= SizeOfHeaders() && RvaToFileOffset( _ui64Rva, ui64Off ) ) { return ReadFileAt( _fFile, ui64Off, _pvDst, _ui32Size ); }
+		return false;
+	}
+
+	/**
+	 * Reads a null-terminated string at an RVA.
+	 *
+	 * \param _fFile The file.
+	 * \param _ui64Rva The RVA.
+	 * \param _sResult Receives the string (without the terminator).
+	 * \param _sMax The longest string to read.
+	 * \return Returns true if a terminator was found within _sMax characters.
+	 **/
+	bool CPeObject::ReadRvaString( CFile &_fFile, uint64_t _ui64Rva, std::string &_sResult, size_t _sMax ) const {
+		_sResult.clear();
+		for ( size_t I = 0; I <= _sMax; ++I ) {
+			char cChar;
+			if ( !ReadRva( _fFile, _ui64Rva + I, &cChar, 1 ) ) { return false; }
+			if ( !cChar ) { return true; }
+			_sResult.push_back( cChar );
+		}
+		return false;
+	}
+
+	/**
+	 * Decodes the import directory, the delay-load import directory, and the bound import directory into m_vImportModules,
+	 *	m_vImportFunctions, and m_vBoundImports.  Failures are not errors; whatever cannot be decoded is left out.
+	 *
+	 * \param _fFile The file.
+	 **/
+	void CPeObject::DecodeImports( CFile &_fFile ) {
+		m_vImportModules.clear();
+		m_vImportFunctions.clear();
+		m_vBoundImports.clear();
+		const uint32_t ui32Width = Is64() ? 8 : 4;
+		const uint64_t ui64OrdFlag = Is64() ? 0x8000000000000000ULL : 0x80000000ULL;
+		const size_t sMaxFunctions = 0x40000;
+		auto fReadThunk = [&]( uint64_t _ui64Rva, uint64_t &_ui64Val ) -> bool {
+			_ui64Val = 0;
+			uint8_t ui8Bytes[8] = {};
+			if ( !ReadRva( _fFile, _ui64Rva, ui8Bytes, ui32Width ) ) { return false; }
+			for ( uint32_t I = ui32Width; I-- > 0; ) { _ui64Val = (_ui64Val << 8) | ui8Bytes[I]; }
+			return true;
+		};
+		auto fDecode = [&]( MX_IMPORT_MODULE &_imModule, size_t _sModule, bool _bVaBased ) {
+			_imModule.sFirstFunction = m_vImportFunctions.size();
+			if ( !_imModule.ui32LookupRva ) { return; }
+			const bool bBound = !_imModule.bDelay && !_imModule.ui32OriginalFirstThunk && _imModule.ui32TimeDateStamp;
+			uint32_t ui32Count = 0;
+			for ( uint32_t I = 0; I < 0x10000; ++I ) {
+				if ( m_vImportFunctions.size() >= sMaxFunctions ) {
+					_imModule.bTruncated = true;
+					break;
+				}
+				MX_IMPORT_FUNCTION ifFunc;
+				ifFunc.sModule = _sModule;
+				ifFunc.ui32Index = I;
+				ifFunc.ui64LookupRva = uint64_t( _imModule.ui32LookupRva ) + uint64_t( I ) * ui32Width;
+				uint64_t ui64Lookup;
+				if ( !fReadThunk( ifFunc.ui64LookupRva, ui64Lookup ) ) {
+					_imModule.bTruncated = true;
+					break;
+				}
+				if ( !ui64Lookup ) {
+					_imModule.bLookupTerminated = true;
+					break;
+				}
+				ifFunc.ui64LookupValue = ui64Lookup;
+				if ( _imModule.ui32AddressRva ) {
+					ifFunc.ui64AddressRva = uint64_t( _imModule.ui32AddressRva ) + uint64_t( I ) * ui32Width;
+					ifFunc.bAddressRead = fReadThunk( ifFunc.ui64AddressRva, ifFunc.ui64AddressValue );
+				}
+				if ( bBound ) { ifFunc.bBoundOnly = true; }
+				else if ( ui64Lookup & ui64OrdFlag ) {
+					ifFunc.bByOrdinal = true;
+					ifFunc.ui16Ordinal = uint16_t( ui64Lookup & 0xFFFF );
+				}
+				else {
+					uint64_t ui64HintName = ui64Lookup & 0x7FFFFFFFULL;
+					if ( _bVaBased && ui64Lookup >= ImageBase() ) { ui64HintName = ui64Lookup - ImageBase(); }
+					uint8_t ui8Hint[2];
+					std::string sName;
+					if ( ReadRva( _fFile, ui64HintName, ui8Hint, 2 ) && ReadRvaString( _fFile, ui64HintName + 2, sName, 1024 ) ) {
+						ifFunc.ui64HintNameRva = ui64HintName;
+						ifFunc.ui16Hint = uint16_t( ui8Hint[0] | (uint16_t( ui8Hint[1] ) << 8) );
+						ifFunc.sName = sName;
+						ifFunc.vHintName.reserve( sName.size() + 3 );
+						ifFunc.vHintName.push_back( ui8Hint[0] );
+						ifFunc.vHintName.push_back( ui8Hint[1] );
+						ifFunc.vHintName.insert( ifFunc.vHintName.end(), sName.begin(), sName.end() );
+						ifFunc.vHintName.push_back( 0 );
+					}
+				}
+				m_vImportFunctions.push_back( std::move( ifFunc ) );
+				++ui32Count;
+			}
+			_imModule.ui32FunctionCount = ui32Count;
+			if ( _imModule.ui32AddressRva ) {
+				_imModule.bAddressTerminated = fReadThunk( uint64_t( _imModule.ui32AddressRva ) + uint64_t( ui32Count ) * ui32Width, _imModule.ui64AddressTerminator ) &&
+					_imModule.ui64AddressTerminator == 0;
+			}
+		};
+
 		try {
-			std::vector<CPeObject::MX_IMPORT> vImports;
-			for ( size_t I = 0; I < m_vImportDesc.size(); ++I ) {
-				const MX_IMAGE_IMPORT_DESCRIPTOR * piidDesc = m_vImportDesc[I];
-				if ( !piidDesc || !(piidDesc->Characteristics || piidDesc->FirstThunk || piidDesc->ForwarderChain || piidDesc->Name || piidDesc->TimeDateStamp) ) { continue; }
-				vImports.clear();
-				GetImportsFromImportDescByIndex( uint32_t( I ), vImports );
-				ui64Count += vImports.size();
+			if ( HasImportDesc() ) {
+				const uint64_t ui64Dir = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+				for ( size_t I = 0; I < m_vImportDesc.size() && I < 4096; ++I ) {
+					const MX_IMAGE_IMPORT_DESCRIPTOR * piidDesc = m_vImportDesc[I];
+					if ( !piidDesc ) { break; }
+					if ( !piidDesc->Characteristics && !piidDesc->FirstThunk && !piidDesc->ForwarderChain && !piidDesc->Name && !piidDesc->TimeDateStamp ) { break; }
+					MX_IMPORT_MODULE imModule;
+					imModule.ui32Index = uint32_t( I );
+					imModule.ui64DescRva = ui64Dir + I * sizeof( MX_IMAGE_IMPORT_DESCRIPTOR );
+					imModule.ui32NameRva = piidDesc->Name;
+					imModule.ui32OriginalFirstThunk = piidDesc->OriginalFirstThunk;
+					imModule.ui32FirstThunk = piidDesc->FirstThunk;
+					imModule.ui32TimeDateStamp = piidDesc->TimeDateStamp;
+					imModule.ui32ForwarderChain = piidDesc->ForwarderChain;
+					imModule.ui32LookupRva = piidDesc->OriginalFirstThunk ? piidDesc->OriginalFirstThunk : piidDesc->FirstThunk;
+					imModule.ui32AddressRva = piidDesc->FirstThunk;
+					ReadRvaString( _fFile, imModule.ui32NameRva, imModule.sName, 512 );
+					m_vImportModules.push_back( imModule );
+					fDecode( m_vImportModules.back(), m_vImportModules.size() - 1, false );
+				}
+			}
+			if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT ) ) {
+				const uint64_t ui64Dir = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT].VirtualAddress;
+				for ( uint32_t I = 0; I < 4096; ++I ) {
+					uint32_t ui32Desc[8] = {};
+					if ( !ReadRva( _fFile, ui64Dir + uint64_t( I ) * sizeof( ui32Desc ), ui32Desc, sizeof( ui32Desc ) ) ) { break; }
+					bool bAllZero = true;
+					for ( auto aVal : ui32Desc ) {
+						if ( aVal ) {
+							bAllZero = false;
+							break;
+						}
+					}
+					if ( bAllZero ) { break; }
+					MX_IMPORT_MODULE imModule;
+					imModule.bDelay = true;
+					imModule.ui32Index = I;
+					imModule.ui64DescRva = ui64Dir + uint64_t( I ) * sizeof( ui32Desc );
+					std::memcpy( imModule.ui32DelayFields, ui32Desc, sizeof( ui32Desc ) );
+					imModule.ui32Attributes = ui32Desc[0];
+					const bool bVaBased = !(ui32Desc[0] & 1);
+					auto fRva = [&]( uint32_t _ui32Val ) -> uint32_t {
+						if ( bVaBased && _ui32Val && uint64_t( _ui32Val ) >= ImageBase() ) { return uint32_t( uint64_t( _ui32Val ) - ImageBase() ); }
+						return _ui32Val;
+					};
+					imModule.ui32NameRva = fRva( ui32Desc[1] );
+					imModule.ui32ModuleHandleRva = fRva( ui32Desc[2] );
+					imModule.ui32AddressRva = fRva( ui32Desc[3] );
+					imModule.ui32LookupRva = fRva( ui32Desc[4] );
+					imModule.ui32BoundIatRva = fRva( ui32Desc[5] );
+					imModule.ui32UnloadIatRva = fRva( ui32Desc[6] );
+					imModule.ui32TimeDateStamp = ui32Desc[7];
+					imModule.ui32FirstThunk = imModule.ui32AddressRva;
+					imModule.ui32OriginalFirstThunk = imModule.ui32LookupRva;
+					ReadRvaString( _fFile, imModule.ui32NameRva, imModule.sName, 512 );
+					m_vImportModules.push_back( imModule );
+					fDecode( m_vImportModules.back(), m_vImportModules.size() - 1, bVaBased );
+				}
+			}
+			if ( HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT ) ) {
+				const uint64_t ui64Dir = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT].VirtualAddress;
+				const uint64_t ui64Size = m_vDataDirectories[MX_IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT].Size;
+				uint64_t ui64Pos = 0;
+				while ( ui64Pos + 8 <= ui64Size && m_vBoundImports.size() < 4096 ) {
+					uint8_t ui8Entry[8];
+					if ( !ReadRva( _fFile, ui64Dir + ui64Pos, ui8Entry, sizeof( ui8Entry ) ) ) { break; }
+					MX_BOUND_IMPORT biEntry;
+					std::memcpy( &biEntry.ui32TimeDateStamp, ui8Entry, 4 );
+					uint16_t ui16NameOff;
+					std::memcpy( &ui16NameOff, ui8Entry + 4, 2 );
+					std::memcpy( &biEntry.ui16Forwarders, ui8Entry + 6, 2 );
+					if ( !biEntry.ui32TimeDateStamp && !ui16NameOff && !biEntry.ui16Forwarders ) { break; }
+					ReadRvaString( _fFile, ui64Dir + ui16NameOff, biEntry.sName, 512 );
+					m_vBoundImports.push_back( biEntry );
+					ui64Pos += 8;
+					for ( uint16_t J = 0; J < biEntry.ui16Forwarders && ui64Pos + 8 <= ui64Size; ++J ) {
+						if ( !ReadRva( _fFile, ui64Dir + ui64Pos, ui8Entry, sizeof( ui8Entry ) ) ) { break; }
+						MX_BOUND_IMPORT biFwd;
+						biFwd.bForwarder = true;
+						std::memcpy( &biFwd.ui32TimeDateStamp, ui8Entry, 4 );
+						std::memcpy( &ui16NameOff, ui8Entry + 4, 2 );
+						ReadRvaString( _fFile, ui64Dir + ui16NameOff, biFwd.sName, 512 );
+						m_vBoundImports.push_back( biFwd );
+						ui64Pos += 8;
+					}
+				}
 			}
 		}
 		catch ( ... ) {}
-		return ui64Count;
 	}
 
 	/**

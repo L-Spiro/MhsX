@@ -1,5 +1,6 @@
 #include "MXPeWorksWindow.h"
 #include "MXPeFormat.h"
+#include "../Utilities/MXDemangler.h"
 #include "../HexEditor/MXDeusHexMachinaWindow.h"
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../CodePages/MXCodePages.h"
@@ -114,6 +115,10 @@ namespace mx {
 		if ( tTab.pfvView->SectionsPage() ) {
 			tTab.pfvView->SectionsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
 			tTab.pfvView->SectionsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sSection ) { SectionAction( _ui32Action, _sSection ); } );
+		}
+		if ( tTab.pfvView->ImportsPage() ) {
+			tTab.pfvView->ImportsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->ImportsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sFunction ) { ImportAction( _ui32Action, _sFunction ); } );
 		}
 
 
@@ -334,7 +339,7 @@ namespace mx {
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS)) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -457,6 +462,7 @@ namespace mx {
 	void CPeWorksWindow::ShutDown() {
 		m_aAtom = 0;
 		CPeControl::ShutDown();
+		CDemangler::ShutDown();
 	}
 
 	/**
@@ -534,7 +540,7 @@ namespace mx {
 			fEnable( wStructure, pfvView != nullptr );
 			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
 			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS) );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
@@ -551,6 +557,9 @@ namespace mx {
 				const CPeSectionsPage * pspPage = pfvView ? pfvView->SectionsPage() : nullptr;
 				if ( pspPage && pfvView->Page() == CPeFileView::MX_P_SECTIONS && pspPage->SelectedSection() != SIZE_MAX ) {
 					swsParts[4] = _DEC_WS_20822180_Section_ + pspPage->SectionNameW( pspPage->SelectedSection() );
+				}
+				else if ( pfvView && pfvView->ImportsPage() && pfvView->Page() == CPeFileView::MX_P_IMPORTS ) {
+					swsParts[4] = pfvView->ImportsPage()->StatusText();
 				}
 				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
 			}
@@ -573,6 +582,9 @@ namespace mx {
 		if ( pfvView->Page() == CPeFileView::MX_P_STRUCTURE ) { return CopyAll( false ); }
 		if ( pfvView->Page() == CPeFileView::MX_P_SECTIONS && pfvView->SectionsPage() ) {
 			return CPeControl::CopyText( Wnd(), pfvView->SectionsPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_IMPORTS && pfvView->ImportsPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->ImportsPage()->ToText() );
 		}
 		return false;
 	}
@@ -622,15 +634,31 @@ namespace mx {
 		CPeFileView * pfvView = m_vTabs[sTab].pfvView;
 		const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
 		if ( !pfvView || !ppoPe || !pfvView->Tree() || _sSection >= ppoPe->Sections().size() ) { return false; }
-		lsw::CTreeListView * ptlvTree = pfvView->Tree();
 
 		const LPARAM lpWanted = LPARAM( uint64_t( ppoPe->SectionsOffset() ) + uint64_t( _sSection ) * sizeof( MX_IMAGE_SECTION_HEADER ) );
 		char cName[9] = {};
 		std::memcpy( cName, ppoPe->Sections()[_sSection].Name, 8 );
 		const std::wstring wsName = ee::CExpEval::StringToWString( cName );
+		return SelectInStructure( sTab, lpWanted, 0, wsName );
+	}
+
+	/**
+	 * Finds an item of the PE Structure tree of a tab by its file offset and text, then switches to the PE Structure page and selects it.
+	 *
+	 * \param _sTab The index of the tab.
+	 * \param _lpOffset The file offset stored with the item.
+	 * \param _sColumn The column whose text must match.
+	 * \param _wsText The text the column must hold, or an empty string to match the first item with the offset.
+	 * \return Returns true if the item was found.
+	 **/
+	bool CPeWorksWindow::SelectInStructure( size_t _sTab, LPARAM _lpOffset, size_t _sColumn, const std::wstring &_wsText ) {
+		if ( _sTab >= m_vTabs.size() ) { return false; }
+		CPeFileView * pfvView = m_vTabs[_sTab].pfvView;
+		if ( !pfvView || !pfvView->Tree() ) { return false; }
+		lsw::CTreeListView * ptlvTree = pfvView->Tree();
 		HTREEITEM htiFound = NULL;
 		for ( HTREEITEM htiItem = ptlvTree->GetNext( NULL ); htiItem; htiItem = ptlvTree->GetNext( htiItem ) ) {
-			if ( ptlvTree->GetItemLParam( htiItem ) == lpWanted && ptlvTree->GetItemText( htiItem, 0 ) == wsName ) {
+			if ( ptlvTree->GetItemLParam( htiItem ) == _lpOffset && (_wsText.empty() || ptlvTree->GetItemText( htiItem, _sColumn ) == _wsText) ) {
 				htiFound = htiItem;
 				break;
 			}
@@ -658,6 +686,73 @@ namespace mx {
 		::InvalidateRect( ptlvTree->Wnd(), NULL, FALSE );
 		UpdateToolbar();
 		return true;
+	}
+
+	/**
+	 * Performs an action of the Imports page on a function of the current tab.
+	 *
+	 * \param _ui32Action The action (CPeImportsPage::MX_ACTIONS).
+	 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+	 **/
+	void CPeWorksWindow::ImportAction( uint32_t _ui32Action, size_t _sFunction ) {
+		try {
+			switch ( _ui32Action ) {
+				case CPeImportsPage::MX_A_STRUCTURE : {
+					ShowImportInStructure( _sFunction );
+					break;
+				}
+				case CPeImportsPage::MX_A_OPEN_IAT_IN_HEX : {
+					OpenImportIatInHex( _sFunction );
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Shows the descriptor of an imported function on the PE Structure page of the current tab and selects it.
+	 *
+	 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+	 * \return Returns true if the descriptor was found.
+	 **/
+	bool CPeWorksWindow::ShowImportInStructure( size_t _sFunction ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+		if ( !ppoPe || _sFunction >= ppoPe->ImportFunctions().size() ) { return false; }
+		const auto & aFunc = ppoPe->ImportFunctions()[_sFunction];
+		if ( aFunc.sModule >= ppoPe->ImportModules().size() ) { return false; }
+		const auto & aModule = ppoPe->ImportModules()[aFunc.sModule];
+		if ( aModule.bDelay ) {
+			const LPARAM lpDir = LPARAM( uint64_t( ppoPe->DataDirsOffset() ) + uint64_t( MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT ) * sizeof( MX_DATA_DIRECTORY ) );
+			return SelectInStructure( sTab, lpDir, 0, std::wstring() );
+		}
+		const LPARAM lpDesc = LPARAM( uint64_t( ppoPe->ImportDescriptorOffset() ) + uint64_t( aModule.ui32Index ) * sizeof( MX_IMAGE_IMPORT_DESCRIPTOR ) );
+		return SelectInStructure( sTab, lpDesc, MW_PE_VALUE, ee::CExpEval::StringToWString( aModule.sName ) );
+	}
+
+	/**
+	 * Opens the file of the current tab in Deus Hex Machina and selects the IAT entry of an imported function.
+	 *
+	 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+	 * \return Returns true if the entry was selected.
+	 **/
+	bool CPeWorksWindow::OpenImportIatInHex( size_t _sFunction ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+		CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+		if ( !ppoPe || !pfvView || !pfvView->ImportsPage() || ppoPe->GetPath().empty() ) { return false; }
+		uint64_t ui64Offset;
+		if ( !pfvView->ImportsPage()->IatFileOffset( _sFunction, ui64Offset ) ) { return false; }
+		CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+		if ( !pmmwMain ) { return false; }
+		pmmwMain->ShowDeusHexMachina();
+		CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+		if ( !pdhmwHex ) { return false; }
+		return pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), ui64Offset, pfvView->ImportsPage()->ThunkWidth() );
 	}
 
 	/**
@@ -692,7 +787,7 @@ namespace mx {
 		const LSW_RECT rClient = ClientRect( this );
 		const INT iRight = INT( rClient.Width() ) - INT( psbStatus->ClientRect( this ).Height() );
 		const INT iReadOnly = CPeControl::Scale( 80 );
-		const INT iSection = CPeControl::Scale( 150 );
+		const INT iSection = CPeControl::Scale( 250 );
 		const INT iBase = CPeControl::Scale( 190 );
 		const INT iMachine = CPeControl::Scale( 90 );
 		const INT iFormat = CPeControl::Scale( 60 );
@@ -798,6 +893,7 @@ namespace mx {
 				swsTemp = ee::CExpEval::StringToWString( szTemp );
 				isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), ui32Offset, hItem );
 				HTREEITEM hThisItem = ptlTree->InsertItem( &isInsertMe );
+				ptlTree->SetItemLParam( hThisItem, LPARAM( ui32Offset + sizeof( MX_IMAGE_IMPORT_DESCRIPTOR ) * I ) );
 				CSecureString sDllName;
 				_tTab.ppoPeObject->ImportDllNameByIndex( I, sDllName );
 				if ( !ptlTree->SetItemText( hThisItem, ee::CExpEval::StringToWString( sDllName ).c_str(), MW_PE_VALUE ) ) { return false; }
@@ -3595,7 +3691,8 @@ namespace mx {
 		const CPeFileView * pfvView = CurrentView();
 		const bool bOverview = pfvView && pfvView->Overview() && _pwControl == pfvView->Overview() && pfvView->Page() == CPeFileView::MX_P_OVERVIEW;
 		const bool bSections = pfvView && pfvView->SectionsPage() && _pwControl == pfvView->SectionsPage() && pfvView->Page() == CPeFileView::MX_P_SECTIONS;
-		if ( bOverview || bSections ) {
+		const bool bImports = pfvView && pfvView->ImportsPage() && _pwControl == pfvView->ImportsPage() && pfvView->Page() == CPeFileView::MX_P_IMPORTS;
+		if ( bOverview || bSections || bImports ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },

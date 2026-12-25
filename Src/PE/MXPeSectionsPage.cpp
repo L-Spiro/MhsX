@@ -185,6 +185,7 @@ namespace mx {
 		std::vector<CPeTable::MX_COLUMN> vColumns;
 		auto fColumn = [&]( const CSecureWString &_swsTitle, int _iWidth, bool _bRight, bool _bMono, bool _bStretch, bool _bTextSort ) {
 			CPeTable::MX_COLUMN cColumn;
+			cColumn.bBold = vColumns.empty();
 			cColumn.swsTitle = _swsTitle;
 			cColumn.iWidth = _iWidth;
 			cColumn.bRight = _bRight;

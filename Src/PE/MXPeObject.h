@@ -103,6 +103,58 @@ namespace mx {
 			uint16_t						ui16Type;					/**< wCertificateType. */
 		};
 
+		/** An import descriptor (from the import directory or the delay-load import directory). */
+		struct MX_IMPORT_MODULE {
+			bool							bDelay = false;				/**< True for a delay-load descriptor (IMAGE_DELAYLOAD_DESCRIPTOR). */
+			uint32_t						ui32Index = 0;				/**< The index of the descriptor within its directory. */
+			uint64_t						ui64DescRva = 0;			/**< The RVA of the descriptor. */
+			std::string						sName;						/**< The name of the DLL. */
+			uint32_t						ui32NameRva = 0;			/**< The RVA of the DLL name. */
+			uint32_t						ui32LookupRva = 0;			/**< The RVA of the lookup table used (OriginalFirstThunk, or FirstThunk if it is 0; the import name table for delay loads). */
+			uint32_t						ui32AddressRva = 0;			/**< The RVA of the import address table (FirstThunk). */
+			uint32_t						ui32OriginalFirstThunk = 0;	/**< OriginalFirstThunk as stored. */
+			uint32_t						ui32FirstThunk = 0;			/**< FirstThunk as stored. */
+			uint32_t						ui32TimeDateStamp = 0;		/**< TimeDateStamp. */
+			uint32_t						ui32ForwarderChain = 0;		/**< ForwarderChain (normal imports only). */
+			uint32_t						ui32Attributes = 0;			/**< Attributes (delay loads only; bit 0 set means the fields are RVAs). */
+			uint32_t						ui32DelayFields[8] = {};	/**< The raw fields of a delay-load descriptor. */
+			uint32_t						ui32ModuleHandleRva = 0;	/**< The RVA of the module-handle storage (delay loads only). */
+			uint32_t						ui32BoundIatRva = 0;		/**< The RVA of the bound IAT (delay loads only). */
+			uint32_t						ui32UnloadIatRva = 0;		/**< The RVA of the unload IAT (delay loads only). */
+			uint32_t						ui32FunctionCount = 0;		/**< The number of functions (thunks before the terminator). */
+			size_t							sFirstFunction = 0;			/**< The index of the first function in ImportFunctions(). */
+			bool							bLookupTerminated = false;	/**< True if the lookup table ends with a zero thunk. */
+			bool							bAddressTerminated = false;	/**< True if the address table ends with a zero thunk. */
+			uint64_t						ui64AddressTerminator = 0;	/**< The value of the thunk after the last address-table entry. */
+			bool							bTruncated = false;			/**< True if the tables could not be read to their ends. */
+		};
+
+		/** An imported function. */
+		struct MX_IMPORT_FUNCTION {
+			size_t							sModule = 0;				/**< The index of the descriptor in ImportModules(). */
+			uint32_t						ui32Index = 0;				/**< The index of the function within its descriptor's tables. */
+			bool							bByOrdinal = false;			/**< True if the function is imported by ordinal. */
+			bool							bBoundOnly = false;			/**< True if there is no lookup table and the address table holds bound addresses (no name can be read). */
+			uint16_t						ui16Ordinal = 0;			/**< The ordinal (ordinal imports). */
+			uint16_t						ui16Hint = 0;				/**< The hint (named imports). */
+			std::string						sName;						/**< The name (named imports). */
+			uint64_t						ui64LookupRva = 0;			/**< The RVA of the lookup-table entry. */
+			uint64_t						ui64AddressRva = 0;			/**< The RVA of the address-table entry. */
+			uint64_t						ui64LookupValue = 0;		/**< The value of the lookup-table entry. */
+			uint64_t						ui64AddressValue = 0;		/**< The value of the address-table entry. */
+			bool							bAddressRead = false;		/**< True if the address-table entry was read. */
+			uint64_t						ui64HintNameRva = 0;		/**< The RVA of the IMAGE_IMPORT_BY_NAME structure (named imports). */
+			std::vector<uint8_t>			vHintName;					/**< The bytes of the IMAGE_IMPORT_BY_NAME structure, including the terminator. */
+		};
+
+		/** An entry of the bound import directory. */
+		struct MX_BOUND_IMPORT {
+			std::string						sName;						/**< The name of the DLL. */
+			uint32_t						ui32TimeDateStamp = 0;		/**< The time stamp of the DLL it was bound to. */
+			uint16_t						ui16Forwarders = 0;			/**< The number of forwarder references that follow the entry. */
+			bool							bForwarder = false;			/**< True if this entry is a forwarder reference of the previous module. */
+		};
+
 
 		// == Types.
 		// A section of data in the file, including to/from relocation offsets.
@@ -519,6 +571,36 @@ namespace mx {
 		const std::vector<MX_CERTIFICATE> &	Certificates() const { return m_vCertificates; }
 
 		/**
+		 * Gets every import descriptor (normal descriptors first, then delay-load descriptors).
+		 *
+		 * \return Returns the descriptors.
+		 **/
+		const std::vector<MX_IMPORT_MODULE> &	ImportModules() const { return m_vImportModules; }
+
+		/**
+		 * Gets every imported function, in descriptor order and table order.
+		 *
+		 * \return Returns the functions.
+		 **/
+		const std::vector<MX_IMPORT_FUNCTION> &	ImportFunctions() const { return m_vImportFunctions; }
+
+		/**
+		 * Gets the entries of the bound import directory.
+		 *
+		 * \return Returns the entries.
+		 **/
+		const std::vector<MX_BOUND_IMPORT> &	BoundImports() const { return m_vBoundImports; }
+
+		/**
+		 * Converts an RVA to a file offset.
+		 *
+		 * \param _ui64Rva The RVA.
+		 * \param _ui64Offset Receives the file offset.
+		 * \return Returns true if the RVA is backed by data in the file.
+		 **/
+		bool								RvaToFileOffset( uint64_t _ui64Rva, uint64_t &_ui64Offset ) const;
+
+		/**
 		 * Gets the number of delay-loaded DLLs.
 		 *
 		 * \return Returns the number of delay-load descriptors.
@@ -633,6 +715,9 @@ namespace mx {
 		uint32_t							m_ui32DelayImports = 0;						/**< The number of delay-load descriptors. */
 		std::vector<MX_VALIDATION_FINDING>	m_vFindings;								/**< The validation findings. */
 		std::vector<char>					m_vCoffStrings;								/**< The COFF string table (long section names such as "/4"). */
+		std::vector<MX_IMPORT_MODULE>		m_vImportModules;							/**< The import descriptors (normal, then delay-load). */
+		std::vector<MX_IMPORT_FUNCTION>		m_vImportFunctions;							/**< The imported functions. */
+		std::vector<MX_BOUND_IMPORT>		m_vBoundImports;							/**< The bound import directory. */
 
 
 		// == Functions.
@@ -671,6 +756,36 @@ namespace mx {
 		 * \param _fFile The file.
 		 **/
 		void								DecodeExtraDirectories( CFile &_fFile );
+
+		/**
+		 * Decodes the import directory, the delay-load import directory, and the bound import directory into m_vImportModules,
+		 *	m_vImportFunctions, and m_vBoundImports.  Failures are not errors; whatever cannot be decoded is left out.
+		 *
+		 * \param _fFile The file.
+		 **/
+		void								DecodeImports( CFile &_fFile );
+
+		/**
+		 * Reads bytes at an RVA from section data or, for addresses in the headers, from the file.
+		 *
+		 * \param _fFile The file.
+		 * \param _ui64Rva The RVA.
+		 * \param _pvDst The destination.
+		 * \param _ui32Size The number of bytes to read.
+		 * \return Returns true if every byte was read.
+		 **/
+		bool								ReadRva( CFile &_fFile, uint64_t _ui64Rva, void * _pvDst, uint32_t _ui32Size ) const;
+
+		/**
+		 * Reads a null-terminated string at an RVA.
+		 *
+		 * \param _fFile The file.
+		 * \param _ui64Rva The RVA.
+		 * \param _sResult Receives the string (without the terminator).
+		 * \param _sMax The longest string to read.
+		 * \return Returns true if a terminator was found within _sMax characters.
+		 **/
+		bool								ReadRvaString( CFile &_fFile, uint64_t _ui64Rva, std::string &_sResult, size_t _sMax ) const;
 
 		/**
 		 * Reads bytes at a file offset.

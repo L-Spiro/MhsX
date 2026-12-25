@@ -304,6 +304,17 @@ namespace mx {
 	}
 
 	/**
+	 * WM_CTLCOLORSTATIC (gives native check boxes and labels the background of the control).
+	 **/
+	CWidget::LSW_HANDLED CPeControl::CtlColorStatic( HDC _hDc, CWidget * /*_pwControl*/, HBRUSH &_hBrush ) {
+		const COLORREF crBack = BackColor();
+		::SetBkColor( _hDc, crBack );
+		::SetTextColor( _hDc, Colors().crText );
+		_hBrush = lsw::CBase::BrushCache().Brush( crBack );
+		return LSW_H_HANDLED;
+	}
+
+	/**
 	 * Starts tracking the mouse so that MouseLeave() is called.
 	 **/
 	void CPeControl::TrackMouse() {

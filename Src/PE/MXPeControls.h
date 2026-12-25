@@ -291,6 +291,11 @@ namespace mx {
 		virtual LSW_HANDLED												MouseWheel( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
 
 		/**
+		 * WM_CTLCOLORSTATIC (gives native check boxes and labels the background of the control).
+		 **/
+		virtual LSW_HANDLED												CtlColorStatic( HDC _hDc, CWidget * _pwControl, HBRUSH &_hBrush ) override;
+
+		/**
 		 * WM_SETFOCUS.
 		 **/
 		virtual LSW_HANDLED												SetFocus( HWND _hPrevFocus ) override;

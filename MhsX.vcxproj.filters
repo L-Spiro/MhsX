@@ -232,8 +232,14 @@
     <ClCompile Include="Src\PE\MXPeFormat.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeImportsPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
     <ClCompile Include="Src\PE\MXPeSectionsPage.cpp">
       <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Utilities\MXDemangler.cpp">
+      <Filter>Source Files\Utilities</Filter>
     </ClCompile>
     <ClCompile Include="Src\Utilities\MXHashes.cpp">
       <Filter>Source Files\Utilities</Filter>
@@ -809,8 +815,14 @@
     <ClInclude Include="Src\PE\MXPeFormat.h">
       <Filter>Header Files\PE</Filter>
     </ClInclude>
+    <ClInclude Include="Src\PE\MXPeImportsPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
     <ClInclude Include="Src\PE\MXPeSectionsPage.h">
       <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Utilities\MXDemangler.h">
+      <Filter>Header Files\Utilities</Filter>
     </ClInclude>
     <ClInclude Include="Src\Utilities\MXHashes.h">
       <Filter>Header Files\Utilities</Filter>
