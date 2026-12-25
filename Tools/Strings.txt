@@ -8171,3 +8171,6 @@
 "Verification results were cleared."
 "Digit&al Signatures"
 "The signer’s digest algorithm is not supported."
+"wintrust.dll"
+"CryptCATAdminAcquireContext2"
+"CryptCATAdminCalcHashFromFileHandle2"

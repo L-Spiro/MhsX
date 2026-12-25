@@ -73567,3 +73567,30 @@
 #define _DEC_S_AC5AED31_The_signer___s_digest_algorithm_is_not_supported_ mx::CStringDecoder::DecodeToString( _T_AC5AED31_The_signer___s_digest_algorithm_is_not_supported_, _LEN_AC5AED31 )
 #define _DEC_WS_AC5AED31_The_signer___s_digest_algorithm_is_not_supported_ mx::CStringDecoder::DecodeToWString( _T_AC5AED31_The_signer___s_digest_algorithm_is_not_supported_, _LEN_AC5AED31 )
 
+// wintrust.dll
+
+#define _T_3141429B_wintrust_dll "\xFF\x37\x3E\x0F\x04\x3E\x01\x3B\xFE\x2C\x35\x3A"
+#define _LEN_3141429B 12
+#define _T_LEN_3141429B_wintrust_dll _T_3141429B_wintrust_dll, _LEN_3141429B
+#define _DEC_3141429B_wintrust_dll( STR ) mx::CStringDecoder::Decode( _T_3141429B_wintrust_dll, _LEN_3141429B, STR )
+#define _DEC_S_3141429B_wintrust_dll mx::CStringDecoder::DecodeToString( _T_3141429B_wintrust_dll, _LEN_3141429B )
+#define _DEC_WS_3141429B_wintrust_dll mx::CStringDecoder::DecodeToWString( _T_3141429B_wintrust_dll, _LEN_3141429B )
+
+// CryptCATAdminAcquireContext2
+
+#define _T_D4EBBA5A_CryptCATAdminAcquireContext2 "\xCB\x40\x49\x0B\x06\x0C\xCF\x1B\x11\x2C\x36\x37\x00\xDC\x2A\xF9\x43\x39\x0D\xF7\x0C\xFD\x35\x44\x2D\x41\x42\xC4"
+#define _LEN_D4EBBA5A 28
+#define _T_LEN_D4EBBA5A_CryptCATAdminAcquireContext2 _T_D4EBBA5A_CryptCATAdminAcquireContext2, _LEN_D4EBBA5A
+#define _DEC_D4EBBA5A_CryptCATAdminAcquireContext2( STR ) mx::CStringDecoder::Decode( _T_D4EBBA5A_CryptCATAdminAcquireContext2, _LEN_D4EBBA5A, STR )
+#define _DEC_S_D4EBBA5A_CryptCATAdminAcquireContext2 mx::CStringDecoder::DecodeToString( _T_D4EBBA5A_CryptCATAdminAcquireContext2, _LEN_D4EBBA5A )
+#define _DEC_WS_D4EBBA5A_CryptCATAdminAcquireContext2 mx::CStringDecoder::DecodeToWString( _T_D4EBBA5A_CryptCATAdminAcquireContext2, _LEN_D4EBBA5A )
+
+// CryptCATAdminCalcHashFromFileHandle2
+
+#define _T_739CAC05_CryptCATAdminCalcHashFromFileHandle2 "\xCB\x40\x49\x0B\x06\x0C\xCF\x1B\x11\x2C\x36\x37\x00\xDE\x28\xF4\x31\x18\xFC\x05\x31\xD4\x39\x3F\x35\x0F\x37\xFE\x00\x0F\xE9\x3C\x34\x07\xF7\xFB"
+#define _LEN_739CAC05 36
+#define _T_LEN_739CAC05_CryptCATAdminCalcHashFromFileHandle2 _T_739CAC05_CryptCATAdminCalcHashFromFileHandle2, _LEN_739CAC05
+#define _DEC_739CAC05_CryptCATAdminCalcHashFromFileHandle2( STR ) mx::CStringDecoder::Decode( _T_739CAC05_CryptCATAdminCalcHashFromFileHandle2, _LEN_739CAC05, STR )
+#define _DEC_S_739CAC05_CryptCATAdminCalcHashFromFileHandle2 mx::CStringDecoder::DecodeToString( _T_739CAC05_CryptCATAdminCalcHashFromFileHandle2, _LEN_739CAC05 )
+#define _DEC_WS_739CAC05_CryptCATAdminCalcHashFromFileHandle2 mx::CStringDecoder::DecodeToWString( _T_739CAC05_CryptCATAdminCalcHashFromFileHandle2, _LEN_739CAC05 )
+

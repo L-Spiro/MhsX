@@ -226,6 +226,20 @@ namespace mx {
 			return CPeSignatures::MX_S_PASS;
 		}
 
+		typedef BOOL ( WINAPI * PFN_CATADMINACQUIRECONTEXT2 )( HCATADMIN *, const GUID *, PCWSTR, const void *, DWORD );
+		typedef BOOL ( WINAPI * PFN_CATADMINCALCHASH2 )( HCATADMIN, HANDLE, DWORD *, BYTE *, DWORD );
+
+		/**
+		 * Finds a function of wintrust.dll that only Windows 8 and later export.
+		 *
+		 * \param _sName The function name.
+		 * \return Returns the function, or nullptr.
+		 **/
+		FARPROC WinTrustFunction( const std::string &_sName ) {
+			HMODULE hModule = ::GetModuleHandleW( std::wstring( _DEC_WS_3141429B_wintrust_dll ).c_str() );
+			return hModule ? ::GetProcAddress( hModule, _sName.c_str() ) : nullptr;
+		}
+
 		/**
 		 * Determines whether an HRESULT is about the chain, time, or revocation rather than the signing policy.
 		 *
@@ -491,20 +505,28 @@ namespace mx {
 		const std::wstring wsAlgs[2] = { _DEC_WS_3A9791FB_SHA256, _DEC_WS_3EC9DD56_SHA1 };
 		const uint32_t ui32Algs[2] = { CAsn1::MX_OID_SHA256, CAsn1::MX_OID_SHA1 };
 		bool bAnyContext = false;
+		const PFN_CATADMINACQUIRECONTEXT2 pfnAcquire2 = reinterpret_cast<PFN_CATADMINACQUIRECONTEXT2>(WinTrustFunction( _DEC_S_D4EBBA5A_CryptCATAdminAcquireContext2 ));
+		const PFN_CATADMINCALCHASH2 pfnHash2 = reinterpret_cast<PFN_CATADMINCALCHASH2>(WinTrustFunction( _DEC_S_739CAC05_CryptCATAdminCalcHashFromFileHandle2 ));
+		const bool bModern = pfnAcquire2 && pfnHash2;
 		for ( size_t A = 0; A < 2 && !_abCancel; ++A ) {
+			if ( !bModern && ui32Algs[A] != CAsn1::MX_OID_SHA1 ) { continue; }
 			HCATADMIN hAdmin = nullptr;
 			GUID gDriver = DRIVER_ACTION_VERIFY;
-			if ( !::CryptCATAdminAcquireContext2( &hAdmin, &gDriver, wsAlgs[A].c_str(), nullptr, 0 ) || !hAdmin ) {
+			const BOOL bAcquired = bModern ? pfnAcquire2( &hAdmin, &gDriver, wsAlgs[A].c_str(), nullptr, 0 ) : ::CryptCATAdminAcquireContext( &hAdmin, &gDriver, 0 );
+			if ( !bAcquired || !hAdmin ) {
 				if ( csRet.wsError.empty() ) { csRet.wsError = _DEC_WS_5D087705_The_catalog_database_could_not_be_opened__ + ResultText( uint32_t( HRESULT_FROM_WIN32( ::GetLastError() ) ) ); }
 				continue;
 			}
 			bAnyContext = true;
 			DWORD dwHash = 0;
 			std::vector<BYTE> vHash;
-			::CryptCATAdminCalcHashFromFileHandle2( hAdmin, hFile, &dwHash, nullptr, 0 );
+			if ( bModern ) { pfnHash2( hAdmin, hFile, &dwHash, nullptr, 0 ); }
+			else { ::CryptCATAdminCalcHashFromFileHandle( hFile, &dwHash, nullptr, 0 ); }
 			if ( dwHash && dwHash <= 64 ) {
 				vHash.resize( dwHash );
-				if ( !::CryptCATAdminCalcHashFromFileHandle2( hAdmin, hFile, &dwHash, vHash.data(), 0 ) ) { vHash.clear(); }
+				const BOOL bHashed = bModern ? pfnHash2( hAdmin, hFile, &dwHash, vHash.data(), 0 ) : ::CryptCATAdminCalcHashFromFileHandle( hFile, &dwHash, vHash.data(), 0 );
+				if ( !bHashed || dwHash > vHash.size() ) { vHash.clear(); }
+				else { vHash.resize( dwHash ); }
 			}
 			if ( vHash.size() ) {
 				const std::wstring wsTag = CAsn1::Hex( vHash.data(), vHash.size() );
