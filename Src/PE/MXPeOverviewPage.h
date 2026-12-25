@@ -156,30 +156,6 @@ namespace mx {
 		int																ContentWidth() const;
 
 		/**
-		 * Gets the name of the machine type.
-		 *
-		 * \param _ui16Machine The machine type.
-		 * \return Returns the name.
-		 **/
-		static CSecureWString											MachineName( uint16_t _ui16Machine );
-
-		/**
-		 * Gets the name of a subsystem.
-		 *
-		 * \param _ui16Subsystem The subsystem.
-		 * \return Returns the name.
-		 **/
-		static CSecureWString											SubsystemName( uint16_t _ui16Subsystem );
-
-		/**
-		 * Gets the name of a data directory.
-		 *
-		 * \param _ui32Dir The data directory.
-		 * \return Returns the name.
-		 **/
-		static CSecureWString											DirectoryName( uint32_t _ui32Dir );
-
-		/**
 		 * Describes the kind of file (DLL, driver, executable, etc.).
 		 *
 		 * \return Returns the description.

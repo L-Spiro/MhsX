@@ -3191,6 +3191,40 @@ namespace mx {
 		catch ( ... ) {}
 	}
 
+	/**
+	 * Opens a file (or switches to its tab if it is already open), selects a range of bytes, scrolls to it, and brings the window to the front.
+	 *
+	 * \param _pPath The file.
+	 * \param _ui64Start The first byte to select.
+	 * \param _ui64Size The number of bytes to select.
+	 * \return Returns true if the file is shown and the range was selected.
+	 **/
+	bool CDeusHexMachinaWindow::OpenAndSelect( const std::filesystem::path &_pPath, uint64_t _ui64Start, uint64_t _ui64Size ) {
+		try {
+			Open( _pPath );
+			auto ptTab = Tab();
+			if ( !ptTab ) { return false; }
+			const int iSel = ptTab->GetCurSel();
+			if ( iSel < 0 || size_t( iSel ) >= m_vTabs.size() ) { return false; }
+			CHexEditorFile * phefFile = FileAt( size_t( iSel ) );
+			if ( !phefFile || phefFile->IsUntitled() ) { return false; }
+			std::error_code ecError;
+			if ( !std::filesystem::equivalent( _pPath, phefFile->Path(), ecError ) || ecError ) { return false; }
+			CHexEditorControl * phecControl = CurrentEditor();
+			if ( !phecControl ) { return false; }
+
+			if ( ::IsIconic( Wnd() ) ) { ::ShowWindow( Wnd(), SW_RESTORE ); }
+			else if ( !::IsWindowVisible( Wnd() ) ) { ::ShowWindow( Wnd(), SW_SHOW ); }
+			::SetForegroundWindow( Wnd() );
+
+			if ( !phecControl->SelectRange( _ui64Start, _ui64Size ) ) { return false; }
+			phecControl->EnsureVisible( _ui64Start );
+			::SetFocus( phecControl->Wnd() );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
 	// Handles opening a process via the Open Process dialog (returns true if a process was actually opened).
 	bool CDeusHexMachinaWindow::OpenProcess() {
 		MX_OPTIONS oOptions = m_pmhMemHack->Options();

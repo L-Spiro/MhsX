@@ -374,6 +374,9 @@
     <ClCompile Include="Src\PE\MXPeControls.cpp" />
     <ClCompile Include="Src\PE\MXPeFileView.cpp" />
     <ClCompile Include="Src\PE\MXPeOverviewPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeDataControls.cpp" />
+    <ClCompile Include="Src\PE\MXPeFormat.cpp" />
+    <ClCompile Include="Src\PE\MXPeSectionsPage.cpp" />
     <ClCompile Include="Src\PE\MXPeWorksWindow.cpp" />
     <ClCompile Include="Src\RamBuffer\MXRamBuffer.cpp" />
     <ClCompile Include="Src\RegEx\MXOnigurumaSystem.cpp" />
@@ -576,6 +579,9 @@
     <ClInclude Include="Src\PE\MXPeControls.h" />
     <ClInclude Include="Src\PE\MXPeFileView.h" />
     <ClInclude Include="Src\PE\MXPeOverviewPage.h" />
+    <ClInclude Include="Src\PE\MXPeDataControls.h" />
+    <ClInclude Include="Src\PE\MXPeFormat.h" />
+    <ClInclude Include="Src\PE\MXPeSectionsPage.h" />
     <ClInclude Include="Src\PE\MXPeStructs.h" />
     <ClInclude Include="Src\PE\MXPeWorksWindow.h" />
     <ClInclude Include="Src\Primitives\MXPrimitiveBase.h" />

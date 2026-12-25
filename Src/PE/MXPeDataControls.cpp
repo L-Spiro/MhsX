@@ -1,0 +1,970 @@
+#include "MXPeDataControls.h"
+#include "MXPeFormat.h"
+#include "../Utilities/MXUtilities.h"
+
+#include <Base/LSWBase.h>
+
+#include <algorithm>
+
+namespace mx {
+
+	// == CPeImageMap.
+	/**
+	 * Sets the content.
+	 *
+	 * \param _swsTitle The title at the top left.
+	 * \param _vRows The bars.
+	 * \param _vLegend The legend shown under the bars.
+	 * \param _swsHint The text shown at the top right while nothing is hovered.
+	 **/
+	void CPeImageMap::SetContent( const CSecureWString &_swsTitle, const std::vector<MX_ROW> &_vRows,
+		const std::vector<MX_LEGEND> &_vLegend, const CSecureWString &_swsHint ) {
+		m_swsTitle = _swsTitle;
+		m_vRows = _vRows;
+		m_vLegend = _vLegend;
+		m_swsHint = _swsHint;
+		m_sHotRow = m_sHotSeg = SIZE_MAX;
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Highlights the parts with a given ID.
+	 *
+	 * \param _ui32Id The ID, or 0xFFFFFFFF to highlight nothing.
+	 **/
+	void CPeImageMap::SetSelectedId( uint32_t _ui32Id ) {
+		if ( _ui32Id == m_ui32Selected ) { return; }
+		m_ui32Selected = _ui32Id;
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the height the control needs.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPeImageMap::PreferredHeight() const {
+		const int iRows = int( m_vRows.size() );
+		int iH = BarsTop() + iRows * BarHeight() + std::max( iRows - 1, 0 ) * BarGap();
+		if ( m_vLegend.size() ) { iH += Scale( 12 ) + FontHeight( MX_F_SMALL ); }
+		return iH + Scale( 14 );
+	}
+
+	/**
+	 * Gets the width of the label column.
+	 *
+	 * \param _hDc A device context used to measure the labels.
+	 * \return Returns the width in pixels.
+	 **/
+	int CPeImageMap::LabelWidth( HDC _hDc ) const {
+		int iW = 0;
+		for ( auto & aRow : m_vRows ) { iW = std::max( iW, TextWidth( _hDc, aRow.swsLabel.c_str(), MX_F_SMALL ) ); }
+		return iW ? iW + Scale( 12 ) : 0;
+	}
+
+	/**
+	 * Gets the rectangle of a bar.
+	 *
+	 * \param _sRow The bar.
+	 * \param _rClient The client rectangle.
+	 * \param _iLabelW The width of the label column.
+	 * \return Returns the rectangle of the bar.
+	 **/
+	LSW_RECT CPeImageMap::BarRect( size_t _sRow, const LSW_RECT &_rClient, int _iLabelW ) const {
+		const int iPad = Scale( 14 );
+		const int iTop = BarsTop() + int( _sRow ) * (BarHeight() + BarGap());
+		return LSW_RECT( _rClient.left + iPad + _iLabelW, iTop, std::max<LONG>( _rClient.right - iPad, _rClient.left + iPad + _iLabelW + 1 ), iTop + BarHeight() );
+	}
+
+	/**
+	 * Gets the horizontal extent of a part.
+	 *
+	 * \param _sRow The bar.
+	 * \param _sSeg The part.
+	 * \param _rBar The rectangle of the bar.
+	 * \param _iLeft Receives the left edge.
+	 * \param _iRight Receives the right edge.
+	 * \return Returns false if the part does not exist.
+	 **/
+	bool CPeImageMap::SegmentSpan( size_t _sRow, size_t _sSeg, const LSW_RECT &_rBar, int &_iLeft, int &_iRight ) const {
+		_iLeft = _iRight = int( _rBar.left );
+		if ( _sRow >= m_vRows.size() ) { return false; }
+		const MX_ROW & rRow = m_vRows[_sRow];
+		if ( _sSeg >= rRow.vSegments.size() || !rRow.ui64Total ) { return false; }
+		const double dW = double( _rBar.Width() );
+		const uint64_t ui64Start = std::min( rRow.vSegments[_sSeg].ui64Start, rRow.ui64Total );
+		const uint64_t ui64End = std::min( ui64Start + std::min( rRow.vSegments[_sSeg].ui64Size, rRow.ui64Total ), rRow.ui64Total );
+		_iLeft = int( _rBar.left ) + int( dW * double( ui64Start ) / double( rRow.ui64Total ) );
+		_iRight = int( _rBar.left ) + int( dW * double( ui64End ) / double( rRow.ui64Total ) );
+		if ( _iRight - _iLeft < Scale( 3 ) ) {
+			_iRight = std::min<int>( _iLeft + Scale( 3 ), int( _rBar.right ) );
+			_iLeft = std::max<int>( _iRight - Scale( 3 ), int( _rBar.left ) );
+		}
+		return true;
+	}
+
+	/**
+	 * Finds the part at a point.
+	 *
+	 * \param _iX The horizontal position in client coordinates.
+	 * \param _iY The vertical position in client coordinates.
+	 * \param _sRow Receives the bar, or SIZE_MAX.
+	 * \param _sSeg Receives the part, or SIZE_MAX.
+	 * \return Returns true if a part is at the point.
+	 **/
+	bool CPeImageMap::HitTest( int _iX, int _iY, size_t &_sRow, size_t &_sSeg ) const {
+		_sRow = _sSeg = SIZE_MAX;
+		HDC hDc = ::GetDC( Wnd() );
+		const int iLabelW = hDc ? LabelWidth( hDc ) : Scale( 64 );
+		if ( hDc ) { ::ReleaseDC( Wnd(), hDc ); }
+		const LSW_RECT rClient = ClientRect();
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			const LSW_RECT rBar = BarRect( I, rClient, iLabelW );
+			if ( _iY < rBar.top || _iY >= rBar.bottom || _iX < rBar.left || _iX >= rBar.right ) { continue; }
+			size_t sBest = SIZE_MAX;
+			for ( size_t J = 0; J < m_vRows[I].vSegments.size(); ++J ) {
+				int iL, iR;
+				if ( SegmentSpan( I, J, rBar, iL, iR ) && _iX >= iL && _iX < iR ) { sBest = J; }
+			}
+			if ( sBest != SIZE_MAX ) {
+				_sRow = I;
+				_sSeg = sBest;
+				return true;
+			}
+			return false;
+		}
+		return false;
+	}
+
+	/**
+	 * Gets the top of the first bar.
+	 *
+	 * \return Returns the top of the first bar in client coordinates.
+	 **/
+	int CPeImageMap::BarsTop() {
+		return Scale( 12 ) + FontHeight( MX_F_BOLD ) + Scale( 10 );
+	}
+
+	/**
+	 * Draws the control.
+	 **/
+	void CPeImageMap::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
+		const MX_COLORS & cColors = Colors();
+		const int iPad = Scale( 14 );
+		const int iLabelW = LabelWidth( _hDc );
+
+		const int iTitleW = TextWidth( _hDc, m_swsTitle.c_str(), MX_F_BOLD );
+		LSW_RECT rTitle( _rClient.left + iPad, Scale( 12 ), _rClient.right - iPad, Scale( 12 ) + FontHeight( MX_F_BOLD ) );
+		Text( _hDc, m_swsTitle.c_str(), rTitle, MX_F_BOLD, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		LSW_RECT rInfo( rTitle.left + iTitleW + Scale( 16 ), rTitle.top, rTitle.right, rTitle.bottom );
+		const bool bHot = m_sHotRow < m_vRows.size() && m_sHotSeg < m_vRows[m_sHotRow].vSegments.size();
+		if ( bHot ) {
+			Text( _hDc, m_vRows[m_sHotRow].vSegments[m_sHotSeg].swsDetails.c_str(), rInfo, MX_F_SMALL, cColors.crText, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+		else {
+			Text( _hDc, m_swsHint.c_str(), rInfo, MX_F_SMALL, cColors.crSubtle, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			const MX_ROW & rRow = m_vRows[I];
+			const LSW_RECT rBar = BarRect( I, _rClient, iLabelW );
+			LSW_RECT rLabel( _rClient.left + iPad, rBar.top, rBar.left - Scale( 4 ), rBar.bottom );
+			Text( _hDc, rRow.swsLabel.c_str(), rLabel, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			FillRoundRect( _hDc, rBar, Scale( 4 ), cColors.crPanel, cColors.crBorder, true );
+			for ( size_t J = 0; J < rRow.vSegments.size(); ++J ) {
+				const MX_SEGMENT & sSeg = rRow.vSegments[J];
+				int iL, iR;
+				if ( !SegmentSpan( I, J, rBar, iL, iR ) ) { continue; }
+				LSW_RECT rSeg( iL, rBar.top + 1, iR, rBar.bottom - 1 );
+				if ( rSeg.Width() <= 0 ) { continue; }
+				const bool bThisHot = I == m_sHotRow && J == m_sHotSeg;
+				const COLORREF crSeg = bThisHot ? Blend( sSeg.crColor, RGB( 0xFF, 0xFF, 0xFF ), 0.25 ) : sSeg.crColor;
+				::FillRect( _hDc, &rSeg, lsw::CBase::BrushCache().Brush( crSeg ) );
+				if ( rSeg.Width() > Scale( 3 ) ) {
+					LSW_RECT rDiv( rSeg.right - 1, rSeg.top, rSeg.right, rSeg.bottom );
+					::FillRect( _hDc, &rDiv, lsw::CBase::BrushCache().Brush( cColors.crBack ) );
+				}
+				const int iTextW = TextWidth( _hDc, sSeg.swsLabel.c_str(), MX_F_SMALL );
+				if ( iTextW && iTextW + Scale( 8 ) <= rSeg.Width() ) {
+					const double dLum = 0.299 * GetRValue( crSeg ) + 0.587 * GetGValue( crSeg ) + 0.114 * GetBValue( crSeg );
+					Text( _hDc, sSeg.swsLabel.c_str(), rSeg, MX_F_SMALL, dLum < 150.0 ? RGB( 0xFF, 0xFF, 0xFF ) : RGB( 0x1A, 0x1A, 0x1A ), DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+				}
+			}
+			for ( size_t J = 0; J < rRow.vSegments.size(); ++J ) {
+				const bool bSel = m_ui32Selected != 0xFFFFFFFF && rRow.vSegments[J].ui32Id == m_ui32Selected;
+				const bool bThisHot = I == m_sHotRow && J == m_sHotSeg;
+				if ( !bSel && !bThisHot ) { continue; }
+				int iL, iR;
+				if ( !SegmentSpan( I, J, rBar, iL, iR ) ) { continue; }
+				LSW_HPEN hpPen( PS_SOLID, std::max( Scale( 2 ), 1 ), bSel ? cColors.crText : cColors.crSubtle );
+				LSW_SELECTOBJECT soPen( _hDc, hpPen.hPen );
+				LSW_SELECTOBJECT soBrush( _hDc, ::GetStockObject( NULL_BRUSH ) );
+				::Rectangle( _hDc, iL, rBar.top, std::max( iR, iL + 2 ), rBar.bottom );
+			}
+		}
+
+		if ( m_vLegend.size() ) {
+			int iY = BarsTop() + int( m_vRows.size() ) * BarHeight() + std::max( int( m_vRows.size() ) - 1, 0 ) * BarGap() + Scale( 12 );
+			int iX = _rClient.left + iPad + iLabelW;
+			const int iSwatch = Scale( 10 );
+			const int iH = FontHeight( MX_F_SMALL );
+			for ( auto & aEntry : m_vLegend ) {
+				const int iTextW = TextWidth( _hDc, aEntry.swsText.c_str(), MX_F_SMALL );
+				if ( iX + iSwatch + Scale( 6 ) + iTextW > _rClient.right - iPad ) { break; }
+				LSW_RECT rSwatch( iX, iY + (iH - iSwatch) / 2, iX + iSwatch, iY + (iH - iSwatch) / 2 + iSwatch );
+				FillRoundRect( _hDc, rSwatch, Scale( 2 ), aEntry.crColor, aEntry.crColor, false );
+				iX += iSwatch + Scale( 6 );
+				LSW_RECT rText( iX, iY, iX + iTextW + Scale( 2 ), iY + iH );
+				Text( _hDc, aEntry.swsText.c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
+				iX += iTextW + Scale( 18 );
+			}
+		}
+	}
+
+	/**
+	 * WM_MOUSEMOVE.
+	 **/
+	CWidget::LSW_HANDLED CPeImageMap::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		TrackMouse();
+		size_t sRow, sSeg;
+		HitTest( _pCursorPos.x, _pCursorPos.y, sRow, sSeg );
+		if ( sRow != m_sHotRow || sSeg != m_sHotSeg ) {
+			m_sHotRow = sRow;
+			m_sHotSeg = sSeg;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSELEAVE.
+	 **/
+	CWidget::LSW_HANDLED CPeImageMap::MouseLeave() {
+		CPeControl::MouseLeave();
+		if ( m_sHotRow != SIZE_MAX ) {
+			m_sHotRow = m_sHotSeg = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_LBUTTONDOWN.
+	 **/
+	CWidget::LSW_HANDLED CPeImageMap::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		size_t sRow, sSeg;
+		if ( HitTest( _pCursorPos.x, _pCursorPos.y, sRow, sSeg ) ) {
+			const uint32_t ui32Id = m_vRows[sRow].vSegments[sSeg].ui32Id;
+			if ( ui32Id != 0xFFFFFFFF && m_fOnSelect ) { m_fOnSelect( ui32Id ); }
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_SETCURSOR.
+	 **/
+	CWidget::LSW_HANDLED CPeImageMap::SetCursor( CWidget * /*_pwControl*/, WORD _wHitTest, WORD /*_wIdent*/ ) {
+		if ( _wHitTest == HTCLIENT && m_sHotRow < m_vRows.size() && m_sHotSeg < m_vRows[m_sHotRow].vSegments.size() &&
+			m_vRows[m_sHotRow].vSegments[m_sHotSeg].ui32Id != 0xFFFFFFFF ) {
+			::SetCursor( ::LoadCursorW( NULL, IDC_HAND ) );
+			return LSW_H_HANDLED;
+		}
+		return LSW_H_CONTINUE;
+	}
+
+
+	// == CPeTable.
+	/**
+	 * Sets the columns.  The rows are removed.
+	 *
+	 * \param _vColumns The columns.
+	 **/
+	void CPeTable::SetColumns( const std::vector<MX_COLUMN> &_vColumns ) {
+		m_vColumns = _vColumns;
+		m_vRows.clear();
+		m_sSel = m_sHot = SIZE_MAX;
+		m_sSortCol = SIZE_MAX;
+		m_bSortDesc = false;
+		UpdateContent();
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Sets the rows.  The selection is kept if its row is still present.
+	 *
+	 * \param _vRows The rows.
+	 **/
+	void CPeTable::SetRows( const std::vector<MX_ROW> &_vRows ) {
+		const uint32_t ui32Sel = SelectedId();
+		m_vRows = _vRows;
+		m_sSel = m_sHot = SIZE_MAX;
+		Sort();
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			if ( ui32Sel != 0xFFFFFFFF && m_vRows[I].ui32Id == ui32Sel ) {
+				m_sSel = I;
+				break;
+			}
+		}
+		UpdateContent();
+		if ( m_sSel != SIZE_MAX ) { EnsureVisible( m_sSel ); }
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Selects the row with a given ID.
+	 *
+	 * \param _ui32Id The ID of the row, or 0xFFFFFFFF to select nothing.
+	 * \param _bNotify If true, the selection callback is called when the selection changes.
+	 **/
+	void CPeTable::SetSelectedId( uint32_t _ui32Id, bool _bNotify ) {
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			if ( m_vRows[I].ui32Id == _ui32Id ) {
+				Select( I, _bNotify );
+				return;
+			}
+		}
+		if ( m_sSel != SIZE_MAX ) {
+			m_sSel = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+	}
+
+	/**
+	 * Gets the ID of the selected row.
+	 *
+	 * \return Returns the ID of the selected row, or 0xFFFFFFFF if nothing is selected.
+	 **/
+	uint32_t CPeTable::SelectedId() const {
+		return m_sSel < m_vRows.size() ? m_vRows[m_sSel].ui32Id : 0xFFFFFFFF;
+	}
+
+	/**
+	 * Gets the height needed to show a number of rows.
+	 *
+	 * \param _sRows The number of rows.
+	 * \return Returns the height in pixels.
+	 **/
+	int CPeTable::HeightForRows( size_t _sRows ) {
+		return HeaderHeight() + int( std::max<size_t>( std::min<size_t>( _sRows, 4096 ), 1 ) ) * RowHeight() + 1;
+	}
+
+	/**
+	 * Gets the table as tab-separated text (the header and every row).
+	 *
+	 * \return Returns the text.
+	 **/
+	CSecureWString CPeTable::ToText() const {
+		CSecureWString swsText;
+		for ( size_t I = 0; I < m_vColumns.size(); ++I ) {
+			if ( I ) { swsText.push_back( L'\t' ); }
+			swsText += m_vColumns[I].swsTitle;
+		}
+		swsText.push_back( L'\r' );
+		swsText.push_back( L'\n' );
+		for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+			swsText += RowText( I );
+			swsText.push_back( L'\r' );
+			swsText.push_back( L'\n' );
+		}
+		return swsText;
+	}
+
+	/**
+	 * Gets the height of a row.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPeTable::RowHeight() {
+		return std::max( FontHeight( MX_F_NORMAL ), FontHeight( MX_F_MONO ) ) + Scale( 10 );
+	}
+
+	/**
+	 * Gets the height of the header.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPeTable::HeaderHeight() {
+		return FontHeight( MX_F_SMALL ) + Scale( 12 );
+	}
+
+	/**
+	 * Gets the edges of the columns.
+	 *
+	 * \param _iWidth The width of the client area.
+	 * \return Returns the left edge of each column followed by the right edge of the last column.
+	 **/
+	std::vector<int> CPeTable::ColumnEdges( int _iWidth ) const {
+		std::vector<int> vEdges;
+		vEdges.reserve( m_vColumns.size() + 1 );
+		const int iPad = Scale( 8 );
+		const int iAvail = std::max( _iWidth - iPad * 2, 1 );
+		int iFixed = 0;
+		size_t sStretch = 0;
+		for ( auto & aCol : m_vColumns ) {
+			iFixed += Scale( std::max( aCol.iWidth, 8 ) );
+			if ( aCol.bStretch ) { ++sStretch; }
+		}
+		const double dShrink = iFixed > iAvail ? double( iAvail ) / double( iFixed ) : 1.0;
+		const int iExtra = (iFixed < iAvail && sStretch) ? (iAvail - iFixed) / int( sStretch ) : 0;
+		int iX = iPad;
+		for ( auto & aCol : m_vColumns ) {
+			vEdges.push_back( iX );
+			int iW = int( double( Scale( std::max( aCol.iWidth, 8 ) ) ) * dShrink );
+			if ( aCol.bStretch ) { iW += iExtra; }
+			iX += std::max( iW, 1 );
+		}
+		vEdges.push_back( iX );
+		return vEdges;
+	}
+
+	/**
+	 * Gets a row as tab-separated text.
+	 *
+	 * \param _sIdx The row.
+	 * \return Returns the text.
+	 **/
+	CSecureWString CPeTable::RowText( size_t _sIdx ) const {
+		CSecureWString swsText;
+		if ( _sIdx >= m_vRows.size() ) { return swsText; }
+		for ( size_t I = 0; I < m_vRows[_sIdx].vCells.size(); ++I ) {
+			if ( I ) { swsText.push_back( L'\t' ); }
+			swsText += m_vRows[_sIdx].vCells[I];
+		}
+		return swsText;
+	}
+
+	/**
+	 * Sorts the rows by the sort column.
+	 **/
+	void CPeTable::Sort() {
+		if ( m_sSortCol >= m_vColumns.size() ) {
+			std::stable_sort( m_vRows.begin(), m_vRows.end(), []( const MX_ROW &_rA, const MX_ROW &_rB ) { return _rA.ui32Id < _rB.ui32Id; } );
+			return;
+		}
+		const size_t sCol = m_sSortCol;
+		const bool bDesc = m_bSortDesc;
+		const bool bText = m_vColumns[sCol].bTextSort;
+		std::stable_sort( m_vRows.begin(), m_vRows.end(), [sCol, bDesc, bText]( const MX_ROW &_rA, const MX_ROW &_rB ) {
+			int iCmp = 0;
+			if ( !bText && sCol < _rA.vSortKeys.size() && sCol < _rB.vSortKeys.size() ) {
+				iCmp = _rA.vSortKeys[sCol] < _rB.vSortKeys[sCol] ? -1 : (_rA.vSortKeys[sCol] > _rB.vSortKeys[sCol] ? 1 : 0);
+			}
+			else {
+				const wchar_t wcEmpty[1] = { 0 };
+				const wchar_t * pwcA = sCol < _rA.vCells.size() ? _rA.vCells[sCol].c_str() : wcEmpty;
+				const wchar_t * pwcB = sCol < _rB.vCells.size() ? _rB.vCells[sCol].c_str() : wcEmpty;
+				const int iRes = ::CompareStringOrdinal( pwcA, -1, pwcB, -1, TRUE );
+				iCmp = iRes == CSTR_LESS_THAN ? -1 : (iRes == CSTR_GREATER_THAN ? 1 : 0);
+			}
+			if ( !iCmp ) { return _rA.ui32Id < _rB.ui32Id; }
+			return bDesc ? iCmp > 0 : iCmp < 0;
+		} );
+	}
+
+	/**
+	 * Finds the row at a point.
+	 *
+	 * \param _iY The vertical position in client coordinates.
+	 * \return Returns the row or SIZE_MAX.
+	 **/
+	size_t CPeTable::RowAt( int _iY ) const {
+		const int iTop = HeaderHeight();
+		if ( _iY < iTop ) { return SIZE_MAX; }
+		const int iRow = (_iY - iTop + m_iScrollY) / std::max( RowHeight(), 1 );
+		return (iRow >= 0 && size_t( iRow ) < m_vRows.size()) ? size_t( iRow ) : SIZE_MAX;
+	}
+
+	/**
+	 * Selects a row.
+	 *
+	 * \param _sIdx The row.
+	 * \param _bNotify If true, the selection callback is called when the selection changes.
+	 **/
+	void CPeTable::Select( size_t _sIdx, bool _bNotify ) {
+		if ( _sIdx >= m_vRows.size() ) { return; }
+		const bool bChanged = _sIdx != m_sSel;
+		m_sSel = _sIdx;
+		EnsureVisible( _sIdx );
+		::InvalidateRect( Wnd(), NULL, FALSE );
+		if ( bChanged && _bNotify && m_fOnSelect ) { m_fOnSelect( m_vRows[_sIdx].ui32Id ); }
+	}
+
+	/**
+	 * Scrolls so that a row is visible.
+	 *
+	 * \param _sIdx The row.
+	 **/
+	void CPeTable::EnsureVisible( size_t _sIdx ) {
+		if ( _sIdx >= m_vRows.size() ) { return; }
+		const int iView = std::max( int( ClientRect().Height() ) - HeaderHeight(), 0 );
+		const int iTop = int( _sIdx ) * RowHeight();
+		const int iBottom = iTop + RowHeight();
+		if ( iTop < m_iScrollY ) { SetScrollY( iTop ); }
+		else if ( iBottom > m_iScrollY + iView ) { SetScrollY( iBottom - iView ); }
+	}
+
+	/**
+	 * Recomputes the height of the content.
+	 **/
+	void CPeTable::UpdateContent() {
+		SetContentHeight( HeaderHeight() + int( m_vRows.size() ) * RowHeight() );
+	}
+
+	/**
+	 * Draws the control.
+	 **/
+	void CPeTable::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
+		const MX_COLORS & cColors = Colors();
+		const std::vector<int> vEdges = ColumnEdges( int( _rClient.Width() ) );
+		const int iHeader = HeaderHeight();
+		const int iRowH = RowHeight();
+		const int iCellPad = Scale( 8 );
+		const int iSwatch = Scale( 10 );
+
+		if ( m_vRows.empty() ) {
+			LSW_RECT rEmpty( _rClient.left + iCellPad, iHeader, _rClient.right - iCellPad, iHeader + iRowH );
+			Text( _hDc, m_swsEmpty.c_str(), rEmpty, MX_F_NORMAL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+		const size_t sFirst = size_t( std::max( m_iScrollY / std::max( iRowH, 1 ), 0 ) );
+		for ( size_t I = sFirst; I < m_vRows.size(); ++I ) {
+			const int iTop = iHeader + int( I ) * iRowH - m_iScrollY;
+			if ( iTop > _rClient.bottom ) { break; }
+			const MX_ROW & rRow = m_vRows[I];
+			LSW_RECT rRowRect( _rClient.left, iTop, _rClient.right, iTop + iRowH );
+			if ( I == m_sSel ) {
+				::FillRect( _hDc, &rRowRect, lsw::CBase::BrushCache().Brush( cColors.crSelected ) );
+				LSW_RECT rBar( rRowRect.left, rRowRect.top, rRowRect.left + Scale( 3 ), rRowRect.bottom );
+				::FillRect( _hDc, &rBar, lsw::CBase::BrushCache().Brush( cColors.crAccent ) );
+				if ( m_bFocused ) {
+					LSW_RECT rFocus = rRowRect;
+					::InflateRect( &rFocus, -Scale( 1 ), -Scale( 1 ) );
+					::DrawFocusRect( _hDc, &rFocus );
+				}
+			}
+			else if ( I == m_sHot ) {
+				::FillRect( _hDc, &rRowRect, lsw::CBase::BrushCache().Brush( cColors.crHover ) );
+			}
+			LSW_RECT rLine( rRowRect.left, rRowRect.bottom - 1, rRowRect.right, rRowRect.bottom );
+			::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( Blend( cColors.crBack, cColors.crBorder, 0.55 ) ) );
+			for ( size_t J = 0; J < m_vColumns.size() && J + 1 < vEdges.size(); ++J ) {
+				LSW_RECT rCell( vEdges[J] + iCellPad / 2, rRowRect.top, vEdges[J+1] - iCellPad / 2, rRowRect.bottom );
+				if ( J == 0 && rRow.bSwatch ) {
+					LSW_RECT rSwatch( rCell.left, rCell.top + (iRowH - iSwatch) / 2, rCell.left + iSwatch, rCell.top + (iRowH - iSwatch) / 2 + iSwatch );
+					FillRoundRect( _hDc, rSwatch, Scale( 2 ), rRow.crSwatch, rRow.crSwatch, false );
+					rCell.left += iSwatch + Scale( 8 );
+				}
+				if ( J < rRow.vCells.size() ) {
+					Text( _hDc, rRow.vCells[J].c_str(), rCell, m_vColumns[J].bMono ? MX_F_MONO : (J == 0 ? MX_F_BOLD : MX_F_NORMAL), cColors.crText,
+						(m_vColumns[J].bRight ? DT_RIGHT : DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+				}
+			}
+		}
+
+		LSW_RECT rHeader( _rClient.left, _rClient.top, _rClient.right, _rClient.top + iHeader );
+		::FillRect( _hDc, &rHeader, lsw::CBase::BrushCache().Brush( cColors.crPanel ) );
+		LSW_RECT rHeaderLine( rHeader.left, rHeader.bottom - 1, rHeader.right, rHeader.bottom );
+		::FillRect( _hDc, &rHeaderLine, lsw::CBase::BrushCache().Brush( cColors.crBorder ) );
+		for ( size_t J = 0; J < m_vColumns.size() && J + 1 < vEdges.size(); ++J ) {
+			LSW_RECT rCell( vEdges[J] + iCellPad / 2, rHeader.top, vEdges[J+1] - iCellPad / 2, rHeader.bottom - 1 );
+			const bool bSorted = J == m_sSortCol;
+			if ( bSorted && Font( MX_F_ICON ) ) {
+				const int iArrow = Scale( 12 );
+				LSW_RECT rArrow = rCell;
+				if ( m_vColumns[J].bRight ) {
+					rArrow.right = rArrow.left + iArrow;
+					rCell.left += iArrow;
+				}
+				else {
+					rArrow.left = rArrow.right - iArrow;
+					rCell.right -= iArrow;
+				}
+				const wchar_t wcArrow[2] = { m_bSortDesc ? wchar_t( 0xE70D ) : wchar_t( 0xE70E ), 0 };
+				Text( _hDc, wcArrow, rArrow, MX_F_ICON, cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+			}
+			Text( _hDc, m_vColumns[J].swsTitle.c_str(), rCell, bSorted ? MX_F_BOLD : MX_F_SMALL, bSorted ? cColors.crText : cColors.crSubtle,
+				(m_vColumns[J].bRight ? DT_RIGHT : DT_LEFT) | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+	}
+
+	/**
+	 * WM_SIZE.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::Size( WPARAM /*_wParam*/, LONG /*_lWidth*/, LONG /*_lHeight*/ ) {
+		UpdateContent();
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * WM_LBUTTONDOWN.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		::SetFocus( Wnd() );
+		if ( _pCursorPos.y < HeaderHeight() ) {
+			const std::vector<int> vEdges = ColumnEdges( int( ClientRect().Width() ) );
+			for ( size_t J = 0; J < m_vColumns.size() && J + 1 < vEdges.size(); ++J ) {
+				if ( _pCursorPos.x >= vEdges[J] && _pCursorPos.x < vEdges[J+1] ) {
+					if ( m_sSortCol == J ) { m_bSortDesc = !m_bSortDesc; }
+					else {
+						m_sSortCol = J;
+						m_bSortDesc = false;
+					}
+					const uint32_t ui32Sel = SelectedId();
+					Sort();
+					m_sSel = SIZE_MAX;
+					for ( size_t I = 0; I < m_vRows.size(); ++I ) {
+						if ( ui32Sel != 0xFFFFFFFF && m_vRows[I].ui32Id == ui32Sel ) {
+							m_sSel = I;
+							break;
+						}
+					}
+					if ( m_sSel != SIZE_MAX ) { EnsureVisible( m_sSel ); }
+					::InvalidateRect( Wnd(), NULL, FALSE );
+					break;
+				}
+			}
+			return LSW_H_HANDLED;
+		}
+		Select( RowAt( _pCursorPos.y ), true );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_LBUTTONDBLCLK.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		const size_t sRow = RowAt( _pCursorPos.y );
+		if ( sRow < m_vRows.size() && m_fOnActivate ) { m_fOnActivate( m_vRows[sRow].ui32Id ); }
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSEMOVE.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		TrackMouse();
+		const size_t sHot = RowAt( _pCursorPos.y );
+		if ( sHot != m_sHot ) {
+			m_sHot = sHot;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSELEAVE.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::MouseLeave() {
+		CPeControl::MouseLeave();
+		if ( m_sHot != SIZE_MAX ) {
+			m_sHot = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_KEYDOWN.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::KeyDown( UINT _uiKeyCode, UINT /*_uiFlags*/ ) {
+		if ( m_vRows.empty() ) { return LSW_H_CONTINUE; }
+		const size_t sPage = size_t( std::max( (int( ClientRect().Height() ) - HeaderHeight()) / std::max( RowHeight(), 1 ), 1 ) );
+		const size_t sLast = m_vRows.size() - 1;
+		const size_t sCur = m_sSel < m_vRows.size() ? m_sSel : 0;
+		switch ( _uiKeyCode ) {
+			case VK_UP : {
+				Select( m_sSel < m_vRows.size() ? (sCur ? sCur - 1 : 0) : 0, true );
+				return LSW_H_HANDLED;
+			}
+			case VK_DOWN : {
+				Select( m_sSel < m_vRows.size() ? std::min( sCur + 1, sLast ) : 0, true );
+				return LSW_H_HANDLED;
+			}
+			case VK_PRIOR : {
+				Select( sCur > sPage ? sCur - sPage : 0, true );
+				return LSW_H_HANDLED;
+			}
+			case VK_NEXT : {
+				Select( std::min( sCur + sPage, sLast ), true );
+				return LSW_H_HANDLED;
+			}
+			case VK_HOME : {
+				Select( 0, true );
+				return LSW_H_HANDLED;
+			}
+			case VK_END : {
+				Select( sLast, true );
+				return LSW_H_HANDLED;
+			}
+			case VK_RETURN : {
+				if ( m_sSel < m_vRows.size() && m_fOnActivate ) { m_fOnActivate( m_vRows[m_sSel].ui32Id ); }
+				return LSW_H_HANDLED;
+			}
+			case 'C' : {
+				if ( (::GetKeyState( VK_CONTROL ) & 0x8000) && m_sSel < m_vRows.size() ) {
+					CopyText( Wnd(), RowText( m_sSel ) );
+					return LSW_H_HANDLED;
+				}
+				break;
+			}
+		}
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * WM_CONTEXTMENU.
+	 **/
+	CWidget::LSW_HANDLED CPeTable::ContextMenu( CWidget * /*_pwControl*/, INT _iX, INT _iY ) {
+		if ( _iX != -1 || _iY != -1 ) {
+			POINT pPt = { _iX, _iY };
+			::ScreenToClient( Wnd(), &pPt );
+			const size_t sRow = RowAt( pPt.y );
+			if ( sRow < m_vRows.size() ) { Select( sRow, true ); }
+		}
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return LSW_H_HANDLED; }
+		const CSecureWString swsCopyRow = _DEC_WS_D1E05FED__Copy_Row;
+		const CSecureWString swsCopyAll = _DEC_WS_465831B9_Copy__All_Rows;
+		::AppendMenuW( hMenu, MF_STRING | (m_sSel < m_vRows.size() ? 0 : MF_GRAYED), 1, swsCopyRow.c_str() );
+		::AppendMenuW( hMenu, MF_STRING | (m_vRows.size() ? 0 : MF_GRAYED), 2, swsCopyAll.c_str() );
+		if ( _iX == -1 && _iY == -1 ) {
+			POINT pPt = { 0, HeaderHeight() };
+			if ( m_sSel < m_vRows.size() ) { pPt.y += int( m_sSel ) * RowHeight() - m_iScrollY + RowHeight(); }
+			::ClientToScreen( Wnd(), &pPt );
+			_iX = pPt.x;
+			_iY = pPt.y;
+		}
+		const int iCmd = int( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, _iX, _iY, 0, Wnd(), NULL ) );
+		::DestroyMenu( hMenu );
+		if ( iCmd == 1 ) { CopyText( Wnd(), RowText( m_sSel ) ); }
+		else if ( iCmd == 2 ) { CopyText( Wnd(), ToText() ); }
+		return LSW_H_HANDLED;
+	}
+
+
+	// == CPePropertyGrid.
+	/**
+	 * Sets the groups.
+	 *
+	 * \param _vGroups The groups.
+	 **/
+	void CPePropertyGrid::SetGroups( const std::vector<MX_GROUP> &_vGroups ) {
+		m_vGroups = _vGroups;
+		m_sHotGroup = m_sHotProp = SIZE_MAX;
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the height needed at a given width.
+	 *
+	 * \param _iWidth The width in pixels.
+	 * \return Returns the height in pixels.
+	 **/
+	int CPePropertyGrid::PreferredHeight( int _iWidth ) const {
+		int iH = 0;
+		Arrange( _iWidth, iH );
+		return iH;
+	}
+
+	/**
+	 * Gets every group as text.
+	 *
+	 * \return Returns the text.
+	 **/
+	CSecureWString CPePropertyGrid::ToText() const {
+		CSecureWString swsText;
+		for ( auto & aGroup : m_vGroups ) {
+			swsText += aGroup.swsTitle;
+			swsText.push_back( L'\r' );
+			swsText.push_back( L'\n' );
+			for ( auto & aProp : aGroup.vProperties ) {
+				swsText += aProp.swsLabel;
+				swsText.push_back( L':' );
+				swsText.push_back( L' ' );
+				swsText += aProp.swsValue;
+				swsText.push_back( L'\r' );
+				swsText.push_back( L'\n' );
+			}
+		}
+		return swsText;
+	}
+
+	/**
+	 * Computes the position of every title and pair.
+	 *
+	 * \param _iWidth The width in pixels.
+	 * \param _iHeight Receives the height needed.
+	 * \return Returns the positions.
+	 **/
+	std::vector<CPePropertyGrid::MX_CELL> CPePropertyGrid::Arrange( int _iWidth, int &_iHeight ) const {
+		std::vector<MX_CELL> vCells;
+		const int iGap = Scale( 24 );
+		const size_t sCols = (m_vGroups.size() >= 2 && _iWidth >= Scale( 600 )) ? 2 : 1;
+		const int iColW = std::max( (_iWidth - iGap * int( sCols - 1 )) / int( sCols ), 1 );
+		std::vector<int> vY( sCols, 0 );
+		for ( size_t I = 0; I < m_vGroups.size(); ++I ) {
+			const size_t sCol = I % sCols;
+			const int iX = int( sCol ) * (iColW + iGap);
+			int & iY = vY[sCol];
+			if ( iY ) { iY += Scale( 14 ); }
+			vCells.push_back( { I, SIZE_MAX, LSW_RECT( iX, iY, iX + iColW, iY + TitleHeight() ) } );
+			iY += TitleHeight();
+			for ( size_t J = 0; J < m_vGroups[I].vProperties.size(); ++J ) {
+				vCells.push_back( { I, J, LSW_RECT( iX, iY, iX + iColW, iY + PropertyHeight() ) } );
+				iY += PropertyHeight();
+			}
+		}
+		_iHeight = 0;
+		for ( auto aY : vY ) { _iHeight = std::max( _iHeight, aY ); }
+		return vCells;
+	}
+
+	/**
+	 * Finds the pair at a point.
+	 *
+	 * \param _iX The horizontal position in client coordinates.
+	 * \param _iY The vertical position in client coordinates.
+	 * \param _sGroup Receives the group.
+	 * \param _sProp Receives the pair.
+	 * \return Returns true if a pair is at the point.
+	 **/
+	bool CPePropertyGrid::HitTest( int _iX, int _iY, size_t &_sGroup, size_t &_sProp ) const {
+		_sGroup = _sProp = SIZE_MAX;
+		int iH = 0;
+		const std::vector<MX_CELL> vCells = Arrange( int( ClientRect().Width() ), iH );
+		for ( auto & aCell : vCells ) {
+			if ( aCell.sProp == SIZE_MAX ) { continue; }
+			if ( _iX >= aCell.rRect.left && _iX < aCell.rRect.right && _iY >= aCell.rRect.top && _iY < aCell.rRect.bottom ) {
+				_sGroup = aCell.sGroup;
+				_sProp = aCell.sProp;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Gets the height of the title of a group.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPePropertyGrid::TitleHeight() {
+		return FontHeight( MX_F_SMALL ) + Scale( 10 );
+	}
+
+	/**
+	 * Gets the height of a pair.
+	 *
+	 * \return Returns the height in pixels.
+	 **/
+	int CPePropertyGrid::PropertyHeight() {
+		return std::max( FontHeight( MX_F_NORMAL ), FontHeight( MX_F_MONO ) ) + Scale( 10 );
+	}
+
+	/**
+	 * Draws the control.
+	 **/
+	void CPePropertyGrid::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
+		const MX_COLORS & cColors = Colors();
+		int iH = 0;
+		const std::vector<MX_CELL> vCells = Arrange( int( _rClient.Width() ), iH );
+		const COLORREF crLine = Blend( cColors.crBack, cColors.crBorder, 0.55 );
+		for ( auto & aCell : vCells ) {
+			const MX_GROUP & gGroup = m_vGroups[aCell.sGroup];
+			if ( aCell.sProp == SIZE_MAX ) {
+				LSW_RECT rTitle = aCell.rRect;
+				Text( _hDc, gGroup.swsTitle.c_str(), rTitle, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+				LSW_RECT rLine( rTitle.left, rTitle.bottom - 1, rTitle.right, rTitle.bottom );
+				::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( cColors.crBorder ) );
+				continue;
+			}
+			const MX_PROPERTY & pProp = gGroup.vProperties[aCell.sProp];
+			LSW_RECT rRow = aCell.rRect;
+			if ( aCell.sGroup == m_sHotGroup && aCell.sProp == m_sHotProp ) {
+				::FillRect( _hDc, &rRow, lsw::CBase::BrushCache().Brush( cColors.crHover ) );
+			}
+			LSW_RECT rLine( rRow.left, rRow.bottom - 1, rRow.right, rRow.bottom );
+			::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( crLine ) );
+			const int iLabelW = std::min( Scale( 150 ), int( rRow.Width() ) * 2 / 5 );
+			LSW_RECT rLabel( rRow.left + Scale( 4 ), rRow.top, rRow.left + iLabelW, rRow.bottom );
+			Text( _hDc, pProp.swsLabel.c_str(), rLabel, MX_F_NORMAL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			LSW_RECT rValue( rRow.left + iLabelW + Scale( 8 ), rRow.top, rRow.right - Scale( 4 ), rRow.bottom );
+			Text( _hDc, pProp.swsValue.c_str(), rValue, pProp.bMono ? MX_F_MONO : MX_F_NORMAL, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+	}
+
+	/**
+	 * WM_MOUSEMOVE.
+	 **/
+	CWidget::LSW_HANDLED CPePropertyGrid::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		TrackMouse();
+		size_t sGroup, sProp;
+		HitTest( _pCursorPos.x, _pCursorPos.y, sGroup, sProp );
+		if ( sGroup != m_sHotGroup || sProp != m_sHotProp ) {
+			m_sHotGroup = sGroup;
+			m_sHotProp = sProp;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_MOUSELEAVE.
+	 **/
+	CWidget::LSW_HANDLED CPePropertyGrid::MouseLeave() {
+		CPeControl::MouseLeave();
+		if ( m_sHotGroup != SIZE_MAX ) {
+			m_sHotGroup = m_sHotProp = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_LBUTTONDBLCLK.
+	 **/
+	CWidget::LSW_HANDLED CPePropertyGrid::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		size_t sGroup, sProp;
+		if ( HitTest( _pCursorPos.x, _pCursorPos.y, sGroup, sProp ) ) { CopyText( Wnd(), m_vGroups[sGroup].vProperties[sProp].swsValue ); }
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * WM_CONTEXTMENU.
+	 **/
+	CWidget::LSW_HANDLED CPePropertyGrid::ContextMenu( CWidget * /*_pwControl*/, INT _iX, INT _iY ) {
+		size_t sGroup = SIZE_MAX, sProp = SIZE_MAX;
+		if ( _iX != -1 || _iY != -1 ) {
+			POINT pPt = { _iX, _iY };
+			::ScreenToClient( Wnd(), &pPt );
+			HitTest( pPt.x, pPt.y, sGroup, sProp );
+		}
+		else {
+			POINT pPt = { 0, 0 };
+			::ClientToScreen( Wnd(), &pPt );
+			_iX = pPt.x;
+			_iY = pPt.y;
+		}
+		const bool bProp = sGroup < m_vGroups.size() && sProp < m_vGroups[sGroup].vProperties.size();
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return LSW_H_HANDLED; }
+		const CSecureWString swsCopy = _DEC_WS_3B6187DD__Copy_Value;
+		const CSecureWString swsCopyBoth = _DEC_WS_07618232_Copy__Label_and_Value;
+		const CSecureWString swsCopyAll = _DEC_WS_04D2B449_Copy__All_Properties;
+		::AppendMenuW( hMenu, MF_STRING | (bProp ? 0 : MF_GRAYED), 1, swsCopy.c_str() );
+		::AppendMenuW( hMenu, MF_STRING | (bProp ? 0 : MF_GRAYED), 2, swsCopyBoth.c_str() );
+		::AppendMenuW( hMenu, MF_STRING | (m_vGroups.size() ? 0 : MF_GRAYED), 3, swsCopyAll.c_str() );
+		const int iCmd = int( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, _iX, _iY, 0, Wnd(), NULL ) );
+		::DestroyMenu( hMenu );
+		if ( iCmd == 1 && bProp ) { CopyText( Wnd(), m_vGroups[sGroup].vProperties[sProp].swsValue ); }
+		else if ( iCmd == 2 && bProp ) {
+			CSecureWString swsText = m_vGroups[sGroup].vProperties[sProp].swsLabel;
+			swsText.push_back( L':' );
+			swsText.push_back( L' ' );
+			swsText += m_vGroups[sGroup].vProperties[sProp].swsValue;
+			CopyText( Wnd(), swsText );
+		}
+		else if ( iCmd == 3 ) { CopyText( Wnd(), ToText() ); }
+		return LSW_H_HANDLED;
+	}
+
+}	// namespace mx

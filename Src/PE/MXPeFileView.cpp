@@ -1,4 +1,5 @@
 #include "MXPeFileView.h"
+#include "MXPeFormat.h"
 #include "../Layouts/MXLayoutManager.h"
 
 #include <Base/LSWBase.h>
@@ -33,6 +34,22 @@ namespace mx {
 				iItem.wcIcon = _wcIcon;
 				iItem.swsText = _swsText;
 				iItem.bEnabled = PageImplemented( _ui32Page );
+				switch ( _ui32Page ) {
+					case MX_P_SECTIONS : {
+						iItem.swsBadge = CPeFormat::Dec( m_ppoPeObject->Sections().size() );
+						break;
+					}
+					case MX_P_IMPORTS : {
+						const uint64_t ui64Dlls = uint64_t( m_ppoPeObject->ImportDllCount() ) + m_ppoPeObject->DelayImportDllCount();
+						if ( ui64Dlls ) { iItem.swsBadge = CPeFormat::Dec( ui64Dlls ); }
+						break;
+					}
+					case MX_P_EXPORTS : {
+						if ( m_ppoPeObject->ExportCount() ) { iItem.swsBadge = CPeFormat::Dec( m_ppoPeObject->ExportCount() ); }
+						break;
+					}
+					default : {}
+				}
 				vItems.push_back( iItem );
 			};
 			fHeading( _DEC_WS_BA0ADBA4_FILE );
@@ -83,7 +100,12 @@ namespace mx {
 			if ( !m_ptlvTree ) { return false; }
 			m_ptlvTree->InitControl( m_ptlvTree->Wnd() );
 
+			m_pspSections = new( std::nothrow ) CPeSectionsPage( ChildLayout( MX_CI_SECTIONS, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pspSections ) { return false; }
+			::ShowWindow( m_pspSections->Wnd(), SW_HIDE );
+
 			m_popOverview->SetPeObject( m_ppoPeObject );
+			m_pspSections->SetPeObject( m_ppoPeObject );
 		}
 		catch ( ... ) { return false; }
 		Layout();
@@ -105,9 +127,11 @@ namespace mx {
 		if ( m_pnlNav ) { m_pnlNav->SetSelectedId( _ui32Page, false ); }
 		if ( m_popOverview ) { ::ShowWindow( m_popOverview->Wnd(), _ui32Page == MX_P_OVERVIEW ? SW_SHOW : SW_HIDE ); }
 		if ( m_ptlvTree ) { ::ShowWindow( m_ptlvTree->Wnd(), _ui32Page == MX_P_STRUCTURE ? SW_SHOW : SW_HIDE ); }
+		if ( m_pspSections ) { ::ShowWindow( m_pspSections->Wnd(), _ui32Page == MX_P_SECTIONS ? SW_SHOW : SW_HIDE ); }
 		if ( _bFocus ) {
 			if ( _ui32Page == MX_P_OVERVIEW && m_popOverview ) { ::SetFocus( m_popOverview->Wnd() ); }
 			else if ( _ui32Page == MX_P_STRUCTURE && m_ptlvTree ) { ::SetFocus( m_ptlvTree->Wnd() ); }
+			else if ( _ui32Page == MX_P_SECTIONS && m_pspSections ) { ::SetFocus( m_pspSections->Wnd() ); }
 		}
 		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
 		return true;
@@ -123,6 +147,7 @@ namespace mx {
 		const int iH = int( rClient.Height() );
 		if ( m_pnlNav ) { m_pnlNav->Place( 0, 0, iNav, iH ); }
 		if ( m_popOverview ) { m_popOverview->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pspSections ) { m_pspSections->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
 	}
 

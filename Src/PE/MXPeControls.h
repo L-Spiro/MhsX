@@ -33,6 +33,7 @@ namespace mx {
 			MX_F_HEADING,												/**< A larger semibold font (headings). */
 			MX_F_TITLE,													/**< A large bold font (titles). */
 			MX_F_ICON,													/**< The icon font (Segoe MDL2 Assets), or NULL if it is not installed. */
+			MX_F_MONO,													/**< A monospaced font (Consolas) for addresses and sizes. */
 			MX_F_TOTAL
 		};
 
@@ -217,6 +218,8 @@ namespace mx {
 		bool															m_bFocused = false;
 		/** True while the mouse is tracked for WM_MOUSELEAVE. */
 		bool															m_bTrackingMouse = false;
+		/** True if the control was created with WS_VSCROLL (the scroll bar is hidden while the content fits). */
+		bool															m_bCanScroll = false;
 
 		/** The window class shared by all PE Works controls. */
 		static ATOM														m_aAtom;
@@ -340,6 +343,7 @@ namespace mx {
 			CSecureWString												swsText;									/**< The text. */
 			bool														bEnabled = true;							/**< If false, the item is grayed and cannot be selected. */
 			bool														bHeading = false;							/**< If true, the item is a group heading. */
+			CSecureWString												swsBadge;									/**< A count shown at the right of the item, or an empty string. */
 		};
 
 

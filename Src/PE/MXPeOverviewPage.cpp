@@ -1,4 +1,5 @@
 #include "MXPeOverviewPage.h"
+#include "MXPeFormat.h"
 #include "../Utilities/MXUtilities.h"
 
 #include <Base/LSWBase.h>
@@ -7,225 +8,6 @@
 #include <cmath>
 
 namespace mx {
-
-	namespace {
-
-		/**
-		 * Formats a number in hexadecimal.
-		 *
-		 * \param _ui64Value The number.
-		 * \param _ui32Digits The minimum number of digits.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												Hex( uint64_t _ui64Value, uint32_t _ui32Digits ) {
-			std::wstring wsTmp;
-			CUtilities::ToHex( _ui64Value, wsTmp, _ui32Digits );
-			return CSecureWString( wsTmp );
-		}
-
-		/**
-		 * Formats a number in decimal with digit grouping.
-		 *
-		 * \param _ui64Value The number.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												Dec( uint64_t _ui64Value ) {
-			const std::wstring wsDigits = std::to_wstring( _ui64Value );
-			CSecureWString swsRet;
-			for ( size_t I = 0; I < wsDigits.size(); ++I ) {
-				if ( I && ((wsDigits.size() - I) % 3) == 0 ) { swsRet.push_back( L',' ); }
-				swsRet.push_back( wsDigits[I] );
-			}
-			return swsRet;
-		}
-
-		/**
-		 * Formats a non-negative number with a fixed number of decimals.
-		 *
-		 * \param _dValue The number.
-		 * \param _ui32Decimals The number of decimals (0-6).
-		 * \return Returns the text.
-		 **/
-		CSecureWString												Fixed( double _dValue, uint32_t _ui32Decimals ) {
-			if ( !(_dValue >= 0.0) ) { _dValue = 0.0; }
-			_ui32Decimals = std::min<uint32_t>( _ui32Decimals, 6 );
-			uint64_t ui64Scale = 1;
-			for ( uint32_t I = 0; I < _ui32Decimals; ++I ) { ui64Scale *= 10; }
-			const uint64_t ui64Scaled = uint64_t( std::llround( _dValue * double( ui64Scale ) ) );
-			CSecureWString swsRet = Dec( ui64Scaled / ui64Scale );
-			if ( _ui32Decimals ) {
-				swsRet.push_back( L'.' );
-				std::wstring wsFrac = std::to_wstring( ui64Scaled % ui64Scale );
-				while ( wsFrac.size() < _ui32Decimals ) { wsFrac.insert( wsFrac.begin(), L'0' ); }
-				swsRet += wsFrac;
-			}
-			return swsRet;
-		}
-
-		/**
-		 * Formats a size in bytes, adding the size in KB, MB, or GB when it is large.
-		 *
-		 * \param _ui64Bytes The size.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												SizeText( uint64_t _ui64Bytes ) {
-			CSecureWString swsBytes = Dec( _ui64Bytes );
-			swsBytes += (_ui64Bytes == 1) ? _DEC_WS_BB679D6B__byte : _DEC_WS_C1D51046__bytes;
-			if ( _ui64Bytes < 1024 ) { return swsBytes; }
-			CSecureWString swsRet;
-			if ( _ui64Bytes < 1024ULL * 1024ULL ) {
-				swsRet = Fixed( double( _ui64Bytes ) / 1024.0, 2 );
-				swsRet += _DEC_WS_4C532980__KB;
-			}
-			else if ( _ui64Bytes < 1024ULL * 1024ULL * 1024ULL ) {
-				swsRet = Fixed( double( _ui64Bytes ) / (1024.0 * 1024.0), 2 );
-				swsRet += _DEC_WS_1A098E06__MB;
-			}
-			else {
-				swsRet = Fixed( double( _ui64Bytes ) / (1024.0 * 1024.0 * 1024.0), 2 );
-				swsRet += _DEC_WS_E0E6668C__GB;
-			}
-			swsRet.push_back( L' ' );
-			swsRet.push_back( L'(' );
-			swsRet += swsBytes;
-			swsRet.push_back( L')' );
-			return swsRet;
-		}
-
-		/**
-		 * Appends a number padded with zeros.
-		 *
-		 * \param _swsText The text to which to append.
-		 * \param _ui32Value The number.
-		 * \param _ui32Width The minimum number of digits.
-		 **/
-		void														AppendPadded( CSecureWString &_swsText, uint32_t _ui32Value, uint32_t _ui32Width ) {
-			std::wstring wsNum = std::to_wstring( _ui32Value );
-			while ( wsNum.size() < _ui32Width ) { wsNum.insert( wsNum.begin(), L'0' ); }
-			_swsText += wsNum;
-		}
-
-		/**
-		 * Formats a version as major.minor.
-		 *
-		 * \param _ui32Major The major version.
-		 * \param _ui32Minor The minor version.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												Version2( uint32_t _ui32Major, uint32_t _ui32Minor ) {
-			CSecureWString swsRet = CSecureWString( std::to_wstring( _ui32Major ) );
-			swsRet.push_back( L'.' );
-			swsRet += std::to_wstring( _ui32Minor );
-			return swsRet;
-		}
-
-		/**
-		 * Formats a 64-bit version (two 32-bit halves) as a.b.c.d.
-		 *
-		 * \param _ui32Ms The high 32 bits.
-		 * \param _ui32Ls The low 32 bits.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												Version4( uint32_t _ui32Ms, uint32_t _ui32Ls ) {
-			CSecureWString swsRet = Version2( _ui32Ms >> 16, _ui32Ms & 0xFFFF );
-			swsRet.push_back( L'.' );
-			swsRet += Version2( _ui32Ls >> 16, _ui32Ls & 0xFFFF );
-			return swsRet;
-		}
-
-		/**
-		 * Formats bytes as lowercase hexadecimal with no separators.
-		 *
-		 * \param _pui8Bytes The bytes.
-		 * \param _sLen The number of bytes.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												HexBytes( const uint8_t * _pui8Bytes, size_t _sLen ) {
-			CSecureWString swsRet;
-			for ( size_t I = 0; I < _sLen; ++I ) {
-				const uint8_t ui8Hi = _pui8Bytes[I] >> 4, ui8Lo = _pui8Bytes[I] & 0xF;
-				swsRet.push_back( wchar_t( ui8Hi < 10 ? L'0' + ui8Hi : L'a' + ui8Hi - 10 ) );
-				swsRet.push_back( wchar_t( ui8Lo < 10 ? L'0' + ui8Lo : L'a' + ui8Lo - 10 ) );
-			}
-			return swsRet;
-		}
-
-		/**
-		 * Converts a UNIX time stamp to text (UTC).
-		 *
-		 * \param _ui32Time The time stamp.
-		 * \return Returns the text.
-		 **/
-		CSecureWString												DateText( uint32_t _ui32Time ) {
-			ULARGE_INTEGER uiTime;
-			uiTime.QuadPart = (uint64_t( _ui32Time ) + 11644473600ULL) * 10000000ULL;
-			FILETIME ftTime;
-			ftTime.dwLowDateTime = uiTime.LowPart;
-			ftTime.dwHighDateTime = uiTime.HighPart;
-			SYSTEMTIME stTime = {};
-			if ( !::FileTimeToSystemTime( &ftTime, &stTime ) ) { return Hex( _ui32Time, 8 ); }
-			CSecureWString swsRet;
-			AppendPadded( swsRet, stTime.wYear, 4 );
-			swsRet.push_back( L'-' );
-			AppendPadded( swsRet, stTime.wMonth, 2 );
-			swsRet.push_back( L'-' );
-			AppendPadded( swsRet, stTime.wDay, 2 );
-			swsRet.push_back( L' ' );
-			AppendPadded( swsRet, stTime.wHour, 2 );
-			swsRet.push_back( L':' );
-			AppendPadded( swsRet, stTime.wMinute, 2 );
-			swsRet.push_back( L':' );
-			AppendPadded( swsRet, stTime.wSecond, 2 );
-			swsRet += _DEC_WS_DA031403__UTC;
-			return swsRet;
-		}
-
-		/**
-		 * Gets the current time as a UNIX time stamp.
-		 *
-		 * \return Returns the current time.
-		 **/
-		uint64_t													NowUnix() {
-			FILETIME ftNow;
-			::GetSystemTimeAsFileTime( &ftNow );
-			ULARGE_INTEGER uiNow;
-			uiNow.LowPart = ftNow.dwLowDateTime;
-			uiNow.HighPart = ftNow.dwHighDateTime;
-			return uiNow.QuadPart / 10000000ULL - 11644473600ULL;
-		}
-
-		/**
-		 * Converts UTF-8 text to UTF-16.
-		 *
-		 * \param _sText The UTF-8 text.
-		 * \return Returns the UTF-16 text.
-		 **/
-		CSecureWString												Wide( const std::string &_sText ) {
-			try {
-				return CSecureWString( ee::CExpEval::StringToWString( _sText ) );
-			}
-			catch ( ... ) { return CSecureWString(); }
-		}
-
-		/**
-		 * Joins two pieces of text with a separator.
-		 *
-		 * \param _swsA The first piece.
-		 * \param _wcSep The separator character (a space is added after it).
-		 * \param _swsB The second piece.
-		 * \return Returns the joined text.
-		 **/
-		CSecureWString												Join( const CSecureWString &_swsA, wchar_t _wcSep, const CSecureWString &_swsB ) {
-			if ( _swsA.empty() ) { return _swsB; }
-			if ( _swsB.empty() ) { return _swsA; }
-			CSecureWString swsRet = _swsA;
-			swsRet.push_back( _wcSep );
-			swsRet.push_back( L' ' );
-			swsRet += _swsB;
-			return swsRet;
-		}
-
-	}	// namespace
 
 	// == Functions.
 	/**
@@ -246,9 +28,9 @@ namespace mx {
 			m_swsSubtitle = CSecureWString( wsPath );
 
 			m_vBadges.push_back( { m_ppoPeObject->Is64() ? _DEC_WS_351A6621_PE32_ : _DEC_WS_A0A4AB25_PE32, MX_S_NONE } );
-			m_vBadges.push_back( { MachineName( m_ppoPeObject->CoffHeader().Machine ), MX_S_NONE } );
+			m_vBadges.push_back( { CPeFormat::MachineName( m_ppoPeObject->CoffHeader().Machine ), MX_S_NONE } );
 			m_vBadges.push_back( { FileKind(), MX_S_NONE } );
-			m_vBadges.push_back( { SubsystemName( m_ppoPeObject->Subsystem() ), MX_S_NONE } );
+			m_vBadges.push_back( { CPeFormat::SubsystemName( m_ppoPeObject->Subsystem() ), MX_S_NONE } );
 			if ( m_ppoPeObject->IsDotNet() ) { m_vBadges.push_back( { _DEC_WS_FAA58976__NET, MX_S_NONE } ); }
 			if ( m_ppoPeObject->Certificates().size() ) { m_vBadges.push_back( { _DEC_WS_1917DDF5_Signed, MX_S_GOOD } ); }
 			size_t sErrors = 0, sWarnings = 0;
@@ -256,8 +38,8 @@ namespace mx {
 				if ( aFinding.fsSeverity == CPeObject::MX_FS_ERROR ) { ++sErrors; }
 				else if ( aFinding.fsSeverity == CPeObject::MX_FS_WARNING ) { ++sWarnings; }
 			}
-			if ( sErrors ) { m_vBadges.push_back( { Dec( sErrors ) + (sErrors == 1 ? _DEC_WS_2D91EFF9__error : _DEC_WS_DF42145C__errors), MX_S_BAD } ); }
-			if ( sWarnings ) { m_vBadges.push_back( { Dec( sWarnings ) + (sWarnings == 1 ? _DEC_WS_4176FE87__warning : _DEC_WS_6893AF76__warnings), MX_S_WARNING } ); }
+			if ( sErrors ) { m_vBadges.push_back( { CPeFormat::Dec( sErrors ) + (sErrors == 1 ? _DEC_WS_2D91EFF9__error : _DEC_WS_DF42145C__errors), MX_S_BAD } ); }
+			if ( sWarnings ) { m_vBadges.push_back( { CPeFormat::Dec( sWarnings ) + (sWarnings == 1 ? _DEC_WS_4176FE87__warning : _DEC_WS_6893AF76__warnings), MX_S_WARNING } ); }
 
 			BuildSummary();
 			BuildVersion();
@@ -493,18 +275,18 @@ namespace mx {
 
 		{
 			CSecureWString swsNote = poPe.Is64() ? _DEC_WS_CD1C5633_64_bit : _DEC_WS_12913220_32_bit;
-			if ( !poPe.Is64() && (poPe.CoffHeader().Characteristics & MX_IMAGE_FILE_LARGE_ADDRESS_AWARE) ) { swsNote = Join( swsNote, L',', _DEC_WS_193A75EF_large_address_aware ); }
-			AddTile( _DEC_WS_DAB8E618_Machine, MachineName( poPe.CoffHeader().Machine ), swsNote );
+			if ( !poPe.Is64() && (poPe.CoffHeader().Characteristics & MX_IMAGE_FILE_LARGE_ADDRESS_AWARE) ) { swsNote = CPeFormat::Join( swsNote, L',', _DEC_WS_193A75EF_large_address_aware ); }
+			AddTile( _DEC_WS_DAB8E618_Machine, CPeFormat::MachineName( poPe.CoffHeader().Machine ), swsNote );
 		}
 		AddTile( _DEC_WS_D91677E9_Format, poPe.Is64() ? _DEC_WS_351A6621_PE32_ : _DEC_WS_A0A4AB25_PE32, FileKind() );
 		{
 			uint16_t ui16Maj, ui16Min;
 			poPe.SubsystemVersion( ui16Maj, ui16Min );
-			AddTile( _DEC_WS_2DC01B0D_Subsystem, SubsystemName( poPe.Subsystem() ), _DEC_WS_4DD54AB1_Subsystem_version_ + Version2( ui16Maj, ui16Min ) );
+			AddTile( _DEC_WS_2DC01B0D_Subsystem, CPeFormat::SubsystemName( poPe.Subsystem() ), _DEC_WS_4DD54AB1_Subsystem_version_ + CPeFormat::Version2( ui16Maj, ui16Min ) );
 		}
 		{
 			const bool bAslr = (poPe.DllCharacteristics() & MX_IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE) != 0;
-			AddTile( _DEC_WS_06516031_Image_base, Hex( poPe.ImageBase(), 8 ), bAslr ? _DEC_WS_B0280511_Relocatable__ASLR_ : _DEC_WS_9581823C_Fixed_base, bAslr ? MX_S_GOOD : MX_S_NEUTRAL );
+			AddTile( _DEC_WS_06516031_Image_base, CPeFormat::Hex( poPe.ImageBase(), 8 ), bAslr ? _DEC_WS_B0280511_Relocatable__ASLR_ : _DEC_WS_9581823C_Fixed_base, bAslr ? MX_S_GOOD : MX_S_NEUTRAL );
 		}
 		{
 			const uint32_t ui32Entry = poPe.WinHeader().AddressOfEntryPoint;
@@ -525,7 +307,7 @@ namespace mx {
 					}
 				}
 			}
-			AddTile( _DEC_WS_1FC37F32_Entry_point_RVA, Hex( ui32Entry, 8 ), swsNote, sStatus );
+			AddTile( _DEC_WS_1FC37F32_Entry_point_RVA, CPeFormat::Hex( ui32Entry, 8 ), swsNote, sStatus );
 		}
 		{
 			CSecureWString swsNames;
@@ -534,14 +316,14 @@ namespace mx {
 					swsNames += _DEC_WS_8723F52F______;
 					break;
 				}
-				swsNames = Join( swsNames, L',', SectionNameW( I ) );
+				swsNames = CPeFormat::Join( swsNames, L',', SectionNameW( I ) );
 			}
-			AddTile( _DEC_WS_D2E021CE_Sections, Dec( poPe.Sections().size() ), swsNames );
+			AddTile( _DEC_WS_D2E021CE_Sections, CPeFormat::Dec( poPe.Sections().size() ), swsNames );
 		}
 		{
 			CSecureWString swsLinker = CSecureWString( std::to_wstring( poPe.WinHeader().MajorLinkerVersion ) );
 			swsLinker.push_back( L'.' );
-			AppendPadded( swsLinker, poPe.WinHeader().MinorLinkerVersion, 2 );
+			CPeFormat::AppendPadded( swsLinker, poPe.WinHeader().MinorLinkerVersion, 2 );
 			CSecureWString swsNote;
 			MX_STATUS sStatus = MX_S_NONE;
 			const CSecureWString swsTool = Toolchain( swsNote, sStatus );
@@ -551,19 +333,19 @@ namespace mx {
 		{
 			const uint32_t ui32Time = poPe.CoffHeader().TimeDateStamp;
 			if ( !ui32Time ) { AddTile( _DEC_WS_A515C2B0_Time_stamp, _DEC_WS_C5CF792A_Not_set ); }
-			else if ( uint64_t( ui32Time ) > NowUnix() + 86400ULL ) {
-				AddTile( _DEC_WS_A515C2B0_Time_stamp, Hex( ui32Time, 8 ), _DEC_WS_94D9B2EB_In_the_future__likely_a_reproducible_build_hash, MX_S_NEUTRAL );
+			else if ( uint64_t( ui32Time ) > CPeFormat::NowUnix() + 86400ULL ) {
+				AddTile( _DEC_WS_A515C2B0_Time_stamp, CPeFormat::Hex( ui32Time, 8 ), _DEC_WS_94D9B2EB_In_the_future__likely_a_reproducible_build_hash, MX_S_NEUTRAL );
 			}
-			else { AddTile( _DEC_WS_A515C2B0_Time_stamp, DateText( ui32Time ), Hex( ui32Time, 8 ) ); }
+			else { AddTile( _DEC_WS_A515C2B0_Time_stamp, CPeFormat::DateText( ui32Time ), CPeFormat::Hex( ui32Time, 8 ) ); }
 		}
-		AddTile( _DEC_WS_426331F8_Size_of_image, SizeText( poPe.SizeOfImage() ), _DEC_WS_7D78A9E1_Headers__ + SizeText( poPe.SizeOfHeaders() ) );
-		AddTile( _DEC_WS_874FB9B9_File_size, SizeText( poPe.FileSize() ) );
+		AddTile( _DEC_WS_426331F8_Size_of_image, CPeFormat::SizeText( poPe.SizeOfImage() ), _DEC_WS_7D78A9E1_Headers__ + CPeFormat::SizeText( poPe.SizeOfHeaders() ) );
+		AddTile( _DEC_WS_874FB9B9_File_size, CPeFormat::SizeText( poPe.FileSize() ) );
 		{
 			const uint32_t ui32Stored = poPe.StoredChecksum();
-			if ( !poPe.FileStatsComputed() ) { AddTile( _DEC_WS_2719BDCC_Checksum, Hex( ui32Stored, 8 ), _DEC_WS_D6A7B85E_Could_not_be_checked, MX_S_NEUTRAL ); }
-			else if ( !ui32Stored ) { AddTile( _DEC_WS_2719BDCC_Checksum, _DEC_WS_C5CF792A_Not_set, _DEC_WS_B807BFE0_Computed__ + Hex( poPe.FileChecksum(), 8 ), MX_S_NEUTRAL ); }
-			else if ( ui32Stored == poPe.FileChecksum() ) { AddTile( _DEC_WS_2719BDCC_Checksum, Hex( ui32Stored, 8 ), _DEC_WS_4DC61AFB_Valid, MX_S_GOOD ); }
-			else { AddTile( _DEC_WS_2719BDCC_Checksum, Hex( ui32Stored, 8 ), _DEC_WS_455B0E11_Mismatch__computed_ + Hex( poPe.FileChecksum(), 8 ), MX_S_WARNING ); }
+			if ( !poPe.FileStatsComputed() ) { AddTile( _DEC_WS_2719BDCC_Checksum, CPeFormat::Hex( ui32Stored, 8 ), _DEC_WS_D6A7B85E_Could_not_be_checked, MX_S_NEUTRAL ); }
+			else if ( !ui32Stored ) { AddTile( _DEC_WS_2719BDCC_Checksum, _DEC_WS_C5CF792A_Not_set, _DEC_WS_B807BFE0_Computed__ + CPeFormat::Hex( poPe.FileChecksum(), 8 ), MX_S_NEUTRAL ); }
+			else if ( ui32Stored == poPe.FileChecksum() ) { AddTile( _DEC_WS_2719BDCC_Checksum, CPeFormat::Hex( ui32Stored, 8 ), _DEC_WS_4DC61AFB_Valid, MX_S_GOOD ); }
+			else { AddTile( _DEC_WS_2719BDCC_Checksum, CPeFormat::Hex( ui32Stored, 8 ), _DEC_WS_455B0E11_Mismatch__computed_ + CPeFormat::Hex( poPe.FileChecksum(), 8 ), MX_S_WARNING ); }
 		}
 		{
 			uint16_t ui16Maj, ui16Min;
@@ -584,7 +366,7 @@ namespace mx {
 				case 0x000A0000 : { swsName = _DEC_WS_D449D85A_Windows_10_or_later; break; }
 				default : {}
 			}
-			AddTile( _DEC_WS_42141714_Minimum_OS_version, Version2( ui16Maj, ui16Min ), swsName );
+			AddTile( _DEC_WS_42141714_Minimum_OS_version, CPeFormat::Version2( ui16Maj, ui16Min ), swsName );
 		}
 		{
 			const CPeObject::MX_DEBUG_INFO * pdiCodeView = nullptr;
@@ -599,29 +381,29 @@ namespace mx {
 				const char cSlashes[] = { '\\', '/', '\0' };
 				const size_t sSlash = sPath.find_last_of( cSlashes );
 				CSecureWString swsNote = (pdiCodeView->bRsds ? _DEC_WS_48CD0293_RSDS : _DEC_WS_C9159EA2_NB10);
-				swsNote += _DEC_WS_ED8BB903___age_ + Dec( pdiCodeView->ui32Age );
-				AddTile( _DEC_WS_098264DC_Debug_information, Wide( sSlash == std::string::npos ? sPath : sPath.substr( sSlash + 1 ) ), swsNote );
+				swsNote += _DEC_WS_ED8BB903___age_ + CPeFormat::Dec( pdiCodeView->ui32Age );
+				AddTile( _DEC_WS_098264DC_Debug_information, CPeFormat::Wide( sSlash == std::string::npos ? sPath : sPath.substr( sSlash + 1 ) ), swsNote );
 			}
 			else if ( poPe.DebugInfo().size() ) {
-				AddTile( _DEC_WS_098264DC_Debug_information, Dec( poPe.DebugInfo().size() ) + _DEC_WS_0B5C296A__debug_entries, _DEC_WS_8AA9F01F_No_PDB_reference );
+				AddTile( _DEC_WS_098264DC_Debug_information, CPeFormat::Dec( poPe.DebugInfo().size() ) + _DEC_WS_0B5C296A__debug_entries, _DEC_WS_8AA9F01F_No_PDB_reference );
 			}
 			else { AddTile( _DEC_WS_098264DC_Debug_information, _DEC_WS_DFA2AFF1_None ); }
 		}
 		if ( poPe.FileStatsComputed() ) {
 			const double dEntropy = poPe.FileEntropy();
 			const bool bHigh = dEntropy >= 7.2;
-			AddTile( _DEC_WS_31A8F9E1_Entropy, Fixed( dEntropy, 2 ) + _DEC_WS_588E91B4__bits_per_byte, bHigh ? _DEC_WS_D21FC0FC_High__likely_compressed_or_encrypted : CSecureWString(), bHigh ? MX_S_WARNING : MX_S_NONE );
+			AddTile( _DEC_WS_31A8F9E1_Entropy, CPeFormat::Fixed( dEntropy, 2 ) + _DEC_WS_588E91B4__bits_per_byte, bHigh ? _DEC_WS_D21FC0FC_High__likely_compressed_or_encrypted : CSecureWString(), bHigh ? MX_S_WARNING : MX_S_NONE );
 		}
 		{
 			if ( poPe.OverlaySize() ) {
-				CSecureWString swsNote = _DEC_WS_FE24A2DF_At_ + Hex( poPe.OverlayOffset(), 8 );
+				CSecureWString swsNote = _DEC_WS_FE24A2DF_At_ + CPeFormat::Hex( poPe.OverlayOffset(), 8 );
 				for ( auto & aCert : poPe.Certificates() ) {
 					if ( aCert.ui64FileOffset >= poPe.OverlayOffset() ) {
 						swsNote += _DEC_WS_851ABBF5___holds_the_certificate_table;
 						break;
 					}
 				}
-				AddTile( _DEC_WS_76420522_Overlay, SizeText( poPe.OverlaySize() ), swsNote );
+				AddTile( _DEC_WS_76420522_Overlay, CPeFormat::SizeText( poPe.OverlaySize() ), swsNote );
 			}
 			else { AddTile( _DEC_WS_76420522_Overlay, _DEC_WS_DFA2AFF1_None ); }
 		}
@@ -629,16 +411,16 @@ namespace mx {
 			uint16_t ui16Maj, ui16Min;
 			const uint32_t ui32Flags = poPe.ClrInfo( ui16Maj, ui16Min );
 			CSecureWString swsNote;
-			if ( ui32Flags & 0x1 ) { swsNote = Join( swsNote, L',', _DEC_WS_3439E68B_IL_only ); }
-			if ( ui32Flags & 0x2 ) { swsNote = Join( swsNote, L',', _DEC_WS_A3F9E4D6_32_bit_required ); }
-			if ( ui32Flags & 0x20000 ) { swsNote = Join( swsNote, L',', _DEC_WS_7C177520_32_bit_preferred ); }
-			if ( ui32Flags & 0x8 ) { swsNote = Join( swsNote, L',', _DEC_WS_C605F9C6_strong_name_signed ); }
-			AddTile( _DEC_WS_4DB3F18F_CLR_runtime, Version2( ui16Maj, ui16Min ), swsNote );
+			if ( ui32Flags & 0x1 ) { swsNote = CPeFormat::Join( swsNote, L',', _DEC_WS_3439E68B_IL_only ); }
+			if ( ui32Flags & 0x2 ) { swsNote = CPeFormat::Join( swsNote, L',', _DEC_WS_A3F9E4D6_32_bit_required ); }
+			if ( ui32Flags & 0x20000 ) { swsNote = CPeFormat::Join( swsNote, L',', _DEC_WS_7C177520_32_bit_preferred ); }
+			if ( ui32Flags & 0x8 ) { swsNote = CPeFormat::Join( swsNote, L',', _DEC_WS_C605F9C6_strong_name_signed ); }
+			AddTile( _DEC_WS_4DB3F18F_CLR_runtime, CPeFormat::Version2( ui16Maj, ui16Min ), swsNote );
 		}
 		if ( poPe.HasRichHeader() ) {
 			uint16_t ui16MaxBuild = 0;
 			for ( auto & aEntry : poPe.RichEntries() ) { ui16MaxBuild = std::max( ui16MaxBuild, aEntry.ui16Build ); }
-			AddTile( _DEC_WS_104ACC22_Rich_header, Dec( poPe.RichEntries().size() ) + _DEC_WS_8B33F6A2__tool_entries, _DEC_WS_244E29AB_Newest_tool_build__ + Dec( ui16MaxBuild ) );
+			AddTile( _DEC_WS_104ACC22_Rich_header, CPeFormat::Dec( poPe.RichEntries().size() ) + _DEC_WS_8B33F6A2__tool_entries, _DEC_WS_244E29AB_Newest_tool_build__ + CPeFormat::Dec( ui16MaxBuild ) );
 		}
 	}
 
@@ -682,13 +464,13 @@ namespace mx {
 		}
 		if ( viInfo.bHasFixed ) {
 			CSecureWString swsFlags;
-			if ( viInfo.ui32FileFlags & 0x01 ) { swsFlags = Join( swsFlags, L',', _DEC_WS_AD6468A3_Debug ); }
-			if ( viInfo.ui32FileFlags & 0x02 ) { swsFlags = Join( swsFlags, L',', _DEC_WS_96295662_Pre_release ); }
-			if ( viInfo.ui32FileFlags & 0x04 ) { swsFlags = Join( swsFlags, L',', _DEC_WS_4C4154EF_Patched ); }
-			if ( viInfo.ui32FileFlags & 0x08 ) { swsFlags = Join( swsFlags, L',', _DEC_WS_D8E35AC5_Private_build ); }
-			if ( viInfo.ui32FileFlags & 0x20 ) { swsFlags = Join( swsFlags, L',', _DEC_WS_5894A87B_Special_build ); }
-			AddTile( _DEC_WS_D0A56329_Fixed_file_version, Version4( viInfo.ui32FileVersionMs, viInfo.ui32FileVersionLs ),
-				_DEC_WS_B8AE3842_Product_ + Version4( viInfo.ui32ProductVersionMs, viInfo.ui32ProductVersionLs ) + (swsFlags.empty() ? CSecureWString() : CSecureWString( _DEC_WS_4605DD0F___ + swsFlags )) );
+			if ( viInfo.ui32FileFlags & 0x01 ) { swsFlags = CPeFormat::Join( swsFlags, L',', _DEC_WS_AD6468A3_Debug ); }
+			if ( viInfo.ui32FileFlags & 0x02 ) { swsFlags = CPeFormat::Join( swsFlags, L',', _DEC_WS_96295662_Pre_release ); }
+			if ( viInfo.ui32FileFlags & 0x04 ) { swsFlags = CPeFormat::Join( swsFlags, L',', _DEC_WS_4C4154EF_Patched ); }
+			if ( viInfo.ui32FileFlags & 0x08 ) { swsFlags = CPeFormat::Join( swsFlags, L',', _DEC_WS_D8E35AC5_Private_build ); }
+			if ( viInfo.ui32FileFlags & 0x20 ) { swsFlags = CPeFormat::Join( swsFlags, L',', _DEC_WS_5894A87B_Special_build ); }
+			AddTile( _DEC_WS_D0A56329_Fixed_file_version, CPeFormat::Version4( viInfo.ui32FileVersionMs, viInfo.ui32FileVersionLs ),
+				_DEC_WS_B8AE3842_Product_ + CPeFormat::Version4( viInfo.ui32ProductVersionMs, viInfo.ui32ProductVersionLs ) + (swsFlags.empty() ? CSecureWString() : CSecureWString( _DEC_WS_4605DD0F___ + swsFlags )) );
 			++sAdded;
 		}
 		if ( !sAdded ) { m_vBlocks.pop_back(); }
@@ -701,10 +483,10 @@ namespace mx {
 		const CPeObject & poPe = (*m_ppoPeObject);
 		if ( !poPe.FileStatsComputed() ) { return; }
 		AddHeading( _DEC_WS_18535DD1_Hashes );
-		AddTile( _DEC_WS_11F5C49E_SHA_256, HexBytes( poPe.Sha256(), 32 ), CSecureWString(), MX_S_NONE, true );
-		AddTile( _DEC_WS_E79D8FF6_SHA_1, HexBytes( poPe.Sha1(), 20 ), CSecureWString(), MX_S_NONE, true );
-		AddTile( _DEC_WS_45A589A3_MD5, HexBytes( poPe.Md5(), 16 ) );
-		AddTile( _DEC_WS_FF55531A_CRC_32, Hex( poPe.Crc32(), 8 ) );
+		AddTile( _DEC_WS_11F5C49E_SHA_256, CPeFormat::HexBytes( poPe.Sha256(), 32 ), CSecureWString(), MX_S_NONE, true );
+		AddTile( _DEC_WS_E79D8FF6_SHA_1, CPeFormat::HexBytes( poPe.Sha1(), 20 ), CSecureWString(), MX_S_NONE, true );
+		AddTile( _DEC_WS_45A589A3_MD5, CPeFormat::HexBytes( poPe.Md5(), 16 ) );
+		AddTile( _DEC_WS_FF55531A_CRC_32, CPeFormat::Hex( poPe.Crc32(), 8 ) );
 	}
 
 	/**
@@ -768,14 +550,14 @@ namespace mx {
 			sSeg.swsLabel = aPart.swsLabel;
 			sSeg.swsDetails = aPart.swsLabel;
 			sSeg.swsDetails += _DEC_WS_7857BD3E____;
-			sSeg.swsDetails += Hex( ui64Start, 8 );
+			sSeg.swsDetails += CPeFormat::Hex( ui64Start, 8 );
 			sSeg.swsDetails += _DEC_WS_DC48E5D5____;
-			sSeg.swsDetails += Hex( ui64End - 1, 8 );
+			sSeg.swsDetails += CPeFormat::Hex( ui64End - 1, 8 );
 			sSeg.swsDetails += _DEC_WS_60FC62FC____;
-			sSeg.swsDetails += SizeText( sSeg.ui64Size );
+			sSeg.swsDetails += CPeFormat::SizeText( sSeg.ui64Size );
 			if ( aPart.bEntropy ) {
 				sSeg.swsDetails += _DEC_WS_88A925E2____entropy_;
-				sSeg.swsDetails += Fixed( aPart.dEntropy, 2 );
+				sSeg.swsDetails += CPeFormat::Fixed( aPart.dEntropy, 2 );
 			}
 			vSegments.push_back( sSeg );
 			ui64Prev = ui64End;
@@ -783,7 +565,7 @@ namespace mx {
 
 		CPeLayoutBar * plbBar = new( std::nothrow ) CPeLayoutBar( ChildLayout( m_wNextId++ ), this );
 		if ( !plbBar ) { throw std::bad_alloc(); }
-		plbBar->SetSegments( vSegments, ui64Total, Hex( 0, 8 ), _DEC_WS_6B0575A5_EOF_ + Hex( ui64Total, 8 ), _DEC_WS_386FD084_Hover_over_the_bar_to_see_the_details_of_each_part_ );
+		plbBar->SetSegments( vSegments, ui64Total, CPeFormat::Hex( 0, 8 ), _DEC_WS_6B0575A5_EOF_ + CPeFormat::Hex( ui64Total, 8 ), _DEC_WS_386FD084_Hover_over_the_bar_to_see_the_details_of_each_part_ );
 		MX_BLOCK bBlock;
 		bBlock.btType = MX_BT_CONTROL;
 		bBlock.vControls.push_back( plbBar );
@@ -819,12 +601,12 @@ namespace mx {
 			fAdd( _DEC_WS_97A123EA_Security_cookie___GS_, poPe.SecurityCookie() != 0 );
 			if ( !poPe.Is64() ) {
 				if ( ui16Dll & MX_IMAGE_DLLCHARACTERISTICS_NO_SEH ) { vLines.push_back( { MX_S_NEUTRAL, _DEC_WS_CD80977C_SafeSEH, _DEC_WS_EA0D3DC5_Not_needed__no_SEH_ } ); }
-				else { fAdd( _DEC_WS_CD80977C_SafeSEH, poPe.SafeSehCount() != 0, poPe.SafeSehCount() ? Dec( poPe.SafeSehCount() ) + _DEC_WS_FF92AF77__handlers : CSecureWString() ); }
+				else { fAdd( _DEC_WS_CD80977C_SafeSEH, poPe.SafeSehCount() != 0, poPe.SafeSehCount() ? CPeFormat::Dec( poPe.SafeSehCount() ) + _DEC_WS_FF92AF77__handlers : CSecureWString() ); }
 			}
 			fAdd( _DEC_WS_5C53CF3B_Force_integrity_checks, (ui16Dll & MX_IMAGE_DLLCHARACTERISTICS_FORCE_INTEGRITY) != 0 );
 			fAdd( _DEC_WS_7B22908D_AppContainer, (ui16Dll & MX_IMAGE_DLLCHARACTERISTICS_APPCONTAINER) != 0 );
 			fAdd( _DEC_WS_E97C4949_Authenticode_signature, poPe.Certificates().size() != 0, poPe.Certificates().size() ? _DEC_WS_29788CC4_Present__not_verified_ : CSecureWString() );
-			AddExpander( _DEC_WS_CCD2481F_Security_and_mitigation_flags, Dec( sOn ) + _DEC_WS_CA3410D6__of_ + Dec( sTotal ) + _DEC_WS_51C1D9C5__enabled,
+			AddExpander( _DEC_WS_CCD2481F_Security_and_mitigation_flags, CPeFormat::Dec( sOn ) + _DEC_WS_CA3410D6__of_ + CPeFormat::Dec( sTotal ) + _DEC_WS_51C1D9C5__enabled,
 				sOn == sTotal ? MX_S_GOOD : (sOn * 2 >= sTotal ? MX_S_WARNING : MX_S_BAD), vLines );
 		}
 
@@ -832,20 +614,20 @@ namespace mx {
 			std::vector<CPeExpander::MX_LINE> vLines;
 			const uint32_t ui32Dlls = poPe.ImportDllCount();
 			const uint64_t ui64Funcs = poPe.ImportFunctionCount();
-			vLines.push_back( { MX_S_NONE, _DEC_WS_D80C535B_Imported_DLLs, Dec( ui32Dlls ) } );
-			vLines.push_back( { MX_S_NONE, _DEC_WS_4656C391_Imported_functions, Dec( ui64Funcs ) } );
-			vLines.push_back( { MX_S_NONE, _DEC_WS_1FD837DA_Delay_loaded_DLLs, Dec( poPe.DelayImportDllCount() ) } );
+			vLines.push_back( { MX_S_NONE, _DEC_WS_D80C535B_Imported_DLLs, CPeFormat::Dec( ui32Dlls ) } );
+			vLines.push_back( { MX_S_NONE, _DEC_WS_4656C391_Imported_functions, CPeFormat::Dec( ui64Funcs ) } );
+			vLines.push_back( { MX_S_NONE, _DEC_WS_1FD837DA_Delay_loaded_DLLs, CPeFormat::Dec( poPe.DelayImportDllCount() ) } );
 			vLines.push_back( { MX_S_NONE, _DEC_WS_D538DBF5_Bound_imports, poPe.HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT ) ? swsYes : swsNo } );
-			vLines.push_back( { MX_S_NONE, _DEC_WS_B950CF6A_Exported_functions, Dec( poPe.ExportCount() ) } );
-			vLines.push_back( { MX_S_NONE, _DEC_WS_988C1686_Exported_names, Dec( poPe.ExportNameCount() ) } );
+			vLines.push_back( { MX_S_NONE, _DEC_WS_B950CF6A_Exported_functions, CPeFormat::Dec( poPe.ExportCount() ) } );
+			vLines.push_back( { MX_S_NONE, _DEC_WS_988C1686_Exported_names, CPeFormat::Dec( poPe.ExportNameCount() ) } );
 			if ( poPe.ExportCount() ) {
 				std::string sName;
 				poPe.GetExportDllName( sName );
-				if ( sName.size() ) { vLines.push_back( { MX_S_NONE, _DEC_WS_24F63FFF_Export_DLL_name, Wide( sName ) } ); }
+				if ( sName.size() ) { vLines.push_back( { MX_S_NONE, _DEC_WS_24F63FFF_Export_DLL_name, CPeFormat::Wide( sName ) } ); }
 			}
-			vLines.push_back( { poPe.TlsCallbackCount() ? MX_S_WARNING : MX_S_NONE, _DEC_WS_725CFECD_TLS_callbacks, Dec( poPe.TlsCallbackCount() ) } );
-			CSecureWString swsSummary = Dec( ui64Funcs ) + _DEC_WS_AE1B593D__imports_from_ + Dec( ui32Dlls ) + (ui32Dlls == 1 ? _DEC_WS_D543588C__DLL : _DEC_WS_FFD54358__DLLs);
-			swsSummary += _DEC_WS_43865999___ + Dec( poPe.ExportCount() ) + (poPe.ExportCount() == 1 ? _DEC_WS_A19F51D5__export : _DEC_WS_ED167601__exports);
+			vLines.push_back( { poPe.TlsCallbackCount() ? MX_S_WARNING : MX_S_NONE, _DEC_WS_725CFECD_TLS_callbacks, CPeFormat::Dec( poPe.TlsCallbackCount() ) } );
+			CSecureWString swsSummary = CPeFormat::Dec( ui64Funcs ) + _DEC_WS_AE1B593D__imports_from_ + CPeFormat::Dec( ui32Dlls ) + (ui32Dlls == 1 ? _DEC_WS_D543588C__DLL : _DEC_WS_FFD54358__DLLs);
+			swsSummary += _DEC_WS_43865999___ + CPeFormat::Dec( poPe.ExportCount() ) + (poPe.ExportCount() == 1 ? _DEC_WS_A19F51D5__export : _DEC_WS_ED167601__exports);
 			AddExpander( _DEC_WS_F6F61213_Imported_and_exported_functions, swsSummary, MX_S_NONE, vLines );
 		}
 
@@ -859,17 +641,17 @@ namespace mx {
 					case 2 : { swsType = _DEC_WS_1D1C09AC_PKCS__7_SignedData; break; }
 					case 3 : { swsType = _DEC_WS_B4D48994_Reserved; break; }
 					case 4 : { swsType = _DEC_WS_0641317E_Terminal_Server_protocol_stack; break; }
-					default : { swsType = _DEC_WS_F273C258_Unknown_type_ + Hex( vCerts[I].ui16Type, 4 ); }
+					default : { swsType = _DEC_WS_F273C258_Unknown_type_ + CPeFormat::Hex( vCerts[I].ui16Type, 4 ); }
 				}
-				CSecureWString swsLabel = _DEC_WS_BEEE9AD2_Entry_ + Dec( I + 1 ) + _DEC_WS_5F1EEC4E___ + swsType;
-				CSecureWString swsValue = _DEC_WS_F922A068_Revision_ + Version2( vCerts[I].ui16Revision >> 8, vCerts[I].ui16Revision & 0xFF );
-				swsValue += _DEC_WS_43865999___ + SizeText( vCerts[I].ui32Length ) + _DEC_WS_B85E4D0F__at_ + Hex( vCerts[I].ui64FileOffset, 8 );
+				CSecureWString swsLabel = _DEC_WS_BEEE9AD2_Entry_ + CPeFormat::Dec( I + 1 ) + _DEC_WS_5F1EEC4E___ + swsType;
+				CSecureWString swsValue = _DEC_WS_F922A068_Revision_ + CPeFormat::Version2( vCerts[I].ui16Revision >> 8, vCerts[I].ui16Revision & 0xFF );
+				swsValue += _DEC_WS_43865999___ + CPeFormat::SizeText( vCerts[I].ui32Length ) + _DEC_WS_B85E4D0F__at_ + CPeFormat::Hex( vCerts[I].ui64FileOffset, 8 );
 				vLines.push_back( { MX_S_GOOD, swsLabel, swsValue } );
 			}
 			if ( vCerts.size() ) { vLines.push_back( { MX_S_NEUTRAL, _DEC_WS_7698F27F_The_signature_is_not_verified_by_PE_Works_, CSecureWString() } ); }
 			else { vLines.push_back( { MX_S_NEUTRAL, _DEC_WS_A720B26C_The_file_has_no_certificate_table_, CSecureWString() } ); }
 			AddExpander( _DEC_WS_E5C47694_Digital_signature_information,
-				vCerts.size() ? (_DEC_WS_70413C21_Signed__ + Dec( vCerts.size() ) + (vCerts.size() == 1 ? _DEC_WS_238D6001__entry_ : _DEC_WS_7A49F009__entries_)) : _DEC_WS_A8FDCE86_Not_signed,
+				vCerts.size() ? (_DEC_WS_70413C21_Signed__ + CPeFormat::Dec( vCerts.size() ) + (vCerts.size() == 1 ? _DEC_WS_238D6001__entry_ : _DEC_WS_7A49F009__entries_)) : _DEC_WS_A8FDCE86_Not_signed,
 				vCerts.size() ? MX_S_GOOD : MX_S_NEUTRAL, vLines );
 		}
 
@@ -892,8 +674,8 @@ namespace mx {
 			CSecureWString swsSummary;
 			MX_STATUS sSummary = MX_S_GOOD;
 			if ( sErrors || sWarnings ) {
-				swsSummary = Dec( sErrors ) + (sErrors == 1 ? _DEC_WS_2D91EFF9__error : _DEC_WS_DF42145C__errors);
-				swsSummary += _DEC_WS_43865999___ + Dec( sWarnings ) + (sWarnings == 1 ? _DEC_WS_4176FE87__warning : _DEC_WS_6893AF76__warnings);
+				swsSummary = CPeFormat::Dec( sErrors ) + (sErrors == 1 ? _DEC_WS_2D91EFF9__error : _DEC_WS_DF42145C__errors);
+				swsSummary += _DEC_WS_43865999___ + CPeFormat::Dec( sWarnings ) + (sWarnings == 1 ? _DEC_WS_4176FE87__warning : _DEC_WS_6893AF76__warnings);
 				sSummary = sErrors ? MX_S_BAD : MX_S_WARNING;
 			}
 			else { swsSummary = _DEC_WS_521B6862_No_problems_found; }
@@ -918,99 +700,6 @@ namespace mx {
 	int CPeOverviewPage::ContentWidth() const {
 		const LSW_RECT rClient = ClientRect();
 		return std::clamp( int( rClient.Width() ) - Scale( 24 ) * 2, Scale( 120 ), Scale( 1400 ) );
-	}
-
-	/**
-	 * Gets the name of the machine type.
-	 *
-	 * \param _ui16Machine The machine type.
-	 * \return Returns the name.
-	 **/
-	CSecureWString CPeOverviewPage::MachineName( uint16_t _ui16Machine ) {
-		switch ( _ui16Machine ) {
-			case MX_IMAGE_FILE_MACHINE_I386 : { return _DEC_WS_7D86C998_x86; }
-			case MX_IMAGE_FILE_MACHINE_AMD64 : { return _DEC_WS_0D0B853A_x64; }
-			case MX_IMAGE_FILE_MACHINE_ARM64 : { return _DEC_WS_125F3A9E_ARM64; }
-			case MX_IMAGE_FILE_MACHINE_ARMNT : { return _DEC_WS_7FE6B363_ARM_Thumb_2; }
-			case MX_IMAGE_FILE_MACHINE_ARM : { return _DEC_WS_0EF93C1E_ARM; }
-			case MX_IMAGE_FILE_MACHINE_THUMB : { return _DEC_WS_D4F6FEDF_Thumb; }
-			case MX_IMAGE_FILE_MACHINE_IA64 : { return _DEC_WS_85AA1E37_Itanium; }
-			case MX_IMAGE_FILE_MACHINE_EBC : { return _DEC_WS_84D4DB58_EFI_byte_code; }
-			case 0xA641 : { return _DEC_WS_0ACCD5EC_ARM64EC; }
-			case 0xA64E : { return _DEC_WS_A017D732_ARM64X; }
-			case 0x5064 : { return _DEC_WS_505CB79B_RISC_V_64; }
-			case 0x5032 : { return _DEC_WS_C448E6EB_RISC_V_32; }
-			case 0x6264 : { return _DEC_WS_1F7A267D_LoongArch64; }
-			case MX_IMAGE_FILE_MACHINE_POWERPC : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_POWERPCFP : { return _DEC_WS_020A41E8_PowerPC; }
-			case MX_IMAGE_FILE_MACHINE_R4000 : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_R3000 : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_R10000 : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_MIPS16 : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_MIPSFPU : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_MIPSFPU16 : {}	MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_WCEMIPSV2 : { return _DEC_WS_7FA8B4A9_MIPS; }
-			case MX_IMAGE_FILE_MACHINE_ALPHA : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_ALPHA64 : { return _DEC_WS_1121166E_Alpha; }
-			case MX_IMAGE_FILE_MACHINE_SH3 : {}			MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_SH3DSP : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_SH3E : {}		MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_SH4 : {}			MX_FALLTHROUGH
-			case MX_IMAGE_FILE_MACHINE_SH5 : { return _DEC_WS_4AC7CFC4_SuperH; }
-			default : { return _DEC_WS_AF10C6E0_Unknown__ + Hex( _ui16Machine, 4 ) + CSecureWString( 1, L')' ); }
-		}
-	}
-
-	/**
-	 * Gets the name of a subsystem.
-	 *
-	 * \param _ui16Subsystem The subsystem.
-	 * \return Returns the name.
-	 **/
-	CSecureWString CPeOverviewPage::SubsystemName( uint16_t _ui16Subsystem ) {
-		switch ( _ui16Subsystem ) {
-			case MX_IMAGE_SUBSYSTEM_NATIVE : { return _DEC_WS_C7241881_Native; }
-			case MX_IMAGE_SUBSYSTEM_WINDOWS_GUI : { return _DEC_WS_1F705DB2_Windows_GUI; }
-			case MX_IMAGE_SUBSYSTEM_WINDOWS_CUI : { return _DEC_WS_730F68AE_Windows_console; }
-			case MX_IMAGE_SUBSYSTEM_OS2_CUI : { return _DEC_WS_34F6975C_OS_2_console; }
-			case MX_IMAGE_SUBSYSTEM_POSIX_CUI : { return _DEC_WS_5C695FCD_POSIX_console; }
-			case MX_IMAGE_SUBSYSTEM_NATIVE_WINDOWS : { return _DEC_WS_59AEB4DD_Native_Win9x_driver; }
-			case MX_IMAGE_SUBSYSTEM_WINDOWS_CE_GUI : { return _DEC_WS_DC6F79DC_Windows_CE; }
-			case MX_IMAGE_SUBSYSTEM_EFI_APPLICATION : { return _DEC_WS_7A2156C0_EFI_application; }
-			case MX_IMAGE_SUBSYSTEM_EFI_BOOT_SERVICE_DRIVER : { return _DEC_WS_20821FAE_EFI_boot_service_driver; }
-			case MX_IMAGE_SUBSYSTEM_EFI_RUNTIME_DRIVER : { return _DEC_WS_EC50EFE4_EFI_runtime_driver; }
-			case MX_IMAGE_SUBSYSTEM_EFI_ROM : { return _DEC_WS_B73B6DEE_EFI_ROM; }
-			case MX_IMAGE_SUBSYSTEM_XBOX : { return _DEC_WS_D8156979_Xbox; }
-			case MX_IMAGE_SUBSYSTEM_WINDOWS_BOOT_APPLICATION : { return _DEC_WS_1CA00080_Windows_boot_application; }
-			default : { return _DEC_WS_AF10C6E0_Unknown__ + Dec( _ui16Subsystem ) + CSecureWString( 1, L')' ); }
-		}
-	}
-
-	/**
-	 * Gets the name of a data directory.
-	 *
-	 * \param _ui32Dir The data directory.
-	 * \return Returns the name.
-	 **/
-	CSecureWString CPeOverviewPage::DirectoryName( uint32_t _ui32Dir ) {
-		switch ( _ui32Dir ) {
-			case MX_IMAGE_DIRECTORY_ENTRY_EXPORT : { return _DEC_WS_2392616C_Export_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_IMPORT : { return _DEC_WS_F9394464_Import_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_RESOURCE : { return _DEC_WS_EA8232B8_Resource_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_EXCEPTION : { return _DEC_WS_E0F47EC6_Exception_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_SECURITY : { return _DEC_WS_0B59D20D_Certificate_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_BASERELOC : { return _DEC_WS_7D333C3E_Base_relocation_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_DEBUG : { return _DEC_WS_DBAFB553_Debug_directory; }
-			case MX_IMAGE_DIRECTORY_ENTRY_ARCHITECTURE : { return _DEC_WS_3530C97C_Architecture_data; }
-			case MX_IMAGE_DIRECTORY_ENTRY_GLOBALPTR : { return _DEC_WS_E19453AD_Global_pointer; }
-			case MX_IMAGE_DIRECTORY_ENTRY_TLS : { return _DEC_WS_921F5D31_TLS_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG : { return _DEC_WS_8FE98C4C_Load_configuration_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_BOUND_IMPORT : { return _DEC_WS_9CA9F1A6_Bound_import_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_IAT : { return _DEC_WS_CF377C62_Import_address_table; }
-			case MX_IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT : { return _DEC_WS_0D622035_Delay_import_descriptor; }
-			case MX_IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR : { return _DEC_WS_13E84D03_CLR_runtime_header; }
-			default : { return _DEC_WS_C0718F1B_Directory_ + Dec( _ui32Dir ); }
-		}
 	}
 
 	/**
@@ -1099,27 +788,27 @@ namespace mx {
 		const CSecureWString swsSect = SectionNameW( _vfFinding.ui32Index );
 		switch ( _vfFinding.fFinding ) {
 			case CPeObject::MX_F_CHECKSUM_MISMATCH : {
-				return _DEC_WS_561DB84D_The_stored_checksum__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_D66ED657___does_not_match_the_computed_checksum__ + Hex( _vfFinding.ui64Value1, 8 ) + CSecureWString( 1, L')' );
+				return _DEC_WS_561DB84D_The_stored_checksum__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_D66ED657___does_not_match_the_computed_checksum__ + CPeFormat::Hex( _vfFinding.ui64Value1, 8 ) + CSecureWString( 1, L')' );
 			}
 			case CPeObject::MX_F_CHECKSUM_ZERO : { return _DEC_WS_F9FF40DA_No_checksum_is_stored__normal_for_most_user_mode_files__; }
-			case CPeObject::MX_F_ENTRY_OUTSIDE_SECTIONS : { return _DEC_WS_6429BAA8_The_entry_point__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_BA1E93BF___is_not_inside_any_section_; }
-			case CPeObject::MX_F_ENTRY_NOT_EXECUTABLE : { return _DEC_WS_6429BAA8_The_entry_point__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_FA0B6275___is_in_ + swsSect + _DEC_WS_24B0D0F5___which_is_not_executable_; }
-			case CPeObject::MX_F_SECTION_BEYOND_EOF : { return _DEC_WS_AFDA9142_The_raw_data_of_ + swsSect + _DEC_WS_93774A2A__ends_at_ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_DCD7EEA9___past_the_end_of_the_file_; }
+			case CPeObject::MX_F_ENTRY_OUTSIDE_SECTIONS : { return _DEC_WS_6429BAA8_The_entry_point__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_BA1E93BF___is_not_inside_any_section_; }
+			case CPeObject::MX_F_ENTRY_NOT_EXECUTABLE : { return _DEC_WS_6429BAA8_The_entry_point__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_FA0B6275___is_in_ + swsSect + _DEC_WS_24B0D0F5___which_is_not_executable_; }
+			case CPeObject::MX_F_SECTION_BEYOND_EOF : { return _DEC_WS_AFDA9142_The_raw_data_of_ + swsSect + _DEC_WS_93774A2A__ends_at_ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_DCD7EEA9___past_the_end_of_the_file_; }
 			case CPeObject::MX_F_SECTION_RAW_OVERLAP : { return _DEC_WS_AFDA9142_The_raw_data_of_ + swsSect + _DEC_WS_8BAF2000__overlaps_that_of_ + SectionNameW( size_t( _vfFinding.ui64Value0 ) ) + CSecureWString( 1, L'.' ); }
 			case CPeObject::MX_F_SECTION_VA_OVERLAP : { return _DEC_WS_D024834E_The_memory_of_ + swsSect + _DEC_WS_8BAF2000__overlaps_that_of_ + SectionNameW( size_t( _vfFinding.ui64Value0 ) ) + CSecureWString( 1, L'.' ); }
-			case CPeObject::MX_F_SECTION_RAW_MISALIGNED : { return _DEC_WS_AFDA9142_The_raw_data_of_ + swsSect + _DEC_WS_E1E89EA7___ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_5A70D1F6___is_not_aligned_to_FileAlignment_; }
-			case CPeObject::MX_F_SECTION_VA_MISALIGNED : { return _DEC_WS_C0C94353_The_address_of_ + swsSect + _DEC_WS_E1E89EA7___ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_51578D07___is_not_aligned_to_SectionAlignment_; }
+			case CPeObject::MX_F_SECTION_RAW_MISALIGNED : { return _DEC_WS_AFDA9142_The_raw_data_of_ + swsSect + _DEC_WS_E1E89EA7___ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_5A70D1F6___is_not_aligned_to_FileAlignment_; }
+			case CPeObject::MX_F_SECTION_VA_MISALIGNED : { return _DEC_WS_C0C94353_The_address_of_ + swsSect + _DEC_WS_E1E89EA7___ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_51578D07___is_not_aligned_to_SectionAlignment_; }
 			case CPeObject::MX_F_SECTION_WRITE_EXECUTE : { return swsSect + _DEC_WS_0D8C0747__is_both_writable_and_executable_; }
-			case CPeObject::MX_F_SIZE_OF_IMAGE : { return _DEC_WS_BB54D3F7_SizeOfImage__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_EE8EE99B___should_be_ + Hex( _vfFinding.ui64Value1, 8 ) + CSecureWString( 1, L'.' ); }
+			case CPeObject::MX_F_SIZE_OF_IMAGE : { return _DEC_WS_BB54D3F7_SizeOfImage__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_EE8EE99B___should_be_ + CPeFormat::Hex( _vfFinding.ui64Value1, 8 ) + CSecureWString( 1, L'.' ); }
 			case CPeObject::MX_F_SIZE_OF_HEADERS : {
-				if ( _vfFinding.fsSeverity == CPeObject::MX_FS_ERROR ) { return _DEC_WS_E628AAC7_SizeOfHeaders__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_0449FDCE___is_smaller_than_the_headers__ + Hex( _vfFinding.ui64Value1, 8 ) + _DEC_WS_D94980DB___; }
-				return _DEC_WS_E628AAC7_SizeOfHeaders__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_5A70D1F6___is_not_aligned_to_FileAlignment_;
+				if ( _vfFinding.fsSeverity == CPeObject::MX_FS_ERROR ) { return _DEC_WS_E628AAC7_SizeOfHeaders__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_0449FDCE___is_smaller_than_the_headers__ + CPeFormat::Hex( _vfFinding.ui64Value1, 8 ) + _DEC_WS_D94980DB___; }
+				return _DEC_WS_E628AAC7_SizeOfHeaders__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_5A70D1F6___is_not_aligned_to_FileAlignment_;
 			}
-			case CPeObject::MX_F_FILE_ALIGNMENT : { return _DEC_WS_D91307D5_FileAlignment__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_07C20A45___is_not_a_power_of_2_between_512_and_65_536_; }
-			case CPeObject::MX_F_SECTION_ALIGNMENT : { return _DEC_WS_28C86012_SectionAlignment__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_10DB4C9F___is_invalid_or_smaller_than_FileAlignment_; }
-			case CPeObject::MX_F_DIRECTORY_OUTSIDE : { return _DEC_WS_000B625B_The_ + DirectoryName( _vfFinding.ui32Index ) + _DEC_WS_E1E89EA7___ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_950BDFF6___extends_past_SizeOfImage_; }
-			case CPeObject::MX_F_CERTIFICATE_OUTSIDE : { return _DEC_WS_B937D598_The_certificate_table__ + Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_3C695646___extends_past_the_end_of_the_file_; }
-			case CPeObject::MX_F_OVERLAY : { return SizeText( _vfFinding.ui64Value1 ) + _DEC_WS_B3BAE34F__of_data_follow_the_last_section_at_ + Hex( _vfFinding.ui64Value0, 8 ) + CSecureWString( 1, L'.' ); }
+			case CPeObject::MX_F_FILE_ALIGNMENT : { return _DEC_WS_D91307D5_FileAlignment__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_07C20A45___is_not_a_power_of_2_between_512_and_65_536_; }
+			case CPeObject::MX_F_SECTION_ALIGNMENT : { return _DEC_WS_28C86012_SectionAlignment__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_10DB4C9F___is_invalid_or_smaller_than_FileAlignment_; }
+			case CPeObject::MX_F_DIRECTORY_OUTSIDE : { return _DEC_WS_000B625B_The_ + CPeFormat::DirectoryName( _vfFinding.ui32Index ) + _DEC_WS_E1E89EA7___ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_950BDFF6___extends_past_SizeOfImage_; }
+			case CPeObject::MX_F_CERTIFICATE_OUTSIDE : { return _DEC_WS_B937D598_The_certificate_table__ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + _DEC_WS_3C695646___extends_past_the_end_of_the_file_; }
+			case CPeObject::MX_F_OVERLAY : { return CPeFormat::SizeText( _vfFinding.ui64Value1 ) + _DEC_WS_B3BAE34F__of_data_follow_the_last_section_at_ + CPeFormat::Hex( _vfFinding.ui64Value0, 8 ) + CSecureWString( 1, L'.' ); }
 			case CPeObject::MX_F_NO_SECTIONS : { return _DEC_WS_C47C99E7_The_file_has_no_sections_; }
 			default : { return _DEC_WS_A2EDD253_Unknown_finding_; }
 		}
@@ -1132,8 +821,8 @@ namespace mx {
 	 * \return Returns the name.
 	 **/
 	CSecureWString CPeOverviewPage::SectionNameW( size_t _sIdx ) const {
-		CSecureWString swsName = Wide( m_ppoPeObject->SectionName( _sIdx ) );
-		if ( swsName.empty() ) { swsName = _DEC_WS_20822180_Section_ + Dec( _sIdx ); }
+		CSecureWString swsName = CPeFormat::Wide( m_ppoPeObject->SectionName( _sIdx ) );
+		if ( swsName.empty() ) { swsName = _DEC_WS_20822180_Section_ + CPeFormat::Dec( _sIdx ); }
 		return swsName;
 	}
 

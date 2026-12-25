@@ -31,7 +31,8 @@ namespace mx {
 	int CPeControl::m_iDpi = 0;
 
 	CPeControl::CPeControl( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent ) :
-		lsw::CWidget( PrepareLayout( _wlLayout ), _pwParent, true, NULL, 0 ) {
+		lsw::CWidget( PrepareLayout( _wlLayout ), _pwParent, true, NULL, 0 ),
+		m_bCanScroll( (_wlLayout.dwStyle & WS_VSCROLL) != 0 ) {
 		if ( !m_ui32Count++ ) { CreateFonts(); }
 	}
 	CPeControl::~CPeControl() {
@@ -260,7 +261,7 @@ namespace mx {
 		_iY = std::clamp( _iY, 0, iMax );
 		if ( _iY == m_iScrollY ) { return; }
 		m_iScrollY = _iY;
-		if ( GetStyle() & WS_VSCROLL ) {
+		if ( m_bCanScroll ) {
 			SCROLLINFO siInfo = { sizeof( siInfo ) };
 			siInfo.fMask = SIF_POS;
 			siInfo.nPos = m_iScrollY;
@@ -290,7 +291,7 @@ namespace mx {
 		const int iMax = std::max( 0, m_iContentH - int( rClient.Height() ) );
 		const int iOld = m_iScrollY;
 		m_iScrollY = std::clamp( m_iScrollY, 0, iMax );
-		if ( GetStyle() & WS_VSCROLL ) {
+		if ( m_bCanScroll ) {
 			SCROLLINFO siInfo = { sizeof( siInfo ) };
 			siInfo.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
 			siInfo.nMin = 0;
@@ -342,7 +343,7 @@ namespace mx {
 	 * WM_VSCROLL.
 	 **/
 	CWidget::LSW_HANDLED CPeControl::VScroll( USHORT /*_uScrollPos*/, USHORT _uScrollType, CWidget * _pwWidget ) {
-		if ( _pwWidget || !(GetStyle() & WS_VSCROLL) ) { return LSW_H_CONTINUE; }
+		if ( _pwWidget || !m_bCanScroll ) { return LSW_H_CONTINUE; }
 		const int iPage = std::max( int( ClientRect().Height() ), 1 );
 		const int iLine = Scale( 40 );
 		int iNew = m_iScrollY;
@@ -370,7 +371,7 @@ namespace mx {
 	 * WM_MOUSEWHEEL.
 	 **/
 	CWidget::LSW_HANDLED CPeControl::MouseWheel( DWORD _dwVirtKeys, const POINTS &/*_pCursorPos*/ ) {
-		if ( !(GetStyle() & WS_VSCROLL) ) { return LSW_H_CONTINUE; }
+		if ( !m_bCanScroll || m_iContentH <= int( ClientRect().Height() ) ) { return LSW_H_CONTINUE; }
 		const int iDelta = GET_WHEEL_DELTA_WPARAM( _dwVirtKeys );
 		UINT uiLines = 3;
 		::SystemParametersInfoW( SPI_GETWHEELSCROLLLINES, 0, &uiLines, 0 );
@@ -478,6 +479,21 @@ namespace mx {
 				}
 			}
 			m_hFonts[MX_F_ICON] = hIcon;
+		}
+
+		{
+			LOGFONTW lfMono = lfBase;
+			lfMono.lfHeight = -LONG( double( lBase ) * 1.0 + 0.5 );
+			lfMono.lfWeight = FW_NORMAL;
+			lfMono.lfItalic = FALSE;
+			lfMono.lfCharSet = DEFAULT_CHARSET;
+			lfMono.lfQuality = CLEARTYPE_QUALITY;
+			lfMono.lfPitchAndFamily = FIXED_PITCH | FF_MODERN;
+			const CSecureWString swsFace = _DEC_WS_A4207D2F_Consolas;
+			const size_t sLen = std::min<size_t>( swsFace.size(), LF_FACESIZE - 1 );
+			std::memcpy( lfMono.lfFaceName, swsFace.c_str(), sLen * sizeof( wchar_t ) );
+			lfMono.lfFaceName[sLen] = L'\0';
+			m_hFonts[MX_F_MONO] = ::CreateFontIndirectW( &lfMono );
 		}
 
 		HDC hDc = ::GetDC( NULL );
@@ -660,6 +676,18 @@ namespace mx {
 			LSW_RECT rIcon( rBack.left + Scale( 8 ), rBack.top, rBack.left + Scale( 8 ) + iIconW, rBack.bottom );
 			Icon( _hDc, iItem.wcIcon, rIcon, crIcon );
 			LSW_RECT rText( rIcon.right + Scale( 6 ), rBack.top, rBack.right - Scale( 6 ), rBack.bottom );
+			if ( !iItem.swsBadge.empty() ) {
+				const int iBadgeW = TextWidth( _hDc, iItem.swsBadge.c_str(), MX_F_SMALL ) + Scale( 12 );
+				const int iBadgeH = FontHeight( MX_F_SMALL ) + Scale( 4 );
+				const int iBadgeTop = rBack.top + (rBack.Height() - iBadgeH) / 2;
+				LSW_RECT rBadge( rBack.right - Scale( 6 ) - iBadgeW, iBadgeTop, rBack.right - Scale( 6 ), iBadgeTop + iBadgeH );
+				if ( rBadge.left > rText.left + Scale( 24 ) ) {
+					const COLORREF crBadgeBack = bSel ? Blend( cColors.crSelected, cColors.crAccent, 0.18 ) : cColors.crHover;
+					FillRoundRect( _hDc, rBadge, iBadgeH / 2, crBadgeBack, crBadgeBack, false );
+					Text( _hDc, iItem.swsBadge.c_str(), rBadge, MX_F_SMALL, !iItem.bEnabled ? cColors.crDisabled : cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+					rText.right = rBadge.left - Scale( 4 );
+				}
+			}
 			Text( _hDc, iItem.swsText.c_str(), rText, bSel ? MX_F_BOLD : MX_F_NORMAL, crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 		}
 		LSW_RECT rEdge( _rClient.right - 1, _rClient.top, _rClient.right, _rClient.bottom );

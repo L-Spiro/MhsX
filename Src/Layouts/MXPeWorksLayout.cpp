@@ -183,7 +183,7 @@ namespace mx {
 		//bIsSeperator	dwId																	bCheckable	bChecked	bEnabled	
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6C758303__Overview, _LEN_6C758303 ),							FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '1', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW } },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE,					TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6118ECB4_PE__Structure, _LEN_6118ECB4 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '2', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE } },
-		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SECTIONS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D2E021CE_Sections, _LEN_D2E021CE ) },
+		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SECTIONS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A0201120__Sections, _LEN_A0201120 ),							FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '3', MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SECTIONS } },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DATA_DIRECTORIES,				TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_BEA255EA_Data_Directories, _LEN_BEA255EA ) },
 		{ TRUE,			0,																		FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_IMPORTS,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_B728D480_Imports, _LEN_B728D480 ) },

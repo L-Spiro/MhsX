@@ -196,6 +196,35 @@ namespace mx {
 		 **/
 		bool								StructureShown() const;
 
+		/**
+		 * Performs an action of the Sections page on a section of the current tab.
+		 *
+		 * \param _ui32Action The action (CPeSectionsPage::MX_ACTIONS).
+		 * \param _sSection The index of the section.
+		 **/
+		void								SectionAction( uint32_t _ui32Action, size_t _sSection );
+
+		/**
+		 * Shows the header of a section on the PE Structure page of the current tab and selects it.
+		 *
+		 * \param _sSection The index of the section.
+		 * \return Returns true if the header was found.
+		 **/
+		bool								ShowSectionInStructure( size_t _sSection );
+
+		/**
+		 * Opens the file of the current tab in Deus Hex Machina and selects the raw data of a section.
+		 *
+		 * \param _sSection The index of the section.
+		 * \return Returns true if the data was selected.
+		 **/
+		bool								OpenSectionInHex( size_t _sSection );
+
+		/**
+		 * Sets the status-bar parts to fit the width of the window.
+		 **/
+		void								UpdateStatusParts();
+
 		// Fills a tree-list with the associated PE object's information.
 		bool								FillTree( MX_TAB &_tTab );
 

@@ -3,6 +3,7 @@
 #include "MXPeControls.h"
 #include "MXPeObject.h"
 #include "MXPeOverviewPage.h"
+#include "MXPeSectionsPage.h"
 
 #include <TreeListView/LSWTreeListView.h>
 
@@ -51,6 +52,7 @@ namespace mx {
 			MX_CI_NAV													= 10,						/**< The page list. */
 			MX_CI_OVERVIEW,																			/**< The Overview page. */
 			MX_CI_TREE,																				/**< The PE Structure tree. */
+			MX_CI_SECTIONS,																			/**< The Sections page. */
 		};
 
 
@@ -78,6 +80,13 @@ namespace mx {
 		CPeOverviewPage *												Overview() const { return m_popOverview; }
 
 		/**
+		 * Gets the Sections page.
+		 *
+		 * \return Returns the Sections page, or nullptr if it was not created.
+		 **/
+		CPeSectionsPage *												SectionsPage() const { return m_pspSections; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -99,7 +108,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -119,6 +128,8 @@ namespace mx {
 		CPeOverviewPage *												m_popOverview = nullptr;
 		/** The PE Structure tree. */
 		lsw::CTreeListView *											m_ptlvTree = nullptr;
+		/** The Sections page. */
+		CPeSectionsPage *												m_pspSections = nullptr;
 		/** The shown page. */
 		uint32_t														m_ui32Page = MX_P_OVERVIEW;
 		/** The function called after the shown page changes. */

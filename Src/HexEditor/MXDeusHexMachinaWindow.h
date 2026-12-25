@@ -404,6 +404,16 @@ namespace mx {
 		// Performs an Open operation.
 		void										Open( const std::filesystem::path &_pPath );
 
+		/**
+		 * Opens a file (or switches to its tab if it is already open), selects a range of bytes, scrolls to it, and brings the window to the front.
+		 *
+		 * \param _pPath The file.
+		 * \param _ui64Start The first byte to select.
+		 * \param _ui64Size The number of bytes to select.
+		 * \return Returns true if the file is shown and the range was selected.
+		 **/
+		bool										OpenAndSelect( const std::filesystem::path &_pPath, uint64_t _ui64Start, uint64_t _ui64Size );
+
 		// Handles opening a process via the Open Process dialog (returns true if a process was actually opened).
 		bool										OpenProcess();
 

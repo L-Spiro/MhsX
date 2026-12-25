@@ -1,6 +1,10 @@
 #include "MXPeWorksWindow.h"
+#include "MXPeFormat.h"
+#include "../HexEditor/MXDeusHexMachinaWindow.h"
+#include "../MainWindow/MXMhsMainWindow.h"
 #include "../CodePages/MXCodePages.h"
 #include "../Layouts/MXLayoutMacros.h"
+#include "../Layouts/MXMainWindowLayout.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXPeWorksLayout.h"
 #include "../Strings/MXStringDecoder.h"
@@ -107,6 +111,10 @@ namespace mx {
 		}
 		tTab.ptWidget = tTab.pfvView->Tree();
 		tTab.pfvView->SetOnPageChanged( [this]() { UpdateToolbar(); } );
+		if ( tTab.pfvView->SectionsPage() ) {
+			tTab.pfvView->SectionsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->SectionsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sSection ) { SectionAction( _ui32Action, _sSection ); } );
+		}
 
 
 		TCITEMW tciItem = { 0 };
@@ -183,19 +191,7 @@ namespace mx {
 
 
 		// ==== STATUS BAR ==== //
-		CStatusBar * psbStatus = StatusBar();
-		if ( psbStatus ) {
-			const CStatusBar::LSW_STATUS_PART spParts[] = {
-				// Last status message.
-				//{ 450, TRUE },
-				// Current process ID.
-				//{ 450 + 48, TRUE },
-				{ rRebarRect.Width() - psbStatus->ClientRect( this ).Height() - 32, TRUE },
-
-				{ rRebarRect.Width() - psbStatus->ClientRect( this ).Height(), TRUE },
-			};
-			psbStatus->SetParts( spParts, std::size( spParts ) );
-		}
+		UpdateStatusParts();
 
 		ForceSizeUpdate();
 		UpdateToolbar();
@@ -338,7 +334,7 @@ namespace mx {
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -538,15 +534,28 @@ namespace mx {
 			fEnable( wStructure, pfvView != nullptr );
 			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
 			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
 		CStatusBar * psbStatus = StatusBar();
 		if ( psbStatus ) {
 			const size_t sIdx = CurrentTabIndex();
-			if ( sIdx < m_vTabs.size() && m_vTabs[sIdx].ppoPeObject ) { psbStatus->SetTextW( 0, 0, m_vTabs[sIdx].ppoPeObject->GetPath().c_str() ); }
-			else { psbStatus->SetTextW( 0, 0, CSecureWString().c_str() ); }
+			const CPeObject * ppoPe = sIdx < m_vTabs.size() ? m_vTabs[sIdx].ppoPeObject : nullptr;
+			CSecureWString swsParts[6];
+			if ( ppoPe ) {
+				swsParts[0] = CSecureWString( ppoPe->GetPath() );
+				swsParts[1] = ppoPe->Is64() ? _DEC_WS_351A6621_PE32_ : _DEC_WS_A0A4AB25_PE32;
+				swsParts[2] = CPeFormat::MachineName( ppoPe->CoffHeader().Machine );
+				swsParts[3] = _DEC_WS_B8B49E1F_Image_base_ + CPeFormat::Hex( ppoPe->ImageBase(), ppoPe->Is64() ? 16 : 8 );
+				const CPeSectionsPage * pspPage = pfvView ? pfvView->SectionsPage() : nullptr;
+				if ( pspPage && pfvView->Page() == CPeFileView::MX_P_SECTIONS && pspPage->SelectedSection() != SIZE_MAX ) {
+					swsParts[4] = _DEC_WS_20822180_Section_ + pspPage->SectionNameW( pspPage->SelectedSection() );
+				}
+				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
+			}
+			const INT iParts = INT( ::SendMessageW( psbStatus->Wnd(), SB_GETPARTS, 0, 0 ) );
+			for ( INT I = 0; I < iParts && I < INT( std::size( swsParts ) ); ++I ) { psbStatus->SetTextW( I, 0, swsParts[I].c_str() ); }
 		}
 	}
 
@@ -562,6 +571,9 @@ namespace mx {
 			return CPeControl::CopyText( Wnd(), pfvView->Overview()->ToText() );
 		}
 		if ( pfvView->Page() == CPeFileView::MX_P_STRUCTURE ) { return CopyAll( false ); }
+		if ( pfvView->Page() == CPeFileView::MX_P_SECTIONS && pfvView->SectionsPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->SectionsPage()->ToText() );
+		}
 		return false;
 	}
 
@@ -573,6 +585,125 @@ namespace mx {
 	bool CPeWorksWindow::StructureShown() const {
 		const CPeFileView * pfvView = CurrentView();
 		return pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE && pfvView->Tree();
+	}
+
+	/**
+	 * Performs an action of the Sections page on a section of the current tab.
+	 *
+	 * \param _ui32Action The action (CPeSectionsPage::MX_ACTIONS).
+	 * \param _sSection The index of the section.
+	 **/
+	void CPeWorksWindow::SectionAction( uint32_t _ui32Action, size_t _sSection ) {
+		try {
+			switch ( _ui32Action ) {
+				case CPeSectionsPage::MX_A_SHOW_IN_STRUCTURE : {
+					ShowSectionInStructure( _sSection );
+					break;
+				}
+				case CPeSectionsPage::MX_A_OPEN_IN_HEX : {
+					OpenSectionInHex( _sSection );
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Shows the header of a section on the PE Structure page of the current tab and selects it.
+	 *
+	 * \param _sSection The index of the section.
+	 * \return Returns true if the header was found.
+	 **/
+	bool CPeWorksWindow::ShowSectionInStructure( size_t _sSection ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+		const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+		if ( !pfvView || !ppoPe || !pfvView->Tree() || _sSection >= ppoPe->Sections().size() ) { return false; }
+		lsw::CTreeListView * ptlvTree = pfvView->Tree();
+
+		const LPARAM lpWanted = LPARAM( uint64_t( ppoPe->SectionsOffset() ) + uint64_t( _sSection ) * sizeof( MX_IMAGE_SECTION_HEADER ) );
+		char cName[9] = {};
+		std::memcpy( cName, ppoPe->Sections()[_sSection].Name, 8 );
+		const std::wstring wsName = ee::CExpEval::StringToWString( cName );
+		HTREEITEM htiFound = NULL;
+		for ( HTREEITEM htiItem = ptlvTree->GetNext( NULL ); htiItem; htiItem = ptlvTree->GetNext( htiItem ) ) {
+			if ( ptlvTree->GetItemLParam( htiItem ) == lpWanted && ptlvTree->GetItemText( htiItem, 0 ) == wsName ) {
+				htiFound = htiItem;
+				break;
+			}
+		}
+		if ( !htiFound ) { return false; }
+
+		pfvView->SetPage( CPeFileView::MX_P_STRUCTURE, true );
+		for ( HTREEITEM htiParent = ptlvTree->GetItemParent( htiFound ); htiParent && htiParent != TVI_ROOT; htiParent = ptlvTree->GetItemParent( htiParent ) ) {
+			ptlvTree->SetItemExpand( htiParent, TRUE );
+		}
+		ptlvTree->UnselectAll();
+		ptlvTree->SetItemSelection( htiFound, true );
+		ptlvTree->BeginLargeUpdate();
+		ptlvTree->FinishUpdate();
+
+		int iIndex = 0;
+		for ( HTREEITEM htiItem = ptlvTree->GetItemByIndex( 0 ); htiItem; htiItem = ptlvTree->GetNextByExpansion( htiItem ) ) {
+			if ( htiItem == htiFound ) {
+				::SendMessageW( ptlvTree->Wnd(), LVM_ENSUREVISIBLE, WPARAM( iIndex ), FALSE );
+				break;
+			}
+			if ( ++iIndex < 0 ) { break; }
+		}
+		::InvalidateRect( ptlvTree->Wnd(), NULL, FALSE );
+		UpdateToolbar();
+		return true;
+	}
+
+	/**
+	 * Opens the file of the current tab in Deus Hex Machina and selects the raw data of a section.
+	 *
+	 * \param _sSection The index of the section.
+	 * \return Returns true if the data was selected.
+	 **/
+	bool CPeWorksWindow::OpenSectionInHex( size_t _sSection ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+		if ( !ppoPe || _sSection >= ppoPe->Sections().size() || ppoPe->GetPath().empty() ) { return false; }
+		const MX_IMAGE_SECTION_HEADER & ishSect = ppoPe->Sections()[_sSection];
+		if ( !ishSect.SizeOfRawData || ishSect.PointerToRawData >= ppoPe->FileSize() ) { return false; }
+		const uint64_t ui64Size = std::min<uint64_t>( ishSect.SizeOfRawData, ppoPe->FileSize() - ishSect.PointerToRawData );
+
+		CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+		if ( !pmmwMain ) { return false; }
+		pmmwMain->ShowDeusHexMachina();
+		CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+		if ( !pdhmwHex ) { return false; }
+		return pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), ishSect.PointerToRawData, ui64Size );
+	}
+
+	/**
+	 * Sets the status-bar parts to fit the width of the window.
+	 **/
+	void CPeWorksWindow::UpdateStatusParts() {
+		CStatusBar * psbStatus = StatusBar();
+		if ( !psbStatus ) { return; }
+		const LSW_RECT rClient = ClientRect( this );
+		const INT iRight = INT( rClient.Width() ) - INT( psbStatus->ClientRect( this ).Height() );
+		const INT iReadOnly = CPeControl::Scale( 80 );
+		const INT iSection = CPeControl::Scale( 150 );
+		const INT iBase = CPeControl::Scale( 190 );
+		const INT iMachine = CPeControl::Scale( 90 );
+		const INT iFormat = CPeControl::Scale( 60 );
+		const CStatusBar::LSW_STATUS_PART spParts[] = {
+			{ iRight - iReadOnly - iSection - iBase - iMachine - iFormat, TRUE },
+			{ iRight - iReadOnly - iSection - iBase - iMachine, TRUE },
+			{ iRight - iReadOnly - iSection - iBase, TRUE },
+			{ iRight - iReadOnly - iSection, TRUE },
+			{ iRight - iReadOnly, TRUE },
+			{ iRight, TRUE },
+		};
+		psbStatus->SetParts( spParts, std::size( spParts ) );
 	}
 
 	// Fills a tree-list with the associated PE object's information.
@@ -3461,7 +3592,9 @@ namespace mx {
 	// WM_CONTEXTMENU.
 	CWidget::LSW_HANDLED CPeWorksWindow::ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) {
 		const CPeFileView * pfvView = CurrentView();
-		if ( pfvView && pfvView->Overview() && _pwControl == pfvView->Overview() && pfvView->Page() == CPeFileView::MX_P_OVERVIEW ) {
+		const bool bOverview = pfvView && pfvView->Overview() && _pwControl == pfvView->Overview() && pfvView->Page() == CPeFileView::MX_P_OVERVIEW;
+		const bool bSections = pfvView && pfvView->SectionsPage() && _pwControl == pfvView->SectionsPage() && pfvView->Page() == CPeFileView::MX_P_SECTIONS;
+		if ( bOverview || bSections ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },
