@@ -641,6 +641,7 @@ namespace mx {
 		for ( HTREEITEM htiParent = ptlvTree->GetItemParent( htiFound ); htiParent && htiParent != TVI_ROOT; htiParent = ptlvTree->GetItemParent( htiParent ) ) {
 			ptlvTree->SetItemExpand( htiParent, TRUE );
 		}
+		ptlvTree->SetItemExpand( htiFound, TRUE );
 		ptlvTree->UnselectAll();
 		ptlvTree->SetItemSelection( htiFound, true );
 		ptlvTree->BeginLargeUpdate();

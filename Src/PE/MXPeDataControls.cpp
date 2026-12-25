@@ -5,6 +5,7 @@
 #include <Base/LSWBase.h>
 
 #include <algorithm>
+#include <climits>
 
 namespace mx {
 
@@ -39,15 +40,77 @@ namespace mx {
 	}
 
 	/**
-	 * Gets the height the control needs.
+	 * Gets the height the control needs at a given width.
 	 *
+	 * \param _iWidth The width of the control in pixels.
 	 * \return Returns the height in pixels.
 	 **/
-	int CPeImageMap::PreferredHeight() const {
+	int CPeImageMap::PreferredHeight( int _iWidth ) const {
 		const int iRows = int( m_vRows.size() );
 		int iH = BarsTop() + iRows * BarHeight() + std::max( iRows - 1, 0 ) * BarGap();
-		if ( m_vLegend.size() ) { iH += Scale( 12 ) + FontHeight( MX_F_SMALL ); }
+		if ( m_vLegend.size() ) {
+			HDC hDc = ::GetDC( Wnd() );
+			if ( hDc ) {
+				const int iPad = Scale( 14 );
+				int iBottom = iH + Scale( 12 );
+				LegendRects( hDc, iPad + LabelWidth( hDc ), std::max( _iWidth - iPad, iPad + 1 ), iH + Scale( 12 ), iBottom );
+				::ReleaseDC( Wnd(), hDc );
+				iH = iBottom;
+			}
+			else { iH += Scale( 12 ) + FontHeight( MX_F_SMALL ); }
+		}
 		return iH + Scale( 14 );
+	}
+
+	/**
+	 * Computes the position of each legend entry.
+	 *
+	 * \param _hDc A device context used to measure the text.
+	 * \param _iLeft The left edge of the legend.
+	 * \param _iRight The right edge of the legend.
+	 * \param _iTop The top of the first line of the legend.
+	 * \param _iBottom Receives the bottom of the last line of the legend.
+	 * \return Returns the rectangle of each entry (swatch and text).
+	 **/
+	std::vector<LSW_RECT> CPeImageMap::LegendRects( HDC _hDc, int _iLeft, int _iRight, int _iTop, int &_iBottom ) const {
+		std::vector<LSW_RECT> vRects;
+		const int iSwatch = Scale( 10 );
+		const int iH = FontHeight( MX_F_SMALL );
+		const int iLineH = iH + Scale( 6 );
+		int iX = _iLeft, iY = _iTop;
+		for ( auto & aEntry : m_vLegend ) {
+			const int iW = iSwatch + Scale( 6 ) + TextWidth( _hDc, aEntry.swsText.c_str(), MX_F_SMALL ) + Scale( 2 );
+			if ( iX > _iLeft && iX + iW > _iRight ) {
+				iX = _iLeft;
+				iY += iLineH;
+			}
+			vRects.push_back( LSW_RECT( iX, iY, iX + iW, iY + iH ) );
+			iX += iW + Scale( 16 );
+		}
+		_iBottom = vRects.size() ? iY + iH : _iTop;
+		return vRects;
+	}
+
+	/**
+	 * Fills a rectangle with a color and, optionally, diagonal stripes.
+	 *
+	 * \param _hDc The device context.
+	 * \param _rRect The rectangle.
+	 * \param _crColor The color.
+	 * \param _bHatched If true, stripes are drawn over the color.
+	 **/
+	void CPeImageMap::FillPart( HDC _hDc, const LSW_RECT &_rRect, COLORREF _crColor, bool _bHatched ) {
+		if ( _bHatched ) {
+			::FillRect( _hDc, &_rRect, lsw::CBase::BrushCache().Brush( Blend( _crColor, RGB( 0xFF, 0xFF, 0xFF ), 0.55 ) ) );
+			HBRUSH hbHatch = ::CreateHatchBrush( HS_BDIAGONAL, _crColor );
+			if ( hbHatch ) {
+				const int iOldMode = ::SetBkMode( _hDc, TRANSPARENT );
+				::FillRect( _hDc, &_rRect, hbHatch );
+				::SetBkMode( _hDc, iOldMode );
+				::DeleteObject( hbHatch );
+			}
+		}
+		else { ::FillRect( _hDc, &_rRect, lsw::CBase::BrushCache().Brush( _crColor ) ); }
 	}
 
 	/**
@@ -158,6 +221,7 @@ namespace mx {
 		Text( _hDc, m_swsTitle.c_str(), rTitle, MX_F_BOLD, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 		LSW_RECT rInfo( rTitle.left + iTitleW + Scale( 16 ), rTitle.top, rTitle.right, rTitle.bottom );
 		const bool bHot = m_sHotRow < m_vRows.size() && m_sHotSeg < m_vRows[m_sHotRow].vSegments.size();
+		const uint32_t ui32HotId = bHot ? m_vRows[m_sHotRow].vSegments[m_sHotSeg].ui32Id : 0xFFFFFFFF;
 		if ( bHot ) {
 			Text( _hDc, m_vRows[m_sHotRow].vSegments[m_sHotSeg].swsDetails.c_str(), rInfo, MX_F_SMALL, cColors.crText, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 		}
@@ -177,46 +241,54 @@ namespace mx {
 				if ( !SegmentSpan( I, J, rBar, iL, iR ) ) { continue; }
 				LSW_RECT rSeg( iL, rBar.top + 1, iR, rBar.bottom - 1 );
 				if ( rSeg.Width() <= 0 ) { continue; }
-				const bool bThisHot = I == m_sHotRow && J == m_sHotSeg;
+				const bool bThisHot = (I == m_sHotRow && J == m_sHotSeg) || (ui32HotId != 0xFFFFFFFF && sSeg.ui32Id == ui32HotId);
 				const COLORREF crSeg = bThisHot ? Blend( sSeg.crColor, RGB( 0xFF, 0xFF, 0xFF ), 0.25 ) : sSeg.crColor;
-				::FillRect( _hDc, &rSeg, lsw::CBase::BrushCache().Brush( crSeg ) );
+				FillPart( _hDc, rSeg, crSeg, sSeg.bHatched );
 				if ( rSeg.Width() > Scale( 3 ) ) {
 					LSW_RECT rDiv( rSeg.right - 1, rSeg.top, rSeg.right, rSeg.bottom );
 					::FillRect( _hDc, &rDiv, lsw::CBase::BrushCache().Brush( cColors.crBack ) );
 				}
 				const int iTextW = TextWidth( _hDc, sSeg.swsLabel.c_str(), MX_F_SMALL );
-				if ( iTextW && iTextW + Scale( 8 ) <= rSeg.Width() ) {
+				if ( iTextW && iTextW + Scale( 8 ) <= rSeg.Width() && !sSeg.bHatched ) {
 					const double dLum = 0.299 * GetRValue( crSeg ) + 0.587 * GetGValue( crSeg ) + 0.114 * GetBValue( crSeg );
 					Text( _hDc, sSeg.swsLabel.c_str(), rSeg, MX_F_SMALL, dLum < 150.0 ? RGB( 0xFF, 0xFF, 0xFF ) : RGB( 0x1A, 0x1A, 0x1A ), DT_CENTER | DT_VCENTER | DT_SINGLELINE );
 				}
 			}
-			for ( size_t J = 0; J < rRow.vSegments.size(); ++J ) {
-				const bool bSel = m_ui32Selected != 0xFFFFFFFF && rRow.vSegments[J].ui32Id == m_ui32Selected;
-				const bool bThisHot = I == m_sHotRow && J == m_sHotSeg;
-				if ( !bSel && !bThisHot ) { continue; }
-				int iL, iR;
-				if ( !SegmentSpan( I, J, rBar, iL, iR ) ) { continue; }
-				LSW_HPEN hpPen( PS_SOLID, std::max( Scale( 2 ), 1 ), bSel ? cColors.crText : cColors.crSubtle );
+			auto fOutline = [&]( int _iL, int _iR, COLORREF _crColor ) {
+				LSW_HPEN hpPen( PS_SOLID, std::max( Scale( 2 ), 1 ), _crColor );
 				LSW_SELECTOBJECT soPen( _hDc, hpPen.hPen );
 				LSW_SELECTOBJECT soBrush( _hDc, ::GetStockObject( NULL_BRUSH ) );
-				::Rectangle( _hDc, iL, rBar.top, std::max( iR, iL + 2 ), rBar.bottom );
+				::Rectangle( _hDc, _iL, rBar.top, std::max( _iR, _iL + 2 ), rBar.bottom );
+			};
+			auto fOutlineId = [&]( uint32_t _ui32Id, COLORREF _crColor ) {
+				int iMinL = INT_MAX, iMaxR = INT_MIN;
+				for ( size_t J = 0; J < rRow.vSegments.size(); ++J ) {
+					int iL, iR;
+					if ( rRow.vSegments[J].ui32Id != _ui32Id || !SegmentSpan( I, J, rBar, iL, iR ) ) { continue; }
+					iMinL = std::min( iMinL, iL );
+					iMaxR = std::max( iMaxR, iR );
+				}
+				if ( iMinL < iMaxR ) { fOutline( iMinL, iMaxR, _crColor ); }
+			};
+			if ( ui32HotId != 0xFFFFFFFF && ui32HotId != m_ui32Selected ) { fOutlineId( ui32HotId, cColors.crSubtle ); }
+			else if ( ui32HotId == 0xFFFFFFFF && I == m_sHotRow && m_sHotSeg < rRow.vSegments.size() ) {
+				int iL, iR;
+				if ( SegmentSpan( I, m_sHotSeg, rBar, iL, iR ) ) { fOutline( iL, iR, cColors.crSubtle ); }
 			}
+			if ( m_ui32Selected != 0xFFFFFFFF ) { fOutlineId( m_ui32Selected, cColors.crText ); }
 		}
 
 		if ( m_vLegend.size() ) {
-			int iY = BarsTop() + int( m_vRows.size() ) * BarHeight() + std::max( int( m_vRows.size() ) - 1, 0 ) * BarGap() + Scale( 12 );
-			int iX = _rClient.left + iPad + iLabelW;
+			const int iY = BarsTop() + int( m_vRows.size() ) * BarHeight() + std::max( int( m_vRows.size() ) - 1, 0 ) * BarGap() + Scale( 12 );
+			int iBottom = iY;
+			const std::vector<LSW_RECT> vRects = LegendRects( _hDc, _rClient.left + iPad + iLabelW, std::max<int>( _rClient.right - iPad, _rClient.left + iPad + iLabelW + 1 ), iY, iBottom );
 			const int iSwatch = Scale( 10 );
-			const int iH = FontHeight( MX_F_SMALL );
-			for ( auto & aEntry : m_vLegend ) {
-				const int iTextW = TextWidth( _hDc, aEntry.swsText.c_str(), MX_F_SMALL );
-				if ( iX + iSwatch + Scale( 6 ) + iTextW > _rClient.right - iPad ) { break; }
-				LSW_RECT rSwatch( iX, iY + (iH - iSwatch) / 2, iX + iSwatch, iY + (iH - iSwatch) / 2 + iSwatch );
-				FillRoundRect( _hDc, rSwatch, Scale( 2 ), aEntry.crColor, aEntry.crColor, false );
-				iX += iSwatch + Scale( 6 );
-				LSW_RECT rText( iX, iY, iX + iTextW + Scale( 2 ), iY + iH );
-				Text( _hDc, aEntry.swsText.c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
-				iX += iTextW + Scale( 18 );
+			for ( size_t I = 0; I < m_vLegend.size() && I < vRects.size(); ++I ) {
+				const LSW_RECT & rEntry = vRects[I];
+				LSW_RECT rSwatch( rEntry.left, rEntry.top + (rEntry.Height() - iSwatch) / 2, rEntry.left + iSwatch, rEntry.top + (rEntry.Height() - iSwatch) / 2 + iSwatch );
+				FillPart( _hDc, rSwatch, m_vLegend[I].crColor, m_vLegend[I].bHatched );
+				LSW_RECT rText( rSwatch.right + Scale( 6 ), rEntry.top, rEntry.right, rEntry.bottom );
+				Text( _hDc, m_vLegend[I].swsText.c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
 			}
 		}
 	}

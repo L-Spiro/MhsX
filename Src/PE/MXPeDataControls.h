@@ -26,6 +26,7 @@ namespace mx {
 			CSecureWString												swsLabel;									/**< The name of the part (drawn when it fits). */
 			CSecureWString												swsDetails;									/**< The details shown when the part is hovered. */
 			uint32_t													ui32Id = 0xFFFFFFFF;						/**< The ID reported when the part is clicked, or 0xFFFFFFFF. */
+			bool														bHatched = false;							/**< If true, the part is drawn with diagonal stripes. */
 		};
 
 		/** A bar. */
@@ -39,6 +40,7 @@ namespace mx {
 		struct MX_LEGEND {
 			COLORREF													crColor = 0;								/**< The color. */
 			CSecureWString												swsText;									/**< The text. */
+			bool														bHatched = false;							/**< If true, the swatch is drawn with diagonal stripes. */
 		};
 
 
@@ -62,11 +64,12 @@ namespace mx {
 		void															SetSelectedId( uint32_t _ui32Id );
 
 		/**
-		 * Gets the height the control needs.
+		 * Gets the height the control needs at a given width.
 		 *
+		 * \param _iWidth The width of the control in pixels.
 		 * \return Returns the height in pixels.
 		 **/
-		int																PreferredHeight() const;
+		int																PreferredHeight( int _iWidth ) const;
 
 		/**
 		 * Sets the function called when a part with an ID is clicked.
@@ -137,6 +140,28 @@ namespace mx {
 		 * \return Returns true if a part is at the point.
 		 **/
 		bool															HitTest( int _iX, int _iY, size_t &_sRow, size_t &_sSeg ) const;
+
+		/**
+		 * Computes the position of each legend entry.
+		 *
+		 * \param _hDc A device context used to measure the text.
+		 * \param _iLeft The left edge of the legend.
+		 * \param _iRight The right edge of the legend.
+		 * \param _iTop The top of the first line of the legend.
+		 * \param _iBottom Receives the bottom of the last line of the legend.
+		 * \return Returns the rectangle of each entry (swatch and text).
+		 **/
+		std::vector<LSW_RECT>											LegendRects( HDC _hDc, int _iLeft, int _iRight, int _iTop, int &_iBottom ) const;
+
+		/**
+		 * Fills a rectangle with a color and, optionally, diagonal stripes.
+		 *
+		 * \param _hDc The device context.
+		 * \param _rRect The rectangle.
+		 * \param _crColor The color.
+		 * \param _bHatched If true, stripes are drawn over the color.
+		 **/
+		static void														FillPart( HDC _hDc, const LSW_RECT &_rRect, COLORREF _crColor, bool _bHatched );
 
 		/**
 		 * Gets the top of the first bar.

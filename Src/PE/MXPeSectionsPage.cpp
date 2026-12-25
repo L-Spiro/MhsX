@@ -117,9 +117,9 @@ namespace mx {
 	COLORREF CPeSectionsPage::CategoryColor( uint32_t _ui32Category ) {
 		switch ( _ui32Category ) {
 			case MX_C_CODE : { return RGB( 0x3B, 0x7D, 0xDD ); }
-			case MX_C_WRITABLE : { return RGB( 0xE0, 0xA4, 0x3C ); }
-			case MX_C_READ_ONLY : { return RGB( 0x2A, 0x9D, 0x8F ); }
-			case MX_C_METADATA : { return RGB( 0x9B, 0x87, 0xD2 ); }
+			case MX_C_WRITABLE : { return RGB( 0x3A, 0xA6, 0x5B ); }
+			case MX_C_READ_ONLY : { return RGB( 0x8E, 0x6F, 0xD8 ); }
+			case MX_C_METADATA : { return RGB( 0xD4, 0xA0, 0x17 ); }
 			default : { return RGB( 0x96, 0xA0, 0xAF ); }
 		}
 	}
@@ -132,11 +132,11 @@ namespace mx {
 	 **/
 	CSecureWString CPeSectionsPage::CategoryName( uint32_t _ui32Category ) {
 		switch ( _ui32Category ) {
-			case MX_C_CODE : { return _DEC_WS_D7279FA6_Code; }
+			case MX_C_CODE : { return _DEC_WS_91372D5D_Executable_code; }
 			case MX_C_WRITABLE : { return _DEC_WS_E7486CBD_Writable_data; }
 			case MX_C_READ_ONLY : { return _DEC_WS_86ADD718_Read_only_data; }
-			case MX_C_METADATA : { return _DEC_WS_B6625642_Metadata; }
-			default : { return _DEC_WS_9083842F_Headers___padding; }
+			case MX_C_METADATA : { return _DEC_WS_C36DC9F2_PE_metadata; }
+			default : { return _DEC_WS_DF01BBBF_Headers_and_padding; }
 		}
 	}
 
@@ -195,9 +195,9 @@ namespace mx {
 		};
 		fColumn( _DEC_WS_FE11D138_Name, 120, false, false, true, true );
 		fColumn( _DEC_WS_7D43A818_RVA, 96, true, true, false, false );
-		fColumn( _DEC_WS_7DFB95B4_Virtual_size, 96, true, false, false, false );
-		fColumn( _DEC_WS_7DA1C37A_File_offset, 96, true, true, false, false );
-		fColumn( _DEC_WS_5E828588_Raw_size, 96, true, false, false, false );
+		fColumn( _DEC_WS_DDC93A8A_Virtual_Size, 96, true, false, false, false );
+		fColumn( _DEC_WS_7A0DC64C_File_Offset, 96, true, true, false, false );
+		fColumn( _DEC_WS_FEB02AB6_Raw_Size, 96, true, false, false, false );
 		fColumn( _DEC_WS_62FF0D40_R_W_X, 60, false, true, false, true );
 		fColumn( _DEC_WS_31A8F9E1_Entropy, 70, true, false, false, false );
 		m_ptTable->SetColumns( vColumns );
@@ -240,7 +240,7 @@ namespace mx {
 			else { ::SetWindowPos( _pwControl->Wnd(), NULL, _iX, iScreenY, std::max( _iW, 0 ), std::max( _iH, 0 ), SWP_NOZORDER | SWP_NOACTIVATE ); }
 		};
 
-		const int iMapH = m_pimMap->PreferredHeight();
+		const int iMapH = m_pimMap->PreferredHeight( iWidth - 2 );
 		m_rMapCard = LSW_RECT( iMargin, iY, iMargin + iWidth, iY + iMapH + 2 );
 		fPlace( m_pimMap, iMargin + 1, iY + 1, iWidth - 2, iMapH );
 		iY = m_rMapCard.bottom + iGap;
@@ -307,9 +307,11 @@ namespace mx {
 		const uint32_t ui32Digits = 8;
 		const COLORREF crHeaders = CategoryColor( MX_C_HEADERS );
 		const COLORREF crPadding = Blend( crHeaders, RGB( 0xFF, 0xFF, 0xFF ), 0.45 );
-		const COLORREF crCerts = RGB( 0xD4, 0xAF, 0x37 );
-		const COLORREF crOverlay = RGB( 0xBE, 0xBE, 0xBE );
-		bool bCerts = false, bOverlay = false;
+		const COLORREF crUnmapped = RGB( 0x6E, 0x78, 0x86 );
+		const COLORREF crOverlay = RGB( 0x55, 0x60, 0x6E );
+		const COLORREF crNoSection = RGB( 0xC4, 0xC9, 0xD0 );
+		const COLORREF crUninit = RGB( 0x80, 0x88, 0x94 );
+		bool bOverlay = false, bUnmapped = false, bUninit = false, bNoSection = false;
 
 		auto fDetails = [&]( const CSecureWString &_swsName, const CSecureWString &_swsPrefix, uint64_t _ui64Start, uint64_t _ui64Size ) {
 			CSecureWString swsText = _swsName;
@@ -320,82 +322,79 @@ namespace mx {
 			swsText += CPeFormat::SizeShort( _ui64Size );
 			return swsText;
 		};
-		auto fFinish = [&]( std::vector<CPeImageMap::MX_SEGMENT> &_vSegs, uint64_t _ui64Total, bool _bFillGaps, const CSecureWString &_swsPrefix ) {
+		auto fSegment = [&]( std::vector<CPeImageMap::MX_SEGMENT> &_vSegs, uint64_t _ui64Start, uint64_t _ui64Size, COLORREF _crColor,
+			const CSecureWString &_swsLabel, const CSecureWString &_swsName, const CSecureWString &_swsPrefix, uint32_t _ui32Id, bool _bHatched ) {
+			if ( !_ui64Size ) { return; }
+			CPeImageMap::MX_SEGMENT sSeg;
+			sSeg.ui64Start = _ui64Start;
+			sSeg.ui64Size = _ui64Size;
+			sSeg.crColor = _crColor;
+			sSeg.swsLabel = _swsLabel;
+			sSeg.swsDetails = fDetails( _swsName, _swsPrefix, _ui64Start, _ui64Size );
+			sSeg.ui32Id = _ui32Id;
+			sSeg.bHatched = _bHatched;
+			_vSegs.push_back( sSeg );
+		};
+		auto fWithNote = []( const CSecureWString &_swsName, const CSecureWString &_swsNote ) {
+			CSecureWString swsText = _swsName;
+			swsText.push_back( L' ' );
+			swsText.push_back( L'(' );
+			swsText += _swsNote;
+			swsText.push_back( L')' );
+			return swsText;
+		};
+		auto fFinish = [&]( std::vector<CPeImageMap::MX_SEGMENT> &_vSegs, uint64_t _ui64Total, const std::function<void ( std::vector<CPeImageMap::MX_SEGMENT> &, uint64_t, uint64_t )> &_fGap ) {
 			std::stable_sort( _vSegs.begin(), _vSegs.end(), []( const CPeImageMap::MX_SEGMENT &_sA, const CPeImageMap::MX_SEGMENT &_sB ) { return _sA.ui64Start < _sB.ui64Start; } );
 			std::vector<CPeImageMap::MX_SEGMENT> vOut;
 			uint64_t ui64Prev = 0;
-			const CSecureWString swsPadding = _DEC_WS_CA491992_Padding;
 			for ( auto & aSeg : _vSegs ) {
 				const uint64_t ui64End = std::min( aSeg.ui64Start + aSeg.ui64Size, _ui64Total );
 				const uint64_t ui64Start = std::max( aSeg.ui64Start, ui64Prev );
 				if ( ui64Start >= ui64End ) { continue; }
-				if ( _bFillGaps && ui64Start > ui64Prev ) {
-					CPeImageMap::MX_SEGMENT sGap;
-					sGap.ui64Start = ui64Prev;
-					sGap.ui64Size = ui64Start - ui64Prev;
-					sGap.crColor = crPadding;
-					sGap.swsDetails = fDetails( swsPadding, _swsPrefix, sGap.ui64Start, sGap.ui64Size );
-					vOut.push_back( sGap );
-				}
+				if ( ui64Start > ui64Prev ) { _fGap( vOut, ui64Prev, ui64Start - ui64Prev ); }
 				CPeImageMap::MX_SEGMENT sSeg = aSeg;
 				sSeg.ui64Start = ui64Start;
 				sSeg.ui64Size = ui64End - ui64Start;
 				vOut.push_back( sSeg );
 				ui64Prev = ui64End;
 			}
-			if ( _bFillGaps && ui64Prev < _ui64Total ) {
-				CPeImageMap::MX_SEGMENT sGap;
-				sGap.ui64Start = ui64Prev;
-				sGap.ui64Size = _ui64Total - ui64Prev;
-				sGap.crColor = crPadding;
-				sGap.swsDetails = fDetails( swsPadding, _swsPrefix, sGap.ui64Start, sGap.ui64Size );
-				vOut.push_back( sGap );
-			}
+			if ( ui64Prev < _ui64Total ) { _fGap( vOut, ui64Prev, _ui64Total - ui64Prev ); }
 			_vSegs.swap( vOut );
 		};
 
 		std::vector<CPeImageMap::MX_ROW> vRows;
 		const CSecureWString swsHeaders = _DEC_WS_38BE7619_Headers;
+		const CSecureWString swsPadding = _DEC_WS_CA491992_Padding;
+		const CSecureWString swsAlignGap = _DEC_WS_10CF2E1E_alignment_gap;
+		const CSecureWString swsZeroFilled = _DEC_WS_7E141F5C_uninitialized__zero_filled;
+		const CSecureWString swsRawPadding = _DEC_WS_7F40E80C_raw_alignment_padding;
+		const CSecureWString swsEmpty;
 		{
 			CPeImageMap::MX_ROW rFile;
 			rFile.swsLabel = _DEC_WS_2CAD992E_File;
 			rFile.ui64Total = poPe.FileSize();
 			const CSecureWString swsPrefix = _DEC_WS_6FE6175B_offset_;
+			const uint64_t ui64FileAlign = std::max<uint64_t>( poPe.FileAlignment(), 0x200 );
 			if ( rFile.ui64Total ) {
-				const uint64_t ui64Headers = std::min<uint64_t>( poPe.SizeOfHeaders(), rFile.ui64Total );
-				if ( ui64Headers ) {
-					CPeImageMap::MX_SEGMENT sSeg;
-					sSeg.ui64Start = 0;
-					sSeg.ui64Size = ui64Headers;
-					sSeg.crColor = crHeaders;
-					sSeg.swsDetails = fDetails( swsHeaders, swsPrefix, 0, ui64Headers );
-					rFile.vSegments.push_back( sSeg );
-				}
+				fSegment( rFile.vSegments, 0, std::min<uint64_t>( poPe.SizeOfHeaders(), rFile.ui64Total ), crHeaders, swsHeaders, swsHeaders, swsPrefix, 0xFFFFFFFF, false );
 				for ( size_t I = 0; I < vSections.size(); ++I ) {
 					const MX_IMAGE_SECTION_HEADER & ishSect = vSections[I];
 					if ( !ishSect.SizeOfRawData || ishSect.PointerToRawData >= rFile.ui64Total ) { continue; }
-					CPeImageMap::MX_SEGMENT sSeg;
-					sSeg.ui64Start = ishSect.PointerToRawData;
-					sSeg.ui64Size = std::min<uint64_t>( ishSect.SizeOfRawData, rFile.ui64Total - ishSect.PointerToRawData );
-					sSeg.crColor = CategoryColor( m_vCategories[I] );
-					sSeg.swsLabel = SectionNameW( I );
-					sSeg.swsDetails = fDetails( sSeg.swsLabel, swsPrefix, sSeg.ui64Start, sSeg.ui64Size );
-					sSeg.ui32Id = uint32_t( I );
-					rFile.vSegments.push_back( sSeg );
+					const uint64_t ui64Raw = std::min<uint64_t>( ishSect.SizeOfRawData, rFile.ui64Total - ishSect.PointerToRawData );
+					const uint64_t ui64Used = (ishSect.Misc.VirtualSize && ishSect.Misc.VirtualSize < ui64Raw) ? uint64_t( ishSect.Misc.VirtualSize ) : ui64Raw;
+					const CSecureWString swsName = SectionNameW( I );
+					const COLORREF crSect = CategoryColor( m_vCategories[I] );
+					fSegment( rFile.vSegments, ishSect.PointerToRawData, ui64Used, crSect, swsName, swsName, swsPrefix, uint32_t( I ), false );
+					fSegment( rFile.vSegments, ishSect.PointerToRawData + ui64Used, ui64Raw - ui64Used, Blend( crSect, RGB( 0xFF, 0xFF, 0xFF ), 0.5 ), swsEmpty,
+						fWithNote( swsName, swsRawPadding ), swsPrefix, uint32_t( I ), false );
 				}
 				uint64_t ui64CertStart = 0, ui64CertEnd = 0;
 				if ( poPe.HasDirectory( MX_IMAGE_DIRECTORY_ENTRY_SECURITY ) ) {
 					ui64CertStart = poPe.DataDirectory()[MX_IMAGE_DIRECTORY_ENTRY_SECURITY].VirtualAddress;
 					ui64CertEnd = std::min<uint64_t>( ui64CertStart + poPe.DataDirectory()[MX_IMAGE_DIRECTORY_ENTRY_SECURITY].Size, rFile.ui64Total );
 					if ( ui64CertStart < ui64CertEnd ) {
-						CPeImageMap::MX_SEGMENT sSeg;
-						sSeg.ui64Start = ui64CertStart;
-						sSeg.ui64Size = ui64CertEnd - ui64CertStart;
-						sSeg.crColor = crCerts;
-						sSeg.swsLabel = _DEC_WS_951720A7_Certificates;
-						sSeg.swsDetails = fDetails( sSeg.swsLabel, swsPrefix, sSeg.ui64Start, sSeg.ui64Size );
-						rFile.vSegments.push_back( sSeg );
-						bCerts = true;
+						fSegment( rFile.vSegments, ui64CertStart, ui64CertEnd - ui64CertStart, CategoryColor( MX_C_METADATA ), _DEC_WS_951720A7_Certificates,
+							_DEC_WS_951720A7_Certificates, swsPrefix, 0xFFFFFFFF, false );
 					}
 				}
 				if ( poPe.OverlaySize() ) {
@@ -403,17 +402,19 @@ namespace mx {
 					const uint64_t ui64End = std::min<uint64_t>( ui64Start + poPe.OverlaySize(), rFile.ui64Total );
 					if ( ui64CertStart < ui64CertEnd && ui64CertStart <= ui64Start && ui64CertEnd > ui64Start ) { ui64Start = ui64CertEnd; }
 					if ( ui64Start < ui64End ) {
-						CPeImageMap::MX_SEGMENT sSeg;
-						sSeg.ui64Start = ui64Start;
-						sSeg.ui64Size = ui64End - ui64Start;
-						sSeg.crColor = crOverlay;
-						sSeg.swsLabel = _DEC_WS_76420522_Overlay;
-						sSeg.swsDetails = fDetails( sSeg.swsLabel, swsPrefix, sSeg.ui64Start, sSeg.ui64Size );
-						rFile.vSegments.push_back( sSeg );
+						fSegment( rFile.vSegments, ui64Start, ui64End - ui64Start, crOverlay, _DEC_WS_76420522_Overlay, _DEC_WS_76420522_Overlay, swsPrefix, 0xFFFFFFFF, false );
 						bOverlay = true;
 					}
 				}
-				fFinish( rFile.vSegments, rFile.ui64Total, true, swsPrefix );
+				fFinish( rFile.vSegments, rFile.ui64Total, [&]( std::vector<CPeImageMap::MX_SEGMENT> &_vOut, uint64_t _ui64Start, uint64_t _ui64Size ) {
+					if ( _ui64Size < ui64FileAlign ) {
+						fSegment( _vOut, _ui64Start, _ui64Size, crPadding, swsEmpty, swsPadding, swsPrefix, 0xFFFFFFFF, false );
+					}
+					else {
+						fSegment( _vOut, _ui64Start, _ui64Size, crUnmapped, swsEmpty, _DEC_WS_24B9B6B7_Unmapped_data, swsPrefix, 0xFFFFFFFF, true );
+						bUnmapped = true;
+					}
+				} );
 				vRows.push_back( rFile );
 			}
 		}
@@ -423,41 +424,45 @@ namespace mx {
 			const uint64_t ui64Align = poPe.SectionAlignment();
 			const CSecureWString swsPrefix = _DEC_WS_FA7D14BB_RVA_;
 			uint64_t ui64Total = poPe.SizeOfImage();
-			const uint64_t ui64Headers = AlignUp( poPe.SizeOfHeaders(), ui64Align );
-			if ( ui64Headers ) {
-				CPeImageMap::MX_SEGMENT sSeg;
-				sSeg.ui64Start = 0;
-				sSeg.ui64Size = ui64Headers;
-				sSeg.crColor = crHeaders;
-				sSeg.swsDetails = fDetails( swsHeaders, swsPrefix, 0, ui64Headers );
-				rMem.vSegments.push_back( sSeg );
-			}
+			const uint64_t ui64Headers = poPe.SizeOfHeaders();
+			fSegment( rMem.vSegments, 0, ui64Headers, crHeaders, swsHeaders, swsHeaders, swsPrefix, 0xFFFFFFFF, false );
+			fSegment( rMem.vSegments, ui64Headers, AlignUp( ui64Headers, ui64Align ) - ui64Headers, crPadding, swsEmpty, fWithNote( swsHeaders, swsAlignGap ), swsPrefix, 0xFFFFFFFF, false );
+			ui64Total = std::max( ui64Total, AlignUp( ui64Headers, ui64Align ) );
 			for ( size_t I = 0; I < vSections.size(); ++I ) {
 				const MX_IMAGE_SECTION_HEADER & ishSect = vSections[I];
-				const uint64_t ui64Size = AlignUp( ishSect.Misc.VirtualSize ? ishSect.Misc.VirtualSize : ishSect.SizeOfRawData, ui64Align );
-				if ( !ui64Size ) { continue; }
-				CPeImageMap::MX_SEGMENT sSeg;
-				sSeg.ui64Start = ishSect.VirtualAddress;
-				sSeg.ui64Size = ui64Size;
-				sSeg.crColor = CategoryColor( m_vCategories[I] );
-				sSeg.swsLabel = SectionNameW( I );
-				sSeg.swsDetails = fDetails( sSeg.swsLabel, swsPrefix, sSeg.ui64Start, sSeg.ui64Size );
-				sSeg.ui32Id = uint32_t( I );
-				rMem.vSegments.push_back( sSeg );
-				ui64Total = std::max( ui64Total, sSeg.ui64Start + sSeg.ui64Size );
+				const uint64_t ui64Virt = ishSect.Misc.VirtualSize ? ishSect.Misc.VirtualSize : ishSect.SizeOfRawData;
+				if ( !ui64Virt ) { continue; }
+				const uint64_t ui64Backed = std::min<uint64_t>( ishSect.SizeOfRawData, ui64Virt );
+				const uint64_t ui64Aligned = AlignUp( ui64Virt, ui64Align );
+				const uint64_t ui64Start = ishSect.VirtualAddress;
+				const CSecureWString swsName = SectionNameW( I );
+				const COLORREF crSect = CategoryColor( m_vCategories[I] );
+				fSegment( rMem.vSegments, ui64Start, ui64Backed, crSect, swsName, swsName, swsPrefix, uint32_t( I ), false );
+				if ( ui64Virt > ui64Backed ) {
+					fSegment( rMem.vSegments, ui64Start + ui64Backed, ui64Virt - ui64Backed, crSect, ui64Backed ? swsEmpty : swsName,
+						fWithNote( swsName, swsZeroFilled ), swsPrefix, uint32_t( I ), true );
+					bUninit = true;
+				}
+				fSegment( rMem.vSegments, ui64Start + ui64Virt, ui64Aligned - ui64Virt, crPadding, swsEmpty, fWithNote( swsName, swsAlignGap ), swsPrefix, uint32_t( I ), false );
+				ui64Total = std::max( ui64Total, ui64Start + ui64Aligned );
 			}
 			rMem.ui64Total = std::min<uint64_t>( ui64Total, 0x100000000ULL );
 			if ( rMem.ui64Total ) {
-				fFinish( rMem.vSegments, rMem.ui64Total, false, swsPrefix );
+				fFinish( rMem.vSegments, rMem.ui64Total, [&]( std::vector<CPeImageMap::MX_SEGMENT> &_vOut, uint64_t _ui64Start, uint64_t _ui64Size ) {
+					fSegment( _vOut, _ui64Start, _ui64Size, crNoSection, swsEmpty, _DEC_WS_718EB0F4_Not_mapped_by_any_section, swsPrefix, 0xFFFFFFFF, true );
+					bNoSection = true;
+				} );
 				vRows.push_back( rMem );
 			}
 		}
 
 		std::vector<CPeImageMap::MX_LEGEND> vLegend;
-		for ( uint32_t I = 0; I < MX_C_TOTAL; ++I ) { vLegend.push_back( { CategoryColor( I ), CategoryName( I ) } ); }
-		if ( bCerts ) { vLegend.push_back( { crCerts, _DEC_WS_951720A7_Certificates } ); }
-		if ( bOverlay ) { vLegend.push_back( { crOverlay, _DEC_WS_76420522_Overlay } ); }
-		m_pimMap->SetContent( _DEC_WS_97364E10_Image_layout, vRows, vLegend, _DEC_WS_6E21D32E_Select_a_region_to_inspect );
+		for ( uint32_t I = 0; I < MX_C_TOTAL; ++I ) { vLegend.push_back( { CategoryColor( I ), CategoryName( I ), false } ); }
+		if ( bUninit ) { vLegend.push_back( { crUninit, _DEC_WS_1308F9B3_Uninitialized_data, true } ); }
+		if ( bUnmapped ) { vLegend.push_back( { crUnmapped, _DEC_WS_24B9B6B7_Unmapped_data, true } ); }
+		if ( bOverlay ) { vLegend.push_back( { crOverlay, _DEC_WS_76420522_Overlay, false } ); }
+		if ( bNoSection ) { vLegend.push_back( { crNoSection, _DEC_WS_718EB0F4_Not_mapped_by_any_section, true } ); }
+		m_pimMap->SetContent( _DEC_WS_97364E10_Image_layout, vRows, vLegend, _DEC_WS_70655FF3_Hover_over_a_region_for_details__click_a_section_to_select_it );
 	}
 
 	/**
@@ -546,7 +551,7 @@ namespace mx {
 		};
 
 		CPePropertyGrid::MX_GROUP gHeader;
-		gHeader.swsTitle = _DEC_WS_F37E82FD_Section_header;
+		gHeader.swsTitle = _DEC_WS_F4D287CB_Section_Header;
 		{
 			CSecureWString swsShown = swsName;
 			char cRaw[9] = {};
@@ -559,24 +564,24 @@ namespace mx {
 			}
 			fProp( gHeader, _DEC_WS_FE11D138_Name, swsShown, false );
 		}
-		fProp( gHeader, _DEC_WS_48BA9807_Header_file_offset, CPeFormat::Hex( uint64_t( poPe.SectionsOffset() ) + uint64_t( m_sSel ) * sizeof( MX_IMAGE_SECTION_HEADER ), 8 ), true );
-		fProp( gHeader, _DEC_WS_8B71A26B_Virtual_address__RVA_, CPeFormat::Hex( ishSect.VirtualAddress, 8 ), true );
+		fProp( gHeader, _DEC_WS_C98A12E6_Header_File_Offset, CPeFormat::Hex( uint64_t( poPe.SectionsOffset() ) + uint64_t( m_sSel ) * sizeof( MX_IMAGE_SECTION_HEADER ), 8 ), true );
+		fProp( gHeader, _DEC_WS_09313870_Virtual_Address, CPeFormat::Hex( ishSect.VirtualAddress, 8 ), true );
 		fProp( gHeader, _DEC_WS_6CA0D601_Preferred_VA, CPeFormat::Hex( poPe.ImageBase() + ishSect.VirtualAddress, poPe.Is64() ? 16 : 8 ), true );
 		fProp( gHeader, _DEC_WS_F8F28FC8_Characteristics, CharacteristicsText( ishSect.Characteristics ), false );
 		fProp( gHeader, _DEC_WS_773A8A77_Purpose, Purpose( m_sSel ), false );
 		vGroups.push_back( gHeader );
 
 		CPePropertyGrid::MX_GROUP gSize;
-		gSize.swsTitle = _DEC_WS_78D48215_Size_and_mapping;
-		fProp( gSize, _DEC_WS_7DFB95B4_Virtual_size, SizeAndHex( ishSect.Misc.VirtualSize ), false );
-		fProp( gSize, _DEC_WS_0F12C5F0_Size_of_raw_data, SizeAndHex( ishSect.SizeOfRawData ), false );
-		fProp( gSize, _DEC_WS_DD2A9BBC_Raw_range, ishSect.SizeOfRawData ? RangeText( ishSect.PointerToRawData, ishSect.SizeOfRawData, 8 ) : CPeFormat::Dash(), true );
+		gSize.swsTitle = _DEC_WS_B769BB89_Size_and_Mapping;
+		fProp( gSize, _DEC_WS_DDC93A8A_Virtual_Size, SizeAndHex( ishSect.Misc.VirtualSize ), false );
+		fProp( gSize, _DEC_WS_56560898_Size_of_Raw_Data, SizeAndHex( ishSect.SizeOfRawData ), false );
+		fProp( gSize, _DEC_WS_1CEBB4B8_Raw_Range, ishSect.SizeOfRawData ? RangeText( ishSect.PointerToRawData, ishSect.SizeOfRawData, 8 ) : CPeFormat::Dash(), true );
 		const uint64_t ui64Padding = (ishSect.Misc.VirtualSize && ishSect.SizeOfRawData > ishSect.Misc.VirtualSize) ? uint64_t( ishSect.SizeOfRawData - ishSect.Misc.VirtualSize ) : 0;
 		const uint64_t ui64Tail = ishSect.Misc.VirtualSize > ishSect.SizeOfRawData ? uint64_t( ishSect.Misc.VirtualSize - ishSect.SizeOfRawData ) : 0;
-		fProp( gSize, _DEC_WS_E888CDD4_Raw_alignment_padding, ui64Padding ? CPeFormat::SizeText( ui64Padding ) : _DEC_WS_DFA2AFF1_None, false );
-		fProp( gSize, _DEC_WS_7B2DBE2E_Zero_filled_tail, ui64Tail ? CPeFormat::SizeText( ui64Tail ) : _DEC_WS_DFA2AFF1_None, false );
+		fProp( gSize, _DEC_WS_0996C6B2_Raw_Alignment_Padding, ui64Padding ? SizeAndHex( ui64Padding ) : _DEC_WS_DFA2AFF1_None, false );
+		fProp( gSize, _DEC_WS_5D839EC7_Zero_Filled_Tail, ui64Tail ? SizeAndHex( ui64Tail ) : _DEC_WS_DFA2AFF1_None, false );
 		fProp( gSize, _DEC_WS_AB7143B8_Permissions, PermissionWords( ishSect.Characteristics ), false );
-		fProp( gSize, _DEC_WS_31A8F9E1_Entropy, ishSect.SizeOfRawData ? CPeFormat::Fixed( poPe.SectionEntropy( m_sSel ), 3 ) : CPeFormat::Dash(), false );
+		fProp( gSize, _DEC_WS_31A8F9E1_Entropy, ishSect.SizeOfRawData ? CPeFormat::Fixed( poPe.SectionEntropy( m_sSel ), 3 ) + _DEC_WS_588E91B4__bits_per_byte : CPeFormat::Dash(), false );
 		vGroups.push_back( gSize );
 		m_ppgProperties->SetGroups( vGroups );
 	}
@@ -584,18 +589,34 @@ namespace mx {
 	/**
 	 * Gets the kind of a section.
 	 *
+	 * \param _poPe The PE file.
 	 * \param _sIdx The index of the section.
 	 * \return Returns the kind (MX_CATEGORY).
 	 **/
-	uint32_t CPeSectionsPage::Category( size_t _sIdx ) const {
-		if ( !m_ppoPeObject || _sIdx >= m_ppoPeObject->Sections().size() ) { return MX_C_HEADERS; }
-		const uint32_t ui32Chars = m_ppoPeObject->Sections()[_sIdx].Characteristics;
+	uint32_t CPeSectionsPage::Classify( const CPeObject &_poPe, size_t _sIdx ) {
+		if ( _sIdx >= _poPe.Sections().size() ) { return MX_C_HEADERS; }
+		const uint32_t ui32Chars = _poPe.Sections()[_sIdx].Characteristics;
 		if ( ui32Chars & (MX_IMAGE_SCN_CNT_CODE | MX_IMAGE_SCN_MEM_EXECUTE) ) { return MX_C_CODE; }
 		if ( ui32Chars & MX_IMAGE_SCN_MEM_WRITE ) { return MX_C_WRITABLE; }
 		if ( ui32Chars & MX_IMAGE_SCN_MEM_DISCARDABLE ) { return MX_C_METADATA; }
 		const uint32_t ui32Meta[] = { MX_IMAGE_DIRECTORY_ENTRY_RESOURCE, MX_IMAGE_DIRECTORY_ENTRY_EXCEPTION, MX_IMAGE_DIRECTORY_ENTRY_BASERELOC };
 		for ( auto aDir : ui32Meta ) {
-			if ( m_ppoPeObject->HasDirectory( aDir ) && Contains( _sIdx, m_ppoPeObject->DataDirectory()[aDir].VirtualAddress ) ) { return MX_C_METADATA; }
+			if ( _poPe.HasDirectory( aDir ) && SectionContains( _poPe, _sIdx, _poPe.DataDirectory()[aDir].VirtualAddress ) ) { return MX_C_METADATA; }
+		}
+		const MX_IMAGE_SECTION_HEADER & ishSect = _poPe.Sections()[_sIdx];
+		const uint64_t ui64Span = ishSect.Misc.VirtualSize ? uint64_t( ishSect.Misc.VirtualSize ) : uint64_t( ishSect.SizeOfRawData );
+		if ( ui64Span ) {
+			uint64_t ui64Covered = 0;
+			const uint32_t ui32Dirs = std::min<uint32_t>( _poPe.NumberOfRvaAndSizes(), 16 );
+			for ( uint32_t I = 0; I < ui32Dirs; ++I ) {
+				if ( I == MX_IMAGE_DIRECTORY_ENTRY_SECURITY || !_poPe.HasDirectory( I ) ) { continue; }
+				const auto & iddDir = _poPe.DataDirectory()[I];
+				if ( SectionContains( _poPe, _sIdx, iddDir.VirtualAddress ) ) {
+					const uint64_t ui64End = std::min<uint64_t>( uint64_t( iddDir.VirtualAddress ) + iddDir.Size, uint64_t( ishSect.VirtualAddress ) + ui64Span );
+					if ( ui64End > iddDir.VirtualAddress ) { ui64Covered += ui64End - iddDir.VirtualAddress; }
+				}
+			}
+			if ( ui64Covered * 2 >= ui64Span ) { return MX_C_METADATA; }
 		}
 		return MX_C_READ_ONLY;
 	}
@@ -603,15 +624,37 @@ namespace mx {
 	/**
 	 * Determines whether a section contains an address.
 	 *
+	 * \param _poPe The PE file.
+	 * \param _sIdx The index of the section.
+	 * \param _ui32Rva The address (an RVA).
+	 * \return Returns true if the address is inside the section in memory.
+	 **/
+	bool CPeSectionsPage::SectionContains( const CPeObject &_poPe, size_t _sIdx, uint32_t _ui32Rva ) {
+		if ( _sIdx >= _poPe.Sections().size() ) { return false; }
+		const MX_IMAGE_SECTION_HEADER & ishSect = _poPe.Sections()[_sIdx];
+		const uint64_t ui64Span = std::max<uint64_t>( ishSect.Misc.VirtualSize, ishSect.SizeOfRawData );
+		return _ui32Rva >= ishSect.VirtualAddress && uint64_t( _ui32Rva ) < uint64_t( ishSect.VirtualAddress ) + ui64Span;
+	}
+
+	/**
+	 * Gets the kind of a section of the current file.
+	 *
+	 * \param _sIdx The index of the section.
+	 * \return Returns the kind (MX_CATEGORY).
+	 **/
+	uint32_t CPeSectionsPage::Category( size_t _sIdx ) const {
+		return m_ppoPeObject ? Classify( (*m_ppoPeObject), _sIdx ) : uint32_t( MX_C_HEADERS );
+	}
+
+	/**
+	 * Determines whether a section of the current file contains an address.
+	 *
 	 * \param _sIdx The index of the section.
 	 * \param _ui32Rva The address (an RVA).
 	 * \return Returns true if the address is inside the section in memory.
 	 **/
 	bool CPeSectionsPage::Contains( size_t _sIdx, uint32_t _ui32Rva ) const {
-		if ( !m_ppoPeObject || _sIdx >= m_ppoPeObject->Sections().size() ) { return false; }
-		const MX_IMAGE_SECTION_HEADER & ishSect = m_ppoPeObject->Sections()[_sIdx];
-		const uint64_t ui64Span = std::max<uint64_t>( ishSect.Misc.VirtualSize, ishSect.SizeOfRawData );
-		return _ui32Rva >= ishSect.VirtualAddress && uint64_t( _ui32Rva ) < uint64_t( ishSect.VirtualAddress ) + ui64Span;
+		return m_ppoPeObject ? SectionContains( (*m_ppoPeObject), _sIdx, _ui32Rva ) : false;
 	}
 
 	/**
@@ -632,6 +675,10 @@ namespace mx {
 
 		std::vector<CSecureWString> vItems;
 		if ( Contains( _sIdx, poPe.WinHeader().AddressOfEntryPoint ) && poPe.WinHeader().AddressOfEntryPoint ) { vItems.push_back( _DEC_WS_4F57A041_Entry_point ); }
+		const bool bUninitKind = (ishSect.Characteristics & MX_IMAGE_SCN_CNT_UNINITIALIZED_DATA) && !ishSect.SizeOfRawData && ui32Cat != MX_C_CODE;
+		if ( !bUninitKind && ((ishSect.Characteristics & MX_IMAGE_SCN_CNT_UNINITIALIZED_DATA) || ishSect.Misc.VirtualSize > ishSect.SizeOfRawData) ) {
+			vItems.push_back( _DEC_WS_4E4E4183_uninitialized_data );
+		}
 		const uint32_t ui32Dirs = std::min<uint32_t>( poPe.NumberOfRvaAndSizes(), 16 );
 		for ( uint32_t I = 0; I < ui32Dirs; ++I ) {
 			if ( I == MX_IMAGE_DIRECTORY_ENTRY_SECURITY || !poPe.HasDirectory( I ) ) { continue; }
@@ -647,6 +694,8 @@ namespace mx {
 				swsText += vItems[I];
 			}
 		}
+		if ( ishSect.Characteristics & MX_IMAGE_SCN_MEM_DISCARDABLE ) { swsText += _DEC_WS_005CEF42___discardable_after_loading; }
+		if ( ishSect.Characteristics & MX_IMAGE_SCN_MEM_SHARED ) { swsText += _DEC_WS_6CBE89EC___shared_between_processes; }
 		return swsText;
 	}
 

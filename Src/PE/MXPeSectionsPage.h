@@ -117,6 +117,25 @@ namespace mx {
 		 **/
 		static CSecureWString											CategoryName( uint32_t _ui32Category );
 
+		/**
+		 * Gets the kind of a section from its characteristics and the PE structures it holds.
+		 *
+		 * \param _poPe The PE file.
+		 * \param _sIdx The index of the section.
+		 * \return Returns the kind (MX_CATEGORY).
+		 **/
+		static uint32_t													Classify( const CPeObject &_poPe, size_t _sIdx );
+
+		/**
+		 * Determines whether a section contains an address.
+		 *
+		 * \param _poPe The PE file.
+		 * \param _sIdx The index of the section.
+		 * \param _ui32Rva The address (an RVA).
+		 * \return Returns true if the address is inside the section in memory.
+		 **/
+		static bool														SectionContains( const CPeObject &_poPe, size_t _sIdx, uint32_t _ui32Rva );
+
 
 	protected :
 		// == Members.
