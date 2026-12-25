@@ -48,6 +48,14 @@ namespace mx {
 						if ( m_ppoPeObject->ExportCount() ) { iItem.swsBadge = CPeFormat::Dec( m_ppoPeObject->ExportCount() ); }
 						break;
 					}
+					case MX_P_DATA_DIRECTORIES : {
+						uint64_t ui64Present = 0;
+						for ( uint32_t I = 0; I < MX_IMAGE_NUMBEROF_DIRECTORY_ENTRIES; ++I ) {
+							if ( m_ppoPeObject->HasDirectory( I ) ) { ++ui64Present; }
+						}
+						if ( ui64Present ) { iItem.swsBadge = CPeFormat::Dec( ui64Present ); }
+						break;
+					}
 					default : {}
 				}
 				vItems.push_back( iItem );
@@ -112,6 +120,10 @@ namespace mx {
 			if ( !m_pepExports ) { return false; }
 			::ShowWindow( m_pepExports->Wnd(), SW_HIDE );
 
+			m_pddpDataDirectories = new( std::nothrow ) CPeDataDirectoriesPage( ChildLayout( MX_CI_DATA_DIRECTORIES, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pddpDataDirectories ) { return false; }
+			::ShowWindow( m_pddpDataDirectories->Wnd(), SW_HIDE );
+
 			m_pdpDependencies = new( std::nothrow ) CPeDependenciesPage( ChildLayout( MX_CI_DEPENDENCIES, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
 			if ( !m_pdpDependencies ) { return false; }
 			::ShowWindow( m_pdpDependencies->Wnd(), SW_HIDE );
@@ -127,6 +139,7 @@ namespace mx {
 			m_pipImports->SetPeObject( m_ppoPeObject );
 			m_pepExports->SetPeObject( m_ppoPeObject );
 			m_pdpDependencies->SetPeObject( m_ppoPeObject );
+			m_pddpDataDirectories->SetPeObject( m_ppoPeObject );
 		}
 		catch ( ... ) { return false; }
 		Layout();
@@ -151,6 +164,7 @@ namespace mx {
 		if ( m_pspSections ) { ::ShowWindow( m_pspSections->Wnd(), _ui32Page == MX_P_SECTIONS ? SW_SHOW : SW_HIDE ); }
 		if ( m_pipImports ) { ::ShowWindow( m_pipImports->Wnd(), _ui32Page == MX_P_IMPORTS ? SW_SHOW : SW_HIDE ); }
 		if ( m_pepExports ) { ::ShowWindow( m_pepExports->Wnd(), _ui32Page == MX_P_EXPORTS ? SW_SHOW : SW_HIDE ); }
+		if ( m_pddpDataDirectories ) { ::ShowWindow( m_pddpDataDirectories->Wnd(), _ui32Page == MX_P_DATA_DIRECTORIES ? SW_SHOW : SW_HIDE ); }
 		if ( m_pdpDependencies ) {
 			::ShowWindow( m_pdpDependencies->Wnd(), _ui32Page == MX_P_DEPENDENCIES ? SW_SHOW : SW_HIDE );
 			if ( _ui32Page == MX_P_DEPENDENCIES ) { m_pdpDependencies->EnsureAnalyzed(); }
@@ -162,6 +176,7 @@ namespace mx {
 			else if ( _ui32Page == MX_P_IMPORTS && m_pipImports ) { ::SetFocus( m_pipImports->Wnd() ); }
 			else if ( _ui32Page == MX_P_EXPORTS && m_pepExports ) { ::SetFocus( m_pepExports->Wnd() ); }
 			else if ( _ui32Page == MX_P_DEPENDENCIES && m_pdpDependencies ) { ::SetFocus( m_pdpDependencies->Wnd() ); }
+			else if ( _ui32Page == MX_P_DATA_DIRECTORIES && m_pddpDataDirectories ) { ::SetFocus( m_pddpDataDirectories->Wnd() ); }
 		}
 		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
 		return true;
@@ -181,6 +196,7 @@ namespace mx {
 		if ( m_pipImports ) { m_pipImports->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pepExports ) { m_pepExports->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pdpDependencies ) { m_pdpDependencies->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pddpDataDirectories ) { m_pddpDataDirectories->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
 	}
 

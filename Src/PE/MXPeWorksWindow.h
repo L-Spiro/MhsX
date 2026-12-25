@@ -282,6 +282,14 @@ namespace mx {
 		void								DependencyAction( uint32_t _ui32Action, const std::wstring &_wsPath, uint32_t _ui32Descriptor );
 
 		/**
+		 * Performs an action of the Data Directories page on an entry of the current tab.
+		 *
+		 * \param _ui32Action The action (CPeDataDirectoriesPage::MX_ACTIONS).
+		 * \param _sEntry The index of the data directory.
+		 **/
+		void								DataDirectoryAction( uint32_t _ui32Action, size_t _sEntry );
+
+		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
 		 *
 		 * \param _wsPath The file.

@@ -376,6 +376,7 @@
     <ClCompile Include="Src\PE\MXPeOverviewPage.cpp" />
     <ClCompile Include="Src\PE\MXPeDataControls.cpp" />
     <ClCompile Include="Src\PE\MXPeFormat.cpp" />
+    <ClCompile Include="Src\PE\MXPeDataDirectoriesPage.cpp" />
     <ClCompile Include="Src\PE\MXPeDependencies.cpp" />
     <ClCompile Include="Src\PE\MXPeDependenciesPage.cpp" />
     <ClCompile Include="Src\PE\MXPeExportsPage.cpp" />
@@ -586,6 +587,7 @@
     <ClInclude Include="Src\PE\MXPeOverviewPage.h" />
     <ClInclude Include="Src\PE\MXPeDataControls.h" />
     <ClInclude Include="Src\PE\MXPeFormat.h" />
+    <ClInclude Include="Src\PE\MXPeDataDirectoriesPage.h" />
     <ClInclude Include="Src\PE\MXPeDependencies.h" />
     <ClInclude Include="Src\PE\MXPeDependenciesPage.h" />
     <ClInclude Include="Src\PE\MXPeExportsPage.h" />
