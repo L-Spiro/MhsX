@@ -196,6 +196,22 @@ namespace mx {
 		size_t															FixupCount() const { return m_rRelocs.ActionableCount(); }
 
 		/**
+		 * Finds the entry that patches an RVA.
+		 *
+		 * \param _ui64Rva The RVA of a byte in the patched field.
+		 * \return Returns the index of the entry, or SIZE_MAX.
+		 **/
+		size_t															FindTarget( uint64_t _ui64Rva ) const;
+
+		/**
+		 * Selects the entry that patches an RVA, clearing the filters if they hide it.
+		 *
+		 * \param _ui64Rva The RVA of a byte in the patched field.
+		 * \return Returns true if an entry patches the RVA.
+		 **/
+		bool															SelectTarget( uint64_t _ui64Rva );
+
+		/**
 		 * Gets the text for the status bar.
 		 *
 		 * \return Returns a description of the selected entry.

@@ -385,6 +385,8 @@
     <ClCompile Include="Src\PE\MXPeRelocationsPage.cpp" />
     <ClCompile Include="Src\PE\MXPeExceptions.cpp" />
     <ClCompile Include="Src\PE\MXPeExceptionsPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeLoadConfig.cpp" />
+    <ClCompile Include="Src\PE\MXPeLoadConfigPage.cpp" />
     <ClCompile Include="Src\PE\MXPeDependencies.cpp" />
     <ClCompile Include="Src\PE\MXPeDependenciesPage.cpp" />
     <ClCompile Include="Src\PE\MXPeExportsPage.cpp" />
@@ -604,6 +606,8 @@
     <ClInclude Include="Src\PE\MXPeRelocationsPage.h" />
     <ClInclude Include="Src\PE\MXPeExceptions.h" />
     <ClInclude Include="Src\PE\MXPeExceptionsPage.h" />
+    <ClInclude Include="Src\PE\MXPeLoadConfig.h" />
+    <ClInclude Include="Src\PE\MXPeLoadConfigPage.h" />
     <ClInclude Include="Src\PE\MXPeDependencies.h" />
     <ClInclude Include="Src\PE\MXPeDependenciesPage.h" />
     <ClInclude Include="Src\PE\MXPeExportsPage.h" />

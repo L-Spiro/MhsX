@@ -318,6 +318,15 @@ namespace mx {
 		void								ExceptionAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
+		 * Performs an action of the Load Configuration page.
+		 *
+		 * \param _ui32Action The action (CPeLoadConfigPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset, PE Structure lParam, section index, RVA, or import index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								LoadConfigAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
 		 *
 		 * \param _wsPath The file.

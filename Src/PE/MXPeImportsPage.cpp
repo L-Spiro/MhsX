@@ -446,6 +446,25 @@ namespace mx {
 	}
 
 	/**
+	 * Selects a function, selecting its module and clearing the filters if they hide it.
+	 *
+	 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+	 * \return Returns true if the function exists.
+	 **/
+	bool CPeImportsPage::SelectFunction( size_t _sFunction ) {
+		if ( !m_ppoPeObject || _sFunction >= m_ppoPeObject->ImportFunctions().size() ) { return false; }
+		if ( !SelectModule( m_ppoPeObject->ImportFunctions()[_sFunction].sModule ) ) { return false; }
+		try {
+			m_sSelFunction = _sFunction;
+			RebuildFunctions();
+			Layout();
+		}
+		catch ( ... ) {}
+		if ( m_fOnSelChanged ) { m_fOnSelChanged(); }
+		return true;
+	}
+
+	/**
 	 * Rebuilds the function table.
 	 **/
 	void CPeImportsPage::RebuildFunctions() {

@@ -1049,6 +1049,51 @@ namespace mx {
 	}
 
 	/**
+	 * Finds the entry that patches an RVA.
+	 *
+	 * \param _ui64Rva The RVA of a byte in the patched field.
+	 * \return Returns the index of the entry, or SIZE_MAX.
+	 **/
+	size_t CPeRelocationsPage::FindTarget( uint64_t _ui64Rva ) const {
+		const auto & vEntries = m_rRelocs.Entries();
+		for ( size_t I = 0; I < vEntries.size(); ++I ) {
+			const R::MX_ENTRY & eEntry = vEntries[I];
+			if ( eEntry.ui32Kind == R::MX_K_SKIP || !eEntry.ui32Width ) { continue; }
+			if ( _ui64Rva >= eEntry.ui64TargetRva && _ui64Rva - eEntry.ui64TargetRva < eEntry.ui32Width ) { return I; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Selects the entry that patches an RVA, clearing the filters if they hide it.
+	 *
+	 * \param _ui64Rva The RVA of a byte in the patched field.
+	 * \return Returns true if an entry patches the RVA.
+	 **/
+	bool CPeRelocationsPage::SelectTarget( uint64_t _ui64Rva ) {
+		const size_t sEntry = FindTarget( _ui64Rva );
+		if ( sEntry == SIZE_MAX ) { return false; }
+		try {
+			if ( m_swsFilter.size() ) {
+				m_swsFilter.clear();
+				if ( m_pwFilter ) { ::SetWindowTextW( m_pwFilter->Wnd(), CSecureWString().c_str() ); }
+			}
+			if ( m_ui32TypeFilter != 0xFFFFFFFF ) {
+				m_ui32TypeFilter = 0xFFFFFFFF;
+				if ( m_pwType ) { ::SendMessageW( m_pwType->Wnd(), CB_SETCURSEL, 0, 0 ); }
+			}
+			m_sSelBlock = m_rRelocs.Entries()[sEntry].sBlock;
+			m_sSelEntry = sEntry;
+			ApplyFilter();
+			UpdateInspector();
+			Layout();
+		}
+		catch ( ... ) {}
+		if ( m_fOnSelChanged ) { m_fOnSelChanged(); }
+		return true;
+	}
+
+	/**
 	 * Runs the simulation with the base in the edit control.
 	 **/
 	void CPeRelocationsPage::RunSimulation() {

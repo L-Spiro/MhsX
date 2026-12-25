@@ -259,6 +259,12 @@
     <ClCompile Include="Src\PE\MXPeExceptionsPage.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeLoadConfig.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeLoadConfigPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
     <ClCompile Include="Src\PE\MXPeDependencies.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
@@ -876,6 +882,12 @@
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeExceptionsPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeLoadConfig.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeLoadConfigPage.h">
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeDependencies.h">

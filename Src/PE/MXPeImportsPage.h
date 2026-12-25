@@ -90,6 +90,14 @@ namespace mx {
 		bool															SelectModule( size_t _sModule );
 
 		/**
+		 * Selects a function, selecting its module and clearing the filters if they hide it.
+		 *
+		 * \param _sFunction The index of the function in CPeObject::ImportFunctions().
+		 * \return Returns true if the function exists.
+		 **/
+		bool															SelectFunction( size_t _sFunction );
+
+		/**
 		 * Gets the text for the status bar (the selected module and the address of the selected IAT entry).
 		 *
 		 * \return Returns the text.
