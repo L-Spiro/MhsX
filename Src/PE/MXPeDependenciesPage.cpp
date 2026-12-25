@@ -276,13 +276,13 @@ namespace mx {
 			if ( !m_pwEnv[2+I] ) { return false; }
 		}
 		{
-			::SendMessageW( m_pwEnv[2]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_D97A54D3_The_analyzed_file_s_directory).c_str()) );
-			::SendMessageW( m_pwEnv[3]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_D3B12BB8_This_computer_s_system_directory_for_the_target).c_str()) );
+			::SendMessageW( m_pwEnv[2]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_2764C2C3_The_analyzed_file___s_directory).c_str()) );
+			::SendMessageW( m_pwEnv[3]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_8B4AE399_This_computer___s_system_directory_for_the_target).c_str()) );
 			::SendMessageW( m_pwEnv[4]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_05A9E8A9_Directories_separated_by_semicolons).c_str()) );
 		}
 		m_pwEnv[5] = fNative( LSW_LT_CHECK, MX_CI_ENV_KNOWN_DLLS, BS_AUTOCHECKBOX, 0, false );
 		if ( !m_pwEnv[5] ) { return false; }
-		::SetWindowTextW( m_pwEnv[5]->Wnd(), _DEC_WS_A4F1C974_Use_this_computer_s_Known_DLLs.c_str() );
+		::SetWindowTextW( m_pwEnv[5]->Wnd(), _DEC_WS_15921AEC_Use_this_computer___s_Known_DLLs.c_str() );
 		m_pwEnv[6] = fNative( LSW_LT_EDIT, MX_CI_ENV_APISET, ES_AUTOHSCROLL | ES_LEFT, WS_EX_CLIENTEDGE, false );
 		if ( !m_pwEnv[6] ) { return false; }
 		::SendMessageW( m_pwEnv[6]->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>((_DEC_WS_B2E975E8_apisetschema_dll_in_the_system_directory).c_str()) );
@@ -401,7 +401,7 @@ namespace mx {
 				iViewLabelW = TextWidth( hDc, _DEC_WS_5ECF04B0_View.c_str(), MX_F_NORMAL );
 				iStatusLabelW = TextWidth( hDc, _DEC_WS_7CAC602A_Status.c_str(), MX_F_NORMAL );
 				iCheckW = TextWidth( hDc, _DEC_WS_75B86719_Include_Delay_loaded.c_str(), MX_F_NORMAL ) + Scale( 26 );
-				iKnownW = TextWidth( hDc, _DEC_WS_A4F1C974_Use_this_computer_s_Known_DLLs.c_str(), MX_F_NORMAL ) + Scale( 26 );
+				iKnownW = TextWidth( hDc, _DEC_WS_15921AEC_Use_this_computer___s_Known_DLLs.c_str(), MX_F_NORMAL ) + Scale( 26 );
 				::ReleaseDC( Wnd(), hDc );
 			}
 		}
@@ -1886,8 +1886,8 @@ namespace mx {
 			LSW_RECT rHead( m_rEnvCard.left + iPad, iTop, m_rEnvCard.right - iPad, iTop + FontHeight( MX_F_BOLD ) );
 			Text( _hDc, (_DEC_WS_2AB9586E_Environment__ + ProfileName()).c_str(), rHead, MX_F_BOLD, cColors.crText, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS );
 			LSW_RECT rHint( rHead.left, rHead.bottom + Scale( 4 ), rHead.right, rHead.bottom + Scale( 4 ) + FontHeight( MX_F_SMALL ) );
-			const CSecureWString swsHint = m_sProfile < 2 ? _DEC_WS_7C97EEDD_Built_in_profiles_are_not_changed__applying_saves_these_settings_as_the_Custom_profile___Empty_fields_use_this_computer_s_defaults_ :
-				_DEC_WS_AD3C8314_Empty_fields_use_this_computer_s_defaults___Directories_are_searched_in_the_order_shown__and_modules_are_only_read__never_loaded_;
+			const CSecureWString swsHint = m_sProfile < 2 ? _DEC_WS_093876AB_Built_in_profiles_are_not_changed__applying_saves_these_settings_as_the_Custom_profile___Empty_fields_use_this_computer___s_defaults_ :
+				_DEC_WS_872F78EA_Empty_fields_use_this_computer___s_defaults___Directories_are_searched_in_the_order_shown__and_modules_are_only_read__never_loaded_;
 			Text( _hDc, swsHint.c_str(), rHint, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS );
 			for ( auto & aLabel : m_vEnvLabels ) {
 				const int iLabelTop = aLabel.first.y - m_iScrollY;

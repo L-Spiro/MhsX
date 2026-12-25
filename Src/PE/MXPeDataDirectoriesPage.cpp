@@ -702,7 +702,7 @@ namespace mx {
 					fCheck( _DEC_WS_BE85D386_Size_fits_the_structure, MX_R_WARNING, _DEC_WS_12387AB0_The_size_is_not_a_multiple_of_ + CPeFormat::Dec( ui32Unit ) + _DEC_WS_7D31B52A__bytes__one_ + swsUnit + _DEC_WS_D94980DB___ );
 				}
 				else {
-					fCheck( _DEC_WS_BE85D386_Size_fits_the_structure, MX_R_PASS, CPeFormat::Dec( ui32Size / ui32Unit ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( ui32Unit ) + _DEC_WS_5A7CA795__bytes__ + swsUnit + _DEC_WS_31669D3F_s__ );
+					fCheck( _DEC_WS_BE85D386_Size_fits_the_structure, MX_R_PASS, CPeFormat::Dec( ui32Size / ui32Unit ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( ui32Unit ) + _DEC_WS_5A7CA795__bytes__ + swsUnit + _DEC_WS_31669D3F_s__ );
 				}
 			}
 			else if ( ui32Min ) {
@@ -716,10 +716,10 @@ namespace mx {
 			}
 			if ( _ui32Dir == MX_IMAGE_DIRECTORY_ENTRY_LOAD_CONFIG && poPe.LoadConfigSize() ) {
 				if ( poPe.LoadConfigSize() != ui32Size ) {
-					fCheck( _DEC_WS_295B3D49_Matches_the_structure_s_Size_field, MX_R_INFO, _DEC_WS_11BD88D3_The_structure_says_it_is_ + CPeFormat::Dec( poPe.LoadConfigSize() ) + _DEC_WS_5097DF25__bytes__the_entry_says_ +
-						CPeFormat::Dec( ui32Size ) + _DEC_WS_B8DCA612____Windows_uses_the_structure_s_own_Size_field_ );
+					fCheck( _DEC_WS_7530E58C_Matches_the_structure___s_Size_field, MX_R_INFO, _DEC_WS_11BD88D3_The_structure_says_it_is_ + CPeFormat::Dec( poPe.LoadConfigSize() ) + _DEC_WS_5097DF25__bytes__the_entry_says_ +
+						CPeFormat::Dec( ui32Size ) + _DEC_WS_B148BF3F____Windows_uses_the_structure___s_own_Size_field_ );
 				}
-				else { fCheck( _DEC_WS_295B3D49_Matches_the_structure_s_Size_field, MX_R_PASS, _DEC_WS_D7EB9721_Both_say_ + CPeFormat::Dec( ui32Size ) + _DEC_WS_91AAD3F7__bytes_ ); }
+				else { fCheck( _DEC_WS_7530E58C_Matches_the_structure___s_Size_field, MX_R_PASS, _DEC_WS_D7EB9721_Both_say_ + CPeFormat::Dec( ui32Size ) + _DEC_WS_91AAD3F7__bytes_ ); }
 			}
 			if ( ui32Sect != CPeObject::MX_ERROR && ui32Sect < poPe.Sections().size() && (poPe.Sections()[ui32Sect].Characteristics & MX_IMAGE_SCN_MEM_DISCARDABLE) &&
 				_ui32Dir != MX_IMAGE_DIRECTORY_ENTRY_BASERELOC && _ui32Dir != MX_IMAGE_DIRECTORY_ENTRY_DEBUG ) {
@@ -1110,7 +1110,7 @@ namespace mx {
 			gTable.swsTitle = _DEC_WS_35EA18AA_Data_Directory_Table;
 			fProp( gTable, _DEC_WS_312E198E_Table_File_Offset, CPeFormat::Hex( poPe.DataDirsOffset(), 8 ), true );
 			fProp( gTable, _DEC_WS_5A44785A_NumberOfRvaAndSizes, CPeFormat::Dec( poPe.NumberOfRvaAndSizes() ), false );
-			fProp( gTable, _DEC_WS_29FBBF51_Table_Size, CPeFormat::Dec( poPe.NumberOfRvaAndSizes() ) + _DEC_WS_2835B892__x_8___ + CPeFormat::Dec( uint64_t( poPe.NumberOfRvaAndSizes() ) * 8 ) + _DEC_WS_C1D51046__bytes, false );
+			fProp( gTable, _DEC_WS_29FBBF51_Table_Size, CPeFormat::Dec( poPe.NumberOfRvaAndSizes() ) + _DEC_WS_FC57CF0E_____8___ + CPeFormat::Dec( uint64_t( poPe.NumberOfRvaAndSizes() ) * 8 ) + _DEC_WS_C1D51046__bytes, false );
 			fProp( gTable, _DEC_WS_00B60950_Entry_Layout, _DEC_WS_3557CCDE_VirtualAddress__4_bytes___Size__4_bytes_, false );
 			vGroups.push_back( gTable );
 
@@ -1121,8 +1121,8 @@ namespace mx {
 				CPePropertyGrid::MX_GROUP gData;
 				gData.swsTitle = _DEC_WS_F197B609_Start_of_the_Data;
 				if ( ui64Got ) {
-					fProp( gData, _DEC_WS_C87688A5_Bytes_0_15, BytesText( ui8Data, size_t( std::min<uint64_t>( ui64Got, 16 ) ) ), true );
-					if ( ui64Got > 16 ) { fProp( gData, _DEC_WS_DCB6CAE4_Bytes_16_31, BytesText( ui8Data + 16, size_t( ui64Got - 16 ) ), true ); }
+					fProp( gData, _DEC_WS_F25A2D81_Bytes_0___15, BytesText( ui8Data, size_t( std::min<uint64_t>( ui64Got, 16 ) ) ), true );
+					if ( ui64Got > 16 ) { fProp( gData, _DEC_WS_1BB1A175_Bytes_16___31, BytesText( ui8Data + 16, size_t( ui64Got - 16 ) ), true ); }
 				}
 				else { fProp( gData, _DEC_WS_70586CCA_Bytes, _DEC_WS_0ADC0C40_Not_in_section_data__open_the_file_in_the_hex_editor_to_see_it_, false ); }
 				vGroups.push_back( gData );

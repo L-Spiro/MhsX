@@ -471,7 +471,7 @@ namespace mx {
 				nNode.ui32Status = MX_S_APISET_UNRESOLVED;
 			}
 			else {
-				tsStep.wsCandidate += _DEC_WS_CB489E24_____.c_str() + wsHost;
+				tsStep.wsCandidate += _DEC_WS_E634FEC8______.c_str() + wsHost;
 				tsStep.ui32Outcome = MX_O_APISET_MAPPED;
 				nNode.ui32Status = MX_S_APISET_MAPPED;
 				for ( wchar_t wcChar : wsHost ) { nNode.sApiSetHost.push_back( wcChar < 128 ? char( wcChar ) : '?' ); }
@@ -748,7 +748,7 @@ namespace mx {
 		else { sNext.sName = sTarget; }
 		CheckSymbol( sTargetNode, sNext, _ui32Depth + 1, _vChain );
 		_sSymbol.bSatisfied = sNext.bSatisfied;
-		if ( sNext.sDetail.size() ) { _sSymbol.sDetail += _DEC_S_CB489E24_____ + sNext.sDetail; }
+		if ( sNext.sDetail.size() ) { _sSymbol.sDetail += _DEC_S_E634FEC8______ + sNext.sDetail; }
 		if ( sNext.ui32Result == MX_SR_MISSING ) { _sSymbol.sDetail += _DEC_S_9F93299E___missing_; }
 		AddEdgeSymbol( sEdge, sNext );
 	}

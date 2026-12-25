@@ -545,7 +545,7 @@ namespace mx {
 				return false;
 			}
 			if ( ui64Id < ui32First || ui64Id >= ui32First + 16 ) {
-				_wsError = _DEC_WS_85532EF0_String_ID_ + Dec( ui64Id ) + _DEC_WS_66F3512F__does_not_belong_to_this_block__ + Dec( ui32First ) + _DEC_WS_97DDB3F8__ + Dec( ui32First + 15 ) + _DEC_WS_D94980DB___;
+				_wsError = _DEC_WS_85532EF0_String_ID_ + Dec( ui64Id ) + _DEC_WS_66F3512F__does_not_belong_to_this_block__ + Dec( ui32First ) + _DEC_WS_07A28769____ + Dec( ui32First + 15 ) + _DEC_WS_D94980DB___;
 				return false;
 			}
 			std::wstring wsValue = vCols[1];
@@ -599,9 +599,9 @@ namespace mx {
 				wsText.push_back( wchar_t( L'@' + ui16Key ) );
 			}
 			else {
-				wsText.push_back( L'\'' );
+				wsText.push_back( wchar_t( 0x2018 ) );
 				wsText.push_back( wchar_t( ui16Key ) );
-				wsText.push_back( L'\'' );
+				wsText.push_back( wchar_t( 0x2019 ) );
 			}
 			return wsText;
 		}
@@ -1417,7 +1417,7 @@ namespace mx {
 				const wchar_t wcQuote = _wsXml[I];
 				const size_t sEnd = _wsXml.find( wcQuote, I + 1 );
 				if ( sEnd == std::wstring::npos ) { return fFail( _DEC_WS_78BD6817_An_attribute_value_is_not_closed, sAttr ); }
-				if ( _wsXml.find( L'<', I + 1 ) < sEnd ) { return fFail( _DEC_WS_44C4DFB2_An_attribute_value_contains____, sAttr ); }
+				if ( _wsXml.find( L'<', I + 1 ) < sEnd ) { return fFail( _DEC_WS_0DBCB058_An_attribute_value_contains________, sAttr ); }
 				I = sEnd + 1;
 			}
 			if ( bClose ) {

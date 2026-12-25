@@ -510,7 +510,7 @@ namespace mx {
 				::Rectangle( _hDc, rImg.left, rImg.top, rImg.right, rImg.bottom );
 			}
 			std::wstring wsLabel = rRend.bMissing ? (_DEC_WS_63E6E3CE_Missing__ + CPeResourceFormats::Dec( rRend.ui16Id )) :
-				(CPeResourceFormats::Dec( rRend.ui32Width ) + _DEC_WS_1B844CC4__x_ + CPeResourceFormats::Dec( rRend.ui32Height ));
+				(CPeResourceFormats::Dec( rRend.ui32Width ) + _DEC_WS_17F1642E_____ + CPeResourceFormats::Dec( rRend.ui32Height ));
 			LSW_RECT rLabel( rTile.left, rImg.bottom + Scale( 4 ), rTile.right, rTile.bottom );
 			Text( _hDc, wsLabel.c_str(), rLabel, MX_F_SMALL, bDark ? RGB( 0xE8, 0xEA, 0xEE ) : RGB( 0x30, 0x34, 0x3A ), DT_CENTER | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS );
 		}

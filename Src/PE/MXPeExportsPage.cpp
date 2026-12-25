@@ -287,7 +287,7 @@ namespace mx {
 		m_pwFilter = fNative( LSW_LT_EDIT, MX_CI_FILTER, ES_AUTOHSCROLL | ES_LEFT, WS_EX_CLIENTEDGE );
 		if ( !m_pwFilter ) { return false; }
 		{
-			const CSecureWString swsCue = _DEC_WS_05B5006B_Filter_exports___;
+			const CSecureWString swsCue = _DEC_WS_4EE7F53A_Filter_exports___;
 			::SendMessageW( m_pwFilter->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(swsCue.c_str()) );
 		}
 
@@ -632,7 +632,7 @@ namespace mx {
 			for ( size_t I = 0; I < _sBytes; ++I ) { _pui8Out[I] = uint8_t( _ui64Value >> (I * 8) ); }
 		};
 		auto fTableSize = []( uint64_t _ui64Count, uint32_t _ui32Entry ) {
-			return CPeFormat::Dec( _ui64Count ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( _ui32Entry ) + _DEC_WS_968AF784____ + CPeFormat::Dec( _ui64Count * _ui32Entry ) + _DEC_WS_C1D51046__bytes;
+			return CPeFormat::Dec( _ui64Count ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( _ui32Entry ) + _DEC_WS_968AF784____ + CPeFormat::Dec( _ui64Count * _ui32Entry ) + _DEC_WS_C1D51046__bytes;
 		};
 
 		switch ( m_ptsTabs->Selected() ) {
@@ -720,11 +720,11 @@ namespace mx {
 					fLe( aName.ui32NameRva, 4, ui8Bytes );
 					fProp( gName, _DEC_WS_73699C9A_Name_Table_Index, CPeFormat::Dec( aName.ui32NameIndex ), false );
 					fProp( gName, _DEC_WS_C92BE196_Pointer_File_Offset, FileOffsetText( ui64PtrRva ), true );
-					fProp( gName, _DEC_WS_47EA7D11_Pointer_Bytes, BytesText( ui8Bytes, 4, 4 ) + _DEC_WS_CB489E24_____ + CPeFormat::Hex( aName.ui32NameRva, 8 ), true );
+					fProp( gName, _DEC_WS_47EA7D11_Pointer_Bytes, BytesText( ui8Bytes, 4, 4 ) + _DEC_WS_E634FEC8______ + CPeFormat::Hex( aName.ui32NameRva, 8 ), true );
 					fProp( gName, _DEC_WS_FE11D138_Name, CPeFormat::Wide( aName.sName ), false );
 					fLe( aName.ui16EatIndex, 2, ui8Bytes );
 					fProp( gName, _DEC_WS_DF9943EE_Ordinal_File_Offset, FileOffsetText( ui64OrdRva ), true );
-					fProp( gName, _DEC_WS_E5279514_Ordinal_Bytes, BytesText( ui8Bytes, 2, 2 ) + _DEC_WS_138B724E_____EAT_index_ + CPeFormat::Dec( aName.ui16EatIndex ), true );
+					fProp( gName, _DEC_WS_E5279514_Ordinal_Bytes, BytesText( ui8Bytes, 2, 2 ) + _DEC_WS_37A3C296______EAT_index_ + CPeFormat::Dec( aName.ui16EatIndex ), true );
 					vGroups.push_back( gName );
 				}
 				break;

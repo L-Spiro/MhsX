@@ -314,7 +314,7 @@ namespace mx {
 			CSecureWString swsNames;
 			for ( size_t I = 0; I < poPe.Sections().size(); ++I ) {
 				if ( I == 6 ) {
-					swsNames += _DEC_WS_8723F52F______;
+					swsNames += _DEC_WS_CC71007E______;
 					break;
 				}
 				swsNames = CPeFormat::Join( swsNames, L',', SectionNameW( I ) );
@@ -544,7 +544,7 @@ namespace mx {
 			sSeg.swsDetails = aPart.swsLabel;
 			sSeg.swsDetails += _DEC_WS_7857BD3E____;
 			sSeg.swsDetails += CPeFormat::Hex( ui64Start, 8 );
-			sSeg.swsDetails += _DEC_WS_DC48E5D5____;
+			sSeg.swsDetails += _DEC_WS_07A28769____;
 			sSeg.swsDetails += CPeFormat::Hex( ui64End - 1, 8 );
 			sSeg.swsDetails += _DEC_WS_60FC62FC____;
 			sSeg.swsDetails += CPeFormat::SizeText( sSeg.ui64Size );

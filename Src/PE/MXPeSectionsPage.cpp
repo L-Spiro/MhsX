@@ -176,7 +176,7 @@ namespace mx {
 		m_pwFilter = fNative( LSW_LT_EDIT, MX_CI_FILTER, ES_AUTOHSCROLL | ES_LEFT, WS_EX_CLIENTEDGE );
 		if ( !m_pwFilter ) { return false; }
 		{
-			const CSecureWString swsCue = _DEC_WS_59E106AB_Filter_sections___;
+			const CSecureWString swsCue = _DEC_WS_12B3F3FA_Filter_sections___;
 			::SendMessageW( m_pwFilter->Wnd(), EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(swsCue.c_str()) );
 		}
 

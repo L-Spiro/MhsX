@@ -1605,7 +1605,7 @@ namespace mx {
 					rRow.ui32Id = uint32_t( I );
 					const uint64_t ui64Size = sImage == SIZE_MAX ? 0 : m_rResources.Entries()[sImage].Data().size();
 					const CSecureWString swsStatus = sImage == SIZE_MAX ? _DEC_WS_4593EACE_Missing_image : (ui64Size != geEntry.ui32Bytes ? _DEC_WS_6D634CA4_Size_differs_from_the_group_entry : _DEC_WS_D736D92D_OK);
-					rRow.vCells = { _DEC_WS_70659EFF__ + CPeFormat::Dec( geEntry.ui16Id ), CPeFormat::Dec( rRend.ui32Width ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( rRend.ui32Height ),
+					rRow.vCells = { _DEC_WS_70659EFF__ + CPeFormat::Dec( geEntry.ui16Id ), CPeFormat::Dec( rRend.ui32Width ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( rRend.ui32Height ),
 						CPeFormat::Dec( iiInfo.bValid && iiInfo.ui16BitCount ? iiInfo.ui16BitCount : geEntry.ui16BitCount ) + _DEC_WS_B51F67A6__bpp,
 						sImage == SIZE_MAX ? CPeFormat::Dash() : BytesText( ui64Size ), sImage == SIZE_MAX ? CPeFormat::Dash() : (iiInfo.bPng ? _DEC_WS_15BF411A_PNG : _DEC_WS_31BB28FE_DIB), swsStatus };
 					rRow.vColors = { sImage == SIZE_MAX ? crBad : crLink, CLR_INVALID, CLR_INVALID, CLR_INVALID, CLR_INVALID, sImage == SIZE_MAX ? crBad : (ui64Size != geEntry.ui32Bytes ? RGB( 0xC0, 0x5A, 0x0C ) : crSubtle) };
@@ -1621,12 +1621,12 @@ namespace mx {
 					m_swsPreviewTitle = (bCursor ? _DEC_WS_56BD3290_Cursor_group : _DEC_WS_9AC7CA3C_Icon_group) + CPeFormat::Dot() + CPeFormat::Dec( vGroup.size() ) + (vGroup.size() == 1 ? _DEC_WS_B57157D7__image : _DEC_WS_030CF92B__images) +
 						(bOk ? CSecureWString() : _DEC_WS_69D217C5____the_group_header_is_malformed_) + swsIncomplete;
 					m_swsDetailTitle = _DEC_WS_117D7F05_Image_directory;
-					m_swsDetailNote = bCursor ? _DEC_WS_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR : _DEC_WS_628C0FC9_RT_GROUP_ICON____RT_ICON;
+					m_swsDetailNote = bCursor ? _DEC_WS_6EE70D5E_RT_GROUP_CURSOR_____RT_CURSOR : _DEC_WS_1F209716_RT_GROUP_ICON_____RT_ICON;
 					m_bShowPreview = m_bShowDetail = m_bShowImageOptions = true;
 				}
 				if ( m_sPreviewSel < vGroup.size() ) {
 					const auto & aRend = vRends[m_sPreviewSel];
-					m_swsPreviewNote = _DEC_WS_74D4DD5A_Selected_rendition___ + CPeFormat::Dec( aRend.ui16Id ) + CPeFormat::Dot() + CPeFormat::Dec( aRend.ui32Width ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( aRend.ui32Height );
+					m_swsPreviewNote = _DEC_WS_74D4DD5A_Selected_rendition___ + CPeFormat::Dec( aRend.ui16Id ) + CPeFormat::Dot() + CPeFormat::Dec( aRend.ui32Width ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( aRend.ui32Height );
 					if ( aRend.spData ) { m_swsPreviewNote += CPeFormat::Dot() + BytesText( aRend.spData->size() ); }
 					if ( bCursor && !aRend.bMissing ) { m_swsPreviewNote += CPeFormat::Dot() + _DEC_WS_F4B6451C_hotspot__ + CPeFormat::Dec( aRend.ui16HotX ) + _DEC_WS_43865999___ + CPeFormat::Dec( aRend.ui16HotY ) + _DEC_WS_90B077E1__; }
 					m_swsPreviewNote += _DEC_WS_EF331695___ + CSecureWString( 1, wchar_t( 0x2014 ) ) + _DEC_WS_DA4D9E96___double_click_a_row_to_open_its_image_resource;
@@ -1649,7 +1649,7 @@ namespace mx {
 				fPreviewImages( { rRend } );
 				CPePropertyGrid::MX_GROUP gImage;
 				gImage.swsTitle = bCursor ? _DEC_WS_3F815D0E_Cursor_Image : _DEC_WS_F3FBA5A2_Icon_Image;
-				fProp( gImage, _DEC_WS_AD208875_Dimensions, iiInfo.bValid ? (CPeFormat::Dec( iiInfo.ui32Width ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( iiInfo.ui32Height )) : _DEC_WS_6AF672F9_Not_recognized, false );
+				fProp( gImage, _DEC_WS_AD208875_Dimensions, iiInfo.bValid ? (CPeFormat::Dec( iiInfo.ui32Width ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( iiInfo.ui32Height )) : _DEC_WS_6AF672F9_Not_recognized, false );
 				fProp( gImage, _DEC_WS_3646511C_Color_Depth, iiInfo.ui16BitCount ? (CPeFormat::Dec( iiInfo.ui16BitCount ) + _DEC_WS_B51F67A6__bpp) : CSecureWString(), false );
 				fProp( gImage, _DEC_WS_913E9B19_Encoding, iiInfo.bPng ? _DEC_WS_15BF411A_PNG : (iiInfo.bValid ? (_DEC_WS_31BB28FE_DIB + (iiInfo.ui32Compression ? _DEC_WS_7C724B3E___compression_ + CPeFormat::Dec( iiInfo.ui32Compression ) + _DEC_WS_90B077E1__ : CSecureWString())) : CSecureWString()), false );
 				fProp( gImage, _DEC_WS_EFD740B9_Transparency, iiInfo.bAlpha ? (iiInfo.bPng ? _DEC_WS_9AA6A23D_Alpha_channel__PNG_ : _DEC_WS_86249C88_Alpha_channel_and_AND_mask) : (iiInfo.bMask ? _DEC_WS_9F02686C_AND_mask : _DEC_WS_DFA2AFF1_None), false );
@@ -1694,7 +1694,7 @@ namespace mx {
 						case 124 : { swsHeader = _DEC_WS_82DA0BB2_BITMAPV5HEADER__124_bytes_; break; }
 						default : { swsHeader = CPeFormat::Dec( diInfo.ui32HeaderSize ) + _DEC_WS_C1D51046__bytes; }
 					}
-					fProp( gDib, _DEC_WS_AD208875_Dimensions, CPeFormat::Dec( uint64_t( diInfo.i32Width ) ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( uint64_t( std::abs( diInfo.i32Height ) ) ), false );
+					fProp( gDib, _DEC_WS_AD208875_Dimensions, CPeFormat::Dec( uint64_t( diInfo.i32Width ) ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( uint64_t( std::abs( diInfo.i32Height ) ) ), false );
 					fProp( gDib, _DEC_WS_B01C4A81_Orientation, diInfo.i32Height < 0 ? _DEC_WS_C678B70A_Top_down : _DEC_WS_77C4D0A9_Bottom_up, false );
 					fProp( gDib, _DEC_WS_3B02B1C1_Bit_Depth, CPeFormat::Dec( diInfo.ui16BitCount ) + _DEC_WS_B51F67A6__bpp, false );
 					fProp( gDib, _DEC_WS_EEE26782_Compression, swsComp, false );
@@ -1788,8 +1788,8 @@ namespace mx {
 						CPeTable::MX_ROW rRow;
 						rRow.ui32Id = uint32_t( I );
 						const std::wstring wsClass = diItem.sooClass.bOrdinal ? F::ClassAtomName( diItem.sooClass.ui16Ordinal ) : diItem.sooClass.wsText;
-						rRow.vCells = { (diItem.ui32Id == 0xFFFF || diItem.ui32Id == 0xFFFFFFFF) ? _DEC_WS_2BBC307E__1__IDC_STATIC_ : CPeFormat::Dec( diItem.ui32Id ), wsClass, F::Escape( F::SzOrOrdText( diItem.sooTitle ) ),
-							CPeFormat::Dec( uint16_t( diItem.i16X ) ) + _DEC_WS_43865999___ + CPeFormat::Dec( uint16_t( diItem.i16Y ) ), CPeFormat::Dec( uint16_t( diItem.i16Cx ) ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( uint16_t( diItem.i16Cy ) ),
+						rRow.vCells = { (diItem.ui32Id == 0xFFFF || diItem.ui32Id == 0xFFFFFFFF) ? _DEC_WS_D1932E49____1__IDC_STATIC_ : CPeFormat::Dec( diItem.ui32Id ), wsClass, F::Escape( F::SzOrOrdText( diItem.sooTitle ) ),
+							CPeFormat::Dec( uint16_t( diItem.i16X ) ) + _DEC_WS_43865999___ + CPeFormat::Dec( uint16_t( diItem.i16Y ) ), CPeFormat::Dec( uint16_t( diItem.i16Cx ) ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( uint16_t( diItem.i16Cy ) ),
 							CPeFormat::Hex( diItem.ui32Style, 8 ), CPeFormat::Hex( diItem.ui32ExStyle, 8 ), diItem.ui16ExtraBytes ? BytesText( diItem.ui16ExtraBytes ) : CPeFormat::Dash() };
 						if ( diItem.i16X < 0 || diItem.i16Y < 0 ) { rRow.vCells[3] = _DEC_WS_E7B74777__ + CPeFormat::Dec( uint64_t( std::abs( diItem.i16X ) ) ) + _DEC_WS_43865999___ + CPeFormat::Dec( uint64_t( std::abs( diItem.i16Y ) ) ) + _DEC_WS_9899FED8___negative; }
 						rRow.vColors = { CLR_INVALID, diItem.sooClass.bOrdinal ? CLR_INVALID : RGB( 0x5B, 0x4B, 0xC4 ), CLR_INVALID, CLR_INVALID, CLR_INVALID, crSubtle, crSubtle, CLR_INVALID };
@@ -1805,7 +1805,7 @@ namespace mx {
 					fProp( gDlg, _DEC_WS_6E167DD5_Template, dDialog.bExtended ? _DEC_WS_44419C1A_Extended__DLGTEMPLATEEX_ : _DEC_WS_3F916D9B_Standard__DLGTEMPLATE_, false );
 					fProp( gDlg, _DEC_WS_39C170F9_Caption, dDialog.wsTitle, false );
 					fProp( gDlg, _DEC_WS_BF5A86A3_Position, CPeFormat::Dec( uint16_t( dDialog.i16X ) ) + _DEC_WS_43865999___ + CPeFormat::Dec( uint16_t( dDialog.i16Y ) ) + _DEC_WS_B128F04C__DLU, false );
-					fProp( gDlg, _DEC_WS_57F28B54_Size, CPeFormat::Dec( uint16_t( dDialog.i16Cx ) ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( uint16_t( dDialog.i16Cy ) ) + _DEC_WS_B128F04C__DLU, false );
+					fProp( gDlg, _DEC_WS_57F28B54_Size, CPeFormat::Dec( uint16_t( dDialog.i16Cx ) ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( uint16_t( dDialog.i16Cy ) ) + _DEC_WS_B128F04C__DLU, false );
 					fProp( gDlg, _DEC_WS_F27C976E_Style, CPeFormat::Hex( dDialog.ui32Style, 8 ), true );
 					fProp( gDlg, _DEC_WS_E8388844_Extended_Style, CPeFormat::Hex( dDialog.ui32ExStyle, 8 ), true );
 					fProp( gDlg, _DEC_WS_70A6A7EC_Font, dDialog.bFont ? (dDialog.wsFace + _DEC_WS_43865999___ + CPeFormat::Dec( dDialog.ui16PointSize ) + _DEC_WS_BF5B5321__pt + (dDialog.bExtended ? _DEC_WS_0E66AB27___weight_ + CPeFormat::Dec( dDialog.ui16Weight ) : CSecureWString())) : _DEC_WS_3C4643ED_System_font, false );
@@ -1822,7 +1822,7 @@ namespace mx {
 					const F::MX_DIALOG_ITEM & diItem = dDialog.vItems[m_sPreviewSel];
 					m_swsPreviewNote = _DEC_WS_7C308E76_Selected_control__ + CSecureWString( diItem.sooClass.bOrdinal ? F::ClassAtomName( diItem.sooClass.ui16Ordinal ) : diItem.sooClass.wsText ) +
 						_DEC_WS_E96CCF45__ + CPeFormat::Dec( diItem.ui32Id ) + CPeFormat::Dot() + CPeFormat::Dec( uint16_t( diItem.i16X ) ) + _DEC_WS_43865999___ + CPeFormat::Dec( uint16_t( diItem.i16Y ) ) + _DEC_WS_EF331695___ +
-						CPeFormat::Dec( uint16_t( diItem.i16Cx ) ) + _DEC_WS_1B844CC4__x_ + CPeFormat::Dec( uint16_t( diItem.i16Cy ) ) + _DEC_WS_B128F04C__DLU;
+						CPeFormat::Dec( uint16_t( diItem.i16Cx ) ) + _DEC_WS_17F1642E_____ + CPeFormat::Dec( uint16_t( diItem.i16Cy ) ) + _DEC_WS_B128F04C__DLU;
 				}
 				else { m_swsPreviewNote = _DEC_WS_10CF7440_Click_a_control__or_a_row__to_select_it_; }
 				break;
@@ -1844,7 +1844,7 @@ namespace mx {
 				m_ptDetail->SetRows( vRows );
 				m_swsPreviewTitle = _DEC_WS_47EDC395_String_table_block_ + eEntry.idName.Text() + CPeFormat::Dot() + _DEC_WS_8FB7E74A_IDs_ + CPeFormat::Dec( ui32First ) + CSecureWString( 1, wchar_t( 0x2013 ) ) + CPeFormat::Dec( ui32First + 15 ) +
 					(bOk ? CSecureWString() : _DEC_WS_2453324D____the_block_is_truncated_) + swsIncomplete;
-				m_swsPreviewNote = _DEC_WS_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_;
+				m_swsPreviewNote = _DEC_WS_B3310B71_StringId_____BlockId_____1_____4____Index___Control_characters_are_shown_as__n___r__and__t_;
 				m_bShowDetail = true;
 				m_bEditable = !eEntry.idName.bName;
 				break;
@@ -1859,7 +1859,7 @@ namespace mx {
 					rRow.ui32Id = uint32_t( I );
 					const F::MX_ACCEL & aAccel = vAccels[I];
 					CSecureWString swsKey = CPeFormat::Hex( aAccel.ui16Key, 4 );
-					if ( aAccel.ui16Key >= 0x20 && aAccel.ui16Key < 0x7F ) { swsKey += _DEC_WS_71578336___ + CSecureWString( 1, wchar_t( aAccel.ui16Key ) ) + _DEC_WS_77085AE6__; }
+					if ( aAccel.ui16Key >= 0x20 && aAccel.ui16Key < 0x7F ) { swsKey += _DEC_WS_EE47F7D1_____ + CSecureWString( 1, wchar_t( aAccel.ui16Key ) ) + _DEC_WS_E7776E77____; }
 					rRow.vCells = { F::AcceleratorText( aAccel ), CPeFormat::Dec( aAccel.ui16Id ), F::AcceleratorFlags( aAccel.ui16Flags ), swsKey };
 					vRows.push_back( std::move( rRow ) );
 				}
@@ -2251,7 +2251,7 @@ namespace mx {
 					}
 				}
 				if ( !bType && !RID::Parse( wsType, idType ) ) {
-					m_swsPanelMessage = _DEC_WS_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_;
+					m_swsPanelMessage = _DEC_WS_CF99D6CA_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1___65535__or_a_name_;
 					break;
 				}
 				if ( !RID::Parse( ControlText( m_pwPanelName ), idName ) ) {
@@ -2484,7 +2484,7 @@ namespace mx {
 					swsOp = _DEC_WS_A61D0EFA_Modified;
 					crOp = RGB( 0xC0, 0x5A, 0x0C );
 					const int64_t i64Delta = int64_t( cChange.ui64NewSize ) - int64_t( cChange.ui64OldSize );
-					swsSize = BytesText( cChange.ui64OldSize ) + swsArrow + BytesText( cChange.ui64NewSize ) + _DEC_WS_E1E89EA7___ + (i64Delta < 0 ? _DEC_WS_97DDB3F8__ : _DEC_WS_7EBE16CD__) + F::Dec( uint64_t( i64Delta < 0 ? -i64Delta : i64Delta ) ) + _DEC_WS_90B077E1__;
+					swsSize = BytesText( cChange.ui64OldSize ) + swsArrow + BytesText( cChange.ui64NewSize ) + _DEC_WS_E1E89EA7___ + (i64Delta < 0 ? _DEC_WS_B87C3DF7____ : _DEC_WS_7EBE16CD__) + F::Dec( uint64_t( i64Delta < 0 ? -i64Delta : i64Delta ) ) + _DEC_WS_90B077E1__;
 				}
 			}
 			const bool bImage = IsType( cChange.idType, F::MX_RT_ICON ) || IsType( cChange.idType, F::MX_RT_CURSOR );
@@ -2511,7 +2511,7 @@ namespace mx {
 				}
 				else { swsCons = _DEC_WS_147208AA_Its_exclusive_images_are_removed_with_it; }
 			}
-			else if ( IsType( cChange.idType, F::MX_RT_VERSION ) ) { swsCons = _DEC_WS_23B95968_Shown_in_the_file_s_Properties_dialog; }
+			else if ( IsType( cChange.idType, F::MX_RT_VERSION ) ) { swsCons = _DEC_WS_EFFD5B1B_Shown_in_the_file___s_Properties_dialog; }
 			else if ( IsType( cChange.idType, F::MX_RT_MANIFEST ) ) { swsCons = _DEC_WS_BD311A46_Changes_how_Windows_loads_the_application; }
 			rRow.vCells = { CPeResources::TypeConstantName( cChange.idType ), cChange.idName.Text(), LanguageLabel( cChange.ui16Lang ), swsOp, swsSize, swsCons.size() ? swsCons : CPeFormat::Dash() };
 			rRow.vColors = { CLR_INVALID, CLR_INVALID, CLR_INVALID, crOp, CLR_INVALID, Colors().crSubtle };

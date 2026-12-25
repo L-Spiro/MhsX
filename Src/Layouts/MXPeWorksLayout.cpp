@@ -152,7 +152,7 @@ namespace mx {
 	// File menu.
 	LSW_MENU_ITEM CPeWorksLayout::m_miFileMenu[] {
 		//bIsSeperator	dwId						bCheckable	bChecked	bEnabled	
-		{ FALSE,		MX_PEW_OPENPE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E1554516__Open_PE_File___, _LEN_E1554516 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'O', MX_PEW_OPENPE } },
+		{ FALSE,		MX_PEW_OPENPE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AA07B047__Open_PE_File___, _LEN_AA07B047 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'O', MX_PEW_OPENPE } },
 		{ FALSE,		MX_PEW_OPENRECENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EA79B404_Open__Recent, _LEN_EA79B404 ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_PEW_CLOSE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),													FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', MX_PEW_CLOSE } },

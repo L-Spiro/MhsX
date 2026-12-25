@@ -954,7 +954,7 @@ namespace mx {
 			const auto & aFound = upNext->ExportEntries()[sFoundEntry];
 			if ( aFound.bForwarder ) {
 				sForwarder = aFound.sForwarder;
-				swsChain += _DEC_WS_CB489E24_____ + CPeFormat::Wide( sForwarder );
+				swsChain += _DEC_WS_E634FEC8______ + CPeFormat::Wide( sForwarder );
 				pCurrent = pFound;
 				continue;
 			}
@@ -3865,7 +3865,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_50BF2458_Company_that_produced_the_file___for_example____Microsoft_Corporation___or___Standard_Microsystems_Corporation__Inc____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_E16635D5_Company_that_produced_the_file___for_example_____Microsoft_Corporation____or____Standard_Microsystems_Corporation__Inc_____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 					swsTemp.SecureClear();
@@ -3876,7 +3876,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_56BE8472_File_description_to_be_presented_to_users__This_string_may_be_displayed_in_a_list_box_when_the_user_is_choosing_files_to_install___for_example____Keyboard_Driver_for_AT_Style_Keyboards____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_F7CD5803_File_description_to_be_presented_to_users__This_string_may_be_displayed_in_a_list_box_when_the_user_is_choosing_files_to_install___for_example_____Keyboard_Driver_for_AT_Style_Keyboards_____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 					swsTemp.SecureClear();
@@ -3887,7 +3887,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_C2754D48_Version_number_of_the_file___for_example____3_10___or___5_00_RC2____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_2DEB7619_Version_number_of_the_file___for_example_____3_10____or____5_00_RC2_____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 					swsTemp.SecureClear();
@@ -3942,7 +3942,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_4F883DC5_Information_about_a_private_version_of_the_file___for_example____Built_by_TESTER1_on___TESTBED____This_string_should_be_present_only_if_VS_FF_PRIVATEBUILD_is_specified_in_the_fileflags_parameter_of_the_root_block_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_F39E42BB_Information_about_a_private_version_of_the_file___for_example_____Built_by_TESTER1_on__TESTBED_____This_string_should_be_present_only_if_VS_FF_PRIVATEBUILD_is_specified_in_the_fileflags_parameter_of_the_root_block_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 					swsTemp.SecureClear();
@@ -3964,7 +3964,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_8CF8F15D_Version_of_the_product_with_which_the_file_is_distributed___for_example____3_10___or___5_00_RC2____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_99215C51_Version_of_the_product_with_which_the_file_is_distributed___for_example_____3_10____or____5_00_RC2_____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 					swsTemp.SecureClear();
@@ -3975,7 +3975,7 @@ namespace mx {
 						&uiFinalLen ) ) {
 						TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 						HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_1BF0CE20_Text_that_specifies_how_this_version_of_the_file_differs_from_the_standard_version___for_example____Private_build_for_TESTER1_solving_mouse_problems_on_M250_and_M250E_computers____This_string_should_be_present_only_if_VS_FF_SPECIALBUILD_is_specified_in_the_fileflags_parameter_of_the_root_block_ ).c_str(), MW_PE_DESC ) ) { return false; }
+						if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_924B47E9_Text_that_specifies_how_this_version_of_the_file_differs_from_the_standard_version___for_example_____Private_build_for_TESTER1_solving_mouse_problems_on_M250_and_M250E_computers_____This_string_should_be_present_only_if_VS_FF_SPECIALBUILD_is_specified_in_the_fileflags_parameter_of_the_root_block_ ).c_str(), MW_PE_DESC ) ) { return false; }
 						if ( !_tlTree.SetItemText( hItem, pwcResult, MW_PE_VALUE ) ) { return false; }
 					}
 				}
@@ -4020,7 +4020,7 @@ namespace mx {
 
 				TVINSERTSTRUCTW isInsertMe = lsw::CTreeListView::DefaultItemLParam( swsTemp.c_str(), -1, _tiParent );
 				HTREEITEM hItem = _tlTree.InsertItem( &isInsertMe );
-				//if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_50BF2458_Company_that_produced_the_file___for_example____Microsoft_Corporation___or___Standard_Microsystems_Corporation__Inc____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
+				//if ( !_tlTree.SetItemText( hItem, mx::CStringDecoder::DecodeToWString( _T_LEN_E16635D5_Company_that_produced_the_file___for_example_____Microsoft_Corporation____or____Standard_Microsystems_Corporation__Inc_____This_string_is_required_ ).c_str(), MW_PE_DESC ) ) { return false; }
 				if ( !_tlTree.SetItemText( hItem, ee::CExpEval::StringToWString( vLines[I] ).c_str(), MW_PE_VALUE ) ) { return false; }
 			}
 		}
