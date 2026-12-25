@@ -39700,3 +39700,5691 @@
 #define _DEC_S_24DCF933_Data_Di_rectories mx::CStringDecoder::DecodeToString( _T_24DCF933_Data_Di_rectories, _LEN_24DCF933 )
 #define _DEC_WS_24DCF933_Data_Di_rectories mx::CStringDecoder::DecodeToWString( _T_24DCF933_Data_Di_rectories, _LEN_24DCF933 )
 
+// Cursor
+
+#define _T_C2D36FB8_Cursor "\xCB\x43\x42\x0E\x01\x3B"
+#define _LEN_C2D36FB8 6
+#define _T_LEN_C2D36FB8_Cursor _T_C2D36FB8_Cursor, _LEN_C2D36FB8
+#define _DEC_C2D36FB8_Cursor( STR ) mx::CStringDecoder::Decode( _T_C2D36FB8_Cursor, _LEN_C2D36FB8, STR )
+#define _DEC_S_C2D36FB8_Cursor mx::CStringDecoder::DecodeToString( _T_C2D36FB8_Cursor, _LEN_C2D36FB8 )
+#define _DEC_WS_C2D36FB8_Cursor mx::CStringDecoder::DecodeToWString( _T_C2D36FB8_Cursor, _LEN_C2D36FB8 )
+
+// Bitmap
+
+#define _T_EFC15B9A_Bitmap "\xCA\x37\x44\x08\xF3\x39"
+#define _LEN_EFC15B9A 6
+#define _T_LEN_EFC15B9A_Bitmap _T_EFC15B9A_Bitmap, _LEN_EFC15B9A
+#define _DEC_EFC15B9A_Bitmap( STR ) mx::CStringDecoder::Decode( _T_EFC15B9A_Bitmap, _LEN_EFC15B9A, STR )
+#define _DEC_S_EFC15B9A_Bitmap mx::CStringDecoder::DecodeToString( _T_EFC15B9A_Bitmap, _LEN_EFC15B9A )
+#define _DEC_WS_EFC15B9A_Bitmap mx::CStringDecoder::DecodeToWString( _T_EFC15B9A_Bitmap, _LEN_EFC15B9A )
+
+// Icon
+
+#define _T_C5A686E5_Icon "\xD1\x31\x3F\x09"
+#define _LEN_C5A686E5 4
+#define _T_LEN_C5A686E5_Icon _T_C5A686E5_Icon, _LEN_C5A686E5
+#define _DEC_C5A686E5_Icon( STR ) mx::CStringDecoder::Decode( _T_C5A686E5_Icon, _LEN_C5A686E5, STR )
+#define _DEC_S_C5A686E5_Icon mx::CStringDecoder::DecodeToString( _T_C5A686E5_Icon, _LEN_C5A686E5 )
+#define _DEC_WS_C5A686E5_Icon mx::CStringDecoder::DecodeToWString( _T_C5A686E5_Icon, _LEN_C5A686E5 )
+
+// Menu
+
+#define _T_DD3795AD_Menu "\xD5\x33\x3E\x10"
+#define _LEN_DD3795AD 4
+#define _T_LEN_DD3795AD_Menu _T_DD3795AD_Menu, _LEN_DD3795AD
+#define _DEC_DD3795AD_Menu( STR ) mx::CStringDecoder::Decode( _T_DD3795AD_Menu, _LEN_DD3795AD, STR )
+#define _DEC_S_DD3795AD_Menu mx::CStringDecoder::DecodeToString( _T_DD3795AD_Menu, _LEN_DD3795AD )
+#define _DEC_WS_DD3795AD_Menu mx::CStringDecoder::DecodeToWString( _T_DD3795AD_Menu, _LEN_DD3795AD )
+
+// Dialog
+
+#define _T_42CDDD54_Dialog "\xCC\x37\x31\x07\x01\x30"
+#define _LEN_42CDDD54 6
+#define _T_LEN_42CDDD54_Dialog _T_42CDDD54_Dialog, _LEN_42CDDD54
+#define _DEC_42CDDD54_Dialog( STR ) mx::CStringDecoder::Decode( _T_42CDDD54_Dialog, _LEN_42CDDD54, STR )
+#define _DEC_S_42CDDD54_Dialog mx::CStringDecoder::DecodeToString( _T_42CDDD54_Dialog, _LEN_42CDDD54 )
+#define _DEC_WS_42CDDD54_Dialog mx::CStringDecoder::DecodeToWString( _T_42CDDD54_Dialog, _LEN_42CDDD54 )
+
+// String Table
+
+#define _T_01A19F33_String_Table "\xDB\x42\x42\x04\x00\x30\xAE\x1B\x31\x2A\x35\x33"
+#define _LEN_01A19F33 12
+#define _T_LEN_01A19F33_String_Table _T_01A19F33_String_Table, _LEN_01A19F33
+#define _DEC_01A19F33_String_Table( STR ) mx::CStringDecoder::Decode( _T_01A19F33_String_Table, _LEN_01A19F33, STR )
+#define _DEC_S_01A19F33_String_Table mx::CStringDecoder::DecodeToString( _T_01A19F33_String_Table, _LEN_01A19F33 )
+#define _DEC_WS_01A19F33_String_Table mx::CStringDecoder::DecodeToWString( _T_01A19F33_String_Table, _LEN_01A19F33 )
+
+// Font Directory
+
+#define _T_A306858B_Font_Directory "\xCE\x3D\x3E\x0F\xB2\x0D\xF7\x39\x35\x2B\x3D\x3D\x04\x14"
+#define _LEN_A306858B 14
+#define _T_LEN_A306858B_Font_Directory _T_A306858B_Font_Directory, _LEN_A306858B
+#define _DEC_A306858B_Font_Directory( STR ) mx::CStringDecoder::Decode( _T_A306858B_Font_Directory, _LEN_A306858B, STR )
+#define _DEC_S_A306858B_Font_Directory mx::CStringDecoder::DecodeToString( _T_A306858B_Font_Directory, _LEN_A306858B )
+#define _DEC_WS_A306858B_Font_Directory mx::CStringDecoder::DecodeToWString( _T_A306858B_Font_Directory, _LEN_A306858B )
+
+// Font
+
+#define _T_70A6A7EC_Font "\xCE\x3D\x3E\x0F"
+#define _LEN_70A6A7EC 4
+#define _T_LEN_70A6A7EC_Font _T_70A6A7EC_Font, _LEN_70A6A7EC
+#define _DEC_70A6A7EC_Font( STR ) mx::CStringDecoder::Decode( _T_70A6A7EC_Font, _LEN_70A6A7EC, STR )
+#define _DEC_S_70A6A7EC_Font mx::CStringDecoder::DecodeToString( _T_70A6A7EC_Font, _LEN_70A6A7EC )
+#define _DEC_WS_70A6A7EC_Font mx::CStringDecoder::DecodeToWString( _T_70A6A7EC_Font, _LEN_70A6A7EC )
+
+// Accelerator
+
+#define _T_A045E74B_Accelerator "\xC9\x31\x33\x00\xFE\x2E\x00\x28\x44\x37\x3B"
+#define _LEN_A045E74B 11
+#define _T_LEN_A045E74B_Accelerator _T_A045E74B_Accelerator, _LEN_A045E74B
+#define _DEC_A045E74B_Accelerator( STR ) mx::CStringDecoder::Decode( _T_A045E74B_Accelerator, _LEN_A045E74B, STR )
+#define _DEC_S_A045E74B_Accelerator mx::CStringDecoder::DecodeToString( _T_A045E74B_Accelerator, _LEN_A045E74B )
+#define _DEC_WS_A045E74B_Accelerator mx::CStringDecoder::DecodeToWString( _T_A045E74B_Accelerator, _LEN_A045E74B )
+
+// Message Table
+
+#define _T_8144AB48_Message_Table "\xD5\x33\x43\x0E\xF3\x30\xF3\xE7\x24\x29\x2B\x3A\xF7"
+#define _LEN_8144AB48 13
+#define _T_LEN_8144AB48_Message_Table _T_8144AB48_Message_Table, _LEN_8144AB48
+#define _DEC_8144AB48_Message_Table( STR ) mx::CStringDecoder::Decode( _T_8144AB48_Message_Table, _LEN_8144AB48, STR )
+#define _DEC_S_8144AB48_Message_Table mx::CStringDecoder::DecodeToString( _T_8144AB48_Message_Table, _LEN_8144AB48 )
+#define _DEC_WS_8144AB48_Message_Table mx::CStringDecoder::DecodeToWString( _T_8144AB48_Message_Table, _LEN_8144AB48 )
+
+// Cursor Group
+
+#define _T_977C1D94_Cursor_Group "\xCB\x43\x42\x0E\x01\x3B\xAE\x0E\x42\x37\x3E\x3E"
+#define _LEN_977C1D94 12
+#define _T_LEN_977C1D94_Cursor_Group _T_977C1D94_Cursor_Group, _LEN_977C1D94
+#define _DEC_977C1D94_Cursor_Group( STR ) mx::CStringDecoder::Decode( _T_977C1D94_Cursor_Group, _LEN_977C1D94, STR )
+#define _DEC_S_977C1D94_Cursor_Group mx::CStringDecoder::DecodeToString( _T_977C1D94_Cursor_Group, _LEN_977C1D94 )
+#define _DEC_WS_977C1D94_Cursor_Group mx::CStringDecoder::DecodeToWString( _T_977C1D94_Cursor_Group, _LEN_977C1D94 )
+
+// Icon Group
+
+#define _T_5B06E538_Icon_Group "\xD1\x31\x3F\x09\xB2\x10\x00\x36\x45\x38"
+#define _LEN_5B06E538 10
+#define _T_LEN_5B06E538_Icon_Group _T_5B06E538_Icon_Group, _LEN_5B06E538
+#define _DEC_5B06E538_Icon_Group( STR ) mx::CStringDecoder::Decode( _T_5B06E538_Icon_Group, _LEN_5B06E538, STR )
+#define _DEC_S_5B06E538_Icon_Group mx::CStringDecoder::DecodeToString( _T_5B06E538_Icon_Group, _LEN_5B06E538 )
+#define _DEC_WS_5B06E538_Icon_Group mx::CStringDecoder::DecodeToWString( _T_5B06E538_Icon_Group, _LEN_5B06E538 )
+
+// Version Info
+
+#define _T_B9182E8B_Version_Info "\xDE\x33\x42\x0E\xFB\x38\xFC\xE7\x19\x36\x2F\x3D"
+#define _LEN_B9182E8B 12
+#define _T_LEN_B9182E8B_Version_Info _T_B9182E8B_Version_Info, _LEN_B9182E8B
+#define _DEC_B9182E8B_Version_Info( STR ) mx::CStringDecoder::Decode( _T_B9182E8B_Version_Info, _LEN_B9182E8B, STR )
+#define _DEC_S_B9182E8B_Version_Info mx::CStringDecoder::DecodeToString( _T_B9182E8B_Version_Info, _LEN_B9182E8B )
+#define _DEC_WS_B9182E8B_Version_Info mx::CStringDecoder::DecodeToWString( _T_B9182E8B_Version_Info, _LEN_B9182E8B )
+
+// Dialog Include
+
+#define _T_2A15AEAC_Dialog_Include "\xCC\x37\x31\x07\x01\x30\xAE\x10\x3E\x2B\x35\x43\xF6\x00"
+#define _LEN_2A15AEAC 14
+#define _T_LEN_2A15AEAC_Dialog_Include _T_2A15AEAC_Dialog_Include, _LEN_2A15AEAC
+#define _DEC_2A15AEAC_Dialog_Include( STR ) mx::CStringDecoder::Decode( _T_2A15AEAC_Dialog_Include, _LEN_2A15AEAC, STR )
+#define _DEC_S_2A15AEAC_Dialog_Include mx::CStringDecoder::DecodeToString( _T_2A15AEAC_Dialog_Include, _LEN_2A15AEAC )
+#define _DEC_WS_2A15AEAC_Dialog_Include mx::CStringDecoder::DecodeToWString( _T_2A15AEAC_Dialog_Include, _LEN_2A15AEAC )
+
+// Plug and Play
+
+#define _T_5F8A682C_Plug_and_Play "\xD8\x3A\x45\x02\xB2\x2A\xFC\x2B\xF0\x18\x35\x2F\x0B"
+#define _LEN_5F8A682C 13
+#define _T_LEN_5F8A682C_Plug_and_Play _T_5F8A682C_Plug_and_Play, _LEN_5F8A682C
+#define _DEC_5F8A682C_Plug_and_Play( STR ) mx::CStringDecoder::Decode( _T_5F8A682C_Plug_and_Play, _LEN_5F8A682C, STR )
+#define _DEC_S_5F8A682C_Plug_and_Play mx::CStringDecoder::DecodeToString( _T_5F8A682C_Plug_and_Play, _LEN_5F8A682C )
+#define _DEC_WS_5F8A682C_Plug_and_Play mx::CStringDecoder::DecodeToWString( _T_5F8A682C_Plug_and_Play, _LEN_5F8A682C )
+
+// VxD
+
+#define _T_0127FD67_VxD "\xDE\x46\x14"
+#define _LEN_0127FD67 3
+#define _T_LEN_0127FD67_VxD _T_0127FD67_VxD, _LEN_0127FD67
+#define _DEC_0127FD67_VxD( STR ) mx::CStringDecoder::Decode( _T_0127FD67_VxD, _LEN_0127FD67, STR )
+#define _DEC_S_0127FD67_VxD mx::CStringDecoder::DecodeToString( _T_0127FD67_VxD, _LEN_0127FD67 )
+#define _DEC_WS_0127FD67_VxD mx::CStringDecoder::DecodeToWString( _T_0127FD67_VxD, _LEN_0127FD67 )
+
+// Animated Cursor
+
+#define _T_4C0F35BC_Animated_Cursor "\xC9\x3C\x39\x08\xF3\x3D\xF3\x2B\xF0\x0B\x3E\x40\x05\x0A\x39"
+#define _LEN_4C0F35BC 15
+#define _T_LEN_4C0F35BC_Animated_Cursor _T_4C0F35BC_Animated_Cursor, _LEN_4C0F35BC
+#define _DEC_4C0F35BC_Animated_Cursor( STR ) mx::CStringDecoder::Decode( _T_4C0F35BC_Animated_Cursor, _LEN_4C0F35BC, STR )
+#define _DEC_S_4C0F35BC_Animated_Cursor mx::CStringDecoder::DecodeToString( _T_4C0F35BC_Animated_Cursor, _LEN_4C0F35BC )
+#define _DEC_WS_4C0F35BC_Animated_Cursor mx::CStringDecoder::DecodeToWString( _T_4C0F35BC_Animated_Cursor, _LEN_4C0F35BC )
+
+// Animated Icon
+
+#define _T_AD46C4B9_Animated_Icon "\xC9\x3C\x39\x08\xF3\x3D\xF3\x2B\xF0\x11\x2C\x3D\x00"
+#define _LEN_AD46C4B9 13
+#define _T_LEN_AD46C4B9_Animated_Icon _T_AD46C4B9_Animated_Icon, _LEN_AD46C4B9
+#define _DEC_AD46C4B9_Animated_Icon( STR ) mx::CStringDecoder::Decode( _T_AD46C4B9_Animated_Icon, _LEN_AD46C4B9, STR )
+#define _DEC_S_AD46C4B9_Animated_Icon mx::CStringDecoder::DecodeToString( _T_AD46C4B9_Animated_Icon, _LEN_AD46C4B9 )
+#define _DEC_WS_AD46C4B9_Animated_Icon mx::CStringDecoder::DecodeToWString( _T_AD46C4B9_Animated_Icon, _LEN_AD46C4B9 )
+
+// Manifest
+
+#define _T_5F8C0A16_Manifest "\xD5\x2F\x3E\x04\xF8\x2E\x01\x3B"
+#define _LEN_5F8C0A16 8
+#define _T_LEN_5F8C0A16_Manifest _T_5F8C0A16_Manifest, _LEN_5F8C0A16
+#define _DEC_5F8C0A16_Manifest( STR ) mx::CStringDecoder::Decode( _T_5F8C0A16_Manifest, _LEN_5F8C0A16, STR )
+#define _DEC_S_5F8C0A16_Manifest mx::CStringDecoder::DecodeToString( _T_5F8C0A16_Manifest, _LEN_5F8C0A16 )
+#define _DEC_WS_5F8C0A16_Manifest mx::CStringDecoder::DecodeToWString( _T_5F8C0A16_Manifest, _LEN_5F8C0A16 )
+
+// RT_CURSOR
+
+#define _T_3A191597_RT_CURSOR "\xDA\x22\x2F\xDE\xE7\x1B\xE1\x16\x22"
+#define _LEN_3A191597 9
+#define _T_LEN_3A191597_RT_CURSOR _T_3A191597_RT_CURSOR, _LEN_3A191597
+#define _DEC_3A191597_RT_CURSOR( STR ) mx::CStringDecoder::Decode( _T_3A191597_RT_CURSOR, _LEN_3A191597, STR )
+#define _DEC_S_3A191597_RT_CURSOR mx::CStringDecoder::DecodeToString( _T_3A191597_RT_CURSOR, _LEN_3A191597 )
+#define _DEC_WS_3A191597_RT_CURSOR mx::CStringDecoder::DecodeToWString( _T_3A191597_RT_CURSOR, _LEN_3A191597 )
+
+// RT_BITMAP
+
+#define _T_170B21B5_RT_BITMAP "\xDA\x22\x2F\xDD\xDB\x1D\xDB\x08\x20"
+#define _LEN_170B21B5 9
+#define _T_LEN_170B21B5_RT_BITMAP _T_170B21B5_RT_BITMAP, _LEN_170B21B5
+#define _DEC_170B21B5_RT_BITMAP( STR ) mx::CStringDecoder::Decode( _T_170B21B5_RT_BITMAP, _LEN_170B21B5, STR )
+#define _DEC_S_170B21B5_RT_BITMAP mx::CStringDecoder::DecodeToString( _T_170B21B5_RT_BITMAP, _LEN_170B21B5 )
+#define _DEC_WS_170B21B5_RT_BITMAP mx::CStringDecoder::DecodeToWString( _T_170B21B5_RT_BITMAP, _LEN_170B21B5 )
+
+// RT_ICON
+
+#define _T_763F2E68_RT_ICON "\xDA\x22\x2F\xE4\xD5\x18\xDC"
+#define _LEN_763F2E68 7
+#define _T_LEN_763F2E68_RT_ICON _T_763F2E68_RT_ICON, _LEN_763F2E68
+#define _DEC_763F2E68_RT_ICON( STR ) mx::CStringDecoder::Decode( _T_763F2E68_RT_ICON, _LEN_763F2E68, STR )
+#define _DEC_S_763F2E68_RT_ICON mx::CStringDecoder::DecodeToString( _T_763F2E68_RT_ICON, _LEN_763F2E68 )
+#define _DEC_WS_763F2E68_RT_ICON mx::CStringDecoder::DecodeToWString( _T_763F2E68_RT_ICON, _LEN_763F2E68 )
+
+// RT_MENU
+
+#define _T_6EAE3D20_RT_MENU "\xDA\x22\x2F\xE8\xD7\x17\xE3"
+#define _LEN_6EAE3D20 7
+#define _T_LEN_6EAE3D20_RT_MENU _T_6EAE3D20_RT_MENU, _LEN_6EAE3D20
+#define _DEC_6EAE3D20_RT_MENU( STR ) mx::CStringDecoder::Decode( _T_6EAE3D20_RT_MENU, _LEN_6EAE3D20, STR )
+#define _DEC_S_6EAE3D20_RT_MENU mx::CStringDecoder::DecodeToString( _T_6EAE3D20_RT_MENU, _LEN_6EAE3D20 )
+#define _DEC_WS_6EAE3D20_RT_MENU mx::CStringDecoder::DecodeToWString( _T_6EAE3D20_RT_MENU, _LEN_6EAE3D20 )
+
+// RT_DIALOG
+
+#define _T_BA07A77B_RT_DIALOG "\xDA\x22\x2F\xDF\xDB\x0A\xDA\x16\x17"
+#define _LEN_BA07A77B 9
+#define _T_LEN_BA07A77B_RT_DIALOG _T_BA07A77B_RT_DIALOG, _LEN_BA07A77B
+#define _DEC_BA07A77B_RT_DIALOG( STR ) mx::CStringDecoder::Decode( _T_BA07A77B_RT_DIALOG, _LEN_BA07A77B, STR )
+#define _DEC_S_BA07A77B_RT_DIALOG mx::CStringDecoder::DecodeToString( _T_BA07A77B_RT_DIALOG, _LEN_BA07A77B )
+#define _DEC_WS_BA07A77B_RT_DIALOG mx::CStringDecoder::DecodeToWString( _T_BA07A77B_RT_DIALOG, _LEN_BA07A77B )
+
+// RT_STRING
+
+#define _T_61D8CDB0_RT_STRING "\xDA\x22\x2F\xEE\xE6\x1B\xD7\x15\x17"
+#define _LEN_61D8CDB0 9
+#define _T_LEN_61D8CDB0_RT_STRING _T_61D8CDB0_RT_STRING, _LEN_61D8CDB0
+#define _DEC_61D8CDB0_RT_STRING( STR ) mx::CStringDecoder::Decode( _T_61D8CDB0_RT_STRING, _LEN_61D8CDB0, STR )
+#define _DEC_S_61D8CDB0_RT_STRING mx::CStringDecoder::DecodeToString( _T_61D8CDB0_RT_STRING, _LEN_61D8CDB0 )
+#define _DEC_WS_61D8CDB0_RT_STRING mx::CStringDecoder::DecodeToWString( _T_61D8CDB0_RT_STRING, _LEN_61D8CDB0 )
+
+// RT_FONTDIR
+
+#define _T_54E7A8BC_RT_FONTDIR "\xDA\x22\x2F\xE1\xE1\x17\xE2\x0B\x19\x1A"
+#define _LEN_54E7A8BC 10
+#define _T_LEN_54E7A8BC_RT_FONTDIR _T_54E7A8BC_RT_FONTDIR, _LEN_54E7A8BC
+#define _DEC_54E7A8BC_RT_FONTDIR( STR ) mx::CStringDecoder::Decode( _T_54E7A8BC_RT_FONTDIR, _LEN_54E7A8BC, STR )
+#define _DEC_S_54E7A8BC_RT_FONTDIR mx::CStringDecoder::DecodeToString( _T_54E7A8BC_RT_FONTDIR, _LEN_54E7A8BC )
+#define _DEC_WS_54E7A8BC_RT_FONTDIR mx::CStringDecoder::DecodeToWString( _T_54E7A8BC_RT_FONTDIR, _LEN_54E7A8BC )
+
+// RT_FONT
+
+#define _T_C33F0F61_RT_FONT "\xDA\x22\x2F\xE1\xE1\x17\xE2"
+#define _LEN_C33F0F61 7
+#define _T_LEN_C33F0F61_RT_FONT _T_C33F0F61_RT_FONT, _LEN_C33F0F61
+#define _DEC_C33F0F61_RT_FONT( STR ) mx::CStringDecoder::Decode( _T_C33F0F61_RT_FONT, _LEN_C33F0F61, STR )
+#define _DEC_S_C33F0F61_RT_FONT mx::CStringDecoder::DecodeToString( _T_C33F0F61_RT_FONT, _LEN_C33F0F61 )
+#define _DEC_WS_C33F0F61_RT_FONT mx::CStringDecoder::DecodeToWString( _T_C33F0F61_RT_FONT, _LEN_C33F0F61 )
+
+// RT_ACCELERATOR
+
+#define _T_505FA5F5_RT_ACCELERATOR "\xDA\x22\x2F\xDC\xD5\x0C\xD3\x13\x15\x1A\x0A\x22\xE1\xED"
+#define _LEN_505FA5F5 14
+#define _T_LEN_505FA5F5_RT_ACCELERATOR _T_505FA5F5_RT_ACCELERATOR, _LEN_505FA5F5
+#define _DEC_505FA5F5_RT_ACCELERATOR( STR ) mx::CStringDecoder::Decode( _T_505FA5F5_RT_ACCELERATOR, _LEN_505FA5F5, STR )
+#define _DEC_S_505FA5F5_RT_ACCELERATOR mx::CStringDecoder::DecodeToString( _T_505FA5F5_RT_ACCELERATOR, _LEN_505FA5F5 )
+#define _DEC_WS_505FA5F5_RT_ACCELERATOR mx::CStringDecoder::DecodeToWString( _T_505FA5F5_RT_ACCELERATOR, _LEN_505FA5F5 )
+
+// RT_RCDATA
+
+#define _T_5A6B5392_RT_RCDATA "\xDA\x22\x2F\xED\xD5\x0D\xCF\x1B\x11"
+#define _LEN_5A6B5392 9
+#define _T_LEN_5A6B5392_RT_RCDATA _T_5A6B5392_RT_RCDATA, _LEN_5A6B5392
+#define _DEC_5A6B5392_RT_RCDATA( STR ) mx::CStringDecoder::Decode( _T_5A6B5392_RT_RCDATA, _LEN_5A6B5392, STR )
+#define _DEC_S_5A6B5392_RT_RCDATA mx::CStringDecoder::DecodeToString( _T_5A6B5392_RT_RCDATA, _LEN_5A6B5392 )
+#define _DEC_WS_5A6B5392_RT_RCDATA mx::CStringDecoder::DecodeToWString( _T_5A6B5392_RT_RCDATA, _LEN_5A6B5392 )
+
+// RT_MESSAGETABLE
+
+#define _T_0DEF1B7D_RT_MESSAGETABLE "\xDA\x22\x2F\xE8\xD7\x1C\xE1\x08\x17\x0D\x1D\x0F\xD4\xE7\x0C"
+#define _LEN_0DEF1B7D 15
+#define _T_LEN_0DEF1B7D_RT_MESSAGETABLE _T_0DEF1B7D_RT_MESSAGETABLE, _LEN_0DEF1B7D
+#define _DEC_0DEF1B7D_RT_MESSAGETABLE( STR ) mx::CStringDecoder::Decode( _T_0DEF1B7D_RT_MESSAGETABLE, _LEN_0DEF1B7D, STR )
+#define _DEC_S_0DEF1B7D_RT_MESSAGETABLE mx::CStringDecoder::DecodeToString( _T_0DEF1B7D_RT_MESSAGETABLE, _LEN_0DEF1B7D )
+#define _DEC_WS_0DEF1B7D_RT_MESSAGETABLE mx::CStringDecoder::DecodeToWString( _T_0DEF1B7D_RT_MESSAGETABLE, _LEN_0DEF1B7D )
+
+// RT_GROUP_CURSOR
+
+#define _T_D632F43B_RT_GROUP_CURSOR "\xDA\x22\x2F\xE2\xE4\x18\xE3\x17\x2F\x0B\x1E\x20\xE5\xEA\x19"
+#define _LEN_D632F43B 15
+#define _T_LEN_D632F43B_RT_GROUP_CURSOR _T_D632F43B_RT_GROUP_CURSOR, _LEN_D632F43B
+#define _DEC_D632F43B_RT_GROUP_CURSOR( STR ) mx::CStringDecoder::Decode( _T_D632F43B_RT_GROUP_CURSOR, _LEN_D632F43B, STR )
+#define _DEC_S_D632F43B_RT_GROUP_CURSOR mx::CStringDecoder::DecodeToString( _T_D632F43B_RT_GROUP_CURSOR, _LEN_D632F43B )
+#define _DEC_WS_D632F43B_RT_GROUP_CURSOR mx::CStringDecoder::DecodeToWString( _T_D632F43B_RT_GROUP_CURSOR, _LEN_D632F43B )
+
+// RT_GROUP_ICON
+
+#define _T_D783A4CF_RT_GROUP_ICON "\xDA\x22\x2F\xE2\xE4\x18\xE3\x17\x2F\x11\x0C\x1D\xE0"
+#define _LEN_D783A4CF 13
+#define _T_LEN_D783A4CF_RT_GROUP_ICON _T_D783A4CF_RT_GROUP_ICON, _LEN_D783A4CF
+#define _DEC_D783A4CF_RT_GROUP_ICON( STR ) mx::CStringDecoder::Decode( _T_D783A4CF_RT_GROUP_ICON, _LEN_D783A4CF, STR )
+#define _DEC_S_D783A4CF_RT_GROUP_ICON mx::CStringDecoder::DecodeToString( _T_D783A4CF_RT_GROUP_ICON, _LEN_D783A4CF )
+#define _DEC_WS_D783A4CF_RT_GROUP_ICON mx::CStringDecoder::DecodeToWString( _T_D783A4CF_RT_GROUP_ICON, _LEN_D783A4CF )
+
+// RT_VERSION
+
+#define _T_E0E63DB4_RT_VERSION "\xDA\x22\x2F\xF1\xD7\x1B\xE1\x10\x1F\x16"
+#define _LEN_E0E63DB4 10
+#define _T_LEN_E0E63DB4_RT_VERSION _T_E0E63DB4_RT_VERSION, _LEN_E0E63DB4
+#define _DEC_E0E63DB4_RT_VERSION( STR ) mx::CStringDecoder::Decode( _T_E0E63DB4_RT_VERSION, _LEN_E0E63DB4, STR )
+#define _DEC_S_E0E63DB4_RT_VERSION mx::CStringDecoder::DecodeToString( _T_E0E63DB4_RT_VERSION, _LEN_E0E63DB4 )
+#define _DEC_WS_E0E63DB4_RT_VERSION mx::CStringDecoder::DecodeToWString( _T_E0E63DB4_RT_VERSION, _LEN_E0E63DB4 )
+
+// RT_DLGINCLUDE
+
+#define _T_ECB25DFB_RT_DLGINCLUDE "\xDA\x22\x2F\xDF\xDE\x10\xD7\x15\x13\x14\x1E\x12\xD7"
+#define _LEN_ECB25DFB 13
+#define _T_LEN_ECB25DFB_RT_DLGINCLUDE _T_ECB25DFB_RT_DLGINCLUDE, _LEN_ECB25DFB
+#define _DEC_ECB25DFB_RT_DLGINCLUDE( STR ) mx::CStringDecoder::Decode( _T_ECB25DFB_RT_DLGINCLUDE, _LEN_ECB25DFB, STR )
+#define _DEC_S_ECB25DFB_RT_DLGINCLUDE mx::CStringDecoder::DecodeToString( _T_ECB25DFB_RT_DLGINCLUDE, _LEN_ECB25DFB )
+#define _DEC_WS_ECB25DFB_RT_DLGINCLUDE mx::CStringDecoder::DecodeToWString( _T_ECB25DFB_RT_DLGINCLUDE, _LEN_ECB25DFB )
+
+// RT_PLUGPLAY
+
+#define _T_7F046058_RT_PLUGPLAY "\xDA\x22\x2F\xEB\xDE\x1E\xD5\x17\x1C\x09\x22"
+#define _LEN_7F046058 11
+#define _T_LEN_7F046058_RT_PLUGPLAY _T_7F046058_RT_PLUGPLAY, _LEN_7F046058
+#define _DEC_7F046058_RT_PLUGPLAY( STR ) mx::CStringDecoder::Decode( _T_7F046058_RT_PLUGPLAY, _LEN_7F046058, STR )
+#define _DEC_S_7F046058_RT_PLUGPLAY mx::CStringDecoder::DecodeToString( _T_7F046058_RT_PLUGPLAY, _LEN_7F046058 )
+#define _DEC_WS_7F046058_RT_PLUGPLAY mx::CStringDecoder::DecodeToWString( _T_7F046058_RT_PLUGPLAY, _LEN_7F046058 )
+
+// RT_VXD
+
+#define _T_C59B7E77_RT_VXD "\xDA\x22\x2F\xF1\xEA\x0D"
+#define _LEN_C59B7E77 6
+#define _T_LEN_C59B7E77_RT_VXD _T_C59B7E77_RT_VXD, _LEN_C59B7E77
+#define _DEC_C59B7E77_RT_VXD( STR ) mx::CStringDecoder::Decode( _T_C59B7E77_RT_VXD, _LEN_C59B7E77, STR )
+#define _DEC_S_C59B7E77_RT_VXD mx::CStringDecoder::DecodeToString( _T_C59B7E77_RT_VXD, _LEN_C59B7E77 )
+#define _DEC_WS_C59B7E77_RT_VXD mx::CStringDecoder::DecodeToWString( _T_C59B7E77_RT_VXD, _LEN_C59B7E77 )
+
+// RT_ANICURSOR
+
+#define _T_8BC58A05_RT_ANICURSOR "\xDA\x22\x2F\xDC\xE0\x12\xD1\x1C\x22\x1B\x18\x20"
+#define _LEN_8BC58A05 12
+#define _T_LEN_8BC58A05_RT_ANICURSOR _T_8BC58A05_RT_ANICURSOR, _LEN_8BC58A05
+#define _DEC_8BC58A05_RT_ANICURSOR( STR ) mx::CStringDecoder::Decode( _T_8BC58A05_RT_ANICURSOR, _LEN_8BC58A05, STR )
+#define _DEC_S_8BC58A05_RT_ANICURSOR mx::CStringDecoder::DecodeToString( _T_8BC58A05_RT_ANICURSOR, _LEN_8BC58A05 )
+#define _DEC_WS_8BC58A05_RT_ANICURSOR mx::CStringDecoder::DecodeToWString( _T_8BC58A05_RT_ANICURSOR, _LEN_8BC58A05 )
+
+// RT_ANIICON
+
+#define _T_0D5BFB89_RT_ANIICON "\xDA\x22\x2F\xDC\xE0\x12\xD7\x0A\x1F\x16"
+#define _LEN_0D5BFB89 10
+#define _T_LEN_0D5BFB89_RT_ANIICON _T_0D5BFB89_RT_ANIICON, _LEN_0D5BFB89
+#define _DEC_0D5BFB89_RT_ANIICON( STR ) mx::CStringDecoder::Decode( _T_0D5BFB89_RT_ANIICON, _LEN_0D5BFB89, STR )
+#define _DEC_S_0D5BFB89_RT_ANIICON mx::CStringDecoder::DecodeToString( _T_0D5BFB89_RT_ANIICON, _LEN_0D5BFB89 )
+#define _DEC_WS_0D5BFB89_RT_ANIICON mx::CStringDecoder::DecodeToWString( _T_0D5BFB89_RT_ANIICON, _LEN_0D5BFB89 )
+
+// RT_HTML
+
+#define _T_0BD2FF56_RT_HTML "\xDA\x22\x2F\xE3\xE6\x16\xDA"
+#define _LEN_0BD2FF56 7
+#define _T_LEN_0BD2FF56_RT_HTML _T_0BD2FF56_RT_HTML, _LEN_0BD2FF56
+#define _DEC_0BD2FF56_RT_HTML( STR ) mx::CStringDecoder::Decode( _T_0BD2FF56_RT_HTML, _LEN_0BD2FF56, STR )
+#define _DEC_S_0BD2FF56_RT_HTML mx::CStringDecoder::DecodeToString( _T_0BD2FF56_RT_HTML, _LEN_0BD2FF56 )
+#define _DEC_WS_0BD2FF56_RT_HTML mx::CStringDecoder::DecodeToWString( _T_0BD2FF56_RT_HTML, _LEN_0BD2FF56 )
+
+// RT_MANIFEST
+
+#define _T_53AA56F9_RT_MANIFEST "\xDA\x22\x2F\xE8\xD3\x17\xD7\x0D\x15\x1B\x1D"
+#define _LEN_53AA56F9 11
+#define _T_LEN_53AA56F9_RT_MANIFEST _T_53AA56F9_RT_MANIFEST, _LEN_53AA56F9
+#define _DEC_53AA56F9_RT_MANIFEST( STR ) mx::CStringDecoder::Decode( _T_53AA56F9_RT_MANIFEST, _LEN_53AA56F9, STR )
+#define _DEC_S_53AA56F9_RT_MANIFEST mx::CStringDecoder::DecodeToString( _T_53AA56F9_RT_MANIFEST, _LEN_53AA56F9 )
+#define _DEC_WS_53AA56F9_RT_MANIFEST mx::CStringDecoder::DecodeToWString( _T_53AA56F9_RT_MANIFEST, _LEN_53AA56F9 )
+
+// ID,Value
+
+#define _T_894E12A5_ID_Value "\xD1\x12\xFC\xF1\xF3\x35\x03\x2C"
+#define _LEN_894E12A5 8
+#define _T_LEN_894E12A5_ID_Value _T_894E12A5_ID_Value, _LEN_894E12A5
+#define _DEC_894E12A5_ID_Value( STR ) mx::CStringDecoder::Decode( _T_894E12A5_ID_Value, _LEN_894E12A5, STR )
+#define _DEC_S_894E12A5_ID_Value mx::CStringDecoder::DecodeToString( _T_894E12A5_ID_Value, _LEN_894E12A5 )
+#define _DEC_WS_894E12A5_ID_Value mx::CStringDecoder::DecodeToWString( _T_894E12A5_ID_Value, _LEN_894E12A5 )
+
+// A quoted field is not closed.
+
+#define _T_F9050001_A_quoted_field_is_not_closed_ "\xC9\xEE\x41\x10\x01\x3D\xF3\x2B\xF0\x2E\x32\x33\xFE\xFF\xE7\xF1\x41\xF0\x09\x01\x3D\xAE\x2A\x3C\x37\x3C\x33\xF6\xC9"
+#define _LEN_F9050001 29
+#define _T_LEN_F9050001_A_quoted_field_is_not_closed_ _T_F9050001_A_quoted_field_is_not_closed_, _LEN_F9050001
+#define _DEC_F9050001_A_quoted_field_is_not_closed_( STR ) mx::CStringDecoder::Decode( _T_F9050001_A_quoted_field_is_not_closed_, _LEN_F9050001, STR )
+#define _DEC_S_F9050001_A_quoted_field_is_not_closed_ mx::CStringDecoder::DecodeToString( _T_F9050001_A_quoted_field_is_not_closed_, _LEN_F9050001 )
+#define _DEC_WS_F9050001_A_quoted_field_is_not_closed_ mx::CStringDecoder::DecodeToWString( _T_F9050001_A_quoted_field_is_not_closed_, _LEN_F9050001 )
+
+// Row 
+
+#define _T_58DB5BD1_Row_ "\xDA\x3D\x47\xBB"
+#define _LEN_58DB5BD1 4
+#define _T_LEN_58DB5BD1_Row_ _T_58DB5BD1_Row_, _LEN_58DB5BD1
+#define _DEC_58DB5BD1_Row_( STR ) mx::CStringDecoder::Decode( _T_58DB5BD1_Row_, _LEN_58DB5BD1, STR )
+#define _DEC_S_58DB5BD1_Row_ mx::CStringDecoder::DecodeToString( _T_58DB5BD1_Row_, _LEN_58DB5BD1 )
+#define _DEC_WS_58DB5BD1_Row_ mx::CStringDecoder::DecodeToWString( _T_58DB5BD1_Row_, _LEN_58DB5BD1 )
+
+//  does not start with a numeric string ID.
+
+#define _T_9DB087D8__does_not_start_with_a_numeric_string_ID_ "\xA8\x32\x3F\x00\x05\xE9\xFC\x36\x44\xE8\x3C\x42\xF3\x0D\x3B\xA8\x45\x39\x0F\xFA\xE9\xEF\xE7\x3E\x3D\x36\x33\x04\x04\x2A\xA8\x41\x44\x0D\xFB\x37\xF5\xE7\x19\x0C\xF7"
+#define _LEN_9DB087D8 41
+#define _T_LEN_9DB087D8__does_not_start_with_a_numeric_string_ID_ _T_9DB087D8__does_not_start_with_a_numeric_string_ID_, _LEN_9DB087D8
+#define _DEC_9DB087D8__does_not_start_with_a_numeric_string_ID_( STR ) mx::CStringDecoder::Decode( _T_9DB087D8__does_not_start_with_a_numeric_string_ID_, _LEN_9DB087D8, STR )
+#define _DEC_S_9DB087D8__does_not_start_with_a_numeric_string_ID_ mx::CStringDecoder::DecodeToString( _T_9DB087D8__does_not_start_with_a_numeric_string_ID_, _LEN_9DB087D8 )
+#define _DEC_WS_9DB087D8__does_not_start_with_a_numeric_string_ID_ mx::CStringDecoder::DecodeToWString( _T_9DB087D8__does_not_start_with_a_numeric_string_ID_, _LEN_9DB087D8 )
+
+// String ID 
+
+#define _T_85532EF0_String_ID_ "\xDB\x42\x42\x04\x00\x30\xAE\x10\x14\xE8"
+#define _LEN_85532EF0 10
+#define _T_LEN_85532EF0_String_ID_ _T_85532EF0_String_ID_, _LEN_85532EF0
+#define _DEC_85532EF0_String_ID_( STR ) mx::CStringDecoder::Decode( _T_85532EF0_String_ID_, _LEN_85532EF0, STR )
+#define _DEC_S_85532EF0_String_ID_ mx::CStringDecoder::DecodeToString( _T_85532EF0_String_ID_, _LEN_85532EF0 )
+#define _DEC_WS_85532EF0_String_ID_ mx::CStringDecoder::DecodeToWString( _T_85532EF0_String_ID_, _LEN_85532EF0 )
+
+//  does not belong to this block (
+
+#define _T_66F3512F__does_not_belong_to_this_block__ "\xA8\x32\x3F\x00\x05\xE9\xFC\x36\x44\xE8\x2B\x33\xFE\x0A\x35\xEF\xEE\x44\x0A\xB2\x3D\xF6\x30\x43\xE8\x2B\x3A\x01\xFE\x32\xA8\xF6"
+#define _LEN_66F3512F 32
+#define _T_LEN_66F3512F__does_not_belong_to_this_block__ _T_66F3512F__does_not_belong_to_this_block__, _LEN_66F3512F
+#define _DEC_66F3512F__does_not_belong_to_this_block__( STR ) mx::CStringDecoder::Decode( _T_66F3512F__does_not_belong_to_this_block__, _LEN_66F3512F, STR )
+#define _DEC_S_66F3512F__does_not_belong_to_this_block__ mx::CStringDecoder::DecodeToString( _T_66F3512F__does_not_belong_to_this_block__, _LEN_66F3512F )
+#define _DEC_WS_66F3512F__does_not_belong_to_this_block__ mx::CStringDecoder::DecodeToWString( _T_66F3512F__does_not_belong_to_this_block__, _LEN_66F3512F )
+
+// Ctrl+
+
+#define _T_0FAD839A_Ctrl_ "\xCB\x42\x42\x07\xBD"
+#define _LEN_0FAD839A 5
+#define _T_LEN_0FAD839A_Ctrl_ _T_0FAD839A_Ctrl_, _LEN_0FAD839A
+#define _DEC_0FAD839A_Ctrl_( STR ) mx::CStringDecoder::Decode( _T_0FAD839A_Ctrl_, _LEN_0FAD839A, STR )
+#define _DEC_S_0FAD839A_Ctrl_ mx::CStringDecoder::DecodeToString( _T_0FAD839A_Ctrl_, _LEN_0FAD839A )
+#define _DEC_WS_0FAD839A_Ctrl_ mx::CStringDecoder::DecodeToWString( _T_0FAD839A_Ctrl_, _LEN_0FAD839A )
+
+// Shift+
+
+#define _T_7F01ADDF_Shift_ "\xDB\x36\x39\x01\x06\xF4"
+#define _LEN_7F01ADDF 6
+#define _T_LEN_7F01ADDF_Shift_ _T_7F01ADDF_Shift_, _LEN_7F01ADDF
+#define _DEC_7F01ADDF_Shift_( STR ) mx::CStringDecoder::Decode( _T_7F01ADDF_Shift_, _LEN_7F01ADDF, STR )
+#define _DEC_S_7F01ADDF_Shift_ mx::CStringDecoder::DecodeToString( _T_7F01ADDF_Shift_, _LEN_7F01ADDF )
+#define _DEC_WS_7F01ADDF_Shift_ mx::CStringDecoder::DecodeToWString( _T_7F01ADDF_Shift_, _LEN_7F01ADDF )
+
+// Alt+
+
+#define _T_A4CE97B2_Alt_ "\xC9\x3A\x44\xC6"
+#define _LEN_A4CE97B2 4
+#define _T_LEN_A4CE97B2_Alt_ _T_A4CE97B2_Alt_, _LEN_A4CE97B2
+#define _DEC_A4CE97B2_Alt_( STR ) mx::CStringDecoder::Decode( _T_A4CE97B2_Alt_, _LEN_A4CE97B2, STR )
+#define _DEC_S_A4CE97B2_Alt_ mx::CStringDecoder::DecodeToString( _T_A4CE97B2_Alt_, _LEN_A4CE97B2 )
+#define _DEC_WS_A4CE97B2_Alt_ mx::CStringDecoder::DecodeToWString( _T_A4CE97B2_Alt_, _LEN_A4CE97B2 )
+
+// F
+
+#define _T_4DBD0B28_F "\xCE"
+#define _LEN_4DBD0B28 1
+#define _T_LEN_4DBD0B28_F _T_4DBD0B28_F, _LEN_4DBD0B28
+#define _DEC_4DBD0B28_F( STR ) mx::CStringDecoder::Decode( _T_4DBD0B28_F, _LEN_4DBD0B28, STR )
+#define _DEC_S_4DBD0B28_F mx::CStringDecoder::DecodeToString( _T_4DBD0B28_F, _LEN_4DBD0B28 )
+#define _DEC_WS_4DBD0B28_F mx::CStringDecoder::DecodeToWString( _T_4DBD0B28_F, _LEN_4DBD0B28 )
+
+// Num 
+
+#define _T_E3886F8B_Num_ "\xD6\x43\x3D\xBB"
+#define _LEN_E3886F8B 4
+#define _T_LEN_E3886F8B_Num_ _T_E3886F8B_Num_, _LEN_E3886F8B
+#define _DEC_E3886F8B_Num_( STR ) mx::CStringDecoder::Decode( _T_E3886F8B_Num_, _LEN_E3886F8B, STR )
+#define _DEC_S_E3886F8B_Num_ mx::CStringDecoder::DecodeToString( _T_E3886F8B_Num_, _LEN_E3886F8B )
+#define _DEC_WS_E3886F8B_Num_ mx::CStringDecoder::DecodeToWString( _T_E3886F8B_Num_, _LEN_E3886F8B )
+
+// Backspace
+
+#define _T_3D1100CC_Backspace "\xCA\x2F\x33\x06\x05\x39\xEF\x2A\x35"
+#define _LEN_3D1100CC 9
+#define _T_LEN_3D1100CC_Backspace _T_3D1100CC_Backspace, _LEN_3D1100CC
+#define _DEC_3D1100CC_Backspace( STR ) mx::CStringDecoder::Decode( _T_3D1100CC_Backspace, _LEN_3D1100CC, STR )
+#define _DEC_S_3D1100CC_Backspace mx::CStringDecoder::DecodeToString( _T_3D1100CC_Backspace, _LEN_3D1100CC )
+#define _DEC_WS_3D1100CC_Backspace mx::CStringDecoder::DecodeToWString( _T_3D1100CC_Backspace, _LEN_3D1100CC )
+
+// Tab
+
+#define _T_4BAE05EC_Tab "\xDC\x2F\x32"
+#define _LEN_4BAE05EC 3
+#define _T_LEN_4BAE05EC_Tab _T_4BAE05EC_Tab, _LEN_4BAE05EC
+#define _DEC_4BAE05EC_Tab( STR ) mx::CStringDecoder::Decode( _T_4BAE05EC_Tab, _LEN_4BAE05EC, STR )
+#define _DEC_S_4BAE05EC_Tab mx::CStringDecoder::DecodeToString( _T_4BAE05EC_Tab, _LEN_4BAE05EC )
+#define _DEC_WS_4BAE05EC_Tab mx::CStringDecoder::DecodeToWString( _T_4BAE05EC_Tab, _LEN_4BAE05EC )
+
+// Enter
+
+#define _T_78B1EF6A_Enter "\xCD\x3C\x44\x00\x04"
+#define _LEN_78B1EF6A 5
+#define _T_LEN_78B1EF6A_Enter _T_78B1EF6A_Enter, _LEN_78B1EF6A
+#define _DEC_78B1EF6A_Enter( STR ) mx::CStringDecoder::Decode( _T_78B1EF6A_Enter, _LEN_78B1EF6A, STR )
+#define _DEC_S_78B1EF6A_Enter mx::CStringDecoder::DecodeToString( _T_78B1EF6A_Enter, _LEN_78B1EF6A )
+#define _DEC_WS_78B1EF6A_Enter mx::CStringDecoder::DecodeToWString( _T_78B1EF6A_Enter, _LEN_78B1EF6A )
+
+// Pause
+
+#define _T_165BBDE9_Pause "\xD8\x2F\x45\x0E\xF7"
+#define _LEN_165BBDE9 5
+#define _T_LEN_165BBDE9_Pause _T_165BBDE9_Pause, _LEN_165BBDE9
+#define _DEC_165BBDE9_Pause( STR ) mx::CStringDecoder::Decode( _T_165BBDE9_Pause, _LEN_165BBDE9, STR )
+#define _DEC_S_165BBDE9_Pause mx::CStringDecoder::DecodeToString( _T_165BBDE9_Pause, _LEN_165BBDE9 )
+#define _DEC_WS_165BBDE9_Pause mx::CStringDecoder::DecodeToWString( _T_165BBDE9_Pause, _LEN_165BBDE9 )
+
+// Esc
+
+#define _T_59B98CEE_Esc "\xCD\x41\x33"
+#define _LEN_59B98CEE 3
+#define _T_LEN_59B98CEE_Esc _T_59B98CEE_Esc, _LEN_59B98CEE
+#define _DEC_59B98CEE_Esc( STR ) mx::CStringDecoder::Decode( _T_59B98CEE_Esc, _LEN_59B98CEE, STR )
+#define _DEC_S_59B98CEE_Esc mx::CStringDecoder::DecodeToString( _T_59B98CEE_Esc, _LEN_59B98CEE )
+#define _DEC_WS_59B98CEE_Esc mx::CStringDecoder::DecodeToWString( _T_59B98CEE_Esc, _LEN_59B98CEE )
+
+// Space
+
+#define _T_E8B3EE3E_Space "\xDB\x3E\x31\xFE\xF7"
+#define _LEN_E8B3EE3E 5
+#define _T_LEN_E8B3EE3E_Space _T_E8B3EE3E_Space, _LEN_E8B3EE3E
+#define _DEC_E8B3EE3E_Space( STR ) mx::CStringDecoder::Decode( _T_E8B3EE3E_Space, _LEN_E8B3EE3E, STR )
+#define _DEC_S_E8B3EE3E_Space mx::CStringDecoder::DecodeToString( _T_E8B3EE3E_Space, _LEN_E8B3EE3E )
+#define _DEC_WS_E8B3EE3E_Space mx::CStringDecoder::DecodeToWString( _T_E8B3EE3E_Space, _LEN_E8B3EE3E )
+
+// Page Up
+
+#define _T_F57FD897_Page_Up "\xD8\x2F\x37\x00\xB2\x1E\xFE"
+#define _LEN_F57FD897 7
+#define _T_LEN_F57FD897_Page_Up _T_F57FD897_Page_Up, _LEN_F57FD897
+#define _DEC_F57FD897_Page_Up( STR ) mx::CStringDecoder::Decode( _T_F57FD897_Page_Up, _LEN_F57FD897, STR )
+#define _DEC_S_F57FD897_Page_Up mx::CStringDecoder::DecodeToString( _T_F57FD897_Page_Up, _LEN_F57FD897 )
+#define _DEC_WS_F57FD897_Page_Up mx::CStringDecoder::DecodeToWString( _T_F57FD897_Page_Up, _LEN_F57FD897 )
+
+// Page Down
+
+#define _T_C27AD662_Page_Down "\xD8\x2F\x37\x00\xB2\x0D\xFD\x3E\x3E"
+#define _LEN_C27AD662 9
+#define _T_LEN_C27AD662_Page_Down _T_C27AD662_Page_Down, _LEN_C27AD662
+#define _DEC_C27AD662_Page_Down( STR ) mx::CStringDecoder::Decode( _T_C27AD662_Page_Down, _LEN_C27AD662, STR )
+#define _DEC_S_C27AD662_Page_Down mx::CStringDecoder::DecodeToString( _T_C27AD662_Page_Down, _LEN_C27AD662 )
+#define _DEC_WS_C27AD662_Page_Down mx::CStringDecoder::DecodeToWString( _T_C27AD662_Page_Down, _LEN_C27AD662 )
+
+// End
+
+#define _T_38B17551_End "\xCD\x3C\x34"
+#define _LEN_38B17551 3
+#define _T_LEN_38B17551_End _T_38B17551_End, _LEN_38B17551
+#define _DEC_38B17551_End( STR ) mx::CStringDecoder::Decode( _T_38B17551_End, _LEN_38B17551, STR )
+#define _DEC_S_38B17551_End mx::CStringDecoder::DecodeToString( _T_38B17551_End, _LEN_38B17551 )
+#define _DEC_WS_38B17551_End mx::CStringDecoder::DecodeToWString( _T_38B17551_End, _LEN_38B17551 )
+
+// Home
+
+#define _T_D1E4A3EE_Home "\xD0\x3D\x3D\x00"
+#define _LEN_D1E4A3EE 4
+#define _T_LEN_D1E4A3EE_Home _T_D1E4A3EE_Home, _LEN_D1E4A3EE
+#define _DEC_D1E4A3EE_Home( STR ) mx::CStringDecoder::Decode( _T_D1E4A3EE_Home, _LEN_D1E4A3EE, STR )
+#define _DEC_S_D1E4A3EE_Home mx::CStringDecoder::DecodeToString( _T_D1E4A3EE_Home, _LEN_D1E4A3EE )
+#define _DEC_WS_D1E4A3EE_Home mx::CStringDecoder::DecodeToWString( _T_D1E4A3EE_Home, _LEN_D1E4A3EE )
+
+// Print Screen
+
+#define _T_D636618E_Print_Screen "\xD8\x40\x39\x09\x06\xE9\xE1\x2A\x42\x2D\x2E\x3C"
+#define _LEN_D636618E 12
+#define _T_LEN_D636618E_Print_Screen _T_D636618E_Print_Screen, _LEN_D636618E
+#define _DEC_D636618E_Print_Screen( STR ) mx::CStringDecoder::Decode( _T_D636618E_Print_Screen, _LEN_D636618E, STR )
+#define _DEC_S_D636618E_Print_Screen mx::CStringDecoder::DecodeToString( _T_D636618E_Print_Screen, _LEN_D636618E )
+#define _DEC_WS_D636618E_Print_Screen mx::CStringDecoder::DecodeToWString( _T_D636618E_Print_Screen, _LEN_D636618E )
+
+// Insert
+
+#define _T_C2609BC3_Insert "\xD1\x3C\x43\x00\x04\x3D"
+#define _LEN_C2609BC3 6
+#define _T_LEN_C2609BC3_Insert _T_C2609BC3_Insert, _LEN_C2609BC3
+#define _DEC_C2609BC3_Insert( STR ) mx::CStringDecoder::Decode( _T_C2609BC3_Insert, _LEN_C2609BC3, STR )
+#define _DEC_S_C2609BC3_Insert mx::CStringDecoder::DecodeToString( _T_C2609BC3_Insert, _LEN_C2609BC3 )
+#define _DEC_WS_C2609BC3_Insert mx::CStringDecoder::DecodeToWString( _T_C2609BC3_Insert, _LEN_C2609BC3 )
+
+// Num *
+
+#define _T_7330F49C_Num__ "\xD6\x43\x3D\xBB\xBC"
+#define _LEN_7330F49C 5
+#define _T_LEN_7330F49C_Num__ _T_7330F49C_Num__, _LEN_7330F49C
+#define _DEC_7330F49C_Num__( STR ) mx::CStringDecoder::Decode( _T_7330F49C_Num__, _LEN_7330F49C, STR )
+#define _DEC_S_7330F49C_Num__ mx::CStringDecoder::DecodeToString( _T_7330F49C_Num__, _LEN_7330F49C )
+#define _DEC_WS_7330F49C_Num__ mx::CStringDecoder::DecodeToWString( _T_7330F49C_Num__, _LEN_7330F49C )
+
+// Num +
+
+#define _T_0437C40A_Num__ "\xD6\x43\x3D\xBB\xBD"
+#define _LEN_0437C40A 5
+#define _T_LEN_0437C40A_Num__ _T_0437C40A_Num__, _LEN_0437C40A
+#define _DEC_0437C40A_Num__( STR ) mx::CStringDecoder::Decode( _T_0437C40A_Num__, _LEN_0437C40A, STR )
+#define _DEC_S_0437C40A_Num__ mx::CStringDecoder::DecodeToString( _T_0437C40A_Num__, _LEN_0437C40A )
+#define _DEC_WS_0437C40A_Num__ mx::CStringDecoder::DecodeToWString( _T_0437C40A_Num__, _LEN_0437C40A )
+
+// Num -
+
+#define _T_ED54613F_Num__ "\xD6\x43\x3D\xBB\xBF"
+#define _LEN_ED54613F 5
+#define _T_LEN_ED54613F_Num__ _T_ED54613F_Num__, _LEN_ED54613F
+#define _DEC_ED54613F_Num__( STR ) mx::CStringDecoder::Decode( _T_ED54613F_Num__, _LEN_ED54613F, STR )
+#define _DEC_S_ED54613F_Num__ mx::CStringDecoder::DecodeToString( _T_ED54613F_Num__, _LEN_ED54613F )
+#define _DEC_WS_ED54613F_Num__ mx::CStringDecoder::DecodeToWString( _T_ED54613F_Num__, _LEN_ED54613F )
+
+// Num .
+
+#define _T_745D3085_Num__ "\xD6\x43\x3D\xBB\xC0"
+#define _LEN_745D3085 5
+#define _T_LEN_745D3085_Num__ _T_745D3085_Num__, _LEN_745D3085
+#define _DEC_745D3085_Num__( STR ) mx::CStringDecoder::Decode( _T_745D3085_Num__, _LEN_745D3085, STR )
+#define _DEC_S_745D3085_Num__ mx::CStringDecoder::DecodeToString( _T_745D3085_Num__, _LEN_745D3085 )
+#define _DEC_WS_745D3085_Num__ mx::CStringDecoder::DecodeToWString( _T_745D3085_Num__, _LEN_745D3085 )
+
+// Num /
+
+#define _T_035A0013_Num__ "\xD6\x43\x3D\xBB\xC1"
+#define _LEN_035A0013 5
+#define _T_LEN_035A0013_Num__ _T_035A0013_Num__, _LEN_035A0013
+#define _DEC_035A0013_Num__( STR ) mx::CStringDecoder::Decode( _T_035A0013_Num__, _LEN_035A0013, STR )
+#define _DEC_S_035A0013_Num__ mx::CStringDecoder::DecodeToString( _T_035A0013_Num__, _LEN_035A0013 )
+#define _DEC_WS_035A0013_Num__ mx::CStringDecoder::DecodeToWString( _T_035A0013_Num__, _LEN_035A0013 )
+
+// ;
+
+#define _T_630906A9__ "\xC3"
+#define _LEN_630906A9 1
+#define _T_LEN_630906A9__ _T_630906A9__, _LEN_630906A9
+#define _DEC_630906A9__( STR ) mx::CStringDecoder::Decode( _T_630906A9__, _LEN_630906A9, STR )
+#define _DEC_S_630906A9__ mx::CStringDecoder::DecodeToString( _T_630906A9__, _LEN_630906A9 )
+#define _DEC_WS_630906A9__ mx::CStringDecoder::DecodeToWString( _T_630906A9__, _LEN_630906A9 )
+
+// `
+
+#define _T_9FB08ED5__ "\xE8"
+#define _LEN_9FB08ED5 1
+#define _T_LEN_9FB08ED5__ _T_9FB08ED5__, _LEN_9FB08ED5
+#define _DEC_9FB08ED5__( STR ) mx::CStringDecoder::Decode( _T_9FB08ED5__, _LEN_9FB08ED5, STR )
+#define _DEC_S_9FB08ED5__ mx::CStringDecoder::DecodeToString( _T_9FB08ED5__, _LEN_9FB08ED5 )
+#define _DEC_WS_9FB08ED5__ mx::CStringDecoder::DecodeToWString( _T_9FB08ED5__, _LEN_9FB08ED5 )
+
+// \
+
+#define _T_B0DFF252__ "\xE4"
+#define _LEN_B0DFF252 1
+#define _T_LEN_B0DFF252__ _T_B0DFF252__, _LEN_B0DFF252
+#define _DEC_B0DFF252__( STR ) mx::CStringDecoder::Decode( _T_B0DFF252__, _LEN_B0DFF252, STR )
+#define _DEC_S_B0DFF252__ mx::CStringDecoder::DecodeToString( _T_B0DFF252__, _LEN_B0DFF252 )
+#define _DEC_WS_B0DFF252__ mx::CStringDecoder::DecodeToWString( _T_B0DFF252__, _LEN_B0DFF252 )
+
+// '
+
+#define _T_77085AE6__ "\xAF"
+#define _LEN_77085AE6 1
+#define _T_LEN_77085AE6__ _T_77085AE6__, _LEN_77085AE6
+#define _DEC_77085AE6__( STR ) mx::CStringDecoder::Decode( _T_77085AE6__, _LEN_77085AE6, STR )
+#define _DEC_S_77085AE6__ mx::CStringDecoder::DecodeToString( _T_77085AE6__, _LEN_77085AE6 )
+#define _DEC_WS_77085AE6__ mx::CStringDecoder::DecodeToWString( _T_77085AE6__, _LEN_77085AE6 )
+
+// VK 
+
+#define _T_BF933D16_VK_ "\xDE\x19\xF0"
+#define _LEN_BF933D16 3
+#define _T_LEN_BF933D16_VK_ _T_BF933D16_VK_, _LEN_BF933D16
+#define _DEC_BF933D16_VK_( STR ) mx::CStringDecoder::Decode( _T_BF933D16_VK_, _LEN_BF933D16, STR )
+#define _DEC_S_BF933D16_VK_ mx::CStringDecoder::DecodeToString( _T_BF933D16_VK_, _LEN_BF933D16 )
+#define _DEC_WS_BF933D16_VK_ mx::CStringDecoder::DecodeToWString( _T_BF933D16_VK_, _LEN_BF933D16 )
+
+// VIRTKEY
+
+#define _T_10F46C38_VIRTKEY "\xDE\x17\x22\xEF\xDD\x0E\xE7"
+#define _LEN_10F46C38 7
+#define _T_LEN_10F46C38_VIRTKEY _T_10F46C38_VIRTKEY, _LEN_10F46C38
+#define _DEC_10F46C38_VIRTKEY( STR ) mx::CStringDecoder::Decode( _T_10F46C38_VIRTKEY, _LEN_10F46C38, STR )
+#define _DEC_S_10F46C38_VIRTKEY mx::CStringDecoder::DecodeToString( _T_10F46C38_VIRTKEY, _LEN_10F46C38 )
+#define _DEC_WS_10F46C38_VIRTKEY mx::CStringDecoder::DecodeToWString( _T_10F46C38_VIRTKEY, _LEN_10F46C38 )
+
+// , NOINVERT
+
+#define _T_0966D426___NOINVERT "\xB4\xEE\x1E\xEA\xDB\x17\xE4\x0C\x22\x1C"
+#define _LEN_0966D426 10
+#define _T_LEN_0966D426___NOINVERT _T_0966D426___NOINVERT, _LEN_0966D426
+#define _DEC_0966D426___NOINVERT( STR ) mx::CStringDecoder::Decode( _T_0966D426___NOINVERT, _LEN_0966D426, STR )
+#define _DEC_S_0966D426___NOINVERT mx::CStringDecoder::DecodeToString( _T_0966D426___NOINVERT, _LEN_0966D426 )
+#define _DEC_WS_0966D426___NOINVERT mx::CStringDecoder::DecodeToWString( _T_0966D426___NOINVERT, _LEN_0966D426 )
+
+// , SHIFT
+
+#define _T_06A08748___SHIFT "\xB4\xEE\x23\xE3\xDB\x0F\xE2"
+#define _LEN_06A08748 7
+#define _T_LEN_06A08748___SHIFT _T_06A08748___SHIFT, _LEN_06A08748
+#define _DEC_06A08748___SHIFT( STR ) mx::CStringDecoder::Decode( _T_06A08748___SHIFT, _LEN_06A08748, STR )
+#define _DEC_S_06A08748___SHIFT mx::CStringDecoder::DecodeToString( _T_06A08748___SHIFT, _LEN_06A08748 )
+#define _DEC_WS_06A08748___SHIFT mx::CStringDecoder::DecodeToWString( _T_06A08748___SHIFT, _LEN_06A08748 )
+
+// , CONTROL
+
+#define _T_34480A60___CONTROL "\xB4\xEE\x13\xEA\xE0\x1D\xE0\x16\x1C"
+#define _LEN_34480A60 9
+#define _T_LEN_34480A60___CONTROL _T_34480A60___CONTROL, _LEN_34480A60
+#define _DEC_34480A60___CONTROL( STR ) mx::CStringDecoder::Decode( _T_34480A60___CONTROL, _LEN_34480A60, STR )
+#define _DEC_S_34480A60___CONTROL mx::CStringDecoder::DecodeToString( _T_34480A60___CONTROL, _LEN_34480A60 )
+#define _DEC_WS_34480A60___CONTROL mx::CStringDecoder::DecodeToWString( _T_34480A60___CONTROL, _LEN_34480A60 )
+
+// , ALT
+
+#define _T_23B3E835___ALT "\xB4\xEE\x11\xE7\xE6"
+#define _LEN_23B3E835 5
+#define _T_LEN_23B3E835___ALT _T_23B3E835___ALT, _LEN_23B3E835
+#define _DEC_23B3E835___ALT( STR ) mx::CStringDecoder::Decode( _T_23B3E835___ALT, _LEN_23B3E835, STR )
+#define _DEC_S_23B3E835___ALT mx::CStringDecoder::DecodeToString( _T_23B3E835___ALT, _LEN_23B3E835 )
+#define _DEC_WS_23B3E835___ALT mx::CStringDecoder::DecodeToWString( _T_23B3E835___ALT, _LEN_23B3E835 )
+
+// Button
+
+#define _T_3DAAA90B_Button "\xCA\x43\x44\x0F\x01\x37"
+#define _LEN_3DAAA90B 6
+#define _T_LEN_3DAAA90B_Button _T_3DAAA90B_Button, _LEN_3DAAA90B
+#define _DEC_3DAAA90B_Button( STR ) mx::CStringDecoder::Decode( _T_3DAAA90B_Button, _LEN_3DAAA90B, STR )
+#define _DEC_S_3DAAA90B_Button mx::CStringDecoder::DecodeToString( _T_3DAAA90B_Button, _LEN_3DAAA90B )
+#define _DEC_WS_3DAAA90B_Button mx::CStringDecoder::DecodeToWString( _T_3DAAA90B_Button, _LEN_3DAAA90B )
+
+// Edit
+
+#define _T_21077124_Edit "\xCD\x32\x39\x0F"
+#define _LEN_21077124 4
+#define _T_LEN_21077124_Edit _T_21077124_Edit, _LEN_21077124
+#define _DEC_21077124_Edit( STR ) mx::CStringDecoder::Decode( _T_21077124_Edit, _LEN_21077124, STR )
+#define _DEC_S_21077124_Edit mx::CStringDecoder::DecodeToString( _T_21077124_Edit, _LEN_21077124 )
+#define _DEC_WS_21077124_Edit mx::CStringDecoder::DecodeToWString( _T_21077124_Edit, _LEN_21077124 )
+
+// ListBox
+
+#define _T_A4B6E4FD_ListBox "\xD4\x37\x43\x0F\xD4\x38\x06"
+#define _LEN_A4B6E4FD 7
+#define _T_LEN_A4B6E4FD_ListBox _T_A4B6E4FD_ListBox, _LEN_A4B6E4FD
+#define _DEC_A4B6E4FD_ListBox( STR ) mx::CStringDecoder::Decode( _T_A4B6E4FD_ListBox, _LEN_A4B6E4FD, STR )
+#define _DEC_S_A4B6E4FD_ListBox mx::CStringDecoder::DecodeToString( _T_A4B6E4FD_ListBox, _LEN_A4B6E4FD )
+#define _DEC_WS_A4B6E4FD_ListBox mx::CStringDecoder::DecodeToWString( _T_A4B6E4FD_ListBox, _LEN_A4B6E4FD )
+
+// ScrollBar
+
+#define _T_ED267367_ScrollBar "\xDB\x31\x42\x0A\xFE\x35\xD0\x28\x42"
+#define _LEN_ED267367 9
+#define _T_LEN_ED267367_ScrollBar _T_ED267367_ScrollBar, _LEN_ED267367
+#define _DEC_ED267367_ScrollBar( STR ) mx::CStringDecoder::Decode( _T_ED267367_ScrollBar, _LEN_ED267367, STR )
+#define _DEC_S_ED267367_ScrollBar mx::CStringDecoder::DecodeToString( _T_ED267367_ScrollBar, _LEN_ED267367 )
+#define _DEC_WS_ED267367_ScrollBar mx::CStringDecoder::DecodeToWString( _T_ED267367_ScrollBar, _LEN_ED267367 )
+
+// ComboBox
+
+#define _T_44B62E5F_ComboBox "\xCB\x3D\x3D\xFD\x01\x0B\xFD\x3F"
+#define _LEN_44B62E5F 8
+#define _T_LEN_44B62E5F_ComboBox _T_44B62E5F_ComboBox, _LEN_44B62E5F
+#define _DEC_44B62E5F_ComboBox( STR ) mx::CStringDecoder::Decode( _T_44B62E5F_ComboBox, _LEN_44B62E5F, STR )
+#define _DEC_S_44B62E5F_ComboBox mx::CStringDecoder::DecodeToString( _T_44B62E5F_ComboBox, _LEN_44B62E5F )
+#define _DEC_WS_44B62E5F_ComboBox mx::CStringDecoder::DecodeToWString( _T_44B62E5F_ComboBox, _LEN_44B62E5F )
+
+// StringFileInfo
+
+#define _T_719F5ADE_StringFileInfo "\xDB\x42\x42\x04\x00\x30\xD4\x30\x3C\x2D\x12\x3C\xF8\x0A"
+#define _LEN_719F5ADE 14
+#define _T_LEN_719F5ADE_StringFileInfo _T_719F5ADE_StringFileInfo, _LEN_719F5ADE
+#define _DEC_719F5ADE_StringFileInfo( STR ) mx::CStringDecoder::Decode( _T_719F5ADE_StringFileInfo, _LEN_719F5ADE, STR )
+#define _DEC_S_719F5ADE_StringFileInfo mx::CStringDecoder::DecodeToString( _T_719F5ADE_StringFileInfo, _LEN_719F5ADE )
+#define _DEC_WS_719F5ADE_StringFileInfo mx::CStringDecoder::DecodeToWString( _T_719F5ADE_StringFileInfo, _LEN_719F5ADE )
+
+// VarFileInfo
+
+#define _T_8E3B96A3_VarFileInfo "\xDE\x2F\x42\xE1\xFB\x35\xF3\x10\x3E\x2E\x38"
+#define _LEN_8E3B96A3 11
+#define _T_LEN_8E3B96A3_VarFileInfo _T_8E3B96A3_VarFileInfo, _LEN_8E3B96A3
+#define _DEC_8E3B96A3_VarFileInfo( STR ) mx::CStringDecoder::Decode( _T_8E3B96A3_VarFileInfo, _LEN_8E3B96A3, STR )
+#define _DEC_S_8E3B96A3_VarFileInfo mx::CStringDecoder::DecodeToString( _T_8E3B96A3_VarFileInfo, _LEN_8E3B96A3 )
+#define _DEC_WS_8E3B96A3_VarFileInfo mx::CStringDecoder::DecodeToWString( _T_8E3B96A3_VarFileInfo, _LEN_8E3B96A3 )
+
+// Translation
+
+#define _T_32F5CAB8_Translation "\xDC\x40\x31\x09\x05\x35\xEF\x3B\x39\x37\x37"
+#define _LEN_32F5CAB8 11
+#define _T_LEN_32F5CAB8_Translation _T_32F5CAB8_Translation, _LEN_32F5CAB8
+#define _DEC_32F5CAB8_Translation( STR ) mx::CStringDecoder::Decode( _T_32F5CAB8_Translation, _LEN_32F5CAB8, STR )
+#define _DEC_S_32F5CAB8_Translation mx::CStringDecoder::DecodeToString( _T_32F5CAB8_Translation, _LEN_32F5CAB8 )
+#define _DEC_WS_32F5CAB8_Translation mx::CStringDecoder::DecodeToWString( _T_32F5CAB8_Translation, _LEN_32F5CAB8 )
+
+// VS_FIXEDFILEINFO
+
+#define _T_1A8A9F7D_VS_FIXEDFILEINFO "\xDE\x21\x2F\xE1\xDB\x21\xD3\x0B\x16\x11\x15\x13\xDB\xE9\x0D\xD7"
+#define _LEN_1A8A9F7D 16
+#define _T_LEN_1A8A9F7D_VS_FIXEDFILEINFO _T_1A8A9F7D_VS_FIXEDFILEINFO, _LEN_1A8A9F7D
+#define _DEC_1A8A9F7D_VS_FIXEDFILEINFO( STR ) mx::CStringDecoder::Decode( _T_1A8A9F7D_VS_FIXEDFILEINFO, _LEN_1A8A9F7D, STR )
+#define _DEC_S_1A8A9F7D_VS_FIXEDFILEINFO mx::CStringDecoder::DecodeToString( _T_1A8A9F7D_VS_FIXEDFILEINFO, _LEN_1A8A9F7D )
+#define _DEC_WS_1A8A9F7D_VS_FIXEDFILEINFO mx::CStringDecoder::DecodeToWString( _T_1A8A9F7D_VS_FIXEDFILEINFO, _LEN_1A8A9F7D )
+
+//   FileVersion
+
+#define _T_78A5C3D7___FileVersion "\xA8\xEE\x16\x04\xFE\x2E\xE4\x2C\x42\x3B\x32\x3D\x00"
+#define _LEN_78A5C3D7 13
+#define _T_LEN_78A5C3D7___FileVersion _T_78A5C3D7___FileVersion, _LEN_78A5C3D7
+#define _DEC_78A5C3D7___FileVersion( STR ) mx::CStringDecoder::Decode( _T_78A5C3D7___FileVersion, _LEN_78A5C3D7, STR )
+#define _DEC_S_78A5C3D7___FileVersion mx::CStringDecoder::DecodeToString( _T_78A5C3D7___FileVersion, _LEN_78A5C3D7 )
+#define _DEC_WS_78A5C3D7___FileVersion mx::CStringDecoder::DecodeToWString( _T_78A5C3D7___FileVersion, _LEN_78A5C3D7 )
+
+//   ProductVersion
+
+#define _T_847043D1___ProductVersion "\xA8\xEE\x20\x0D\x01\x2D\x03\x2A\x44\x1E\x2E\x40\x05\x04\x36\xF6"
+#define _LEN_847043D1 16
+#define _T_LEN_847043D1___ProductVersion _T_847043D1___ProductVersion, _LEN_847043D1
+#define _DEC_847043D1___ProductVersion( STR ) mx::CStringDecoder::Decode( _T_847043D1___ProductVersion, _LEN_847043D1, STR )
+#define _DEC_S_847043D1___ProductVersion mx::CStringDecoder::DecodeToString( _T_847043D1___ProductVersion, _LEN_847043D1 )
+#define _DEC_WS_847043D1___ProductVersion mx::CStringDecoder::DecodeToWString( _T_847043D1___ProductVersion, _LEN_847043D1 )
+
+//   FileFlagsMask
+
+#define _T_05760842___FileFlagsMask "\xA8\xEE\x16\x04\xFE\x2E\xD4\x33\x31\x2F\x3C\x1B\xF3\x0E\x32"
+#define _LEN_05760842 15
+#define _T_LEN_05760842___FileFlagsMask _T_05760842___FileFlagsMask, _LEN_05760842
+#define _DEC_05760842___FileFlagsMask( STR ) mx::CStringDecoder::Decode( _T_05760842___FileFlagsMask, _LEN_05760842, STR )
+#define _DEC_S_05760842___FileFlagsMask mx::CStringDecoder::DecodeToString( _T_05760842___FileFlagsMask, _LEN_05760842 )
+#define _DEC_WS_05760842___FileFlagsMask mx::CStringDecoder::DecodeToWString( _T_05760842___FileFlagsMask, _LEN_05760842 )
+
+//   FileFlags
+
+#define _T_D8A3DD2D___FileFlags "\xA8\xEE\x16\x04\xFE\x2E\xD4\x33\x31\x2F\x3C"
+#define _LEN_D8A3DD2D 11
+#define _T_LEN_D8A3DD2D___FileFlags _T_D8A3DD2D___FileFlags, _LEN_D8A3DD2D
+#define _DEC_D8A3DD2D___FileFlags( STR ) mx::CStringDecoder::Decode( _T_D8A3DD2D___FileFlags, _LEN_D8A3DD2D, STR )
+#define _DEC_S_D8A3DD2D___FileFlags mx::CStringDecoder::DecodeToString( _T_D8A3DD2D___FileFlags, _LEN_D8A3DD2D )
+#define _DEC_WS_D8A3DD2D___FileFlags mx::CStringDecoder::DecodeToWString( _T_D8A3DD2D___FileFlags, _LEN_D8A3DD2D )
+
+//   FileOS
+
+#define _T_A4A56A1A___FileOS "\xA8\xEE\x16\x04\xFE\x2E\xDD\x1A"
+#define _LEN_A4A56A1A 8
+#define _T_LEN_A4A56A1A___FileOS _T_A4A56A1A___FileOS, _LEN_A4A56A1A
+#define _DEC_A4A56A1A___FileOS( STR ) mx::CStringDecoder::Decode( _T_A4A56A1A___FileOS, _LEN_A4A56A1A, STR )
+#define _DEC_S_A4A56A1A___FileOS mx::CStringDecoder::DecodeToString( _T_A4A56A1A___FileOS, _LEN_A4A56A1A )
+#define _DEC_WS_A4A56A1A___FileOS mx::CStringDecoder::DecodeToWString( _T_A4A56A1A___FileOS, _LEN_A4A56A1A )
+
+//   FileType
+
+#define _T_FCB63B4E___FileType "\xA8\xEE\x16\x04\xFE\x2E\xE2\x40\x40\x2D"
+#define _LEN_FCB63B4E 10
+#define _T_LEN_FCB63B4E___FileType _T_FCB63B4E___FileType, _LEN_FCB63B4E
+#define _DEC_FCB63B4E___FileType( STR ) mx::CStringDecoder::Decode( _T_FCB63B4E___FileType, _LEN_FCB63B4E, STR )
+#define _DEC_S_FCB63B4E___FileType mx::CStringDecoder::DecodeToString( _T_FCB63B4E___FileType, _LEN_FCB63B4E )
+#define _DEC_WS_FCB63B4E___FileType mx::CStringDecoder::DecodeToWString( _T_FCB63B4E___FileType, _LEN_FCB63B4E )
+
+//   FileSubtype
+
+#define _T_92D235B6___FileSubtype "\xA8\xEE\x16\x04\xFE\x2E\xE1\x3C\x32\x3C\x42\x3E\xF7"
+#define _LEN_92D235B6 13
+#define _T_LEN_92D235B6___FileSubtype _T_92D235B6___FileSubtype, _LEN_92D235B6
+#define _DEC_92D235B6___FileSubtype( STR ) mx::CStringDecoder::Decode( _T_92D235B6___FileSubtype, _LEN_92D235B6, STR )
+#define _DEC_S_92D235B6___FileSubtype mx::CStringDecoder::DecodeToString( _T_92D235B6___FileSubtype, _LEN_92D235B6 )
+#define _DEC_WS_92D235B6___FileSubtype mx::CStringDecoder::DecodeToWString( _T_92D235B6___FileSubtype, _LEN_92D235B6 )
+
+//   FileDate
+
+#define _T_DAF65B1D___FileDate "\xA8\xEE\x16\x04\xFE\x2E\xD2\x28\x44\x2D"
+#define _LEN_DAF65B1D 10
+#define _T_LEN_DAF65B1D___FileDate _T_DAF65B1D___FileDate, _LEN_DAF65B1D
+#define _DEC_DAF65B1D___FileDate( STR ) mx::CStringDecoder::Decode( _T_DAF65B1D___FileDate, _LEN_DAF65B1D, STR )
+#define _DEC_S_DAF65B1D___FileDate mx::CStringDecoder::DecodeToString( _T_DAF65B1D___FileDate, _LEN_DAF65B1D )
+#define _DEC_WS_DAF65B1D___FileDate mx::CStringDecoder::DecodeToWString( _T_DAF65B1D___FileDate, _LEN_DAF65B1D )
+
+//   (not present)
+
+#define _T_72AF3671____not_present_ "\xA8\xEE\xF8\x09\x01\x3D\xAE\x37\x42\x2D\x3C\x33\x00\x0F\xF0"
+#define _LEN_72AF3671 15
+#define _T_LEN_72AF3671____not_present_ _T_72AF3671____not_present_, _LEN_72AF3671
+#define _DEC_72AF3671____not_present_( STR ) mx::CStringDecoder::Decode( _T_72AF3671____not_present_, _LEN_72AF3671, STR )
+#define _DEC_S_72AF3671____not_present_ mx::CStringDecoder::DecodeToString( _T_72AF3671____not_present_, _LEN_72AF3671 )
+#define _DEC_WS_72AF3671____not_present_ mx::CStringDecoder::DecodeToWString( _T_72AF3671____not_present_, _LEN_72AF3671 )
+
+// StringFileInfo 
+
+#define _T_8876AFCC_StringFileInfo_ "\xDB\x42\x42\x04\x00\x30\xD4\x30\x3C\x2D\x12\x3C\xF8\x0A\xE7"
+#define _LEN_8876AFCC 15
+#define _T_LEN_8876AFCC_StringFileInfo_ _T_8876AFCC_StringFileInfo_, _LEN_8876AFCC
+#define _DEC_8876AFCC_StringFileInfo_( STR ) mx::CStringDecoder::Decode( _T_8876AFCC_StringFileInfo_, _LEN_8876AFCC, STR )
+#define _DEC_S_8876AFCC_StringFileInfo_ mx::CStringDecoder::DecodeToString( _T_8876AFCC_StringFileInfo_, _LEN_8876AFCC )
+#define _DEC_WS_8876AFCC_StringFileInfo_ mx::CStringDecoder::DecodeToWString( _T_8876AFCC_StringFileInfo_, _LEN_8876AFCC )
+
+//   
+
+#define _T_EF331695___ "\xA8\xEE"
+#define _LEN_EF331695 2
+#define _T_LEN_EF331695___ _T_EF331695___, _LEN_EF331695
+#define _DEC_EF331695___( STR ) mx::CStringDecoder::Decode( _T_EF331695___, _LEN_EF331695, STR )
+#define _DEC_S_EF331695___ mx::CStringDecoder::DecodeToString( _T_EF331695___, _LEN_EF331695 )
+#define _DEC_WS_EF331695___ mx::CStringDecoder::DecodeToWString( _T_EF331695___, _LEN_EF331695 )
+
+// VarFileInfo Translation
+
+#define _T_3AD8992E_VarFileInfo_Translation "\xDE\x2F\x42\xE1\xFB\x35\xF3\x10\x3E\x2E\x38\xEE\xE6\x0D\x28\xF6\x41\x3C\xFC\x06\x32\xFD\x35"
+#define _LEN_3AD8992E 23
+#define _T_LEN_3AD8992E_VarFileInfo_Translation _T_3AD8992E_VarFileInfo_Translation, _LEN_3AD8992E
+#define _DEC_3AD8992E_VarFileInfo_Translation( STR ) mx::CStringDecoder::Decode( _T_3AD8992E_VarFileInfo_Translation, _LEN_3AD8992E, STR )
+#define _DEC_S_3AD8992E_VarFileInfo_Translation mx::CStringDecoder::DecodeToString( _T_3AD8992E_VarFileInfo_Translation, _LEN_3AD8992E )
+#define _DEC_WS_3AD8992E_VarFileInfo_Translation mx::CStringDecoder::DecodeToWString( _T_3AD8992E_VarFileInfo_Translation, _LEN_3AD8992E )
+
+// UTF-8 with BOM
+
+#define _T_FD496BEC_UTF_8_with_BOM "\xDD\x22\x16\xC8\xCA\xE9\x05\x30\x44\x30\xE9\x10\xE1\xE8"
+#define _LEN_FD496BEC 14
+#define _T_LEN_FD496BEC_UTF_8_with_BOM _T_FD496BEC_UTF_8_with_BOM, _LEN_FD496BEC
+#define _DEC_FD496BEC_UTF_8_with_BOM( STR ) mx::CStringDecoder::Decode( _T_FD496BEC_UTF_8_with_BOM, _LEN_FD496BEC, STR )
+#define _DEC_S_FD496BEC_UTF_8_with_BOM mx::CStringDecoder::DecodeToString( _T_FD496BEC_UTF_8_with_BOM, _LEN_FD496BEC )
+#define _DEC_WS_FD496BEC_UTF_8_with_BOM mx::CStringDecoder::DecodeToWString( _T_FD496BEC_UTF_8_with_BOM, _LEN_FD496BEC )
+
+// UTF-16 LE with BOM
+
+#define _T_A55A792C_UTF_16_LE_with_BOM "\xDD\x22\x16\xC8\xC3\xFF\xAE\x13\x15\xE8\x40\x37\x06\x03\xE7\xCA\x1D\x1D"
+#define _LEN_A55A792C 18
+#define _T_LEN_A55A792C_UTF_16_LE_with_BOM _T_A55A792C_UTF_16_LE_with_BOM, _LEN_A55A792C
+#define _DEC_A55A792C_UTF_16_LE_with_BOM( STR ) mx::CStringDecoder::Decode( _T_A55A792C_UTF_16_LE_with_BOM, _LEN_A55A792C, STR )
+#define _DEC_S_A55A792C_UTF_16_LE_with_BOM mx::CStringDecoder::DecodeToString( _T_A55A792C_UTF_16_LE_with_BOM, _LEN_A55A792C )
+#define _DEC_WS_A55A792C_UTF_16_LE_with_BOM mx::CStringDecoder::DecodeToWString( _T_A55A792C_UTF_16_LE_with_BOM, _LEN_A55A792C )
+
+// UTF-16 LE
+
+#define _T_B87F7EBD_UTF_16_LE "\xDD\x22\x16\xC8\xC3\xFF\xAE\x13\x15"
+#define _LEN_B87F7EBD 9
+#define _T_LEN_B87F7EBD_UTF_16_LE _T_B87F7EBD_UTF_16_LE, _LEN_B87F7EBD
+#define _DEC_B87F7EBD_UTF_16_LE( STR ) mx::CStringDecoder::Decode( _T_B87F7EBD_UTF_16_LE, _LEN_B87F7EBD, STR )
+#define _DEC_S_B87F7EBD_UTF_16_LE mx::CStringDecoder::DecodeToString( _T_B87F7EBD_UTF_16_LE, _LEN_B87F7EBD )
+#define _DEC_WS_B87F7EBD_UTF_16_LE mx::CStringDecoder::DecodeToWString( _T_B87F7EBD_UTF_16_LE, _LEN_B87F7EBD )
+
+// UTF-16 BE with BOM
+
+#define _T_F72C522A_UTF_16_BE_with_BOM "\xDD\x22\x16\xC8\xC3\xFF\xAE\x09\x15\xE8\x40\x37\x06\x03\xE7\xCA\x1D\x1D"
+#define _LEN_F72C522A 18
+#define _T_LEN_F72C522A_UTF_16_BE_with_BOM _T_F72C522A_UTF_16_BE_with_BOM, _LEN_F72C522A
+#define _DEC_F72C522A_UTF_16_BE_with_BOM( STR ) mx::CStringDecoder::Decode( _T_F72C522A_UTF_16_BE_with_BOM, _LEN_F72C522A, STR )
+#define _DEC_S_F72C522A_UTF_16_BE_with_BOM mx::CStringDecoder::DecodeToString( _T_F72C522A_UTF_16_BE_with_BOM, _LEN_F72C522A )
+#define _DEC_WS_F72C522A_UTF_16_BE_with_BOM mx::CStringDecoder::DecodeToWString( _T_F72C522A_UTF_16_BE_with_BOM, _LEN_F72C522A )
+
+// requestedExecutionLevel
+
+#define _T_D5CA6B1D_requestedExecutionLevel "\xFA\x33\x41\x10\xF7\x3C\x02\x2C\x34\x0D\x41\x33\xF5\x10\x3B\xF1\x3D\x3E\xE7\xF7\x3F\xF3\x33"
+#define _LEN_D5CA6B1D 23
+#define _T_LEN_D5CA6B1D_requestedExecutionLevel _T_D5CA6B1D_requestedExecutionLevel, _LEN_D5CA6B1D
+#define _DEC_D5CA6B1D_requestedExecutionLevel( STR ) mx::CStringDecoder::Decode( _T_D5CA6B1D_requestedExecutionLevel, _LEN_D5CA6B1D, STR )
+#define _DEC_S_D5CA6B1D_requestedExecutionLevel mx::CStringDecoder::DecodeToString( _T_D5CA6B1D_requestedExecutionLevel, _LEN_D5CA6B1D )
+#define _DEC_WS_D5CA6B1D_requestedExecutionLevel mx::CStringDecoder::DecodeToWString( _T_D5CA6B1D_requestedExecutionLevel, _LEN_D5CA6B1D )
+
+// level
+
+#define _T_9AEACC13_level "\xF4\x33\x46\x00\xFE"
+#define _LEN_9AEACC13 5
+#define _T_LEN_9AEACC13_level _T_9AEACC13_level, _LEN_9AEACC13
+#define _DEC_9AEACC13_level( STR ) mx::CStringDecoder::Decode( _T_9AEACC13_level, _LEN_9AEACC13, STR )
+#define _DEC_S_9AEACC13_level mx::CStringDecoder::DecodeToString( _T_9AEACC13_level, _LEN_9AEACC13 )
+#define _DEC_WS_9AEACC13_level mx::CStringDecoder::DecodeToWString( _T_9AEACC13_level, _LEN_9AEACC13 )
+
+// uiAccess
+
+#define _T_2FBBC66A_uiAccess "\xFD\x37\x11\xFE\xF5\x2E\x01\x3A"
+#define _LEN_2FBBC66A 8
+#define _T_LEN_2FBBC66A_uiAccess _T_2FBBC66A_uiAccess, _LEN_2FBBC66A
+#define _DEC_2FBBC66A_uiAccess( STR ) mx::CStringDecoder::Decode( _T_2FBBC66A_uiAccess, _LEN_2FBBC66A, STR )
+#define _DEC_S_2FBBC66A_uiAccess mx::CStringDecoder::DecodeToString( _T_2FBBC66A_uiAccess, _LEN_2FBBC66A )
+#define _DEC_WS_2FBBC66A_uiAccess mx::CStringDecoder::DecodeToWString( _T_2FBBC66A_uiAccess, _LEN_2FBBC66A )
+
+// dependency
+
+#define _T_2F585505_dependency "\xEC\x33\x40\x00\x00\x2D\xF3\x35\x33\x41"
+#define _LEN_2F585505 10
+#define _T_LEN_2F585505_dependency _T_2F585505_dependency, _LEN_2F585505
+#define _DEC_2F585505_dependency( STR ) mx::CStringDecoder::Decode( _T_2F585505_dependency, _LEN_2F585505, STR )
+#define _DEC_S_2F585505_dependency mx::CStringDecoder::DecodeToString( _T_2F585505_dependency, _LEN_2F585505 )
+#define _DEC_WS_2F585505_dependency mx::CStringDecoder::DecodeToWString( _T_2F585505_dependency, _LEN_2F585505 )
+
+// assemblyIdentity
+
+#define _T_363E9FD1_assemblyIdentity "\xE9\x41\x43\x00\xFF\x2B\xFA\x40\x19\x2C\x2E\x3C\x06\x04\x3B\x01"
+#define _LEN_363E9FD1 16
+#define _T_LEN_363E9FD1_assemblyIdentity _T_363E9FD1_assemblyIdentity, _LEN_363E9FD1
+#define _DEC_363E9FD1_assemblyIdentity( STR ) mx::CStringDecoder::Decode( _T_363E9FD1_assemblyIdentity, _LEN_363E9FD1, STR )
+#define _DEC_S_363E9FD1_assemblyIdentity mx::CStringDecoder::DecodeToString( _T_363E9FD1_assemblyIdentity, _LEN_363E9FD1 )
+#define _DEC_WS_363E9FD1_assemblyIdentity mx::CStringDecoder::DecodeToWString( _T_363E9FD1_assemblyIdentity, _LEN_363E9FD1 )
+
+// name
+
+#define _T_5E237E06_name "\xF6\x2F\x3D\x00"
+#define _LEN_5E237E06 4
+#define _T_LEN_5E237E06_name _T_5E237E06_name, _LEN_5E237E06
+#define _DEC_5E237E06_name( STR ) mx::CStringDecoder::Decode( _T_5E237E06_name, _LEN_5E237E06, STR )
+#define _DEC_S_5E237E06_name mx::CStringDecoder::DecodeToString( _T_5E237E06_name, _LEN_5E237E06 )
+#define _DEC_WS_5E237E06_name mx::CStringDecoder::DecodeToWString( _T_5E237E06_name, _LEN_5E237E06 )
+
+// version
+
+#define _T_BF1CD3C3_version "\xFE\x33\x42\x0E\xFB\x38\xFC"
+#define _LEN_BF1CD3C3 7
+#define _T_LEN_BF1CD3C3_version _T_BF1CD3C3_version, _LEN_BF1CD3C3
+#define _DEC_BF1CD3C3_version( STR ) mx::CStringDecoder::Decode( _T_BF1CD3C3_version, _LEN_BF1CD3C3, STR )
+#define _DEC_S_BF1CD3C3_version mx::CStringDecoder::DecodeToString( _T_BF1CD3C3_version, _LEN_BF1CD3C3 )
+#define _DEC_WS_BF1CD3C3_version mx::CStringDecoder::DecodeToWString( _T_BF1CD3C3_version, _LEN_BF1CD3C3 )
+
+// dpiAware
+
+#define _T_08AF39F9_dpiAware "\xEC\x3E\x39\xDC\x09\x2A\x00\x2C"
+#define _LEN_08AF39F9 8
+#define _T_LEN_08AF39F9_dpiAware _T_08AF39F9_dpiAware, _LEN_08AF39F9
+#define _DEC_08AF39F9_dpiAware( STR ) mx::CStringDecoder::Decode( _T_08AF39F9_dpiAware, _LEN_08AF39F9, STR )
+#define _DEC_S_08AF39F9_dpiAware mx::CStringDecoder::DecodeToString( _T_08AF39F9_dpiAware, _LEN_08AF39F9 )
+#define _DEC_WS_08AF39F9_dpiAware mx::CStringDecoder::DecodeToWString( _T_08AF39F9_dpiAware, _LEN_08AF39F9 )
+
+// dpiAwareness
+
+#define _T_8E2FF372_dpiAwareness "\xEC\x3E\x39\xDC\x09\x2A\x00\x2C\x3E\x2D\x3C\x41"
+#define _LEN_8E2FF372 12
+#define _T_LEN_8E2FF372_dpiAwareness _T_8E2FF372_dpiAwareness, _LEN_8E2FF372
+#define _DEC_8E2FF372_dpiAwareness( STR ) mx::CStringDecoder::Decode( _T_8E2FF372_dpiAwareness, _LEN_8E2FF372, STR )
+#define _DEC_S_8E2FF372_dpiAwareness mx::CStringDecoder::DecodeToString( _T_8E2FF372_dpiAwareness, _LEN_8E2FF372 )
+#define _DEC_WS_8E2FF372_dpiAwareness mx::CStringDecoder::DecodeToWString( _T_8E2FF372_dpiAwareness, _LEN_8E2FF372 )
+
+// longPathAware
+
+#define _T_984E2A5D_longPathAware "\xF4\x3D\x3E\x02\xE2\x2A\x02\x2F\x11\x3F\x2A\x40\xF7"
+#define _LEN_984E2A5D 13
+#define _T_LEN_984E2A5D_longPathAware _T_984E2A5D_longPathAware, _LEN_984E2A5D
+#define _DEC_984E2A5D_longPathAware( STR ) mx::CStringDecoder::Decode( _T_984E2A5D_longPathAware, _LEN_984E2A5D, STR )
+#define _DEC_S_984E2A5D_longPathAware mx::CStringDecoder::DecodeToString( _T_984E2A5D_longPathAware, _LEN_984E2A5D )
+#define _DEC_WS_984E2A5D_longPathAware mx::CStringDecoder::DecodeToWString( _T_984E2A5D_longPathAware, _LEN_984E2A5D )
+
+// supportedOS
+
+#define _T_B1377807_supportedOS "\xFB\x43\x40\x0B\x01\x3B\x02\x2C\x34\x17\x1C"
+#define _LEN_B1377807 11
+#define _T_LEN_B1377807_supportedOS _T_B1377807_supportedOS, _LEN_B1377807
+#define _DEC_B1377807_supportedOS( STR ) mx::CStringDecoder::Decode( _T_B1377807_supportedOS, _LEN_B1377807, STR )
+#define _DEC_S_B1377807_supportedOS mx::CStringDecoder::DecodeToString( _T_B1377807_supportedOS, _LEN_B1377807 )
+#define _DEC_WS_B1377807_supportedOS mx::CStringDecoder::DecodeToWString( _T_B1377807_supportedOS, _LEN_B1377807 )
+
+// Windows 10 and 11
+
+#define _T_A1BA752F_Windows_10_and_11 "\xDF\x37\x3E\xFF\x01\x40\x01\xE7\x01\xF8\xE9\x2F\x00\xFF\xE7\xB9\xFF"
+#define _LEN_A1BA752F 17
+#define _T_LEN_A1BA752F_Windows_10_and_11 _T_A1BA752F_Windows_10_and_11, _LEN_A1BA752F
+#define _DEC_A1BA752F_Windows_10_and_11( STR ) mx::CStringDecoder::Decode( _T_A1BA752F_Windows_10_and_11, _LEN_A1BA752F, STR )
+#define _DEC_S_A1BA752F_Windows_10_and_11 mx::CStringDecoder::DecodeToString( _T_A1BA752F_Windows_10_and_11, _LEN_A1BA752F )
+#define _DEC_WS_A1BA752F_Windows_10_and_11 mx::CStringDecoder::DecodeToWString( _T_A1BA752F_Windows_10_and_11, _LEN_A1BA752F )
+
+//  (line 
+
+#define _T_C26F1A7C___line_ "\xA8\xF6\x3C\x04\x00\x2E\xAE"
+#define _LEN_C26F1A7C 7
+#define _T_LEN_C26F1A7C___line_ _T_C26F1A7C___line_, _LEN_C26F1A7C
+#define _DEC_C26F1A7C___line_( STR ) mx::CStringDecoder::Decode( _T_C26F1A7C___line_, _LEN_C26F1A7C, STR )
+#define _DEC_S_C26F1A7C___line_ mx::CStringDecoder::DecodeToString( _T_C26F1A7C___line_, _LEN_C26F1A7C )
+#define _DEC_WS_C26F1A7C___line_ mx::CStringDecoder::DecodeToWString( _T_C26F1A7C___line_, _LEN_C26F1A7C )
+
+// Text outside the root element
+
+#define _T_AD09F473_Text_outside_the_root_element "\xDC\x33\x48\x0F\xB2\x38\x03\x3B\x43\x31\x2D\x33\xB2\x0F\x2F\xED\xEE\x42\x0A\x01\x3D\xAE\x2C\x3C\x2D\x36\x33\x00\x0F"
+#define _LEN_AD09F473 29
+#define _T_LEN_AD09F473_Text_outside_the_root_element _T_AD09F473_Text_outside_the_root_element, _LEN_AD09F473
+#define _DEC_AD09F473_Text_outside_the_root_element( STR ) mx::CStringDecoder::Decode( _T_AD09F473_Text_outside_the_root_element, _LEN_AD09F473, STR )
+#define _DEC_S_AD09F473_Text_outside_the_root_element mx::CStringDecoder::DecodeToString( _T_AD09F473_Text_outside_the_root_element, _LEN_AD09F473 )
+#define _DEC_WS_AD09F473_Text_outside_the_root_element mx::CStringDecoder::DecodeToWString( _T_AD09F473_Text_outside_the_root_element, _LEN_AD09F473 )
+
+// <!--
+
+#define _T_C7C3B248_____ "\xC4\xEF\xFD\xC8"
+#define _LEN_C7C3B248 4
+#define _T_LEN_C7C3B248_____ _T_C7C3B248_____, _LEN_C7C3B248
+#define _DEC_C7C3B248_____( STR ) mx::CStringDecoder::Decode( _T_C7C3B248_____, _LEN_C7C3B248, STR )
+#define _DEC_S_C7C3B248_____ mx::CStringDecoder::DecodeToString( _T_C7C3B248_____, _LEN_C7C3B248 )
+#define _DEC_WS_C7C3B248_____ mx::CStringDecoder::DecodeToWString( _T_C7C3B248_____, _LEN_C7C3B248 )
+
+// -->
+
+#define _T_2E9F4BE5____ "\xB5\xFB\x0E"
+#define _LEN_2E9F4BE5 3
+#define _T_LEN_2E9F4BE5____ _T_2E9F4BE5____, _LEN_2E9F4BE5
+#define _DEC_2E9F4BE5____( STR ) mx::CStringDecoder::Decode( _T_2E9F4BE5____, _LEN_2E9F4BE5, STR )
+#define _DEC_S_2E9F4BE5____ mx::CStringDecoder::DecodeToString( _T_2E9F4BE5____, _LEN_2E9F4BE5 )
+#define _DEC_WS_2E9F4BE5____ mx::CStringDecoder::DecodeToWString( _T_2E9F4BE5____, _LEN_2E9F4BE5 )
+
+// A comment is not closed
+
+#define _T_FA5919F6_A_comment_is_not_closed "\xC9\xEE\x33\x0A\xFF\x36\xF3\x35\x44\xE8\x32\x41\xB2\x09\x36\xFC\xEE\x33\x07\x01\x3C\xF3\x2B"
+#define _LEN_FA5919F6 23
+#define _T_LEN_FA5919F6_A_comment_is_not_closed _T_FA5919F6_A_comment_is_not_closed, _LEN_FA5919F6
+#define _DEC_FA5919F6_A_comment_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_FA5919F6_A_comment_is_not_closed, _LEN_FA5919F6, STR )
+#define _DEC_S_FA5919F6_A_comment_is_not_closed mx::CStringDecoder::DecodeToString( _T_FA5919F6_A_comment_is_not_closed, _LEN_FA5919F6 )
+#define _DEC_WS_FA5919F6_A_comment_is_not_closed mx::CStringDecoder::DecodeToWString( _T_FA5919F6_A_comment_is_not_closed, _LEN_FA5919F6 )
+
+// <![CDATA[
+
+#define _T_437B31AA____CDATA_ "\xC4\xEF\x2B\xDE\xD6\x0A\xE2\x08\x2B"
+#define _LEN_437B31AA 9
+#define _T_LEN_437B31AA____CDATA_ _T_437B31AA____CDATA_, _LEN_437B31AA
+#define _DEC_437B31AA____CDATA_( STR ) mx::CStringDecoder::Decode( _T_437B31AA____CDATA_, _LEN_437B31AA, STR )
+#define _DEC_S_437B31AA____CDATA_ mx::CStringDecoder::DecodeToString( _T_437B31AA____CDATA_, _LEN_437B31AA )
+#define _DEC_WS_437B31AA____CDATA_ mx::CStringDecoder::DecodeToWString( _T_437B31AA____CDATA_, _LEN_437B31AA )
+
+// ]]>
+
+#define _T_55515A43____ "\xE5\x2B\x0E"
+#define _LEN_55515A43 3
+#define _T_LEN_55515A43____ _T_55515A43____, _LEN_55515A43
+#define _DEC_55515A43____( STR ) mx::CStringDecoder::Decode( _T_55515A43____, _LEN_55515A43, STR )
+#define _DEC_S_55515A43____ mx::CStringDecoder::DecodeToString( _T_55515A43____, _LEN_55515A43 )
+#define _DEC_WS_55515A43____ mx::CStringDecoder::DecodeToWString( _T_55515A43____, _LEN_55515A43 )
+
+// A CDATA section is not closed
+
+#define _T_37FB20E4_A_CDATA_section_is_not_closed "\xC9\xEE\x13\xDF\xD3\x1D\xCF\xE7\x43\x2D\x2C\x42\xFB\x0A\x35\xA8\x37\x43\xBB\x00\x38\x02\xE7\x33\x34\x38\x41\xF7\xFF"
+#define _LEN_37FB20E4 29
+#define _T_LEN_37FB20E4_A_CDATA_section_is_not_closed _T_37FB20E4_A_CDATA_section_is_not_closed, _LEN_37FB20E4
+#define _DEC_37FB20E4_A_CDATA_section_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_37FB20E4_A_CDATA_section_is_not_closed, _LEN_37FB20E4, STR )
+#define _DEC_S_37FB20E4_A_CDATA_section_is_not_closed mx::CStringDecoder::DecodeToString( _T_37FB20E4_A_CDATA_section_is_not_closed, _LEN_37FB20E4 )
+#define _DEC_WS_37FB20E4_A_CDATA_section_is_not_closed mx::CStringDecoder::DecodeToWString( _T_37FB20E4_A_CDATA_section_is_not_closed, _LEN_37FB20E4 )
+
+// <?
+
+#define _T_844C463D___ "\xC4\x0D"
+#define _LEN_844C463D 2
+#define _T_LEN_844C463D___ _T_844C463D___, _LEN_844C463D
+#define _DEC_844C463D___( STR ) mx::CStringDecoder::Decode( _T_844C463D___, _LEN_844C463D, STR )
+#define _DEC_S_844C463D___ mx::CStringDecoder::DecodeToString( _T_844C463D___, _LEN_844C463D )
+#define _DEC_WS_844C463D___ mx::CStringDecoder::DecodeToWString( _T_844C463D___, _LEN_844C463D )
+
+// ?>
+
+#define _T_D8662568___ "\xC7\x0C"
+#define _LEN_D8662568 2
+#define _T_LEN_D8662568___ _T_D8662568___, _LEN_D8662568
+#define _DEC_D8662568___( STR ) mx::CStringDecoder::Decode( _T_D8662568___, _LEN_D8662568, STR )
+#define _DEC_S_D8662568___ mx::CStringDecoder::DecodeToString( _T_D8662568___, _LEN_D8662568 )
+#define _DEC_WS_D8662568___ mx::CStringDecoder::DecodeToWString( _T_D8662568___, _LEN_D8662568 )
+
+// A processing instruction is not closed
+
+#define _T_3CCFA83B_A_processing_instruction_is_not_closed "\xC9\xEE\x40\x0D\x01\x2C\xF3\x3A\x43\x31\x37\x35\xB2\x04\x35\xFB\x42\x42\x10\xF5\x3D\xF7\x36\x3E\xE8\x32\x41\xB2\x09\x36\xFC\xEE\x33\x07\x01\x3C\xF3\x2B"
+#define _LEN_3CCFA83B 38
+#define _T_LEN_3CCFA83B_A_processing_instruction_is_not_closed _T_3CCFA83B_A_processing_instruction_is_not_closed, _LEN_3CCFA83B
+#define _DEC_3CCFA83B_A_processing_instruction_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_3CCFA83B_A_processing_instruction_is_not_closed, _LEN_3CCFA83B, STR )
+#define _DEC_S_3CCFA83B_A_processing_instruction_is_not_closed mx::CStringDecoder::DecodeToString( _T_3CCFA83B_A_processing_instruction_is_not_closed, _LEN_3CCFA83B )
+#define _DEC_WS_3CCFA83B_A_processing_instruction_is_not_closed mx::CStringDecoder::DecodeToWString( _T_3CCFA83B_A_processing_instruction_is_not_closed, _LEN_3CCFA83B )
+
+// <!
+
+#define _T_7E437B5E___ "\xC4\xEF"
+#define _LEN_7E437B5E 2
+#define _T_LEN_7E437B5E___ _T_7E437B5E___, _LEN_7E437B5E
+#define _DEC_7E437B5E___( STR ) mx::CStringDecoder::Decode( _T_7E437B5E___, _LEN_7E437B5E, STR )
+#define _DEC_S_7E437B5E___ mx::CStringDecoder::DecodeToString( _T_7E437B5E___, _LEN_7E437B5E )
+#define _DEC_WS_7E437B5E___ mx::CStringDecoder::DecodeToWString( _T_7E437B5E___, _LEN_7E437B5E )
+
+// A declaration is not closed
+
+#define _T_4D16A5C5_A_declaration_is_not_closed "\xC9\xEE\x34\x00\xF5\x35\xEF\x39\x31\x3C\x32\x3D\x00\xBB\x30\xFB\xEE\x3E\x0A\x06\xE9\xF1\x33\x3F\x3B\x2E\x32"
+#define _LEN_4D16A5C5 27
+#define _T_LEN_4D16A5C5_A_declaration_is_not_closed _T_4D16A5C5_A_declaration_is_not_closed, _LEN_4D16A5C5
+#define _DEC_4D16A5C5_A_declaration_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_4D16A5C5_A_declaration_is_not_closed, _LEN_4D16A5C5, STR )
+#define _DEC_S_4D16A5C5_A_declaration_is_not_closed mx::CStringDecoder::DecodeToString( _T_4D16A5C5_A_declaration_is_not_closed, _LEN_4D16A5C5 )
+#define _DEC_WS_4D16A5C5_A_declaration_is_not_closed mx::CStringDecoder::DecodeToWString( _T_4D16A5C5_A_declaration_is_not_closed, _LEN_4D16A5C5 )
+
+// An element has no name
+
+#define _T_EA457D82_An_element_has_no_name "\xC9\x3C\xF0\x00\xFE\x2E\xFB\x2C\x3E\x3C\xE9\x36\xF3\x0E\xE7\xF6\x3D\xF0\x09\xF3\x36\xF3"
+#define _LEN_EA457D82 22
+#define _T_LEN_EA457D82_An_element_has_no_name _T_EA457D82_An_element_has_no_name, _LEN_EA457D82
+#define _DEC_EA457D82_An_element_has_no_name( STR ) mx::CStringDecoder::Decode( _T_EA457D82_An_element_has_no_name, _LEN_EA457D82, STR )
+#define _DEC_S_EA457D82_An_element_has_no_name mx::CStringDecoder::DecodeToString( _T_EA457D82_An_element_has_no_name, _LEN_EA457D82 )
+#define _DEC_WS_EA457D82_An_element_has_no_name mx::CStringDecoder::DecodeToWString( _T_EA457D82_An_element_has_no_name, _LEN_EA457D82 )
+
+// A tag is not closed
+
+#define _T_CB12E6C6_A_tag_is_not_closed "\xC9\xEE\x44\xFC\xF9\xE9\xF7\x3A\xF0\x36\x38\x42\xB2\xFE\x33\xF7\x41\x35\xFF"
+#define _LEN_CB12E6C6 19
+#define _T_LEN_CB12E6C6_A_tag_is_not_closed _T_CB12E6C6_A_tag_is_not_closed, _LEN_CB12E6C6
+#define _DEC_CB12E6C6_A_tag_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_CB12E6C6_A_tag_is_not_closed, _LEN_CB12E6C6, STR )
+#define _DEC_S_CB12E6C6_A_tag_is_not_closed mx::CStringDecoder::DecodeToString( _T_CB12E6C6_A_tag_is_not_closed, _LEN_CB12E6C6 )
+#define _DEC_WS_CB12E6C6_A_tag_is_not_closed mx::CStringDecoder::DecodeToWString( _T_CB12E6C6_A_tag_is_not_closed, _LEN_CB12E6C6 )
+
+// A closing tag has extra content
+
+#define _T_884838EE_A_closing_tag_has_extra_content "\xC9\xEE\x33\x07\x01\x3C\xF7\x35\x37\xE8\x3D\x2F\xF9\xBB\x2F\xE9\x41\xF0\x00\x0A\x3D\x00\x28\xF0\x2B\x38\x3C\x06\x00\x35\xFC"
+#define _LEN_884838EE 31
+#define _T_LEN_884838EE_A_closing_tag_has_extra_content _T_884838EE_A_closing_tag_has_extra_content, _LEN_884838EE
+#define _DEC_884838EE_A_closing_tag_has_extra_content( STR ) mx::CStringDecoder::Decode( _T_884838EE_A_closing_tag_has_extra_content, _LEN_884838EE, STR )
+#define _DEC_S_884838EE_A_closing_tag_has_extra_content mx::CStringDecoder::DecodeToString( _T_884838EE_A_closing_tag_has_extra_content, _LEN_884838EE )
+#define _DEC_WS_884838EE_A_closing_tag_has_extra_content mx::CStringDecoder::DecodeToWString( _T_884838EE_A_closing_tag_has_extra_content, _LEN_884838EE )
+
+// An attribute name is not valid
+
+#define _T_C995FE3B_An_attribute_name_is_not_valid "\xC9\x3C\xF0\xFC\x06\x3D\x00\x30\x32\x3D\x3D\x33\xB2\x09\x28\xF5\x33\xF0\x04\x05\xE9\xFC\x36\x44\xE8\x3F\x2F\xFE\x04\x2B"
+#define _LEN_C995FE3B 30
+#define _T_LEN_C995FE3B_An_attribute_name_is_not_valid _T_C995FE3B_An_attribute_name_is_not_valid, _LEN_C995FE3B
+#define _DEC_C995FE3B_An_attribute_name_is_not_valid( STR ) mx::CStringDecoder::Decode( _T_C995FE3B_An_attribute_name_is_not_valid, _LEN_C995FE3B, STR )
+#define _DEC_S_C995FE3B_An_attribute_name_is_not_valid mx::CStringDecoder::DecodeToString( _T_C995FE3B_An_attribute_name_is_not_valid, _LEN_C995FE3B )
+#define _DEC_WS_C995FE3B_An_attribute_name_is_not_valid mx::CStringDecoder::DecodeToWString( _T_C995FE3B_An_attribute_name_is_not_valid, _LEN_C995FE3B )
+
+// An attribute has no value
+
+#define _T_C3CD7874_An_attribute_has_no_value "\xC9\x3C\xF0\xFC\x06\x3D\x00\x30\x32\x3D\x3D\x33\xB2\x03\x28\xFB\xEE\x3E\x0A\xB2\x3F\xEF\x33\x45\x2D"
+#define _LEN_C3CD7874 25
+#define _T_LEN_C3CD7874_An_attribute_has_no_value _T_C3CD7874_An_attribute_has_no_value, _LEN_C3CD7874
+#define _DEC_C3CD7874_An_attribute_has_no_value( STR ) mx::CStringDecoder::Decode( _T_C3CD7874_An_attribute_has_no_value, _LEN_C3CD7874, STR )
+#define _DEC_S_C3CD7874_An_attribute_has_no_value mx::CStringDecoder::DecodeToString( _T_C3CD7874_An_attribute_has_no_value, _LEN_C3CD7874 )
+#define _DEC_WS_C3CD7874_An_attribute_has_no_value mx::CStringDecoder::DecodeToWString( _T_C3CD7874_An_attribute_has_no_value, _LEN_C3CD7874 )
+
+// An attribute value is not quoted
+
+#define _T_5E1C28F1_An_attribute_value_is_not_quoted "\xC9\x3C\xF0\xFC\x06\x3D\x00\x30\x32\x3D\x3D\x33\xB2\x11\x28\xF4\x43\x35\xBB\xFB\x3C\xAE\x35\x3F\x3C\xE9\x3F\x07\x0A\x3B\xED\x32"
+#define _LEN_5E1C28F1 32
+#define _T_LEN_5E1C28F1_An_attribute_value_is_not_quoted _T_5E1C28F1_An_attribute_value_is_not_quoted, _LEN_5E1C28F1
+#define _DEC_5E1C28F1_An_attribute_value_is_not_quoted( STR ) mx::CStringDecoder::Decode( _T_5E1C28F1_An_attribute_value_is_not_quoted, _LEN_5E1C28F1, STR )
+#define _DEC_S_5E1C28F1_An_attribute_value_is_not_quoted mx::CStringDecoder::DecodeToString( _T_5E1C28F1_An_attribute_value_is_not_quoted, _LEN_5E1C28F1 )
+#define _DEC_WS_5E1C28F1_An_attribute_value_is_not_quoted mx::CStringDecoder::DecodeToWString( _T_5E1C28F1_An_attribute_value_is_not_quoted, _LEN_5E1C28F1 )
+
+// An attribute value is not closed
+
+#define _T_78BD6817_An_attribute_value_is_not_closed "\xC9\x3C\xF0\xFC\x06\x3D\x00\x30\x32\x3D\x3D\x33\xB2\x11\x28\xF4\x43\x35\xBB\xFB\x3C\xAE\x35\x3F\x3C\xE9\x31\xFE\x0A\x3A\xED\x32"
+#define _LEN_78BD6817 32
+#define _T_LEN_78BD6817_An_attribute_value_is_not_closed _T_78BD6817_An_attribute_value_is_not_closed, _LEN_78BD6817
+#define _DEC_78BD6817_An_attribute_value_is_not_closed( STR ) mx::CStringDecoder::Decode( _T_78BD6817_An_attribute_value_is_not_closed, _LEN_78BD6817, STR )
+#define _DEC_S_78BD6817_An_attribute_value_is_not_closed mx::CStringDecoder::DecodeToString( _T_78BD6817_An_attribute_value_is_not_closed, _LEN_78BD6817 )
+#define _DEC_WS_78BD6817_An_attribute_value_is_not_closed mx::CStringDecoder::DecodeToWString( _T_78BD6817_An_attribute_value_is_not_closed, _LEN_78BD6817 )
+
+// An attribute value contains '<'
+
+#define _T_44C4DFB2_An_attribute_value_contains____ "\xC9\x3C\xF0\xFC\x06\x3D\x00\x30\x32\x3D\x3D\x33\xB2\x11\x28\xF4\x43\x35\xBB\xF5\x38\xFC\x3B\x31\x31\x37\x41\xB2\xC2\x03\xAF"
+#define _LEN_44C4DFB2 31
+#define _T_LEN_44C4DFB2_An_attribute_value_contains____ _T_44C4DFB2_An_attribute_value_contains____, _LEN_44C4DFB2
+#define _DEC_44C4DFB2_An_attribute_value_contains____( STR ) mx::CStringDecoder::Decode( _T_44C4DFB2_An_attribute_value_contains____, _LEN_44C4DFB2, STR )
+#define _DEC_S_44C4DFB2_An_attribute_value_contains____ mx::CStringDecoder::DecodeToString( _T_44C4DFB2_An_attribute_value_contains____, _LEN_44C4DFB2 )
+#define _DEC_WS_44C4DFB2_An_attribute_value_contains____ mx::CStringDecoder::DecodeToWString( _T_44C4DFB2_An_attribute_value_contains____, _LEN_44C4DFB2 )
+
+// Unexpected closing tag </
+
+#define _T_6377F7DE_Unexpected_closing_tag___ "\xDD\x3C\x35\x13\x02\x2E\xF1\x3B\x35\x2C\xE9\x31\xFE\x0A\x3A\xF1\x3C\x37\xBB\x06\x2A\xF5\xE7\x0C\xF7"
+#define _LEN_6377F7DE 25
+#define _T_LEN_6377F7DE_Unexpected_closing_tag___ _T_6377F7DE_Unexpected_closing_tag___, _LEN_6377F7DE
+#define _DEC_6377F7DE_Unexpected_closing_tag___( STR ) mx::CStringDecoder::Decode( _T_6377F7DE_Unexpected_closing_tag___, _LEN_6377F7DE, STR )
+#define _DEC_S_6377F7DE_Unexpected_closing_tag___ mx::CStringDecoder::DecodeToString( _T_6377F7DE_Unexpected_closing_tag___, _LEN_6377F7DE )
+#define _DEC_WS_6377F7DE_Unexpected_closing_tag___ mx::CStringDecoder::DecodeToWString( _T_6377F7DE_Unexpected_closing_tag___, _LEN_6377F7DE )
+
+// </
+
+#define _T_99FB5659___ "\xC4\xFD"
+#define _LEN_99FB5659 2
+#define _T_LEN_99FB5659___ _T_99FB5659___, _LEN_99FB5659
+#define _DEC_99FB5659___( STR ) mx::CStringDecoder::Decode( _T_99FB5659___, _LEN_99FB5659, STR )
+#define _DEC_S_99FB5659___ mx::CStringDecoder::DecodeToString( _T_99FB5659___, _LEN_99FB5659 )
+#define _DEC_WS_99FB5659___ mx::CStringDecoder::DecodeToWString( _T_99FB5659___, _LEN_99FB5659 )
+
+// > does not match <
+
+#define _T_49975957___does_not_match__ "\xC6\xEE\x34\x0A\xF7\x3C\xAE\x35\x3F\x3C\xE9\x3B\xF3\x0F\x2A\xF0\xEE\x0C"
+#define _LEN_49975957 18
+#define _T_LEN_49975957___does_not_match__ _T_49975957___does_not_match__, _LEN_49975957
+#define _DEC_49975957___does_not_match__( STR ) mx::CStringDecoder::Decode( _T_49975957___does_not_match__, _LEN_49975957, STR )
+#define _DEC_S_49975957___does_not_match__ mx::CStringDecoder::DecodeToString( _T_49975957___does_not_match__, _LEN_49975957 )
+#define _DEC_WS_49975957___does_not_match__ mx::CStringDecoder::DecodeToWString( _T_49975957___does_not_match__, _LEN_49975957 )
+
+// More than one root element
+
+#define _T_9489E1A3_More_than_one_root_element "\xD5\x3D\x42\x00\xB2\x3D\xF6\x28\x3E\xE8\x38\x3C\xF7\xBB\x39\xF7\x3D\x44\xBB\xF7\x35\xF3\x34\x35\x36\x3D"
+#define _LEN_9489E1A3 26
+#define _T_LEN_9489E1A3_More_than_one_root_element _T_9489E1A3_More_than_one_root_element, _LEN_9489E1A3
+#define _DEC_9489E1A3_More_than_one_root_element( STR ) mx::CStringDecoder::Decode( _T_9489E1A3_More_than_one_root_element, _LEN_9489E1A3, STR )
+#define _DEC_S_9489E1A3_More_than_one_root_element mx::CStringDecoder::DecodeToString( _T_9489E1A3_More_than_one_root_element, _LEN_9489E1A3 )
+#define _DEC_WS_9489E1A3_More_than_one_root_element mx::CStringDecoder::DecodeToWString( _T_9489E1A3_More_than_one_root_element, _LEN_9489E1A3 )
+
+// Elements are nested too deeply
+
+#define _T_E5C6F83E_Elements_are_nested_too_deeply "\xCD\x3A\x35\x08\xF7\x37\x02\x3A\xF0\x29\x3B\x33\xB2\x09\x2C\xFB\x42\x35\xFF\xB2\x3D\xFD\x36\xF0\x2C\x2E\x33\x02\x07\x40"
+#define _LEN_E5C6F83E 30
+#define _T_LEN_E5C6F83E_Elements_are_nested_too_deeply _T_E5C6F83E_Elements_are_nested_too_deeply, _LEN_E5C6F83E
+#define _DEC_E5C6F83E_Elements_are_nested_too_deeply( STR ) mx::CStringDecoder::Decode( _T_E5C6F83E_Elements_are_nested_too_deeply, _LEN_E5C6F83E, STR )
+#define _DEC_S_E5C6F83E_Elements_are_nested_too_deeply mx::CStringDecoder::DecodeToString( _T_E5C6F83E_Elements_are_nested_too_deeply, _LEN_E5C6F83E )
+#define _DEC_WS_E5C6F83E_Elements_are_nested_too_deeply mx::CStringDecoder::DecodeToWString( _T_E5C6F83E_Elements_are_nested_too_deeply, _LEN_E5C6F83E )
+
+// > is not closed
+
+#define _T_791BFEF9___is_not_closed "\xC6\xEE\x39\x0E\xB2\x37\xFD\x3B\xF0\x2B\x35\x3D\x05\x00\x2B"
+#define _LEN_791BFEF9 15
+#define _T_LEN_791BFEF9___is_not_closed _T_791BFEF9___is_not_closed, _LEN_791BFEF9
+#define _DEC_791BFEF9___is_not_closed( STR ) mx::CStringDecoder::Decode( _T_791BFEF9___is_not_closed, _LEN_791BFEF9, STR )
+#define _DEC_S_791BFEF9___is_not_closed mx::CStringDecoder::DecodeToString( _T_791BFEF9___is_not_closed, _LEN_791BFEF9 )
+#define _DEC_WS_791BFEF9___is_not_closed mx::CStringDecoder::DecodeToWString( _T_791BFEF9___is_not_closed, _LEN_791BFEF9 )
+
+// There is no root element
+
+#define _T_29BAAC38_There_is_no_root_element "\xDC\x36\x35\x0D\xF7\xE9\xF7\x3A\xF0\x36\x38\xEE\x04\x0A\x36\xFC\xEE\x35\x07\xF7\x36\xF3\x35\x44"
+#define _LEN_29BAAC38 24
+#define _T_LEN_29BAAC38_There_is_no_root_element _T_29BAAC38_There_is_no_root_element, _LEN_29BAAC38
+#define _DEC_29BAAC38_There_is_no_root_element( STR ) mx::CStringDecoder::Decode( _T_29BAAC38_There_is_no_root_element, _LEN_29BAAC38, STR )
+#define _DEC_S_29BAAC38_There_is_no_root_element mx::CStringDecoder::DecodeToString( _T_29BAAC38_There_is_no_root_element, _LEN_29BAAC38 )
+#define _DEC_WS_29BAAC38_There_is_no_root_element mx::CStringDecoder::DecodeToWString( _T_29BAAC38_There_is_no_root_element, _LEN_29BAAC38 )
+
+// XML
+
+#define _T_A7539AE9_XML "\xE0\x1B\x1C"
+#define _LEN_A7539AE9 3
+#define _T_LEN_A7539AE9_XML _T_A7539AE9_XML, _LEN_A7539AE9
+#define _DEC_A7539AE9_XML( STR ) mx::CStringDecoder::Decode( _T_A7539AE9_XML, _LEN_A7539AE9, STR )
+#define _DEC_S_A7539AE9_XML mx::CStringDecoder::DecodeToString( _T_A7539AE9_XML, _LEN_A7539AE9 )
+#define _DEC_WS_A7539AE9_XML mx::CStringDecoder::DecodeToWString( _T_A7539AE9_XML, _LEN_A7539AE9 )
+
+// JSON
+
+#define _T_5D92C8F1_JSON "\xD2\x21\x1F\xE9"
+#define _LEN_5D92C8F1 4
+#define _T_LEN_5D92C8F1_JSON _T_5D92C8F1_JSON, _LEN_5D92C8F1
+#define _DEC_5D92C8F1_JSON( STR ) mx::CStringDecoder::Decode( _T_5D92C8F1_JSON, _LEN_5D92C8F1, STR )
+#define _DEC_S_5D92C8F1_JSON mx::CStringDecoder::DecodeToString( _T_5D92C8F1_JSON, _LEN_5D92C8F1 )
+#define _DEC_WS_5D92C8F1_JSON mx::CStringDecoder::DecodeToWString( _T_5D92C8F1_JSON, _LEN_5D92C8F1 )
+
+// Executable image (MZ)
+
+#define _T_C9DFE1FF_Executable_image__MZ_ "\xCD\x46\x35\xFE\x07\x3D\xEF\x29\x3C\x2D\xE9\x37\xFF\xFC\x2E\xED\xEE\xF8\xE8\xEC\xF2"
+#define _LEN_C9DFE1FF 21
+#define _T_LEN_C9DFE1FF_Executable_image__MZ_ _T_C9DFE1FF_Executable_image__MZ_, _LEN_C9DFE1FF
+#define _DEC_C9DFE1FF_Executable_image__MZ_( STR ) mx::CStringDecoder::Decode( _T_C9DFE1FF_Executable_image__MZ_, _LEN_C9DFE1FF, STR )
+#define _DEC_S_C9DFE1FF_Executable_image__MZ_ mx::CStringDecoder::DecodeToString( _T_C9DFE1FF_Executable_image__MZ_, _LEN_C9DFE1FF )
+#define _DEC_WS_C9DFE1FF_Executable_image__MZ_ mx::CStringDecoder::DecodeToWString( _T_C9DFE1FF_Executable_image__MZ_, _LEN_C9DFE1FF )
+
+// PNG image
+
+#define _T_2D533884_PNG_image "\xD8\x1C\x17\xBB\xFB\x36\xEF\x2E\x35"
+#define _LEN_2D533884 9
+#define _T_LEN_2D533884_PNG_image _T_2D533884_PNG_image, _LEN_2D533884
+#define _DEC_2D533884_PNG_image( STR ) mx::CStringDecoder::Decode( _T_2D533884_PNG_image, _LEN_2D533884, STR )
+#define _DEC_S_2D533884_PNG_image mx::CStringDecoder::DecodeToString( _T_2D533884_PNG_image, _LEN_2D533884 )
+#define _DEC_WS_2D533884_PNG_image mx::CStringDecoder::DecodeToWString( _T_2D533884_PNG_image, _LEN_2D533884 )
+
+// JPEG image
+
+#define _T_FC22CF63_JPEG_image "\xD2\x1E\x15\xE2\xB2\x32\xFB\x28\x37\x2D"
+#define _LEN_FC22CF63 10
+#define _T_LEN_FC22CF63_JPEG_image _T_FC22CF63_JPEG_image, _LEN_FC22CF63
+#define _DEC_FC22CF63_JPEG_image( STR ) mx::CStringDecoder::Decode( _T_FC22CF63_JPEG_image, _LEN_FC22CF63, STR )
+#define _DEC_S_FC22CF63_JPEG_image mx::CStringDecoder::DecodeToString( _T_FC22CF63_JPEG_image, _LEN_FC22CF63 )
+#define _DEC_WS_FC22CF63_JPEG_image mx::CStringDecoder::DecodeToWString( _T_FC22CF63_JPEG_image, _LEN_FC22CF63 )
+
+// GIF image
+
+#define _T_49401591_GIF_image "\xCF\x17\x16\xBB\xFB\x36\xEF\x2E\x35"
+#define _LEN_49401591 9
+#define _T_LEN_49401591_GIF_image _T_49401591_GIF_image, _LEN_49401591
+#define _DEC_49401591_GIF_image( STR ) mx::CStringDecoder::Decode( _T_49401591_GIF_image, _LEN_49401591, STR )
+#define _DEC_S_49401591_GIF_image mx::CStringDecoder::DecodeToString( _T_49401591_GIF_image, _LEN_49401591 )
+#define _DEC_WS_49401591_GIF_image mx::CStringDecoder::DecodeToWString( _T_49401591_GIF_image, _LEN_49401591 )
+
+// BMP image
+
+#define _T_8393F7D0_BMP_image "\xCA\x1B\x20\xBB\xFB\x36\xEF\x2E\x35"
+#define _LEN_8393F7D0 9
+#define _T_LEN_8393F7D0_BMP_image _T_8393F7D0_BMP_image, _LEN_8393F7D0
+#define _DEC_8393F7D0_BMP_image( STR ) mx::CStringDecoder::Decode( _T_8393F7D0_BMP_image, _LEN_8393F7D0, STR )
+#define _DEC_S_8393F7D0_BMP_image mx::CStringDecoder::DecodeToString( _T_8393F7D0_BMP_image, _LEN_8393F7D0 )
+#define _DEC_WS_8393F7D0_BMP_image mx::CStringDecoder::DecodeToWString( _T_8393F7D0_BMP_image, _LEN_8393F7D0 )
+
+// ICO/CUR file
+
+#define _T_50EF4955_ICO_CUR_file "\xD1\x11\x1F\xCA\xD5\x1E\xE0\xE7\x36\x31\x35\x33"
+#define _LEN_50EF4955 12
+#define _T_LEN_50EF4955_ICO_CUR_file _T_50EF4955_ICO_CUR_file, _LEN_50EF4955
+#define _DEC_50EF4955_ICO_CUR_file( STR ) mx::CStringDecoder::Decode( _T_50EF4955_ICO_CUR_file, _LEN_50EF4955, STR )
+#define _DEC_S_50EF4955_ICO_CUR_file mx::CStringDecoder::DecodeToString( _T_50EF4955_ICO_CUR_file, _LEN_50EF4955 )
+#define _DEC_WS_50EF4955_ICO_CUR_file mx::CStringDecoder::DecodeToWString( _T_50EF4955_ICO_CUR_file, _LEN_50EF4955 )
+
+// ZIP archive
+
+#define _T_508DB9E4_ZIP_archive "\xE2\x17\x20\xBB\xF3\x3B\xF1\x2F\x39\x3E\x2E"
+#define _LEN_508DB9E4 11
+#define _T_LEN_508DB9E4_ZIP_archive _T_508DB9E4_ZIP_archive, _LEN_508DB9E4
+#define _DEC_508DB9E4_ZIP_archive( STR ) mx::CStringDecoder::Decode( _T_508DB9E4_ZIP_archive, _LEN_508DB9E4, STR )
+#define _DEC_S_508DB9E4_ZIP_archive mx::CStringDecoder::DecodeToString( _T_508DB9E4_ZIP_archive, _LEN_508DB9E4 )
+#define _DEC_WS_508DB9E4_ZIP_archive mx::CStringDecoder::DecodeToWString( _T_508DB9E4_ZIP_archive, _LEN_508DB9E4 )
+
+// 7-Zip archive
+
+#define _T_0546FE98_7_Zip_archive "\xBF\xFB\x2A\x04\x02\xE9\xEF\x39\x33\x30\x32\x44\xF7"
+#define _LEN_0546FE98 13
+#define _T_LEN_0546FE98_7_Zip_archive _T_0546FE98_7_Zip_archive, _LEN_0546FE98
+#define _DEC_0546FE98_7_Zip_archive( STR ) mx::CStringDecoder::Decode( _T_0546FE98_7_Zip_archive, _LEN_0546FE98, STR )
+#define _DEC_S_0546FE98_7_Zip_archive mx::CStringDecoder::DecodeToString( _T_0546FE98_7_Zip_archive, _LEN_0546FE98 )
+#define _DEC_WS_0546FE98_7_Zip_archive mx::CStringDecoder::DecodeToWString( _T_0546FE98_7_Zip_archive, _LEN_0546FE98 )
+
+// RAR archive
+
+#define _T_D76F30D3_RAR_archive "\xDA\x0F\x22\xBB\xF3\x3B\xF1\x2F\x39\x3E\x2E"
+#define _LEN_D76F30D3 11
+#define _T_LEN_D76F30D3_RAR_archive _T_D76F30D3_RAR_archive, _LEN_D76F30D3
+#define _DEC_D76F30D3_RAR_archive( STR ) mx::CStringDecoder::Decode( _T_D76F30D3_RAR_archive, _LEN_D76F30D3, STR )
+#define _DEC_S_D76F30D3_RAR_archive mx::CStringDecoder::DecodeToString( _T_D76F30D3_RAR_archive, _LEN_D76F30D3 )
+#define _DEC_WS_D76F30D3_RAR_archive mx::CStringDecoder::DecodeToWString( _T_D76F30D3_RAR_archive, _LEN_D76F30D3 )
+
+// gzip stream
+
+#define _T_2105A74A_gzip_stream "\xEF\x48\x39\x0B\xB2\x3C\x02\x39\x35\x29\x36"
+#define _LEN_2105A74A 11
+#define _T_LEN_2105A74A_gzip_stream _T_2105A74A_gzip_stream, _LEN_2105A74A
+#define _DEC_2105A74A_gzip_stream( STR ) mx::CStringDecoder::Decode( _T_2105A74A_gzip_stream, _LEN_2105A74A, STR )
+#define _DEC_S_2105A74A_gzip_stream mx::CStringDecoder::DecodeToString( _T_2105A74A_gzip_stream, _LEN_2105A74A )
+#define _DEC_WS_2105A74A_gzip_stream mx::CStringDecoder::DecodeToWString( _T_2105A74A_gzip_stream, _LEN_2105A74A )
+
+// Cabinet archive
+
+#define _T_EF164557_Cabinet_archive "\xCB\x2F\x32\x04\x00\x2E\x02\xE7\x31\x3A\x2C\x36\xFB\x11\x2C"
+#define _LEN_EF164557 15
+#define _T_LEN_EF164557_Cabinet_archive _T_EF164557_Cabinet_archive, _LEN_EF164557
+#define _DEC_EF164557_Cabinet_archive( STR ) mx::CStringDecoder::Decode( _T_EF164557_Cabinet_archive, _LEN_EF164557, STR )
+#define _DEC_S_EF164557_Cabinet_archive mx::CStringDecoder::DecodeToString( _T_EF164557_Cabinet_archive, _LEN_EF164557 )
+#define _DEC_WS_EF164557_Cabinet_archive mx::CStringDecoder::DecodeToWString( _T_EF164557_Cabinet_archive, _LEN_EF164557 )
+
+// Unknown binary data
+
+#define _T_59B487DB_Unknown_binary_data "\xDD\x3C\x3B\x09\x01\x40\xFC\xE7\x32\x31\x37\x2F\x04\x14\xE7\xEC\x2F\x44\xFC"
+#define _LEN_59B487DB 19
+#define _T_LEN_59B487DB_Unknown_binary_data _T_59B487DB_Unknown_binary_data, _LEN_59B487DB
+#define _DEC_59B487DB_Unknown_binary_data( STR ) mx::CStringDecoder::Decode( _T_59B487DB_Unknown_binary_data, _LEN_59B487DB, STR )
+#define _DEC_S_59B487DB_Unknown_binary_data mx::CStringDecoder::DecodeToString( _T_59B487DB_Unknown_binary_data, _LEN_59B487DB )
+#define _DEC_WS_59B487DB_Unknown_binary_data mx::CStringDecoder::DecodeToWString( _T_59B487DB_Unknown_binary_data, _LEN_59B487DB )
+
+// .json
+
+#define _T_F2909C21__json "\xB6\x38\x43\x0A\x00"
+#define _LEN_F2909C21 5
+#define _T_LEN_F2909C21__json _T_F2909C21__json, _LEN_F2909C21
+#define _DEC_F2909C21__json( STR ) mx::CStringDecoder::Decode( _T_F2909C21__json, _LEN_F2909C21, STR )
+#define _DEC_S_F2909C21__json mx::CStringDecoder::DecodeToString( _T_F2909C21__json, _LEN_F2909C21 )
+#define _DEC_WS_F2909C21__json mx::CStringDecoder::DecodeToWString( _T_F2909C21__json, _LEN_F2909C21 )
+
+// .exe
+
+#define _T_F58B68F3__exe "\xB6\x33\x48\x00"
+#define _LEN_F58B68F3 4
+#define _T_LEN_F58B68F3__exe _T_F58B68F3__exe, _LEN_F58B68F3
+#define _DEC_F58B68F3__exe( STR ) mx::CStringDecoder::Decode( _T_F58B68F3__exe, _LEN_F58B68F3, STR )
+#define _DEC_S_F58B68F3__exe mx::CStringDecoder::DecodeToString( _T_F58B68F3__exe, _LEN_F58B68F3 )
+#define _DEC_WS_F58B68F3__exe mx::CStringDecoder::DecodeToWString( _T_F58B68F3__exe, _LEN_F58B68F3 )
+
+// .png
+
+#define _T_1DF0DD93__png "\xB6\x3E\x3E\x02"
+#define _LEN_1DF0DD93 4
+#define _T_LEN_1DF0DD93__png _T_1DF0DD93__png, _LEN_1DF0DD93
+#define _DEC_1DF0DD93__png( STR ) mx::CStringDecoder::Decode( _T_1DF0DD93__png, _LEN_1DF0DD93, STR )
+#define _DEC_S_1DF0DD93__png mx::CStringDecoder::DecodeToString( _T_1DF0DD93__png, _LEN_1DF0DD93 )
+#define _DEC_WS_1DF0DD93__png mx::CStringDecoder::DecodeToWString( _T_1DF0DD93__png, _LEN_1DF0DD93 )
+
+// .jpg
+
+#define _T_D800C4EA__jpg "\xB6\x38\x40\x02"
+#define _LEN_D800C4EA 4
+#define _T_LEN_D800C4EA__jpg _T_D800C4EA__jpg, _LEN_D800C4EA
+#define _DEC_D800C4EA__jpg( STR ) mx::CStringDecoder::Decode( _T_D800C4EA__jpg, _LEN_D800C4EA, STR )
+#define _DEC_S_D800C4EA__jpg mx::CStringDecoder::DecodeToString( _T_D800C4EA__jpg, _LEN_D800C4EA )
+#define _DEC_WS_D800C4EA__jpg mx::CStringDecoder::DecodeToWString( _T_D800C4EA__jpg, _LEN_D800C4EA )
+
+// .gif
+
+#define _T_3CDFCE37__gif "\xB6\x35\x39\x01"
+#define _LEN_3CDFCE37 4
+#define _T_LEN_3CDFCE37__gif _T_3CDFCE37__gif, _LEN_3CDFCE37
+#define _DEC_3CDFCE37__gif( STR ) mx::CStringDecoder::Decode( _T_3CDFCE37__gif, _LEN_3CDFCE37, STR )
+#define _DEC_S_3CDFCE37__gif mx::CStringDecoder::DecodeToString( _T_3CDFCE37__gif, _LEN_3CDFCE37 )
+#define _DEC_WS_3CDFCE37__gif mx::CStringDecoder::DecodeToWString( _T_3CDFCE37__gif, _LEN_3CDFCE37 )
+
+// .ico
+
+#define _T_B572B313__ico "\xB6\x37\x33\x0A"
+#define _LEN_B572B313 4
+#define _T_LEN_B572B313__ico _T_B572B313__ico, _LEN_B572B313
+#define _DEC_B572B313__ico( STR ) mx::CStringDecoder::Decode( _T_B572B313__ico, _LEN_B572B313, STR )
+#define _DEC_S_B572B313__ico mx::CStringDecoder::DecodeToString( _T_B572B313__ico, _LEN_B572B313 )
+#define _DEC_WS_B572B313__ico mx::CStringDecoder::DecodeToWString( _T_B572B313__ico, _LEN_B572B313 )
+
+// .zip
+
+#define _T_DCF54B45__zip "\xB6\x48\x39\x0B"
+#define _LEN_DCF54B45 4
+#define _T_LEN_DCF54B45__zip _T_DCF54B45__zip, _LEN_DCF54B45
+#define _DEC_DCF54B45__zip( STR ) mx::CStringDecoder::Decode( _T_DCF54B45__zip, _LEN_DCF54B45, STR )
+#define _DEC_S_DCF54B45__zip mx::CStringDecoder::DecodeToString( _T_DCF54B45__zip, _LEN_DCF54B45 )
+#define _DEC_WS_DCF54B45__zip mx::CStringDecoder::DecodeToWString( _T_DCF54B45__zip, _LEN_DCF54B45 )
+
+// .7z
+
+#define _T_ED458AEE__7z "\xB6\x05\x4A"
+#define _LEN_ED458AEE 3
+#define _T_LEN_ED458AEE__7z _T_ED458AEE__7z, _LEN_ED458AEE
+#define _DEC_ED458AEE__7z( STR ) mx::CStringDecoder::Decode( _T_ED458AEE__7z, _LEN_ED458AEE, STR )
+#define _DEC_S_ED458AEE__7z mx::CStringDecoder::DecodeToString( _T_ED458AEE__7z, _LEN_ED458AEE )
+#define _DEC_WS_ED458AEE__7z mx::CStringDecoder::DecodeToWString( _T_ED458AEE__7z, _LEN_ED458AEE )
+
+// .rar
+
+#define _T_F431F1D9__rar "\xB6\x40\x31\x0D"
+#define _LEN_F431F1D9 4
+#define _T_LEN_F431F1D9__rar _T_F431F1D9__rar, _LEN_F431F1D9
+#define _DEC_F431F1D9__rar( STR ) mx::CStringDecoder::Decode( _T_F431F1D9__rar, _LEN_F431F1D9, STR )
+#define _DEC_S_F431F1D9__rar mx::CStringDecoder::DecodeToString( _T_F431F1D9__rar, _LEN_F431F1D9 )
+#define _DEC_WS_F431F1D9__rar mx::CStringDecoder::DecodeToWString( _T_F431F1D9__rar, _LEN_F431F1D9 )
+
+// .gz
+
+#define _T_57FED7BA__gz "\xB6\x35\x4A"
+#define _LEN_57FED7BA 3
+#define _T_LEN_57FED7BA__gz _T_57FED7BA__gz, _LEN_57FED7BA
+#define _DEC_57FED7BA__gz( STR ) mx::CStringDecoder::Decode( _T_57FED7BA__gz, _LEN_57FED7BA, STR )
+#define _DEC_S_57FED7BA__gz mx::CStringDecoder::DecodeToString( _T_57FED7BA__gz, _LEN_57FED7BA )
+#define _DEC_WS_57FED7BA__gz mx::CStringDecoder::DecodeToWString( _T_57FED7BA__gz, _LEN_57FED7BA )
+
+// .cab
+
+#define _T_F46228FA__cab "\xB6\x31\x31\xFD"
+#define _LEN_F46228FA 4
+#define _T_LEN_F46228FA__cab _T_F46228FA__cab, _LEN_F46228FA
+#define _DEC_F46228FA__cab( STR ) mx::CStringDecoder::Decode( _T_F46228FA__cab, _LEN_F46228FA, STR )
+#define _DEC_S_F46228FA__cab mx::CStringDecoder::DecodeToString( _T_F46228FA__cab, _LEN_F46228FA )
+#define _DEC_WS_F46228FA__cab mx::CStringDecoder::DecodeToWString( _T_F46228FA__cab, _LEN_F46228FA )
+
+// 0x
+
+#define _T_C041DD02_0x "\xB8\x46"
+#define _LEN_C041DD02 2
+#define _T_LEN_C041DD02_0x _T_C041DD02_0x, _LEN_C041DD02
+#define _DEC_C041DD02_0x( STR ) mx::CStringDecoder::Decode( _T_C041DD02_0x, _LEN_C041DD02, STR )
+#define _DEC_S_C041DD02_0x mx::CStringDecoder::DecodeToString( _T_C041DD02_0x, _LEN_C041DD02 )
+#define _DEC_WS_C041DD02_0x mx::CStringDecoder::DecodeToWString( _T_C041DD02_0x, _LEN_C041DD02 )
+
+// An entry ID is larger than 65535: 
+
+#define _T_DCE56C99_An_entry_ID_is_larger_than_65535__ "\xC9\x3C\xF0\x00\x00\x3D\x00\x40\xF0\x11\x0D\xEE\xFB\x0E\xE7\xF4\x2F\x42\x02\xF7\x3B\xAE\x3B\x38\x29\x37\xEE\xC8\xD0\xFC\xBB\x03\x0A\xBB"
+#define _LEN_DCE56C99 34
+#define _T_LEN_DCE56C99_An_entry_ID_is_larger_than_65535__ _T_DCE56C99_An_entry_ID_is_larger_than_65535__, _LEN_DCE56C99
+#define _DEC_DCE56C99_An_entry_ID_is_larger_than_65535__( STR ) mx::CStringDecoder::Decode( _T_DCE56C99_An_entry_ID_is_larger_than_65535__, _LEN_DCE56C99, STR )
+#define _DEC_S_DCE56C99_An_entry_ID_is_larger_than_65535__ mx::CStringDecoder::DecodeToString( _T_DCE56C99_An_entry_ID_is_larger_than_65535__, _LEN_DCE56C99 )
+#define _DEC_WS_DCE56C99_An_entry_ID_is_larger_than_65535__ mx::CStringDecoder::DecodeToWString( _T_DCE56C99_An_entry_ID_is_larger_than_65535__, _LEN_DCE56C99 )
+
+// A resource name cannot be read at RVA 
+
+#define _T_9BA0641D_A_resource_name_cannot_be_read_at_RVA_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x3C\xF3\x08\x2C\xA8\x31\x31\x09\x00\x38\x02\xE7\x32\x2D\xE9\x40\xF7\xFC\x2B\xA8\x2F\x44\xBB\xE4\x1F\xCF\xE7"
+#define _LEN_9BA0641D 38
+#define _T_LEN_9BA0641D_A_resource_name_cannot_be_read_at_RVA_ _T_9BA0641D_A_resource_name_cannot_be_read_at_RVA_, _LEN_9BA0641D
+#define _DEC_9BA0641D_A_resource_name_cannot_be_read_at_RVA_( STR ) mx::CStringDecoder::Decode( _T_9BA0641D_A_resource_name_cannot_be_read_at_RVA_, _LEN_9BA0641D, STR )
+#define _DEC_S_9BA0641D_A_resource_name_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToString( _T_9BA0641D_A_resource_name_cannot_be_read_at_RVA_, _LEN_9BA0641D )
+#define _DEC_WS_9BA0641D_A_resource_name_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToWString( _T_9BA0641D_A_resource_name_cannot_be_read_at_RVA_, _LEN_9BA0641D )
+
+// A resource name is truncated at RVA 
+
+#define _T_445FE358_A_resource_name_is_truncated_at_RVA_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x3C\xF3\x08\x2C\xA8\x37\x43\xBB\x06\x3B\x03\x35\x33\x29\x3D\x33\xF6\xBB\x28\xFC\xEE\x22\xF1\xD3\xE9"
+#define _LEN_445FE358 36
+#define _T_LEN_445FE358_A_resource_name_is_truncated_at_RVA_ _T_445FE358_A_resource_name_is_truncated_at_RVA_, _LEN_445FE358
+#define _DEC_445FE358_A_resource_name_is_truncated_at_RVA_( STR ) mx::CStringDecoder::Decode( _T_445FE358_A_resource_name_is_truncated_at_RVA_, _LEN_445FE358, STR )
+#define _DEC_S_445FE358_A_resource_name_is_truncated_at_RVA_ mx::CStringDecoder::DecodeToString( _T_445FE358_A_resource_name_is_truncated_at_RVA_, _LEN_445FE358 )
+#define _DEC_WS_445FE358_A_resource_name_is_truncated_at_RVA_ mx::CStringDecoder::DecodeToWString( _T_445FE358_A_resource_name_is_truncated_at_RVA_, _LEN_445FE358 )
+
+// A resource directory is referenced more than once (offset 
+
+#define _T_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x32\xFB\x0D\x2C\xEB\x42\x3F\x0D\x0B\xE9\xF7\x3A\xF0\x3A\x2E\x34\xF7\x0D\x2C\xF6\x31\x35\xFF\xB2\x36\xFD\x39\x35\xE8\x3D\x36\xF3\x09\xE7\xF7\x3C\x33\x00\xB2\xF1\xFD\x2D\x36\x3B\x2E\x42\xB2"
+#define _LEN_E4497F49 58
+#define _T_LEN_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_ _T_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_, _LEN_E4497F49
+#define _DEC_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_( STR ) mx::CStringDecoder::Decode( _T_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_, _LEN_E4497F49, STR )
+#define _DEC_S_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_ mx::CStringDecoder::DecodeToString( _T_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_, _LEN_E4497F49 )
+#define _DEC_WS_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_ mx::CStringDecoder::DecodeToWString( _T_E4497F49_A_resource_directory_is_referenced_more_than_once__offset_, _LEN_E4497F49 )
+
+// ); it was read once.
+
+#define _T_F9A6477D____it_was_read_once_ "\xB1\x09\xF0\x04\x06\xE9\x05\x28\x43\xE8\x3B\x33\xF3\xFF\xE7\xF7\x3C\x33\x00\xC0"
+#define _LEN_F9A6477D 20
+#define _T_LEN_F9A6477D____it_was_read_once_ _T_F9A6477D____it_was_read_once_, _LEN_F9A6477D
+#define _DEC_F9A6477D____it_was_read_once_( STR ) mx::CStringDecoder::Decode( _T_F9A6477D____it_was_read_once_, _LEN_F9A6477D, STR )
+#define _DEC_S_F9A6477D____it_was_read_once_ mx::CStringDecoder::DecodeToString( _T_F9A6477D____it_was_read_once_, _LEN_F9A6477D )
+#define _DEC_WS_F9A6477D____it_was_read_once_ mx::CStringDecoder::DecodeToWString( _T_F9A6477D____it_was_read_once_, _LEN_F9A6477D )
+
+// A resource directory cannot be read at RVA 
+
+#define _T_36ED3612_A_resource_directory_cannot_be_read_at_RVA_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x32\xFB\x0D\x2C\xEB\x42\x3F\x0D\x0B\xE9\xF1\x28\x3E\x36\x38\x42\xB2\xFD\x2C\xA8\x40\x35\xFC\xF6\xE9\xEF\x3B\xF0\x1A\x1F\x0F\xB2"
+#define _LEN_36ED3612 43
+#define _T_LEN_36ED3612_A_resource_directory_cannot_be_read_at_RVA_ _T_36ED3612_A_resource_directory_cannot_be_read_at_RVA_, _LEN_36ED3612
+#define _DEC_36ED3612_A_resource_directory_cannot_be_read_at_RVA_( STR ) mx::CStringDecoder::Decode( _T_36ED3612_A_resource_directory_cannot_be_read_at_RVA_, _LEN_36ED3612, STR )
+#define _DEC_S_36ED3612_A_resource_directory_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToString( _T_36ED3612_A_resource_directory_cannot_be_read_at_RVA_, _LEN_36ED3612 )
+#define _DEC_WS_36ED3612_A_resource_directory_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToWString( _T_36ED3612_A_resource_directory_cannot_be_read_at_RVA_, _LEN_36ED3612 )
+
+// A resource directory declares 
+
+#define _T_DCA63A34_A_resource_directory_declares_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x32\xFB\x0D\x2C\xEB\x42\x3F\x0D\x0B\xE9\xF2\x2C\x33\x34\x2A\x40\xF7\x0E\xE7"
+#define _LEN_DCA63A34 30
+#define _T_LEN_DCA63A34_A_resource_directory_declares_ _T_DCA63A34_A_resource_directory_declares_, _LEN_DCA63A34
+#define _DEC_DCA63A34_A_resource_directory_declares_( STR ) mx::CStringDecoder::Decode( _T_DCA63A34_A_resource_directory_declares_, _LEN_DCA63A34, STR )
+#define _DEC_S_DCA63A34_A_resource_directory_declares_ mx::CStringDecoder::DecodeToString( _T_DCA63A34_A_resource_directory_declares_, _LEN_DCA63A34 )
+#define _DEC_WS_DCA63A34_A_resource_directory_declares_ mx::CStringDecoder::DecodeToWString( _T_DCA63A34_A_resource_directory_declares_, _LEN_DCA63A34 )
+
+//  entries; only 4096 were read.
+
+#define _T_7B5439C7__entries__only_4096_were_read_ "\xA8\x33\x3E\x0F\x04\x32\xF3\x3A\x0B\xE8\x38\x3C\xFE\x14\xE7\xBC\xFE\x09\xD1\xB2\x40\xF3\x39\x35\xE8\x3B\x33\xF3\xFF\xF5"
+#define _LEN_7B5439C7 30
+#define _T_LEN_7B5439C7__entries__only_4096_were_read_ _T_7B5439C7__entries__only_4096_were_read_, _LEN_7B5439C7
+#define _DEC_7B5439C7__entries__only_4096_were_read_( STR ) mx::CStringDecoder::Decode( _T_7B5439C7__entries__only_4096_were_read_, _LEN_7B5439C7, STR )
+#define _DEC_S_7B5439C7__entries__only_4096_were_read_ mx::CStringDecoder::DecodeToString( _T_7B5439C7__entries__only_4096_were_read_, _LEN_7B5439C7 )
+#define _DEC_WS_7B5439C7__entries__only_4096_were_read_ mx::CStringDecoder::DecodeToWString( _T_7B5439C7__entries__only_4096_were_read_, _LEN_7B5439C7 )
+
+// A resource directory entry cannot be read at RVA 
+
+#define _T_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_ "\xC9\xEE\x42\x00\x05\x38\x03\x39\x33\x2D\xE9\x32\xFB\x0D\x2C\xEB\x42\x3F\x0D\x0B\xE9\xF3\x35\x44\x3A\x42\xEE\xF5\xFC\x35\xF6\x3D\x44\xBB\xF4\x2E\xAE\x39\x35\x29\x2D\xEE\xF3\x0F\xE7\xDA\x24\x11\xBB"
+#define _LEN_F8ED7B61 49
+#define _T_LEN_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_ _T_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_, _LEN_F8ED7B61
+#define _DEC_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_( STR ) mx::CStringDecoder::Decode( _T_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_, _LEN_F8ED7B61, STR )
+#define _DEC_S_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToString( _T_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_, _LEN_F8ED7B61 )
+#define _DEC_WS_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToWString( _T_F8ED7B61_A_resource_directory_entry_cannot_be_read_at_RVA_, _LEN_F8ED7B61 )
+
+// A data entry appears at level 
+
+#define _T_F328ED01_A_data_entry_appears_at_level_ "\xC9\xEE\x34\xFC\x06\x2A\xAE\x2C\x3E\x3C\x3B\x47\xB2\xFC\x37\xF8\x33\x31\x0D\x05\xE9\xEF\x3B\xF0\x34\x2E\x44\xF7\x07\xE7"
+#define _LEN_F328ED01 30
+#define _T_LEN_F328ED01_A_data_entry_appears_at_level_ _T_F328ED01_A_data_entry_appears_at_level_, _LEN_F328ED01
+#define _DEC_F328ED01_A_data_entry_appears_at_level_( STR ) mx::CStringDecoder::Decode( _T_F328ED01_A_data_entry_appears_at_level_, _LEN_F328ED01, STR )
+#define _DEC_S_F328ED01_A_data_entry_appears_at_level_ mx::CStringDecoder::DecodeToString( _T_F328ED01_A_data_entry_appears_at_level_, _LEN_F328ED01 )
+#define _DEC_WS_F328ED01_A_data_entry_appears_at_level_ mx::CStringDecoder::DecodeToWString( _T_F328ED01_A_data_entry_appears_at_level_, _LEN_F328ED01 )
+
+// ); it was skipped.
+
+#define _T_F6CC29E6____it_was_skipped_ "\xB1\x09\xF0\x04\x06\xE9\x05\x28\x43\xE8\x3C\x39\xFB\x0B\x37\xED\x32\xFE"
+#define _LEN_F6CC29E6 18
+#define _T_LEN_F6CC29E6____it_was_skipped_ _T_F6CC29E6____it_was_skipped_, _LEN_F6CC29E6
+#define _DEC_F6CC29E6____it_was_skipped_( STR ) mx::CStringDecoder::Decode( _T_F6CC29E6____it_was_skipped_, _LEN_F6CC29E6, STR )
+#define _DEC_S_F6CC29E6____it_was_skipped_ mx::CStringDecoder::DecodeToString( _T_F6CC29E6____it_was_skipped_, _LEN_F6CC29E6 )
+#define _DEC_WS_F6CC29E6____it_was_skipped_ mx::CStringDecoder::DecodeToWString( _T_F6CC29E6____it_was_skipped_, _LEN_F6CC29E6 )
+
+// A language entry points to a directory instead of data (
+
+#define _T_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__ "\xC9\xEE\x3C\xFC\x00\x30\x03\x28\x37\x2D\xE9\x33\x00\x0F\x39\x01\xEE\x40\x0A\xFB\x37\x02\x3A\xF0\x3C\x38\xEE\xF3\xBB\x2B\xF1\x40\x35\xFE\x06\x38\x00\x40\xF0\x31\x37\x41\x06\x00\x28\xEC\xEE\x3F\x01\xB2\x2D\xEF\x3B\x31\xE8\xF1"
+#define _LEN_D01EE780 56
+#define _T_LEN_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__ _T_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__, _LEN_D01EE780
+#define _DEC_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__( STR ) mx::CStringDecoder::Decode( _T_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__, _LEN_D01EE780, STR )
+#define _DEC_S_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__ mx::CStringDecoder::DecodeToString( _T_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__, _LEN_D01EE780 )
+#define _DEC_WS_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__ mx::CStringDecoder::DecodeToWString( _T_D01EE780_A_language_entry_points_to_a_directory_instead_of_data__, _LEN_D01EE780 )
+
+// A language entry has a string name (
+
+#define _T_ACF09B5B_A_language_entry_has_a_string_name__ "\xC9\xEE\x3C\xFC\x00\x30\x03\x28\x37\x2D\xE9\x33\x00\x0F\x39\x01\xEE\x38\xFC\x05\xE9\xEF\xE7\x43\x3C\x3B\x37\x00\x02\xE7\xF6\x2F\x3D\x00\xB2\xF1"
+#define _LEN_ACF09B5B 36
+#define _T_LEN_ACF09B5B_A_language_entry_has_a_string_name__ _T_ACF09B5B_A_language_entry_has_a_string_name__, _LEN_ACF09B5B
+#define _DEC_ACF09B5B_A_language_entry_has_a_string_name__( STR ) mx::CStringDecoder::Decode( _T_ACF09B5B_A_language_entry_has_a_string_name__, _LEN_ACF09B5B, STR )
+#define _DEC_S_ACF09B5B_A_language_entry_has_a_string_name__ mx::CStringDecoder::DecodeToString( _T_ACF09B5B_A_language_entry_has_a_string_name__, _LEN_ACF09B5B )
+#define _DEC_WS_ACF09B5B_A_language_entry_has_a_string_name__ mx::CStringDecoder::DecodeToWString( _T_ACF09B5B_A_language_entry_has_a_string_name__, _LEN_ACF09B5B )
+
+// ); it was read as language 0.
+
+#define _T_96AAC086____it_was_read_as_language_0_ "\xB1\x09\xF0\x04\x06\xE9\x05\x28\x43\xE8\x3B\x33\xF3\xFF\xE7\xE9\x41\xF0\x07\xF3\x37\xF5\x3C\x31\x2F\x2E\xEE\xC2\xC9"
+#define _LEN_96AAC086 29
+#define _T_LEN_96AAC086____it_was_read_as_language_0_ _T_96AAC086____it_was_read_as_language_0_, _LEN_96AAC086
+#define _DEC_96AAC086____it_was_read_as_language_0_( STR ) mx::CStringDecoder::Decode( _T_96AAC086____it_was_read_as_language_0_, _LEN_96AAC086, STR )
+#define _DEC_S_96AAC086____it_was_read_as_language_0_ mx::CStringDecoder::DecodeToString( _T_96AAC086____it_was_read_as_language_0_, _LEN_96AAC086 )
+#define _DEC_WS_96AAC086____it_was_read_as_language_0_ mx::CStringDecoder::DecodeToWString( _T_96AAC086____it_was_read_as_language_0_, _LEN_96AAC086 )
+
+// A data entry cannot be read at RVA 
+
+#define _T_3FC83365_A_data_entry_cannot_be_read_at_RVA_ "\xC9\xEE\x34\xFC\x06\x2A\xAE\x2C\x3E\x3C\x3B\x47\xB2\xFE\x28\xF6\x3C\x3F\x0F\xB2\x2B\xF3\xE7\x42\x2D\x2A\x32\xB2\xFC\x3B\xA8\x20\x26\xDC\xB2"
+#define _LEN_3FC83365 35
+#define _T_LEN_3FC83365_A_data_entry_cannot_be_read_at_RVA_ _T_3FC83365_A_data_entry_cannot_be_read_at_RVA_, _LEN_3FC83365
+#define _DEC_3FC83365_A_data_entry_cannot_be_read_at_RVA_( STR ) mx::CStringDecoder::Decode( _T_3FC83365_A_data_entry_cannot_be_read_at_RVA_, _LEN_3FC83365, STR )
+#define _DEC_S_3FC83365_A_data_entry_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToString( _T_3FC83365_A_data_entry_cannot_be_read_at_RVA_, _LEN_3FC83365 )
+#define _DEC_WS_3FC83365_A_data_entry_cannot_be_read_at_RVA_ mx::CStringDecoder::DecodeToWString( _T_3FC83365_A_data_entry_cannot_be_read_at_RVA_, _LEN_3FC83365 )
+
+// A payload is too large to load (
+
+#define _T_E070B69F_A_payload_is_too_large_to_load__ "\xC9\xEE\x40\xFC\x0B\x35\xFD\x28\x34\xE8\x32\x41\xB2\x0F\x36\xF7\xEE\x3C\xFC\x04\x30\xF3\xE7\x44\x37\xE9\x3A\x01\xFC\x2B\xA8\xF6"
+#define _LEN_E070B69F 32
+#define _T_LEN_E070B69F_A_payload_is_too_large_to_load__ _T_E070B69F_A_payload_is_too_large_to_load__, _LEN_E070B69F
+#define _DEC_E070B69F_A_payload_is_too_large_to_load__( STR ) mx::CStringDecoder::Decode( _T_E070B69F_A_payload_is_too_large_to_load__, _LEN_E070B69F, STR )
+#define _DEC_S_E070B69F_A_payload_is_too_large_to_load__ mx::CStringDecoder::DecodeToString( _T_E070B69F_A_payload_is_too_large_to_load__, _LEN_E070B69F )
+#define _DEC_WS_E070B69F_A_payload_is_too_large_to_load__ mx::CStringDecoder::DecodeToWString( _T_E070B69F_A_payload_is_too_large_to_load__, _LEN_E070B69F )
+
+// The payload of 
+
+#define _T_4588A26F_The_payload_of_ "\xDC\x36\x35\xBB\x02\x2A\x07\x33\x3F\x29\x2D\xEE\x01\x01\xE7"
+#define _LEN_4588A26F 15
+#define _T_LEN_4588A26F_The_payload_of_ _T_4588A26F_The_payload_of_, _LEN_4588A26F
+#define _DEC_4588A26F_The_payload_of_( STR ) mx::CStringDecoder::Decode( _T_4588A26F_The_payload_of_, _LEN_4588A26F, STR )
+#define _DEC_S_4588A26F_The_payload_of_ mx::CStringDecoder::DecodeToString( _T_4588A26F_The_payload_of_, _LEN_4588A26F )
+#define _DEC_WS_4588A26F_The_payload_of_ mx::CStringDecoder::DecodeToWString( _T_4588A26F_The_payload_of_, _LEN_4588A26F )
+
+//  is not fully stored in the file (
+
+#define _T_B64FD8D0__is_not_fully_stored_in_the_file__ "\xA8\x37\x43\xBB\x00\x38\x02\xE7\x36\x3D\x35\x3A\x0B\xBB\x3A\xFC\x3D\x42\x00\xF6\xE9\xF7\x35\xF0\x3C\x31\x33\xB2\x01\x30\xF4\x33\xF0\xC3"
+#define _LEN_B64FD8D0 34
+#define _T_LEN_B64FD8D0__is_not_fully_stored_in_the_file__ _T_B64FD8D0__is_not_fully_stored_in_the_file__, _LEN_B64FD8D0
+#define _DEC_B64FD8D0__is_not_fully_stored_in_the_file__( STR ) mx::CStringDecoder::Decode( _T_B64FD8D0__is_not_fully_stored_in_the_file__, _LEN_B64FD8D0, STR )
+#define _DEC_S_B64FD8D0__is_not_fully_stored_in_the_file__ mx::CStringDecoder::DecodeToString( _T_B64FD8D0__is_not_fully_stored_in_the_file__, _LEN_B64FD8D0 )
+#define _DEC_WS_B64FD8D0__is_not_fully_stored_in_the_file__ mx::CStringDecoder::DecodeToWString( _T_B64FD8D0__is_not_fully_stored_in_the_file__, _LEN_B64FD8D0 )
+
+//  bytes).
+
+#define _T_62DDB9E9__bytes__ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xF5"
+#define _LEN_62DDB9E9 8
+#define _T_LEN_62DDB9E9__bytes__ _T_62DDB9E9__bytes__, _LEN_62DDB9E9
+#define _DEC_62DDB9E9__bytes__( STR ) mx::CStringDecoder::Decode( _T_62DDB9E9__bytes__, _LEN_62DDB9E9, STR )
+#define _DEC_S_62DDB9E9__bytes__ mx::CStringDecoder::DecodeToString( _T_62DDB9E9__bytes__, _LEN_62DDB9E9 )
+#define _DEC_WS_62DDB9E9__bytes__ mx::CStringDecoder::DecodeToWString( _T_62DDB9E9__bytes__, _LEN_62DDB9E9 )
+
+// The resource tree was cut off at 65536 entries.
+
+#define _T_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\xB2\x0F\x39\xED\x33\xF0\x12\xF3\x3C\xAE\x2A\x45\x3C\xE9\x3D\xF8\x01\xE7\xE9\x42\xF0\xD1\xC7\xFE\xC1\xFD\xF0\x2D\x37\x42\x04\x04\x2C\xFB\xFC"
+#define _LEN_BDFD0412 47
+#define _T_LEN_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_ _T_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_, _LEN_BDFD0412
+#define _DEC_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_( STR ) mx::CStringDecoder::Decode( _T_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_, _LEN_BDFD0412, STR )
+#define _DEC_S_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_ mx::CStringDecoder::DecodeToString( _T_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_, _LEN_BDFD0412 )
+#define _DEC_WS_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_ mx::CStringDecoder::DecodeToWString( _T_BDFD0412_The_resource_tree_was_cut_off_at_65536_entries_, _LEN_BDFD0412 )
+
+// Duplicate entry 
+
+#define _T_ED98B7DC_Duplicate_entry_ "\xCC\x43\x40\x07\xFB\x2C\xEF\x3B\x35\xE8\x2E\x3C\x06\x0D\x40\xA8"
+#define _LEN_ED98B7DC 16
+#define _T_LEN_ED98B7DC_Duplicate_entry_ _T_ED98B7DC_Duplicate_entry_, _LEN_ED98B7DC
+#define _DEC_ED98B7DC_Duplicate_entry_( STR ) mx::CStringDecoder::Decode( _T_ED98B7DC_Duplicate_entry_, _LEN_ED98B7DC, STR )
+#define _DEC_S_ED98B7DC_Duplicate_entry_ mx::CStringDecoder::DecodeToString( _T_ED98B7DC_Duplicate_entry_, _LEN_ED98B7DC )
+#define _DEC_WS_ED98B7DC_Duplicate_entry_ mx::CStringDecoder::DecodeToWString( _T_ED98B7DC_Duplicate_entry_, _LEN_ED98B7DC )
+
+//  already exists for language 
+
+#define _T_32DFB6D2__already_exists_for_language_ "\xA8\x2F\x3C\x0D\xF7\x2A\xF2\x40\xF0\x2D\x41\x37\x05\x0F\x3A\xA8\x34\x3F\x0D\xB2\x35\xEF\x35\x37\x3D\x2A\x35\xF7\xBB"
+#define _LEN_32DFB6D2 29
+#define _T_LEN_32DFB6D2__already_exists_for_language_ _T_32DFB6D2__already_exists_for_language_, _LEN_32DFB6D2
+#define _DEC_32DFB6D2__already_exists_for_language_( STR ) mx::CStringDecoder::Decode( _T_32DFB6D2__already_exists_for_language_, _LEN_32DFB6D2, STR )
+#define _DEC_S_32DFB6D2__already_exists_for_language_ mx::CStringDecoder::DecodeToString( _T_32DFB6D2__already_exists_for_language_, _LEN_32DFB6D2 )
+#define _DEC_WS_32DFB6D2__already_exists_for_language_ mx::CStringDecoder::DecodeToWString( _T_32DFB6D2__already_exists_for_language_, _LEN_32DFB6D2 )
+
+// .  Use Replace to change it.
+
+#define _T_D78EAC7B____Use_Replace_to_change_it_ "\xB6\xEE\xF0\xF0\x05\x2E\xAE\x19\x35\x38\x35\x2F\xF5\x00\xE7\xFC\x3D\xF0\xFE\xFA\x2A\xFC\x2E\x35\xE8\x32\x42\xC0"
+#define _LEN_D78EAC7B 28
+#define _T_LEN_D78EAC7B____Use_Replace_to_change_it_ _T_D78EAC7B____Use_Replace_to_change_it_, _LEN_D78EAC7B
+#define _DEC_D78EAC7B____Use_Replace_to_change_it_( STR ) mx::CStringDecoder::Decode( _T_D78EAC7B____Use_Replace_to_change_it_, _LEN_D78EAC7B, STR )
+#define _DEC_S_D78EAC7B____Use_Replace_to_change_it_ mx::CStringDecoder::DecodeToString( _T_D78EAC7B____Use_Replace_to_change_it_, _LEN_D78EAC7B )
+#define _DEC_WS_D78EAC7B____Use_Replace_to_change_it_ mx::CStringDecoder::DecodeToWString( _T_D78EAC7B____Use_Replace_to_change_it_, _LEN_D78EAC7B )
+
+// The resource tree is full.
+
+#define _T_81B6B4FA_The_resource_tree_is_full_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\xB2\x0F\x39\xED\x33\xF0\x04\x05\xE9\xF4\x3C\x3C\x34\xF7"
+#define _LEN_81B6B4FA 26
+#define _T_LEN_81B6B4FA_The_resource_tree_is_full_ _T_81B6B4FA_The_resource_tree_is_full_, _LEN_81B6B4FA
+#define _DEC_81B6B4FA_The_resource_tree_is_full_( STR ) mx::CStringDecoder::Decode( _T_81B6B4FA_The_resource_tree_is_full_, _LEN_81B6B4FA, STR )
+#define _DEC_S_81B6B4FA_The_resource_tree_is_full_ mx::CStringDecoder::DecodeToString( _T_81B6B4FA_The_resource_tree_is_full_, _LEN_81B6B4FA )
+#define _DEC_WS_81B6B4FA_The_resource_tree_is_full_ mx::CStringDecoder::DecodeToWString( _T_81B6B4FA_The_resource_tree_is_full_, _LEN_81B6B4FA )
+
+// Add 
+
+#define _T_77CD0DD3_Add_ "\xC9\x32\x34\xBB"
+#define _LEN_77CD0DD3 4
+#define _T_LEN_77CD0DD3_Add_ _T_77CD0DD3_Add_, _LEN_77CD0DD3
+#define _DEC_77CD0DD3_Add_( STR ) mx::CStringDecoder::Decode( _T_77CD0DD3_Add_, _LEN_77CD0DD3, STR )
+#define _DEC_S_77CD0DD3_Add_ mx::CStringDecoder::DecodeToString( _T_77CD0DD3_Add_, _LEN_77CD0DD3 )
+#define _DEC_WS_77CD0DD3_Add_ mx::CStringDecoder::DecodeToWString( _T_77CD0DD3_Add_, _LEN_77CD0DD3 )
+
+// The file is not a valid CUR file.
+
+#define _T_AC0FB361_The_file_is_not_a_valid_CUR_file_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x0A\x3B\xA8\x2F\xF0\x11\xF3\x35\xF7\x2B\xF0\x0B\x1E\x20\xB2\x01\x30\xF4\x33\xFE"
+#define _LEN_AC0FB361 33
+#define _T_LEN_AC0FB361_The_file_is_not_a_valid_CUR_file_ _T_AC0FB361_The_file_is_not_a_valid_CUR_file_, _LEN_AC0FB361
+#define _DEC_AC0FB361_The_file_is_not_a_valid_CUR_file_( STR ) mx::CStringDecoder::Decode( _T_AC0FB361_The_file_is_not_a_valid_CUR_file_, _LEN_AC0FB361, STR )
+#define _DEC_S_AC0FB361_The_file_is_not_a_valid_CUR_file_ mx::CStringDecoder::DecodeToString( _T_AC0FB361_The_file_is_not_a_valid_CUR_file_, _LEN_AC0FB361 )
+#define _DEC_WS_AC0FB361_The_file_is_not_a_valid_CUR_file_ mx::CStringDecoder::DecodeToWString( _T_AC0FB361_The_file_is_not_a_valid_CUR_file_, _LEN_AC0FB361 )
+
+// The file is not a valid ICO file.
+
+#define _T_85FCFC5D_The_file_is_not_a_valid_ICO_file_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x0A\x3B\xA8\x2F\xF0\x11\xF3\x35\xF7\x2B\xF0\x11\x0C\x1D\xB2\x01\x30\xF4\x33\xFE"
+#define _LEN_85FCFC5D 33
+#define _T_LEN_85FCFC5D_The_file_is_not_a_valid_ICO_file_ _T_85FCFC5D_The_file_is_not_a_valid_ICO_file_, _LEN_85FCFC5D
+#define _DEC_85FCFC5D_The_file_is_not_a_valid_ICO_file_( STR ) mx::CStringDecoder::Decode( _T_85FCFC5D_The_file_is_not_a_valid_ICO_file_, _LEN_85FCFC5D, STR )
+#define _DEC_S_85FCFC5D_The_file_is_not_a_valid_ICO_file_ mx::CStringDecoder::DecodeToString( _T_85FCFC5D_The_file_is_not_a_valid_ICO_file_, _LEN_85FCFC5D )
+#define _DEC_WS_85FCFC5D_The_file_is_not_a_valid_ICO_file_ mx::CStringDecoder::DecodeToWString( _T_85FCFC5D_The_file_is_not_a_valid_ICO_file_, _LEN_85FCFC5D )
+
+// The file is an icon (ICO), not a cursor (CUR).
+
+#define _T_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\xF3\x09\xE7\xF1\x31\x3F\x09\xB2\xF1\xD7\x0A\x1F\xF1\xF5\xEE\x00\x0A\x3B\xA8\x2F\xF0\xFE\x07\x3B\x01\x36\x42\xE8\xF1\x11\xE7\xED\xF0\xB6"
+#define _LEN_892D2C91 46
+#define _T_LEN_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__ _T_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__, _LEN_892D2C91
+#define _DEC_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__( STR ) mx::CStringDecoder::Decode( _T_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__, _LEN_892D2C91, STR )
+#define _DEC_S_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__ mx::CStringDecoder::DecodeToString( _T_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__, _LEN_892D2C91 )
+#define _DEC_WS_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__ mx::CStringDecoder::DecodeToWString( _T_892D2C91_The_file_is_an_icon__ICO___not_a_cursor__CUR__, _LEN_892D2C91 )
+
+// The file is a cursor (CUR), not an icon (ICO).
+
+#define _T_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\xF3\xBB\x2A\xFD\x40\x43\x0A\x04\xE9\xB6\x0A\x25\x1A\xF2\xFA\xB2\x09\x36\xFC\xEE\x31\x09\xB2\x32\xF1\x36\x3E\xE8\xF1\x17\xD5\xEA\xF0\xB6"
+#define _LEN_C372E4FA 46
+#define _T_LEN_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__ _T_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__, _LEN_C372E4FA
+#define _DEC_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__( STR ) mx::CStringDecoder::Decode( _T_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__, _LEN_C372E4FA, STR )
+#define _DEC_S_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__ mx::CStringDecoder::DecodeToString( _T_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__, _LEN_C372E4FA )
+#define _DEC_WS_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__ mx::CStringDecoder::DecodeToWString( _T_C372E4FA_The_file_is_a_cursor__CUR___not_an_icon__ICO__, _LEN_C372E4FA )
+
+// No resource is selected.
+
+#define _T_4D513BD6_No_resource_is_selected_ "\xD6\x3D\xF0\x0D\xF7\x3C\xFD\x3C\x42\x2B\x2E\xEE\xFB\x0E\xE7\xFB\x33\x3C\x00\xF5\x3D\xF3\x2B\xFE"
+#define _LEN_4D513BD6 24
+#define _T_LEN_4D513BD6_No_resource_is_selected_ _T_4D513BD6_No_resource_is_selected_, _LEN_4D513BD6
+#define _DEC_4D513BD6_No_resource_is_selected_( STR ) mx::CStringDecoder::Decode( _T_4D513BD6_No_resource_is_selected_, _LEN_4D513BD6, STR )
+#define _DEC_S_4D513BD6_No_resource_is_selected_ mx::CStringDecoder::DecodeToString( _T_4D513BD6_No_resource_is_selected_, _LEN_4D513BD6 )
+#define _DEC_WS_4D513BD6_No_resource_is_selected_ mx::CStringDecoder::DecodeToWString( _T_4D513BD6_No_resource_is_selected_, _LEN_4D513BD6 )
+
+// Replace 
+
+#define _T_16A08528_Replace_ "\xDA\x33\x40\x07\xF3\x2C\xF3\xE7"
+#define _LEN_16A08528 8
+#define _T_LEN_16A08528_Replace_ _T_16A08528_Replace_, _LEN_16A08528
+#define _DEC_16A08528_Replace_( STR ) mx::CStringDecoder::Decode( _T_16A08528_Replace_, _LEN_16A08528, STR )
+#define _DEC_S_16A08528_Replace_ mx::CStringDecoder::DecodeToString( _T_16A08528_Replace_, _LEN_16A08528 )
+#define _DEC_WS_16A08528_Replace_ mx::CStringDecoder::DecodeToWString( _T_16A08528_Replace_, _LEN_16A08528 )
+
+// Delete 
+
+#define _T_5537F226_Delete_ "\xCC\x33\x3C\x00\x06\x2E\xAE"
+#define _LEN_5537F226 7
+#define _T_LEN_5537F226_Delete_ _T_5537F226_Delete_, _LEN_5537F226
+#define _DEC_5537F226_Delete_( STR ) mx::CStringDecoder::Decode( _T_5537F226_Delete_, _LEN_5537F226, STR )
+#define _DEC_S_5537F226_Delete_ mx::CStringDecoder::DecodeToString( _T_5537F226_Delete_, _LEN_5537F226 )
+#define _DEC_WS_5537F226_Delete_ mx::CStringDecoder::DecodeToWString( _T_5537F226_Delete_, _LEN_5537F226 )
+
+//  is referenced by 
+
+#define _T_295A1830__is_referenced_by_ "\xA8\x37\x43\xBB\x04\x2E\xF4\x2C\x42\x2D\x37\x31\xF7\xFF\xE7\xEA\x47\xF0"
+#define _LEN_295A1830 18
+#define _T_LEN_295A1830__is_referenced_by_ _T_295A1830__is_referenced_by_, _LEN_295A1830
+#define _DEC_295A1830__is_referenced_by_( STR ) mx::CStringDecoder::Decode( _T_295A1830__is_referenced_by_, _LEN_295A1830, STR )
+#define _DEC_S_295A1830__is_referenced_by_ mx::CStringDecoder::DecodeToString( _T_295A1830__is_referenced_by_, _LEN_295A1830 )
+#define _DEC_WS_295A1830__is_referenced_by_ mx::CStringDecoder::DecodeToWString( _T_295A1830__is_referenced_by_, _LEN_295A1830 )
+
+// .  Deleting this image would leave a dangling reference in the group.  Remove the group (or replace it) first.
+
+#define _T_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_ "\xB6\xEE\xF0\xDF\xF7\x35\xF3\x3B\x39\x36\x30\xEE\x06\x03\x30\xFB\xEE\x39\x08\xF3\x30\xF3\xE7\x47\x37\x3E\x3A\xF6\xBB\x33\xED\x2F\x46\x00\xB2\x2A\xAE\x2B\x31\x36\x30\x3A\xFB\x09\x2E\xA8\x40\x35\x01\xF7\x3B\xF3\x35\x33\x2D\xE9\x37\x00\xBB\x3B\xF0\x33\xF0\x02\x04\x38\x03\x37\xFE\xE8\xE9\x20\xF7\x08\x36\xFE\x33\xF0\x0F\xFA\x2E\xAE\x2E\x42\x37\x3E\x3E\xB2\xC3\x36\xFA\xEE\x42\x00\x02\x35\xEF\x2A\x35\xE8\x32\x42\xBB\xBB\x2D\xF1\x40\x43\x0F\xC0"
+#define _LEN_EDF2DF4B 110
+#define _T_LEN_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_ _T_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_, _LEN_EDF2DF4B
+#define _DEC_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_( STR ) mx::CStringDecoder::Decode( _T_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_, _LEN_EDF2DF4B, STR )
+#define _DEC_S_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_ mx::CStringDecoder::DecodeToString( _T_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_, _LEN_EDF2DF4B )
+#define _DEC_WS_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_ mx::CStringDecoder::DecodeToWString( _T_EDF2DF4B____Deleting_this_image_would_leave_a_dangling_reference_in_the_group___Remove_the_group__or_replace_it__first_, _LEN_EDF2DF4B )
+
+// , but other language variants of the image remain, so the group still resolves.
+
+#define _T_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_ "\xB4\xEE\x32\x10\x06\xE9\xFD\x3B\x38\x2D\x3B\xEE\xFE\xFC\x35\xEF\x43\x31\x02\xF7\xE9\x04\x28\x42\x31\x2A\x3C\x06\x0E\xE7\xF7\x34\xF0\x0F\xFA\x2E\xAE\x30\x3D\x29\x30\x33\xB2\x0D\x2C\xF5\x2F\x39\x09\xBE\xE9\x01\x36\xF0\x3C\x31\x33\xB2\x02\x39\xF7\x43\x40\xBB\x05\x3D\xF7\x33\x3C\xE8\x3B\x33\x05\x0A\x33\xFE\x33\x43\xC9"
+#define _LEN_47717DE6 79
+#define _T_LEN_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_ _T_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_, _LEN_47717DE6
+#define _DEC_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_( STR ) mx::CStringDecoder::Decode( _T_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_, _LEN_47717DE6, STR )
+#define _DEC_S_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_ mx::CStringDecoder::DecodeToString( _T_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_, _LEN_47717DE6 )
+#define _DEC_WS_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_ mx::CStringDecoder::DecodeToWString( _T_47717DE6___but_other_language_variants_of_the_image_remain__so_the_group_still_resolves_, _LEN_47717DE6 )
+
+//  will be removed
+
+#define _T_624F0FFF__will_be_removed "\xA8\x45\x39\x07\xFE\xE9\xF0\x2C\xF0\x3A\x2E\x3B\x01\x11\x2C\xEC"
+#define _LEN_624F0FFF 16
+#define _T_LEN_624F0FFF__will_be_removed _T_624F0FFF__will_be_removed, _LEN_624F0FFF
+#define _DEC_624F0FFF__will_be_removed( STR ) mx::CStringDecoder::Decode( _T_624F0FFF__will_be_removed, _LEN_624F0FFF, STR )
+#define _DEC_S_624F0FFF__will_be_removed mx::CStringDecoder::DecodeToString( _T_624F0FFF__will_be_removed, _LEN_624F0FFF )
+#define _DEC_WS_624F0FFF__will_be_removed mx::CStringDecoder::DecodeToWString( _T_624F0FFF__will_be_removed, _LEN_624F0FFF )
+
+// , together with the images only it uses (
+
+#define _T_B0B286FB___together_with_the_images_only_it_uses__ "\xB4\xEE\x44\x0A\xF9\x2E\x02\x2F\x35\x3A\xE9\x45\xFB\x0F\x2F\xA8\x42\x38\x00\xB2\x32\xFB\x28\x37\x2D\x3C\xEE\x01\x09\x33\x01\xEE\x39\x0F\xB2\x3E\x01\x2C\x43\xE8\xF1"
+#define _LEN_B0B286FB 41
+#define _T_LEN_B0B286FB___together_with_the_images_only_it_uses__ _T_B0B286FB___together_with_the_images_only_it_uses__, _LEN_B0B286FB
+#define _DEC_B0B286FB___together_with_the_images_only_it_uses__( STR ) mx::CStringDecoder::Decode( _T_B0B286FB___together_with_the_images_only_it_uses__, _LEN_B0B286FB, STR )
+#define _DEC_S_B0B286FB___together_with_the_images_only_it_uses__ mx::CStringDecoder::DecodeToString( _T_B0B286FB___together_with_the_images_only_it_uses__, _LEN_B0B286FB )
+#define _DEC_WS_B0B286FB___together_with_the_images_only_it_uses__ mx::CStringDecoder::DecodeToWString( _T_B0B286FB___together_with_the_images_only_it_uses__, _LEN_B0B286FB )
+
+//  image(s) shared with other groups are kept.
+
+#define _T_E3523F99__image_s__shared_with_other_groups_are_kept_ "\xA8\x37\x3D\xFC\xF9\x2E\xB6\x3A\xF9\xE8\x3C\x36\xF3\x0D\x2C\xEC\xEE\x47\x04\x06\x31\xAE\x36\x44\x30\x2E\x40\xB2\x02\x39\xF7\x43\x40\x0E\xB2\x2A\x00\x2C\xF0\x33\x2E\x3E\x06\xC9"
+#define _LEN_E3523F99 44
+#define _T_LEN_E3523F99__image_s__shared_with_other_groups_are_kept_ _T_E3523F99__image_s__shared_with_other_groups_are_kept_, _LEN_E3523F99
+#define _DEC_E3523F99__image_s__shared_with_other_groups_are_kept_( STR ) mx::CStringDecoder::Decode( _T_E3523F99__image_s__shared_with_other_groups_are_kept_, _LEN_E3523F99, STR )
+#define _DEC_S_E3523F99__image_s__shared_with_other_groups_are_kept_ mx::CStringDecoder::DecodeToString( _T_E3523F99__image_s__shared_with_other_groups_are_kept_, _LEN_E3523F99 )
+#define _DEC_WS_E3523F99__image_s__shared_with_other_groups_are_kept_ mx::CStringDecoder::DecodeToWString( _T_E3523F99__image_s__shared_with_other_groups_are_kept_, _LEN_E3523F99 )
+
+//  (language 
+
+#define _T_052B3A86___language_ "\xA8\xF6\x3C\xFC\x00\x30\x03\x28\x37\x2D\xE9"
+#define _LEN_052B3A86 11
+#define _T_LEN_052B3A86___language_ _T_052B3A86___language_, _LEN_052B3A86
+#define _DEC_052B3A86___language_( STR ) mx::CStringDecoder::Decode( _T_052B3A86___language_, _LEN_052B3A86, STR )
+#define _DEC_S_052B3A86___language_ mx::CStringDecoder::DecodeToString( _T_052B3A86___language_, _LEN_052B3A86 )
+#define _DEC_WS_052B3A86___language_ mx::CStringDecoder::DecodeToWString( _T_052B3A86___language_, _LEN_052B3A86 )
+
+// ) will be removed from the working document.  No other resource refers to it.
+
+#define _T_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_ "\xB1\xEE\x47\x04\xFE\x35\xAE\x29\x35\xE8\x3B\x33\xFF\x0A\x3D\xED\x32\xF0\x01\x04\x38\xFB\xE7\x44\x30\x2E\xEE\x09\x0A\x39\xF3\x37\x3E\x02\xB2\x2D\xFD\x2A\x45\x35\x2E\x3C\x06\xC9\xE7\xA8\x1C\x3F\xBB\x01\x3D\xF6\x2C\x42\xE8\x3B\x33\x05\x0A\x3C\xFA\x31\x35\xBB\x04\x2E\xF4\x2C\x42\x3B\xE9\x42\x01\xBB\x30\xFC\xFC"
+#define _LEN_486E1623 77
+#define _T_LEN_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_ _T_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_, _LEN_486E1623
+#define _DEC_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_( STR ) mx::CStringDecoder::Decode( _T_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_, _LEN_486E1623, STR )
+#define _DEC_S_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_ mx::CStringDecoder::DecodeToString( _T_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_, _LEN_486E1623 )
+#define _DEC_WS_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_ mx::CStringDecoder::DecodeToWString( _T_486E1623___will_be_removed_from_the_working_document___No_other_resource_refers_to_it_, _LEN_486E1623 )
+
+// The file on disk is not a PE file that can be changed (its headers could not be read).
+
+#define _T_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x37\x37\xEE\xF6\x04\x3A\xF3\xEE\x39\x0E\xB2\x37\xFD\x3B\xF0\x29\xE9\x1E\xD7\xBB\x2D\xF1\x3A\x35\xBB\x06\x31\xEF\x3B\xF0\x2B\x2A\x3C\xB2\xFD\x2C\xA8\x31\x38\xFC\x00\x30\xF3\x2B\xF0\xF0\x32\x42\x05\xBB\x2F\xED\x2F\x34\x00\x04\x3C\xAE\x2A\x3F\x3D\x35\x32\xB2\x09\x36\xFC\xEE\x32\x00\xB2\x3B\xF3\x28\x34\xF1\xF7"
+#define _LEN_B269A517 86
+#define _T_LEN_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__ _T_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__, _LEN_B269A517
+#define _DEC_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__( STR ) mx::CStringDecoder::Decode( _T_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__, _LEN_B269A517, STR )
+#define _DEC_S_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__ mx::CStringDecoder::DecodeToString( _T_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__, _LEN_B269A517 )
+#define _DEC_WS_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__ mx::CStringDecoder::DecodeToWString( _T_B269A517_The_file_on_disk_is_not_a_PE_file_that_can_be_changed__its_headers_could_not_be_read__, _LEN_B269A517 )
+
+// There are no pending changes.
+
+#define _T_CB9B06F0_There_are_no_pending_changes_ "\xDC\x36\x35\x0D\xF7\xE9\xEF\x39\x35\xE8\x37\x3D\xB2\x0B\x2C\xF6\x32\x39\x09\xF9\xE9\xF1\x2F\x31\x36\x30\x33\x05\xC9"
+#define _LEN_CB9B06F0 29
+#define _T_LEN_CB9B06F0_There_are_no_pending_changes_ _T_CB9B06F0_There_are_no_pending_changes_, _LEN_CB9B06F0
+#define _DEC_CB9B06F0_There_are_no_pending_changes_( STR ) mx::CStringDecoder::Decode( _T_CB9B06F0_There_are_no_pending_changes_, _LEN_CB9B06F0, STR )
+#define _DEC_S_CB9B06F0_There_are_no_pending_changes_ mx::CStringDecoder::DecodeToString( _T_CB9B06F0_There_are_no_pending_changes_, _LEN_CB9B06F0 )
+#define _DEC_WS_CB9B06F0_There_are_no_pending_changes_ mx::CStringDecoder::DecodeToWString( _T_CB9B06F0_There_are_no_pending_changes_, _LEN_CB9B06F0 )
+
+// The optional header has no resource data-directory entry (NumberOfRvaAndSizes is less than 3).
+
+#define _T_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__ "\xDC\x36\x35\xBB\x01\x39\x02\x30\x3F\x36\x2A\x3A\xB2\x03\x2C\xE9\x32\x35\x0D\xB2\x31\xEF\x3A\xF0\x36\x38\xEE\x04\x00\x3A\xF7\x43\x42\xFE\xF7\xE9\xF2\x28\x44\x29\xF6\x32\xFB\x0D\x2C\xEB\x42\x3F\x0D\x0B\xE9\xF3\x35\x44\x3A\x42\xEE\xBA\xE9\x3C\xF5\x30\x35\x0D\xE1\x2F\xE0\x3D\x31\x09\x37\x32\xE5\x04\x41\xED\x41\xF0\x04\x05\xE9\xFA\x2C\x43\x3B\xE9\x42\xFA\xFC\x35\xA8\x01\xF9\xC9"
+#define _LEN_2B30C834 94
+#define _T_LEN_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__ _T_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__, _LEN_2B30C834
+#define _DEC_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__( STR ) mx::CStringDecoder::Decode( _T_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__, _LEN_2B30C834, STR )
+#define _DEC_S_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__ mx::CStringDecoder::DecodeToString( _T_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__, _LEN_2B30C834 )
+#define _DEC_WS_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__ mx::CStringDecoder::DecodeToWString( _T_2B30C834_The_optional_header_has_no_resource_data_directory_entry__NumberOfRvaAndSizes_is_less_than_3__, _LEN_2B30C834 )
+
+// Every resource was deleted, so the resource data-directory entry will be cleared.  The old resource bytes stay in the file, unused.
+
+#define _T_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_ "\xCD\x44\x35\x0D\x0B\xE9\x00\x2C\x43\x37\x3E\x40\xF5\x00\xE7\xFF\x2F\x43\xBB\xF6\x2E\xFA\x2C\x44\x2D\x2D\xFA\xB2\x0E\x36\xA8\x42\x38\x00\xB2\x3B\xF3\x3A\x3F\x3D\x3B\x31\xF7\xBB\x2B\xE9\x42\x31\xC8\xF6\x32\x00\x2C\x33\x3C\x38\x40\x0B\xBB\x2C\xF6\x42\x42\x14\xB2\x40\xF7\x33\x3C\xE8\x2B\x33\xB2\xFE\x33\xED\x2F\x42\x00\xF6\xF7\xAE\xE7\x24\x30\x2E\xEE\x01\x07\x2B\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\xE8\x2B\x47\x06\x00\x3A\xA8\x41\x44\xFC\x0B\xE9\xF7\x35\xF0\x3C\x31\x33\xB2\x01\x30\xF4\x33\xFC\xBB\x07\x37\x03\x3A\x35\x2C\xF7"
+#define _LEN_BE502BB5 131
+#define _T_LEN_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_ _T_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_, _LEN_BE502BB5
+#define _DEC_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_( STR ) mx::CStringDecoder::Decode( _T_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_, _LEN_BE502BB5, STR )
+#define _DEC_S_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_ mx::CStringDecoder::DecodeToString( _T_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_, _LEN_BE502BB5 )
+#define _DEC_WS_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_ mx::CStringDecoder::DecodeToWString( _T_BE502BB5_Every_resource_was_deleted__so_the_resource_data_directory_entry_will_be_cleared___The_old_resource_bytes_stay_in_the_file__unused_, _LEN_BE502BB5 )
+
+// The resources are too large to serialize.
+
+#define _T_6E0C2BE6_The_resources_are_too_large_to_serialize_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\x05\xBB\x28\xFA\x33\xF0\x0F\x01\x38\xAE\x33\x31\x3A\x30\x33\xB2\x0F\x36\xA8\x41\x35\x0D\xFB\x2A\xFA\x30\x4A\x2D\xF7"
+#define _LEN_6E0C2BE6 41
+#define _T_LEN_6E0C2BE6_The_resources_are_too_large_to_serialize_ _T_6E0C2BE6_The_resources_are_too_large_to_serialize_, _LEN_6E0C2BE6
+#define _DEC_6E0C2BE6_The_resources_are_too_large_to_serialize_( STR ) mx::CStringDecoder::Decode( _T_6E0C2BE6_The_resources_are_too_large_to_serialize_, _LEN_6E0C2BE6, STR )
+#define _DEC_S_6E0C2BE6_The_resources_are_too_large_to_serialize_ mx::CStringDecoder::DecodeToString( _T_6E0C2BE6_The_resources_are_too_large_to_serialize_, _LEN_6E0C2BE6 )
+#define _DEC_WS_6E0C2BE6_The_resources_are_too_large_to_serialize_ mx::CStringDecoder::DecodeToWString( _T_6E0C2BE6_The_resources_are_too_large_to_serialize_, _LEN_6E0C2BE6 )
+
+//   The Authenticode signature will no longer be valid.
+
+#define _T_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_ "\xA8\xEE\x24\x03\xF7\xE9\xCF\x3C\x44\x30\x2E\x3C\x06\x04\x2A\xF7\x32\x35\xBB\x05\x32\xF5\x35\x31\x3C\x3E\x40\xF7\xBB\x3E\xF1\x3A\x3C\xBB\x00\x38\xAE\x33\x3F\x36\x30\x33\x04\xBB\x29\xED\xEE\x46\xFC\xFE\x32\xF2\xF5"
+#define _LEN_9AAE21D0 53
+#define _T_LEN_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_ _T_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_, _LEN_9AAE21D0
+#define _DEC_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_( STR ) mx::CStringDecoder::Decode( _T_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_, _LEN_9AAE21D0, STR )
+#define _DEC_S_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_ mx::CStringDecoder::DecodeToString( _T_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_, _LEN_9AAE21D0 )
+#define _DEC_WS_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_ mx::CStringDecoder::DecodeToWString( _T_9AAE21D0___The_Authenticode_signature_will_no_longer_be_valid_, _LEN_9AAE21D0 )
+
+// The new directory (
+
+#define _T_F54869D5_The_new_directory__ "\xDC\x36\x35\xBB\x00\x2E\x05\xE7\x34\x31\x3B\x33\xF5\x0F\x36\xFA\x47\xF0\xC3"
+#define _LEN_F54869D5 19
+#define _T_LEN_F54869D5_The_new_directory__ _T_F54869D5_The_new_directory__, _LEN_F54869D5
+#define _DEC_F54869D5_The_new_directory__( STR ) mx::CStringDecoder::Decode( _T_F54869D5_The_new_directory__, _LEN_F54869D5, STR )
+#define _DEC_S_F54869D5_The_new_directory__ mx::CStringDecoder::DecodeToString( _T_F54869D5_The_new_directory__, _LEN_F54869D5 )
+#define _DEC_WS_F54869D5_The_new_directory__ mx::CStringDecoder::DecodeToWString( _T_F54869D5_The_new_directory__, _LEN_F54869D5 )
+
+//  bytes) fits in the existing resource section (
+
+#define _T_7EA95C08__bytes__fits_in_the_existing_resource_section__ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xE7\x36\x31\x3D\x41\xB2\x04\x35\xA8\x42\x38\x00\xB2\x2E\x06\x30\x43\x3C\x32\x3C\xF9\xBB\x39\xED\x41\x3F\x10\x04\x2C\xF3\xE7\x43\x2D\x2C\x42\xFB\x0A\x35\xA8\xF6"
+#define _LEN_7EA95C08 47
+#define _T_LEN_7EA95C08__bytes__fits_in_the_existing_resource_section__ _T_7EA95C08__bytes__fits_in_the_existing_resource_section__, _LEN_7EA95C08
+#define _DEC_7EA95C08__bytes__fits_in_the_existing_resource_section__( STR ) mx::CStringDecoder::Decode( _T_7EA95C08__bytes__fits_in_the_existing_resource_section__, _LEN_7EA95C08, STR )
+#define _DEC_S_7EA95C08__bytes__fits_in_the_existing_resource_section__ mx::CStringDecoder::DecodeToString( _T_7EA95C08__bytes__fits_in_the_existing_resource_section__, _LEN_7EA95C08 )
+#define _DEC_WS_7EA95C08__bytes__fits_in_the_existing_resource_section__ mx::CStringDecoder::DecodeToWString( _T_7EA95C08__bytes__fits_in_the_existing_resource_section__, _LEN_7EA95C08 )
+
+//  bytes); the file layout does not change.
+
+#define _T_3FB2A3E0__bytes___the_file_layout_does_not_change_ "\xA8\x30\x49\x0F\xF7\x3C\xB7\x02\xF0\x3C\x31\x33\xB2\x01\x30\xF4\x33\xF0\x07\xF3\x42\xFD\x3C\x44\xE8\x2D\x3D\xF7\x0E\xE7\xF6\x3D\x44\xBB\xF5\x31\xEF\x35\x37\x2D\xF7"
+#define _LEN_3FB2A3E0 41
+#define _T_LEN_3FB2A3E0__bytes___the_file_layout_does_not_change_ _T_3FB2A3E0__bytes___the_file_layout_does_not_change_, _LEN_3FB2A3E0
+#define _DEC_3FB2A3E0__bytes___the_file_layout_does_not_change_( STR ) mx::CStringDecoder::Decode( _T_3FB2A3E0__bytes___the_file_layout_does_not_change_, _LEN_3FB2A3E0, STR )
+#define _DEC_S_3FB2A3E0__bytes___the_file_layout_does_not_change_ mx::CStringDecoder::DecodeToString( _T_3FB2A3E0__bytes___the_file_layout_does_not_change_, _LEN_3FB2A3E0 )
+#define _DEC_WS_3FB2A3E0__bytes___the_file_layout_does_not_change_ mx::CStringDecoder::DecodeToWString( _T_3FB2A3E0__bytes___the_file_layout_does_not_change_, _LEN_3FB2A3E0 )
+
+// The resource section is the last section, so it grows from 
+
+#define _T_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\xB2\x0E\x2C\xEB\x42\x39\x0A\x00\xE9\xF7\x3A\xF0\x3C\x31\x33\xB2\x07\x28\xFB\x42\xF0\x0E\xF7\x2C\x02\x30\x3F\x36\xF5\xEE\x05\x0A\xE7\xF1\x42\xF0\x02\x04\x38\x05\x3A\xF0\x2E\x3B\x3D\xFF\xBB"
+#define _LEN_862D39AA 59
+#define _T_LEN_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_ _T_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_, _LEN_862D39AA
+#define _DEC_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_( STR ) mx::CStringDecoder::Decode( _T_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_, _LEN_862D39AA, STR )
+#define _DEC_S_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_ mx::CStringDecoder::DecodeToString( _T_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_, _LEN_862D39AA )
+#define _DEC_WS_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_ mx::CStringDecoder::DecodeToWString( _T_862D39AA_The_resource_section_is_the_last_section__so_it_grows_from_, _LEN_862D39AA )
+
+//  bytes.  No other section moves.
+
+#define _T_0D65C301__bytes___No_other_section_moves_ "\xA8\x30\x49\x0F\xF7\x3C\xBC\xE7\xF0\x16\x38\xEE\x01\x0F\x2F\xED\x40\xF0\x0E\xF7\x2C\x02\x30\x3F\x36\xE9\x3B\x01\x11\x2C\xFB\xFC"
+#define _LEN_0D65C301 32
+#define _T_LEN_0D65C301__bytes___No_other_section_moves_ _T_0D65C301__bytes___No_other_section_moves_, _LEN_0D65C301
+#define _DEC_0D65C301__bytes___No_other_section_moves_( STR ) mx::CStringDecoder::Decode( _T_0D65C301__bytes___No_other_section_moves_, _LEN_0D65C301, STR )
+#define _DEC_S_0D65C301__bytes___No_other_section_moves_ mx::CStringDecoder::DecodeToString( _T_0D65C301__bytes___No_other_section_moves_, _LEN_0D65C301 )
+#define _DEC_WS_0D65C301__bytes___No_other_section_moves_ mx::CStringDecoder::DecodeToWString( _T_0D65C301__bytes___No_other_section_moves_, _LEN_0D65C301 )
+
+//   Data after the sections (
+
+#define _T_1803A0A8___Data_after_the_sections__ "\xA8\xEE\x14\xFC\x06\x2A\xAE\x28\x36\x3C\x2E\x40\xB2\x0F\x2F\xED\xEE\x43\x00\xF5\x3D\xF7\x36\x3E\x3B\xE9\xF6"
+#define _LEN_1803A0A8 27
+#define _T_LEN_1803A0A8___Data_after_the_sections__ _T_1803A0A8___Data_after_the_sections__, _LEN_1803A0A8
+#define _DEC_1803A0A8___Data_after_the_sections__( STR ) mx::CStringDecoder::Decode( _T_1803A0A8___Data_after_the_sections__, _LEN_1803A0A8, STR )
+#define _DEC_S_1803A0A8___Data_after_the_sections__ mx::CStringDecoder::DecodeToString( _T_1803A0A8___Data_after_the_sections__, _LEN_1803A0A8 )
+#define _DEC_WS_1803A0A8___Data_after_the_sections__ mx::CStringDecoder::DecodeToWString( _T_1803A0A8___Data_after_the_sections__, _LEN_1803A0A8 )
+
+//  bytes) moves with the end of the file.
+
+#define _T_0E928625__bytes__moves_with_the_end_of_the_file_ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xE7\x3D\x37\x3F\x33\x05\xBB\x3E\xF1\x42\x38\xBB\x06\x31\xF3\xE7\x35\x36\x2D\xEE\x01\x01\xE7\xFC\x36\x35\xBB\xF8\x32\xFA\x2C\xFE"
+#define _LEN_0E928625 39
+#define _T_LEN_0E928625__bytes__moves_with_the_end_of_the_file_ _T_0E928625__bytes__moves_with_the_end_of_the_file_, _LEN_0E928625
+#define _DEC_0E928625__bytes__moves_with_the_end_of_the_file_( STR ) mx::CStringDecoder::Decode( _T_0E928625__bytes__moves_with_the_end_of_the_file_, _LEN_0E928625, STR )
+#define _DEC_S_0E928625__bytes__moves_with_the_end_of_the_file_ mx::CStringDecoder::DecodeToString( _T_0E928625__bytes__moves_with_the_end_of_the_file_, _LEN_0E928625 )
+#define _DEC_WS_0E928625__bytes__moves_with_the_end_of_the_file_ mx::CStringDecoder::DecodeToWString( _T_0E928625__bytes__moves_with_the_end_of_the_file_, _LEN_0E928625 )
+
+//   The certificate table (Authenticode signature) is removed.
+
+#define _T_40FDC659___The_certificate_table__Authenticode_signature__is_removed_ "\xA8\xEE\x24\x03\xF7\xE9\xF1\x2C\x42\x3C\x32\x34\xFB\xFE\x28\xFC\x33\xF0\x0F\xF3\x2B\xFA\x2C\xF0\xF0\x0A\x43\x06\x03\x2C\xF6\x42\x39\xFE\x01\x2D\xF3\xE7\x43\x31\x30\x3C\xF3\x0F\x3C\xFA\x33\xF9\xBB\xFB\x3C\xAE\x39\x35\x35\x38\x44\xF7\xFF\xF5"
+#define _LEN_40FDC659 60
+#define _T_LEN_40FDC659___The_certificate_table__Authenticode_signature__is_removed_ _T_40FDC659___The_certificate_table__Authenticode_signature__is_removed_, _LEN_40FDC659
+#define _DEC_40FDC659___The_certificate_table__Authenticode_signature__is_removed_( STR ) mx::CStringDecoder::Decode( _T_40FDC659___The_certificate_table__Authenticode_signature__is_removed_, _LEN_40FDC659, STR )
+#define _DEC_S_40FDC659___The_certificate_table__Authenticode_signature__is_removed_ mx::CStringDecoder::DecodeToString( _T_40FDC659___The_certificate_table__Authenticode_signature__is_removed_, _LEN_40FDC659 )
+#define _DEC_WS_40FDC659___The_certificate_table__Authenticode_signature__is_removed_ mx::CStringDecoder::DecodeToWString( _T_40FDC659___The_certificate_table__Authenticode_signature__is_removed_, _LEN_40FDC659 )
+
+//  bytes) does not fit in the resource section, the resource section is not the last section, and the headers have no room for another section header.  Moving the other sections is not supported.
+
+#define _T_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xE7\x34\x37\x2E\x41\xB2\x09\x36\xFC\xEE\x36\x04\x06\xE9\xF7\x35\xF0\x3C\x31\x33\xB2\x0D\x2C\xFB\x3D\x45\x0D\xF5\x2E\xAE\x3A\x35\x2B\x3D\x37\x01\x09\xF3\xA8\x42\x38\x00\xB2\x3B\xF3\x3A\x3F\x3D\x3B\x31\xF7\xBB\x3A\xED\x31\x44\x04\x01\x37\xAE\x30\x43\xE8\x37\x3D\x06\xBB\x3B\xF0\x33\xF0\x07\xF3\x3C\x02\xE7\x43\x2D\x2C\x42\xFB\x0A\x35\xB4\xEE\x31\x09\xF6\xE9\x02\x2F\x35\xE8\x31\x33\xF3\xFF\x2C\xFA\x41\xF0\x03\xF3\x3F\xF3\xE7\x3E\x37\xE9\x40\x01\x0A\x34\xA8\x34\x3F\x0D\xB2\x2A\xFC\x36\x44\x30\x2E\x40\xB2\x0E\x2C\xEB\x42\x39\x0A\x00\xE9\xF6\x2C\x31\x2C\x2E\x40\xC0\xBB\xE7\xD5\x3D\x46\x04\x00\x30\xAE\x3B\x38\x2D\xE9\x3D\x06\x03\x2C\xFA\xEE\x43\x00\xF5\x3D\xF7\x36\x3E\x3B\xE9\x37\x05\xBB\x35\xF7\x42\xF0\x0E\x07\x39\xFE\x36\x42\x3C\x2E\x32\xC0"
+#define _LEN_F030EE89 193
+#define _T_LEN_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_ _T_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_, _LEN_F030EE89
+#define _DEC_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_( STR ) mx::CStringDecoder::Decode( _T_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_, _LEN_F030EE89, STR )
+#define _DEC_S_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_ mx::CStringDecoder::DecodeToString( _T_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_, _LEN_F030EE89 )
+#define _DEC_WS_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_ mx::CStringDecoder::DecodeToWString( _T_F030EE89__bytes__does_not_fit_in_the_resource_section__the_resource_section_is_not_the_last_section__and_the_headers_have_no_room_for_another_section_header___Moving_the_other_sections_is_not_supported_, _LEN_F030EE89 )
+
+// A new section would exceed the 4 GB limit of the image.
+
+#define _T_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_ "\xC9\xEE\x3E\x00\x09\xE9\x01\x2C\x33\x3C\x32\x3D\x00\xBB\x3E\xF7\x43\x3C\xFF\xB2\x2E\x06\x2A\x35\x2D\x2D\xEE\x06\x03\x2C\xA8\x02\xF0\xE2\xD4\xE9\xFA\x30\x3D\x31\x3D\xEE\x01\x01\xE7\xFC\x36\x35\xBB\xFB\x36\xEF\x2E\x35\xF6"
+#define _LEN_F6289263 55
+#define _T_LEN_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_ _T_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_, _LEN_F6289263
+#define _DEC_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_( STR ) mx::CStringDecoder::Decode( _T_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_, _LEN_F6289263, STR )
+#define _DEC_S_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_ mx::CStringDecoder::DecodeToString( _T_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_, _LEN_F6289263 )
+#define _DEC_WS_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_ mx::CStringDecoder::DecodeToWString( _T_F6289263_A_new_section_would_exceed_the_4_GB_limit_of_the_image_, _LEN_F6289263 )
+
+//  bytes) is written to a new section (.rsrc2) at RVA 
+
+#define _T_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xE7\x39\x3B\xE9\x45\x04\x04\x3B\xFC\x33\x3E\xBB\x06\x38\xAE\x28\xF0\x36\x2E\x45\xB2\x0E\x2C\xEB\x42\x39\x0A\x00\xE9\xB6\xF5\x42\x3B\x3B\x31\xC4\xC4\xE7\xE9\x42\xF0\xED\xE8\x0A\xAE"
+#define _LEN_1F14FA7B 52
+#define _T_LEN_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_ _T_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_, _LEN_1F14FA7B
+#define _DEC_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_( STR ) mx::CStringDecoder::Decode( _T_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_, _LEN_1F14FA7B, STR )
+#define _DEC_S_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_ mx::CStringDecoder::DecodeToString( _T_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_, _LEN_1F14FA7B )
+#define _DEC_WS_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_ mx::CStringDecoder::DecodeToWString( _T_1F14FA7B__bytes__is_written_to_a_new_section___rsrc2__at_RVA_, _LEN_1F14FA7B )
+
+// .  The old resource bytes stay in the file, unused.
+
+#define _T_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_ "\xB6\xEE\xF0\xEF\xFA\x2E\xAE\x36\x3C\x2C\xE9\x40\xF7\x0E\x36\xFD\x40\x33\x00\xB2\x2B\x07\x3B\x35\x3B\xE9\x41\x06\xFC\x40\xA8\x37\x3E\xBB\x06\x31\xF3\xE7\x36\x31\x35\x33\xBE\xBB\x3C\xF6\x43\x43\x00\xF6\xF7"
+#define _LEN_A82B7A7E 51
+#define _T_LEN_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_ _T_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_, _LEN_A82B7A7E
+#define _DEC_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_( STR ) mx::CStringDecoder::Decode( _T_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_, _LEN_A82B7A7E, STR )
+#define _DEC_S_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_ mx::CStringDecoder::DecodeToString( _T_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_, _LEN_A82B7A7E )
+#define _DEC_WS_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_ mx::CStringDecoder::DecodeToWString( _T_A82B7A7E____The_old_resource_bytes_stay_in_the_file__unused_, _LEN_A82B7A7E )
+
+//  bytes) moves to the end of the file.
+
+#define _T_B9378938__bytes__moves_to_the_end_of_the_file_ "\xA8\x30\x49\x0F\xF7\x3C\xB7\xE7\x3D\x37\x3F\x33\x05\xBB\x3B\xF7\xEE\x44\x03\xF7\xE9\xF3\x35\x34\xE8\x38\x34\xB2\x0F\x2F\xED\xEE\x36\x04\xFE\x2E\xBC"
+#define _LEN_B9378938 37
+#define _T_LEN_B9378938__bytes__moves_to_the_end_of_the_file_ _T_B9378938__bytes__moves_to_the_end_of_the_file_, _LEN_B9378938
+#define _DEC_B9378938__bytes__moves_to_the_end_of_the_file_( STR ) mx::CStringDecoder::Decode( _T_B9378938__bytes__moves_to_the_end_of_the_file_, _LEN_B9378938, STR )
+#define _DEC_S_B9378938__bytes__moves_to_the_end_of_the_file_ mx::CStringDecoder::DecodeToString( _T_B9378938__bytes__moves_to_the_end_of_the_file_, _LEN_B9378938 )
+#define _DEC_WS_B9378938__bytes__moves_to_the_end_of_the_file_ mx::CStringDecoder::DecodeToWString( _T_B9378938__bytes__moves_to_the_end_of_the_file_, _LEN_B9378938 )
+
+// The file is too large for a resource.
+
+#define _T_DD10EF5E_The_file_is_too_large_for_a_resource_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x06\x0A\x36\xA8\x3A\x31\x0D\xF9\x2E\xAE\x2D\x3F\x3A\xE9\x2F\xB2\x0D\x2C\xFB\x3D\x45\x0D\xF5\x2E\xBC"
+#define _LEN_DD10EF5E 37
+#define _T_LEN_DD10EF5E_The_file_is_too_large_for_a_resource_ _T_DD10EF5E_The_file_is_too_large_for_a_resource_, _LEN_DD10EF5E
+#define _DEC_DD10EF5E_The_file_is_too_large_for_a_resource_( STR ) mx::CStringDecoder::Decode( _T_DD10EF5E_The_file_is_too_large_for_a_resource_, _LEN_DD10EF5E, STR )
+#define _DEC_S_DD10EF5E_The_file_is_too_large_for_a_resource_ mx::CStringDecoder::DecodeToString( _T_DD10EF5E_The_file_is_too_large_for_a_resource_, _LEN_DD10EF5E )
+#define _DEC_WS_DD10EF5E_The_file_is_too_large_for_a_resource_ mx::CStringDecoder::DecodeToWString( _T_DD10EF5E_The_file_is_too_large_for_a_resource_, _LEN_DD10EF5E )
+
+// The BMP file is not valid.
+
+#define _T_091FF44D_The_BMP_file_is_not_valid_ "\xDC\x36\x35\xBB\xD4\x16\xDE\xE7\x36\x31\x35\x33\xB2\x04\x3A\xA8\x3C\x3F\x0F\xB2\x3F\xEF\x33\x39\x2C\xF7"
+#define _LEN_091FF44D 26
+#define _T_LEN_091FF44D_The_BMP_file_is_not_valid_ _T_091FF44D_The_BMP_file_is_not_valid_, _LEN_091FF44D
+#define _DEC_091FF44D_The_BMP_file_is_not_valid_( STR ) mx::CStringDecoder::Decode( _T_091FF44D_The_BMP_file_is_not_valid_, _LEN_091FF44D, STR )
+#define _DEC_S_091FF44D_The_BMP_file_is_not_valid_ mx::CStringDecoder::DecodeToString( _T_091FF44D_The_BMP_file_is_not_valid_, _LEN_091FF44D )
+#define _DEC_WS_091FF44D_The_BMP_file_is_not_valid_ mx::CStringDecoder::DecodeToWString( _T_091FF44D_The_BMP_file_is_not_valid_, _LEN_091FF44D )
+
+// The file is neither a BMP file nor a DIB.
+
+#define _T_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x00\x30\xFC\x36\x35\x0D\xB2\x2A\xAE\x09\x1D\x18\xE9\x34\xFB\x07\x2C\xA8\x3C\x3F\x0D\xB2\x2A\xAE\x0B\x19\x0A\xF7"
+#define _LEN_69BF2B7C 41
+#define _T_LEN_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_ _T_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_, _LEN_69BF2B7C
+#define _DEC_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_( STR ) mx::CStringDecoder::Decode( _T_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_, _LEN_69BF2B7C, STR )
+#define _DEC_S_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_ mx::CStringDecoder::DecodeToString( _T_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_, _LEN_69BF2B7C )
+#define _DEC_WS_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_ mx::CStringDecoder::DecodeToWString( _T_69BF2B7C_The_file_is_neither_a_BMP_file_nor_a_DIB_, _LEN_69BF2B7C )
+
+// String-table blocks must have a numeric ID.
+
+#define _T_747738BC_String_table_blocks_must_have_a_numeric_ID_ "\xDB\x42\x42\x04\x00\x30\xBB\x3B\x31\x2A\x35\x33\xB2\xFD\x33\xF7\x31\x3B\x0E\xB2\x36\x03\x3A\x44\xE8\x31\x2F\x08\x00\xE7\xE9\xEE\x3E\x10\xFF\x2E\x00\x30\x33\xE8\x12\x12\xC0"
+#define _LEN_747738BC 43
+#define _T_LEN_747738BC_String_table_blocks_must_have_a_numeric_ID_ _T_747738BC_String_table_blocks_must_have_a_numeric_ID_, _LEN_747738BC
+#define _DEC_747738BC_String_table_blocks_must_have_a_numeric_ID_( STR ) mx::CStringDecoder::Decode( _T_747738BC_String_table_blocks_must_have_a_numeric_ID_, _LEN_747738BC, STR )
+#define _DEC_S_747738BC_String_table_blocks_must_have_a_numeric_ID_ mx::CStringDecoder::DecodeToString( _T_747738BC_String_table_blocks_must_have_a_numeric_ID_, _LEN_747738BC )
+#define _DEC_WS_747738BC_String_table_blocks_must_have_a_numeric_ID_ mx::CStringDecoder::DecodeToWString( _T_747738BC_String_table_blocks_must_have_a_numeric_ID_, _LEN_747738BC )
+
+// The file is neither a CSV file nor a binary string-table block.
+
+#define _T_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x00\x30\xFC\x36\x35\x0D\xB2\x2A\xAE\x0A\x23\x1E\xE9\x34\xFB\x07\x2C\xA8\x3C\x3F\x0D\xB2\x2A\xAE\x29\x39\x36\x2A\x40\x0B\xBB\x3A\xFC\x40\x39\x09\xF9\xF6\x02\x28\x32\x34\x2E\xEE\xF4\x07\x36\xEB\x39\xFE"
+#define _LEN_1847CFA6 63
+#define _T_LEN_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_ _T_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_, _LEN_1847CFA6
+#define _DEC_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_( STR ) mx::CStringDecoder::Decode( _T_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_, _LEN_1847CFA6, STR )
+#define _DEC_S_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_ mx::CStringDecoder::DecodeToString( _T_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_, _LEN_1847CFA6 )
+#define _DEC_WS_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_ mx::CStringDecoder::DecodeToWString( _T_1847CFA6_The_file_is_neither_a_CSV_file_nor_a_binary_string_table_block_, _LEN_1847CFA6 )
+
+// The file is neither a CUR file nor a cursor image.
+
+#define _T_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x00\x30\xFC\x36\x35\x0D\xB2\x2A\xAE\x0A\x25\x1A\xE9\x34\xFB\x07\x2C\xA8\x3C\x3F\x0D\xB2\x2A\xAE\x2A\x45\x3A\x3C\x3D\x04\xBB\x30\xF5\x2F\x37\x00\xC0"
+#define _LEN_78F65351 50
+#define _T_LEN_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_ _T_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_, _LEN_78F65351
+#define _DEC_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_( STR ) mx::CStringDecoder::Decode( _T_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_, _LEN_78F65351, STR )
+#define _DEC_S_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_ mx::CStringDecoder::DecodeToString( _T_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_, _LEN_78F65351 )
+#define _DEC_WS_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_ mx::CStringDecoder::DecodeToWString( _T_78F65351_The_file_is_neither_a_CUR_file_nor_a_cursor_image_, _LEN_78F65351 )
+
+// The file is neither an ICO file nor an icon image.
+
+#define _T_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x00\x00\x30\xFC\x36\x35\x0D\xB2\x2A\xFC\xE7\x19\x0B\x18\xEE\xF8\x04\x33\xED\xEE\x3E\x0A\x04\xE9\xEF\x35\xF0\x31\x2C\x3D\x00\xBB\x30\xF5\x2F\x37\x00\xC0"
+#define _LEN_8F68323D 50
+#define _T_LEN_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_ _T_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_, _LEN_8F68323D
+#define _DEC_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_( STR ) mx::CStringDecoder::Decode( _T_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_, _LEN_8F68323D, STR )
+#define _DEC_S_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_ mx::CStringDecoder::DecodeToString( _T_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_, _LEN_8F68323D )
+#define _DEC_WS_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_ mx::CStringDecoder::DecodeToWString( _T_8F68323D_The_file_is_neither_an_ICO_file_nor_an_icon_image_, _LEN_8F68323D )
+
+// There are no free image IDs.
+
+#define _T_F07AE70F_There_are_no_free_image_IDs_ "\xDC\x36\x35\x0D\xF7\xE9\xEF\x39\x35\xE8\x37\x3D\xB2\x01\x39\xED\x33\xF0\x04\xFF\x2A\xF5\x2C\xF0\x11\x0D\x41\xC0"
+#define _LEN_F07AE70F 28
+#define _T_LEN_F07AE70F_There_are_no_free_image_IDs_ _T_F07AE70F_There_are_no_free_image_IDs_, _LEN_F07AE70F
+#define _DEC_F07AE70F_There_are_no_free_image_IDs_( STR ) mx::CStringDecoder::Decode( _T_F07AE70F_There_are_no_free_image_IDs_, _LEN_F07AE70F, STR )
+#define _DEC_S_F07AE70F_There_are_no_free_image_IDs_ mx::CStringDecoder::DecodeToString( _T_F07AE70F_There_are_no_free_image_IDs_, _LEN_F07AE70F )
+#define _DEC_WS_F07AE70F_There_are_no_free_image_IDs_ mx::CStringDecoder::DecodeToWString( _T_F07AE70F_There_are_no_free_image_IDs_, _LEN_F07AE70F )
+
+// combobox
+
+#define _T_858D0AE9_combobox "\xEB\x3D\x3D\xFD\x01\x2B\xFD\x3F"
+#define _LEN_858D0AE9 8
+#define _T_LEN_858D0AE9_combobox _T_858D0AE9_combobox, _LEN_858D0AE9
+#define _DEC_858D0AE9_combobox( STR ) mx::CStringDecoder::Decode( _T_858D0AE9_combobox, _LEN_858D0AE9, STR )
+#define _DEC_S_858D0AE9_combobox mx::CStringDecoder::DecodeToString( _T_858D0AE9_combobox, _LEN_858D0AE9 )
+#define _DEC_WS_858D0AE9_combobox mx::CStringDecoder::DecodeToWString( _T_858D0AE9_combobox, _LEN_858D0AE9 )
+
+// Missing #
+
+#define _T_63E6E3CE_Missing__ "\xD5\x37\x43\x0E\xFB\x37\xF5\xE7\xF3"
+#define _LEN_63E6E3CE 9
+#define _T_LEN_63E6E3CE_Missing__ _T_63E6E3CE_Missing__, _LEN_63E6E3CE
+#define _DEC_63E6E3CE_Missing__( STR ) mx::CStringDecoder::Decode( _T_63E6E3CE_Missing__, _LEN_63E6E3CE, STR )
+#define _DEC_S_63E6E3CE_Missing__ mx::CStringDecoder::DecodeToString( _T_63E6E3CE_Missing__, _LEN_63E6E3CE )
+#define _DEC_WS_63E6E3CE_Missing__ mx::CStringDecoder::DecodeToWString( _T_63E6E3CE_Missing__, _LEN_63E6E3CE )
+
+// The group has no images.
+
+#define _T_2C552A5F_The_group_has_no_images_ "\xDC\x36\x35\xBB\xF9\x3B\xFD\x3C\x40\xE8\x31\x2F\x05\xBB\x35\xF7\xEE\x39\x08\xF3\x30\xF3\x3A\xFE"
+#define _LEN_2C552A5F 24
+#define _T_LEN_2C552A5F_The_group_has_no_images_ _T_2C552A5F_The_group_has_no_images_, _LEN_2C552A5F
+#define _DEC_2C552A5F_The_group_has_no_images_( STR ) mx::CStringDecoder::Decode( _T_2C552A5F_The_group_has_no_images_, _LEN_2C552A5F, STR )
+#define _DEC_S_2C552A5F_The_group_has_no_images_ mx::CStringDecoder::DecodeToString( _T_2C552A5F_The_group_has_no_images_, _LEN_2C552A5F )
+#define _DEC_WS_2C552A5F_The_group_has_no_images_ mx::CStringDecoder::DecodeToWString( _T_2C552A5F_The_group_has_no_images_, _LEN_2C552A5F )
+
+// The bitmap header is not supported.
+
+#define _T_211A6A5D_The_bitmap_header_is_not_supported_ "\xDC\x36\x35\xBB\xF4\x32\x02\x34\x31\x38\xE9\x36\xF7\xFC\x2B\xED\x40\xF0\x04\x05\xE9\xFC\x36\x44\xE8\x3C\x43\x02\x0B\x36\xFA\x42\x35\xFF\xC0"
+#define _LEN_211A6A5D 35
+#define _T_LEN_211A6A5D_The_bitmap_header_is_not_supported_ _T_211A6A5D_The_bitmap_header_is_not_supported_, _LEN_211A6A5D
+#define _DEC_211A6A5D_The_bitmap_header_is_not_supported_( STR ) mx::CStringDecoder::Decode( _T_211A6A5D_The_bitmap_header_is_not_supported_, _LEN_211A6A5D, STR )
+#define _DEC_S_211A6A5D_The_bitmap_header_is_not_supported_ mx::CStringDecoder::DecodeToString( _T_211A6A5D_The_bitmap_header_is_not_supported_, _LEN_211A6A5D )
+#define _DEC_WS_211A6A5D_The_bitmap_header_is_not_supported_ mx::CStringDecoder::DecodeToWString( _T_211A6A5D_The_bitmap_header_is_not_supported_, _LEN_211A6A5D )
+
+// The pixel data is incomplete or uses an unsupported compression.
+
+#define _T_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_ "\xDC\x36\x35\xBB\x02\x32\x06\x2C\x3C\xE8\x2D\x2F\x06\xFC\xE7\xF1\x41\xF0\x04\x00\x2C\xFD\x34\x40\x34\x2E\x42\xF7\xBB\x36\xFA\xEE\x45\x0E\xF7\x3C\xAE\x28\x3E\xE8\x3E\x3C\x05\x10\x37\xF8\x3D\x42\x0F\xF7\x2D\xAE\x2A\x3F\x35\x39\x40\xF7\x0E\x3A\xF1\x3D\x3E\xC9"
+#define _LEN_BE946E90 64
+#define _T_LEN_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_ _T_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_, _LEN_BE946E90
+#define _DEC_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_( STR ) mx::CStringDecoder::Decode( _T_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_, _LEN_BE946E90, STR )
+#define _DEC_S_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_ mx::CStringDecoder::DecodeToString( _T_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_, _LEN_BE946E90 )
+#define _DEC_WS_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_ mx::CStringDecoder::DecodeToWString( _T_BE946E90_The_pixel_data_is_incomplete_or_uses_an_unsupported_compression_, _LEN_BE946E90 )
+
+// The resource has no bytes.
+
+#define _T_F2488DC3_The_resource_has_no_bytes_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\xB2\x03\x28\xFB\xEE\x3E\x0A\xB2\x2B\x07\x3B\x35\x3B\xF7"
+#define _LEN_F2488DC3 26
+#define _T_LEN_F2488DC3_The_resource_has_no_bytes_ _T_F2488DC3_The_resource_has_no_bytes_, _LEN_F2488DC3
+#define _DEC_F2488DC3_The_resource_has_no_bytes_( STR ) mx::CStringDecoder::Decode( _T_F2488DC3_The_resource_has_no_bytes_, _LEN_F2488DC3, STR )
+#define _DEC_S_F2488DC3_The_resource_has_no_bytes_ mx::CStringDecoder::DecodeToString( _T_F2488DC3_The_resource_has_no_bytes_, _LEN_F2488DC3 )
+#define _DEC_WS_F2488DC3_The_resource_has_no_bytes_ mx::CStringDecoder::DecodeToWString( _T_F2488DC3_The_resource_has_no_bytes_, _LEN_F2488DC3 )
+
+// The menu has no items.
+
+#define _T_AB60082B_The_menu_has_no_items_ "\xDC\x36\x35\xBB\xFF\x2E\xFC\x3C\xF0\x30\x2A\x41\xB2\x09\x36\xA8\x37\x44\x00\xFF\x3C\xBC"
+#define _LEN_AB60082B 22
+#define _T_LEN_AB60082B_The_menu_has_no_items_ _T_AB60082B_The_menu_has_no_items_, _LEN_AB60082B
+#define _DEC_AB60082B_The_menu_has_no_items_( STR ) mx::CStringDecoder::Decode( _T_AB60082B_The_menu_has_no_items_, _LEN_AB60082B, STR )
+#define _DEC_S_AB60082B_The_menu_has_no_items_ mx::CStringDecoder::DecodeToString( _T_AB60082B_The_menu_has_no_items_, _LEN_AB60082B )
+#define _DEC_WS_AB60082B_The_menu_has_no_items_ mx::CStringDecoder::DecodeToWString( _T_AB60082B_The_menu_has_no_items_, _LEN_AB60082B )
+
+// button
+
+#define _T_3A06AC3D_button "\xEA\x43\x44\x0F\x01\x37"
+#define _LEN_3A06AC3D 6
+#define _T_LEN_3A06AC3D_button _T_3A06AC3D_button, _LEN_3A06AC3D
+#define _DEC_3A06AC3D_button( STR ) mx::CStringDecoder::Decode( _T_3A06AC3D_button, _LEN_3A06AC3D, STR )
+#define _DEC_S_3A06AC3D_button mx::CStringDecoder::DecodeToString( _T_3A06AC3D_button, _LEN_3A06AC3D )
+#define _DEC_WS_3A06AC3D_button mx::CStringDecoder::DecodeToWString( _T_3A06AC3D_button, _LEN_3A06AC3D )
+
+// edit
+
+#define _T_8135DE1A_edit "\xED\x32\x39\x0F"
+#define _LEN_8135DE1A 4
+#define _T_LEN_8135DE1A_edit _T_8135DE1A_edit, _LEN_8135DE1A
+#define _DEC_8135DE1A_edit( STR ) mx::CStringDecoder::Decode( _T_8135DE1A_edit, _LEN_8135DE1A, STR )
+#define _DEC_S_8135DE1A_edit mx::CStringDecoder::DecodeToString( _T_8135DE1A_edit, _LEN_8135DE1A )
+#define _DEC_WS_8135DE1A_edit mx::CStringDecoder::DecodeToWString( _T_8135DE1A_edit, _LEN_8135DE1A )
+
+// richedit
+
+#define _T_122A00CC_richedit "\xFA\x37\x33\x03\xF7\x2D\xF7\x3B"
+#define _LEN_122A00CC 8
+#define _T_LEN_122A00CC_richedit _T_122A00CC_richedit, _LEN_122A00CC
+#define _DEC_122A00CC_richedit( STR ) mx::CStringDecoder::Decode( _T_122A00CC_richedit, _LEN_122A00CC, STR )
+#define _DEC_S_122A00CC_richedit mx::CStringDecoder::DecodeToString( _T_122A00CC_richedit, _LEN_122A00CC )
+#define _DEC_WS_122A00CC_richedit mx::CStringDecoder::DecodeToWString( _T_122A00CC_richedit, _LEN_122A00CC )
+
+// static
+
+#define _T_80C02825_static "\xFB\x42\x31\x0F\xFB\x2C"
+#define _LEN_80C02825 6
+#define _T_LEN_80C02825_static _T_80C02825_static, _LEN_80C02825
+#define _DEC_80C02825_static( STR ) mx::CStringDecoder::Decode( _T_80C02825_static, _LEN_80C02825, STR )
+#define _DEC_S_80C02825_static mx::CStringDecoder::DecodeToString( _T_80C02825_static, _LEN_80C02825 )
+#define _DEC_WS_80C02825_static mx::CStringDecoder::DecodeToWString( _T_80C02825_static, _LEN_80C02825 )
+
+// Icon 
+
+#define _T_39C97F34_Icon_ "\xD1\x31\x3F\x09\xB2"
+#define _LEN_39C97F34 5
+#define _T_LEN_39C97F34_Icon_ _T_39C97F34_Icon_, _LEN_39C97F34
+#define _DEC_39C97F34_Icon_( STR ) mx::CStringDecoder::Decode( _T_39C97F34_Icon_, _LEN_39C97F34, STR )
+#define _DEC_S_39C97F34_Icon_ mx::CStringDecoder::DecodeToString( _T_39C97F34_Icon_, _LEN_39C97F34 )
+#define _DEC_WS_39C97F34_Icon_ mx::CStringDecoder::DecodeToWString( _T_39C97F34_Icon_, _LEN_39C97F34 )
+
+// Bitmap 
+
+#define _T_F9597444_Bitmap_ "\xCA\x37\x44\x08\xF3\x39\xAE"
+#define _LEN_F9597444 7
+#define _T_LEN_F9597444_Bitmap_ _T_F9597444_Bitmap_, _LEN_F9597444
+#define _DEC_F9597444_Bitmap_( STR ) mx::CStringDecoder::Decode( _T_F9597444_Bitmap_, _LEN_F9597444, STR )
+#define _DEC_S_F9597444_Bitmap_ mx::CStringDecoder::DecodeToString( _T_F9597444_Bitmap_, _LEN_F9597444 )
+#define _DEC_WS_F9597444_Bitmap_ mx::CStringDecoder::DecodeToWString( _T_F9597444_Bitmap_, _LEN_F9597444 )
+
+// listbox
+
+#define _T_53469B81_listbox "\xF4\x37\x43\x0F\xF4\x38\x06"
+#define _LEN_53469B81 7
+#define _T_LEN_53469B81_listbox _T_53469B81_listbox, _LEN_53469B81
+#define _DEC_53469B81_listbox( STR ) mx::CStringDecoder::Decode( _T_53469B81_listbox, _LEN_53469B81, STR )
+#define _DEC_S_53469B81_listbox mx::CStringDecoder::DecodeToString( _T_53469B81_listbox, _LEN_53469B81 )
+#define _DEC_WS_53469B81_listbox mx::CStringDecoder::DecodeToWString( _T_53469B81_listbox, _LEN_53469B81 )
+
+// syslistview32
+
+#define _T_FF29DEA1_syslistview32 "\xFB\x47\x43\x07\xFB\x3C\x02\x3D\x39\x2D\x40\x01\xC4"
+#define _LEN_FF29DEA1 13
+#define _T_LEN_FF29DEA1_syslistview32 _T_FF29DEA1_syslistview32, _LEN_FF29DEA1
+#define _DEC_FF29DEA1_syslistview32( STR ) mx::CStringDecoder::Decode( _T_FF29DEA1_syslistview32, _LEN_FF29DEA1, STR )
+#define _DEC_S_FF29DEA1_syslistview32 mx::CStringDecoder::DecodeToString( _T_FF29DEA1_syslistview32, _LEN_FF29DEA1 )
+#define _DEC_WS_FF29DEA1_syslistview32 mx::CStringDecoder::DecodeToWString( _T_FF29DEA1_syslistview32, _LEN_FF29DEA1 )
+
+// systreeview32
+
+#define _T_9EB86CC7_systreeview32 "\xFB\x47\x43\x0F\x04\x2E\xF3\x3D\x39\x2D\x40\x01\xC4"
+#define _LEN_9EB86CC7 13
+#define _T_LEN_9EB86CC7_systreeview32 _T_9EB86CC7_systreeview32, _LEN_9EB86CC7
+#define _DEC_9EB86CC7_systreeview32( STR ) mx::CStringDecoder::Decode( _T_9EB86CC7_systreeview32, _LEN_9EB86CC7, STR )
+#define _DEC_S_9EB86CC7_systreeview32 mx::CStringDecoder::DecodeToString( _T_9EB86CC7_systreeview32, _LEN_9EB86CC7 )
+#define _DEC_WS_9EB86CC7_systreeview32 mx::CStringDecoder::DecodeToWString( _T_9EB86CC7_systreeview32, _LEN_9EB86CC7 )
+
+// scrollbar
+
+#define _T_579AB724_scrollbar "\xFB\x31\x42\x0A\xFE\x35\xF0\x28\x42"
+#define _LEN_579AB724 9
+#define _T_LEN_579AB724_scrollbar _T_579AB724_scrollbar, _LEN_579AB724
+#define _DEC_579AB724_scrollbar( STR ) mx::CStringDecoder::Decode( _T_579AB724_scrollbar, _LEN_579AB724, STR )
+#define _DEC_S_579AB724_scrollbar mx::CStringDecoder::DecodeToString( _T_579AB724_scrollbar, _LEN_579AB724 )
+#define _DEC_WS_579AB724_scrollbar mx::CStringDecoder::DecodeToWString( _T_579AB724_scrollbar, _LEN_579AB724 )
+
+// msctls_progress32
+
+#define _T_B93E1F46_msctls_progress32 "\xF5\x41\x33\x0F\xFE\x3C\xED\x37\x42\x37\x30\x40\xF7\x0E\x3A\xBB\x00"
+#define _LEN_B93E1F46 17
+#define _T_LEN_B93E1F46_msctls_progress32 _T_B93E1F46_msctls_progress32, _LEN_B93E1F46
+#define _DEC_B93E1F46_msctls_progress32( STR ) mx::CStringDecoder::Decode( _T_B93E1F46_msctls_progress32, _LEN_B93E1F46, STR )
+#define _DEC_S_B93E1F46_msctls_progress32 mx::CStringDecoder::DecodeToString( _T_B93E1F46_msctls_progress32, _LEN_B93E1F46 )
+#define _DEC_WS_B93E1F46_msctls_progress32 mx::CStringDecoder::DecodeToWString( _T_B93E1F46_msctls_progress32, _LEN_B93E1F46 )
+
+// Only 
+
+#define _T_43266886_Only_ "\xD7\x3C\x3C\x14\xB2"
+#define _LEN_43266886 5
+#define _T_LEN_43266886_Only_ _T_43266886_Only_, _LEN_43266886
+#define _DEC_43266886_Only_( STR ) mx::CStringDecoder::Decode( _T_43266886_Only_, _LEN_43266886, STR )
+#define _DEC_S_43266886_Only_ mx::CStringDecoder::DecodeToString( _T_43266886_Only_, _LEN_43266886 )
+#define _DEC_WS_43266886_Only_ mx::CStringDecoder::DecodeToWString( _T_43266886_Only_, _LEN_43266886 )
+
+//  controls could be read.
+
+#define _T_34B6AEDA__controls_could_be_read_ "\xA8\x31\x3F\x09\x06\x3B\xFD\x33\x43\xE8\x2C\x3D\x07\x07\x2B\xA8\x30\x35\xBB\x04\x2E\xEF\x2B\xFE"
+#define _LEN_34B6AEDA 24
+#define _T_LEN_34B6AEDA__controls_could_be_read_ _T_34B6AEDA__controls_could_be_read_, _LEN_34B6AEDA
+#define _DEC_34B6AEDA__controls_could_be_read_( STR ) mx::CStringDecoder::Decode( _T_34B6AEDA__controls_could_be_read_, _LEN_34B6AEDA, STR )
+#define _DEC_S_34B6AEDA__controls_could_be_read_ mx::CStringDecoder::DecodeToString( _T_34B6AEDA__controls_could_be_read_, _LEN_34B6AEDA )
+#define _DEC_WS_34B6AEDA__controls_could_be_read_ mx::CStringDecoder::DecodeToWString( _T_34B6AEDA__controls_could_be_read_, _LEN_34B6AEDA )
+
+// e2011457-1546-43c5-a5fe-008deee3d3f0
+
+#define _T_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0 "\xED\x00\x00\xCC\xC3\xFD\xC3\xFE\xFD\xF9\xFE\x02\xC8\xC8\xFB\xBB\x31\x05\xC8\xF3\xFE\xF4\x2C\xFD\xF8\xF9\x06\xF6\x00\x2C\xED\x01\x34\xCE\xF8\xF9"
+#define _LEN_ABC50A45 36
+#define _T_LEN_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0 _T_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0, _LEN_ABC50A45
+#define _DEC_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0( STR ) mx::CStringDecoder::Decode( _T_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0, _LEN_ABC50A45, STR )
+#define _DEC_S_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0 mx::CStringDecoder::DecodeToString( _T_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0, _LEN_ABC50A45 )
+#define _DEC_WS_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0 mx::CStringDecoder::DecodeToWString( _T_ABC50A45_e2011457_1546_43c5_a5fe_008deee3d3f0, _LEN_ABC50A45 )
+
+// 35138b9a-5d96-4fbd-8e2d-a2440225f93a
+
+#define _T_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a "\xBB\x03\x01\xCE\xCA\x2B\xC7\x28\xFD\xFD\x2D\x07\xC8\xC8\xFB\xEE\x30\x34\xC8\xCA\x2E\xC0\x2B\xFD\x29\xFB\x02\xC6\xCB\xF9\xBA\x03\x36\xD4\xC5\x2A"
+#define _LEN_3717B004 36
+#define _T_LEN_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a _T_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a, _LEN_3717B004
+#define _DEC_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a( STR ) mx::CStringDecoder::Decode( _T_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a, _LEN_3717B004, STR )
+#define _DEC_S_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a mx::CStringDecoder::DecodeToString( _T_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a, _LEN_3717B004 )
+#define _DEC_WS_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a mx::CStringDecoder::DecodeToWString( _T_3717B004_35138b9a_5d96_4fbd_8e2d_a2440225f93a, _LEN_3717B004 )
+
+// 4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38
+
+#define _T_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38 "\xBC\x2F\x02\x01\xC4\x01\xF3\xFA\xFD\xFD\xFC\x30\xCB\xC8\xFB\xBC\x02\x01\xC8\xF4\x2A\xC7\x2A\xFD\x2C\xFF\x07\xF6\xCF\x28\xBC\x2F\x06\x00\xC5\x01"
+#define _LEN_4BD75C39 36
+#define _T_LEN_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38 _T_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38, _LEN_4BD75C39
+#define _DEC_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38( STR ) mx::CStringDecoder::Decode( _T_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38, _LEN_4BD75C39, STR )
+#define _DEC_S_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38 mx::CStringDecoder::DecodeToString( _T_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38, _LEN_4BD75C39 )
+#define _DEC_WS_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38 mx::CStringDecoder::DecodeToWString( _T_4BD75C39_4a2f28e3_53b9_4441_ba9c_d69d4a4a6e38, _LEN_4BD75C39 )
+
+// 1f676c76-80e1-4239-95bb-83d0f6d0da78
+
+#define _T_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78 "\xB9\x34\x06\xD2\xC8\x2C\xC5\xFD\xFD\x00\xF9\x33\xC3\xC8\xFB\xBA\x01\x09\xC8\xCB\xFE\xF0\x29\xFD\x00\xFC\x32\xC2\x01\xFD\xEC\xFE\x34\xFC\xC9\x01"
+#define _LEN_5BAB3436 36
+#define _T_LEN_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78 _T_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78, _LEN_5BAB3436
+#define _DEC_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78( STR ) mx::CStringDecoder::Decode( _T_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78, _LEN_5BAB3436, STR )
+#define _DEC_S_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78 mx::CStringDecoder::DecodeToString( _T_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78, _LEN_5BAB3436 )
+#define _DEC_WS_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78 mx::CStringDecoder::DecodeToWString( _T_5BAB3436_1f676c76_80e1_4239_95bb_83d0f6d0da78, _LEN_5BAB3436 )
+
+// 8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a
+
+#define _T_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a "\xC0\x33\x00\x01\xC9\x2A\xBF\xF9\xFD\x2A\x2F\x30\xC5\xC8\xFB\xEE\x33\x08\xC8\xF4\x02\xEF\xFC\xFD\xFC\x01\x34\xF6\xD0\xF7\xE9\xFF\x05\xFC\xCB\x2A"
+#define _LEN_402D7727 36
+#define _T_LEN_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a _T_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a, _LEN_402D7727
+#define _DEC_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a( STR ) mx::CStringDecoder::Decode( _T_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a, _LEN_402D7727, STR )
+#define _DEC_S_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a mx::CStringDecoder::DecodeToString( _T_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a, _LEN_402D7727 )
+#define _DEC_WS_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a mx::CStringDecoder::DecodeToWString( _T_402D7727_8e0f7a12_bfb3_4fe8_b9a5_48fd50a15a9a, _LEN_402D7727 )
+
+// All files
+
+#define _T_230922FD_All_files "\xC9\x3A\x3C\xBB\xF8\x32\xFA\x2C\x43"
+#define _LEN_230922FD 9
+#define _T_LEN_230922FD_All_files _T_230922FD_All_files, _LEN_230922FD
+#define _DEC_230922FD_All_files( STR ) mx::CStringDecoder::Decode( _T_230922FD_All_files, _LEN_230922FD, STR )
+#define _DEC_S_230922FD_All_files mx::CStringDecoder::DecodeToString( _T_230922FD_All_files, _LEN_230922FD )
+#define _DEC_WS_230922FD_All_files mx::CStringDecoder::DecodeToWString( _T_230922FD_All_files, _LEN_230922FD )
+
+// Editable
+
+#define _T_64565DDF_Editable "\xCD\x32\x39\x0F\xF3\x2B\xFA\x2C"
+#define _LEN_64565DDF 8
+#define _T_LEN_64565DDF_Editable _T_64565DDF_Editable, _LEN_64565DDF
+#define _DEC_64565DDF_Editable( STR ) mx::CStringDecoder::Decode( _T_64565DDF_Editable, _LEN_64565DDF, STR )
+#define _DEC_S_64565DDF_Editable mx::CStringDecoder::DecodeToString( _T_64565DDF_Editable, _LEN_64565DDF )
+#define _DEC_WS_64565DDF_Editable mx::CStringDecoder::DecodeToWString( _T_64565DDF_Editable, _LEN_64565DDF )
+
+// working document
+
+#define _T_8171B740_working_document "\xFF\x3D\x42\x06\xFB\x37\xF5\xE7\x34\x37\x2C\x43\xFF\x00\x35\xFC"
+#define _LEN_8171B740 16
+#define _T_LEN_8171B740_working_document _T_8171B740_working_document, _LEN_8171B740
+#define _DEC_8171B740_working_document( STR ) mx::CStringDecoder::Decode( _T_8171B740_working_document, _LEN_8171B740, STR )
+#define _DEC_S_8171B740_working_document mx::CStringDecoder::DecodeToString( _T_8171B740_working_document, _LEN_8171B740 )
+#define _DEC_WS_8171B740_working_document mx::CStringDecoder::DecodeToWString( _T_8171B740_working_document, _LEN_8171B740 )
+
+//  pending change
+
+#define _T_DA9E07EC__pending_change "\xA8\x3E\x35\x09\xF6\x32\xFC\x2E\xF0\x2B\x31\x2F\x00\x02\x2C"
+#define _LEN_DA9E07EC 15
+#define _T_LEN_DA9E07EC__pending_change _T_DA9E07EC__pending_change, _LEN_DA9E07EC
+#define _DEC_DA9E07EC__pending_change( STR ) mx::CStringDecoder::Decode( _T_DA9E07EC__pending_change, _LEN_DA9E07EC, STR )
+#define _DEC_S_DA9E07EC__pending_change mx::CStringDecoder::DecodeToString( _T_DA9E07EC__pending_change, _LEN_DA9E07EC )
+#define _DEC_WS_DA9E07EC__pending_change mx::CStringDecoder::DecodeToWString( _T_DA9E07EC__pending_change, _LEN_DA9E07EC )
+
+//  pending changes
+
+#define _T_B268FF5F__pending_changes "\xA8\x3E\x35\x09\xF6\x32\xFC\x2E\xF0\x2B\x31\x2F\x00\x02\x2C\xFB"
+#define _LEN_B268FF5F 16
+#define _T_LEN_B268FF5F__pending_changes _T_B268FF5F__pending_changes, _LEN_B268FF5F
+#define _DEC_B268FF5F__pending_changes( STR ) mx::CStringDecoder::Decode( _T_B268FF5F__pending_changes, _LEN_B268FF5F, STR )
+#define _DEC_S_B268FF5F__pending_changes mx::CStringDecoder::DecodeToString( _T_B268FF5F__pending_changes, _LEN_B268FF5F )
+#define _DEC_WS_B268FF5F__pending_changes mx::CStringDecoder::DecodeToWString( _T_B268FF5F__pending_changes, _LEN_B268FF5F )
+
+// not saved
+
+#define _T_5B2929B9_not_saved "\xF6\x3D\x44\xBB\x05\x2A\x04\x2C\x34"
+#define _LEN_5B2929B9 9
+#define _T_LEN_5B2929B9_not_saved _T_5B2929B9_not_saved, _LEN_5B2929B9
+#define _DEC_5B2929B9_not_saved( STR ) mx::CStringDecoder::Decode( _T_5B2929B9_not_saved, _LEN_5B2929B9, STR )
+#define _DEC_S_5B2929B9_not_saved mx::CStringDecoder::DecodeToString( _T_5B2929B9_not_saved, _LEN_5B2929B9 )
+#define _DEC_WS_5B2929B9_not_saved mx::CStringDecoder::DecodeToWString( _T_5B2929B9_not_saved, _LEN_5B2929B9 )
+
+// Selected resource: 
+
+#define _T_858847CF_Selected_resource__ "\xDB\x33\x3C\x00\xF5\x3D\xF3\x2B\xF0\x3A\x2E\x41\x01\x10\x39\xEB\x33\x0A\xBB"
+#define _LEN_858847CF 19
+#define _T_LEN_858847CF_Selected_resource__ _T_858847CF_Selected_resource__, _LEN_858847CF
+#define _DEC_858847CF_Selected_resource__( STR ) mx::CStringDecoder::Decode( _T_858847CF_Selected_resource__, _LEN_858847CF, STR )
+#define _DEC_S_858847CF_Selected_resource__ mx::CStringDecoder::DecodeToString( _T_858847CF_Selected_resource__, _LEN_858847CF )
+#define _DEC_WS_858847CF_Selected_resource__ mx::CStringDecoder::DecodeToWString( _T_858847CF_Selected_resource__, _LEN_858847CF )
+
+// Neutral
+
+#define _T_6B99DC6C_Neutral "\xD6\x33\x45\x0F\x04\x2A\xFA"
+#define _LEN_6B99DC6C 7
+#define _T_LEN_6B99DC6C_Neutral _T_6B99DC6C_Neutral, _LEN_6B99DC6C
+#define _DEC_6B99DC6C_Neutral( STR ) mx::CStringDecoder::Decode( _T_6B99DC6C_Neutral, _LEN_6B99DC6C, STR )
+#define _DEC_S_6B99DC6C_Neutral mx::CStringDecoder::DecodeToString( _T_6B99DC6C_Neutral, _LEN_6B99DC6C )
+#define _DEC_WS_6B99DC6C_Neutral mx::CStringDecoder::DecodeToWString( _T_6B99DC6C_Neutral, _LEN_6B99DC6C )
+
+// User default
+
+#define _T_D6124611_User_default "\xDD\x41\x35\x0D\xB2\x2D\xF3\x2D\x31\x3D\x35\x42"
+#define _LEN_D6124611 12
+#define _T_LEN_D6124611_User_default _T_D6124611_User_default, _LEN_D6124611
+#define _DEC_D6124611_User_default( STR ) mx::CStringDecoder::Decode( _T_D6124611_User_default, _LEN_D6124611, STR )
+#define _DEC_S_D6124611_User_default mx::CStringDecoder::DecodeToString( _T_D6124611_User_default, _LEN_D6124611 )
+#define _DEC_WS_D6124611_User_default mx::CStringDecoder::DecodeToWString( _T_D6124611_User_default, _LEN_D6124611 )
+
+// System default
+
+#define _T_B73987A8_System_default "\xDB\x47\x43\x0F\xF7\x36\xAE\x2B\x35\x2E\x2A\x43\xFE\x0F"
+#define _LEN_B73987A8 14
+#define _T_LEN_B73987A8_System_default _T_B73987A8_System_default, _LEN_B73987A8
+#define _DEC_B73987A8_System_default( STR ) mx::CStringDecoder::Decode( _T_B73987A8_System_default, _LEN_B73987A8, STR )
+#define _DEC_S_B73987A8_System_default mx::CStringDecoder::DecodeToString( _T_B73987A8_System_default, _LEN_B73987A8 )
+#define _DEC_WS_B73987A8_System_default mx::CStringDecoder::DecodeToWString( _T_B73987A8_System_default, _LEN_B73987A8 )
+
+// Invariant
+
+#define _T_3D7673A8_Invariant "\xD1\x3C\x46\xFC\x04\x32\xEF\x35\x44"
+#define _LEN_3D7673A8 9
+#define _T_LEN_3D7673A8_Invariant _T_3D7673A8_Invariant, _LEN_3D7673A8
+#define _DEC_3D7673A8_Invariant( STR ) mx::CStringDecoder::Decode( _T_3D7673A8_Invariant, _LEN_3D7673A8, STR )
+#define _DEC_S_3D7673A8_Invariant mx::CStringDecoder::DecodeToString( _T_3D7673A8_Invariant, _LEN_3D7673A8 )
+#define _DEC_WS_3D7673A8_Invariant mx::CStringDecoder::DecodeToWString( _T_3D7673A8_Invariant, _LEN_3D7673A8 )
+
+//  type
+
+#define _T_AA79502C__type "\xA8\x42\x49\x0B\xF7"
+#define _LEN_AA79502C 5
+#define _T_LEN_AA79502C__type _T_AA79502C__type, _LEN_AA79502C
+#define _DEC_AA79502C__type( STR ) mx::CStringDecoder::Decode( _T_AA79502C__type, _LEN_AA79502C, STR )
+#define _DEC_S_AA79502C__type mx::CStringDecoder::DecodeToString( _T_AA79502C__type, _LEN_AA79502C )
+#define _DEC_WS_AA79502C__type mx::CStringDecoder::DecodeToWString( _T_AA79502C__type, _LEN_AA79502C )
+
+//  types
+
+#define _T_297CDAB8__types "\xA8\x42\x49\x0B\xF7\x3C"
+#define _LEN_297CDAB8 6
+#define _T_LEN_297CDAB8__types _T_297CDAB8__types, _LEN_297CDAB8
+#define _DEC_297CDAB8__types( STR ) mx::CStringDecoder::Decode( _T_297CDAB8__types, _LEN_297CDAB8, STR )
+#define _DEC_S_297CDAB8__types mx::CStringDecoder::DecodeToString( _T_297CDAB8__types, _LEN_297CDAB8 )
+#define _DEC_WS_297CDAB8__types mx::CStringDecoder::DecodeToWString( _T_297CDAB8__types, _LEN_297CDAB8 )
+
+//  resource entry
+
+#define _T_74431CE8__resource_entry "\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\xE8\x2E\x3C\x06\x0D\x40"
+#define _LEN_74431CE8 15
+#define _T_LEN_74431CE8__resource_entry _T_74431CE8__resource_entry, _LEN_74431CE8
+#define _DEC_74431CE8__resource_entry( STR ) mx::CStringDecoder::Decode( _T_74431CE8__resource_entry, _LEN_74431CE8, STR )
+#define _DEC_S_74431CE8__resource_entry mx::CStringDecoder::DecodeToString( _T_74431CE8__resource_entry, _LEN_74431CE8 )
+#define _DEC_WS_74431CE8__resource_entry mx::CStringDecoder::DecodeToWString( _T_74431CE8__resource_entry, _LEN_74431CE8 )
+
+//  resource entries
+
+#define _T_0EDF5F03__resource_entries "\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\xE8\x2E\x3C\x06\x0D\x30\xED\x41"
+#define _LEN_0EDF5F03 17
+#define _T_LEN_0EDF5F03__resource_entries _T_0EDF5F03__resource_entries, _LEN_0EDF5F03
+#define _DEC_0EDF5F03__resource_entries( STR ) mx::CStringDecoder::Decode( _T_0EDF5F03__resource_entries, _LEN_0EDF5F03, STR )
+#define _DEC_S_0EDF5F03__resource_entries mx::CStringDecoder::DecodeToString( _T_0EDF5F03__resource_entries, _LEN_0EDF5F03 )
+#define _DEC_WS_0EDF5F03__resource_entries mx::CStringDecoder::DecodeToWString( _T_0EDF5F03__resource_entries, _LEN_0EDF5F03 )
+
+//  language ID
+
+#define _T_7BD53D88__language_ID "\xA8\x3A\x31\x09\xF9\x3E\xEF\x2E\x35\xE8\x12\x12"
+#define _LEN_7BD53D88 12
+#define _T_LEN_7BD53D88__language_ID _T_7BD53D88__language_ID, _LEN_7BD53D88
+#define _DEC_7BD53D88__language_ID( STR ) mx::CStringDecoder::Decode( _T_7BD53D88__language_ID, _LEN_7BD53D88, STR )
+#define _DEC_S_7BD53D88__language_ID mx::CStringDecoder::DecodeToString( _T_7BD53D88__language_ID, _LEN_7BD53D88 )
+#define _DEC_WS_7BD53D88__language_ID mx::CStringDecoder::DecodeToWString( _T_7BD53D88__language_ID, _LEN_7BD53D88 )
+
+//  language IDs
+
+#define _T_F8161124__language_IDs "\xA8\x3A\x31\x09\xF9\x3E\xEF\x2E\x35\xE8\x12\x12\x05"
+#define _LEN_F8161124 13
+#define _T_LEN_F8161124__language_IDs _T_F8161124__language_IDs, _LEN_F8161124
+#define _DEC_F8161124__language_IDs( STR ) mx::CStringDecoder::Decode( _T_F8161124__language_IDs, _LEN_F8161124, STR )
+#define _DEC_S_F8161124__language_IDs mx::CStringDecoder::DecodeToString( _T_F8161124__language_IDs, _LEN_F8161124 )
+#define _DEC_WS_F8161124__language_IDs mx::CStringDecoder::DecodeToWString( _T_F8161124__language_IDs, _LEN_F8161124 )
+
+//  payload
+
+#define _T_43140854__payload "\xA8\x3E\x31\x14\xFE\x38\xEF\x2B"
+#define _LEN_43140854 8
+#define _T_LEN_43140854__payload _T_43140854__payload, _LEN_43140854
+#define _DEC_43140854__payload( STR ) mx::CStringDecoder::Decode( _T_43140854__payload, _LEN_43140854, STR )
+#define _DEC_S_43140854__payload mx::CStringDecoder::DecodeToString( _T_43140854__payload, _LEN_43140854 )
+#define _DEC_WS_43140854__payload mx::CStringDecoder::DecodeToWString( _T_43140854__payload, _LEN_43140854 )
+
+//  parsing issues
+
+#define _T_0ED29DEC__parsing_issues "\xA8\x3E\x31\x0D\x05\x32\xFC\x2E\xF0\x31\x3C\x41\x07\x00\x3A"
+#define _LEN_0ED29DEC 15
+#define _T_LEN_0ED29DEC__parsing_issues _T_0ED29DEC__parsing_issues, _LEN_0ED29DEC
+#define _DEC_0ED29DEC__parsing_issues( STR ) mx::CStringDecoder::Decode( _T_0ED29DEC__parsing_issues, _LEN_0ED29DEC, STR )
+#define _DEC_S_0ED29DEC__parsing_issues mx::CStringDecoder::DecodeToString( _T_0ED29DEC__parsing_issues, _LEN_0ED29DEC )
+#define _DEC_WS_0ED29DEC__parsing_issues mx::CStringDecoder::DecodeToWString( _T_0ED29DEC__parsing_issues, _LEN_0ED29DEC )
+
+// All languages
+
+#define _T_117C6FDD_All_languages "\xC9\x3A\x3C\xBB\xFE\x2A\xFC\x2E\x45\x29\x30\x33\x05"
+#define _LEN_117C6FDD 13
+#define _T_LEN_117C6FDD_All_languages _T_117C6FDD_All_languages, _LEN_117C6FDD
+#define _DEC_117C6FDD_All_languages( STR ) mx::CStringDecoder::Decode( _T_117C6FDD_All_languages, _LEN_117C6FDD, STR )
+#define _DEC_S_117C6FDD_All_languages mx::CStringDecoder::DecodeToString( _T_117C6FDD_All_languages, _LEN_117C6FDD )
+#define _DEC_WS_117C6FDD_All_languages mx::CStringDecoder::DecodeToWString( _T_117C6FDD_All_languages, _LEN_117C6FDD )
+
+// s:
+
+#define _T_83C7E178_s_ "\xFB\x08"
+#define _LEN_83C7E178 2
+#define _T_LEN_83C7E178_s_ _T_83C7E178_s_, _LEN_83C7E178
+#define _DEC_83C7E178_s_( STR ) mx::CStringDecoder::Decode( _T_83C7E178_s_, _LEN_83C7E178, STR )
+#define _DEC_S_83C7E178_s_ mx::CStringDecoder::DecodeToString( _T_83C7E178_s_, _LEN_83C7E178 )
+#define _DEC_WS_83C7E178_s_ mx::CStringDecoder::DecodeToWString( _T_83C7E178_s_, _LEN_83C7E178 )
+
+// n:
+
+#define _T_7CAB8D64_n_ "\xF6\x08"
+#define _LEN_7CAB8D64 2
+#define _T_LEN_7CAB8D64_n_ _T_7CAB8D64_n_, _LEN_7CAB8D64
+#define _DEC_7CAB8D64_n_( STR ) mx::CStringDecoder::Decode( _T_7CAB8D64_n_, _LEN_7CAB8D64, STR )
+#define _DEC_S_7CAB8D64_n_ mx::CStringDecoder::DecodeToString( _T_7CAB8D64_n_, _LEN_7CAB8D64 )
+#define _DEC_WS_7CAB8D64_n_ mx::CStringDecoder::DecodeToWString( _T_7CAB8D64_n_, _LEN_7CAB8D64 )
+
+// T
+
+#define _T_BE047A60_T "\xDC"
+#define _LEN_BE047A60 1
+#define _T_LEN_BE047A60_T _T_BE047A60_T, _LEN_BE047A60
+#define _DEC_BE047A60_T( STR ) mx::CStringDecoder::Decode( _T_BE047A60_T, _LEN_BE047A60, STR )
+#define _DEC_S_BE047A60_T mx::CStringDecoder::DecodeToString( _T_BE047A60_T, _LEN_BE047A60 )
+#define _DEC_WS_BE047A60_T mx::CStringDecoder::DecodeToWString( _T_BE047A60_T, _LEN_BE047A60 )
+
+// N
+
+#define _T_4366831A_N "\xD6"
+#define _LEN_4366831A 1
+#define _T_LEN_4366831A_N _T_4366831A_N, _LEN_4366831A
+#define _DEC_4366831A_N( STR ) mx::CStringDecoder::Decode( _T_4366831A_N, _LEN_4366831A, STR )
+#define _DEC_S_4366831A_N mx::CStringDecoder::DecodeToString( _T_4366831A_N, _LEN_4366831A )
+#define _DEC_WS_4366831A_N mx::CStringDecoder::DecodeToWString( _T_4366831A_N, _LEN_4366831A )
+
+//  *
+
+#define _T_0FE6FF8B___ "\xA8\xF8"
+#define _LEN_0FE6FF8B 2
+#define _T_LEN_0FE6FF8B___ _T_0FE6FF8B___, _LEN_0FE6FF8B
+#define _DEC_0FE6FF8B___( STR ) mx::CStringDecoder::Decode( _T_0FE6FF8B___, _LEN_0FE6FF8B, STR )
+#define _DEC_S_0FE6FF8B___ mx::CStringDecoder::DecodeToString( _T_0FE6FF8B___, _LEN_0FE6FF8B )
+#define _DEC_WS_0FE6FF8B___ mx::CStringDecoder::DecodeToWString( _T_0FE6FF8B___, _LEN_0FE6FF8B )
+
+// added
+
+#define _T_CBBF90EB_added "\xE9\x32\x34\x00\xF6"
+#define _LEN_CBBF90EB 5
+#define _T_LEN_CBBF90EB_added _T_CBBF90EB_added, _LEN_CBBF90EB
+#define _DEC_CBBF90EB_added( STR ) mx::CStringDecoder::Decode( _T_CBBF90EB_added, _LEN_CBBF90EB, STR )
+#define _DEC_S_CBBF90EB_added mx::CStringDecoder::DecodeToString( _T_CBBF90EB_added, _LEN_CBBF90EB )
+#define _DEC_WS_CBBF90EB_added mx::CStringDecoder::DecodeToWString( _T_CBBF90EB_added, _LEN_CBBF90EB )
+
+// modified
+
+#define _T_5F6B6CAC_modified "\xF5\x3D\x34\x04\xF8\x32\xF3\x2B"
+#define _LEN_5F6B6CAC 8
+#define _T_LEN_5F6B6CAC_modified _T_5F6B6CAC_modified, _LEN_5F6B6CAC
+#define _DEC_5F6B6CAC_modified( STR ) mx::CStringDecoder::Decode( _T_5F6B6CAC_modified, _LEN_5F6B6CAC, STR )
+#define _DEC_S_5F6B6CAC_modified mx::CStringDecoder::DecodeToString( _T_5F6B6CAC_modified, _LEN_5F6B6CAC )
+#define _DEC_WS_5F6B6CAC_modified mx::CStringDecoder::DecodeToWString( _T_5F6B6CAC_modified, _LEN_5F6B6CAC )
+
+// The file has no resources.
+
+#define _T_CF6ECEF4_The_file_has_no_resources_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x30\x2A\x41\xB2\x09\x36\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\x3B\xF7"
+#define _LEN_CF6ECEF4 26
+#define _T_LEN_CF6ECEF4_The_file_has_no_resources_ _T_CF6ECEF4_The_file_has_no_resources_, _LEN_CF6ECEF4
+#define _DEC_CF6ECEF4_The_file_has_no_resources_( STR ) mx::CStringDecoder::Decode( _T_CF6ECEF4_The_file_has_no_resources_, _LEN_CF6ECEF4, STR )
+#define _DEC_S_CF6ECEF4_The_file_has_no_resources_ mx::CStringDecoder::DecodeToString( _T_CF6ECEF4_The_file_has_no_resources_, _LEN_CF6ECEF4 )
+#define _DEC_WS_CF6ECEF4_The_file_has_no_resources_ mx::CStringDecoder::DecodeToWString( _T_CF6ECEF4_The_file_has_no_resources_, _LEN_CF6ECEF4 )
+
+// No resources match.
+
+#define _T_BE7FBCFE_No_resources_match_ "\xD6\x3D\xF0\x0D\xF7\x3C\xFD\x3C\x42\x2B\x2E\x41\xB2\x08\x28\xFC\x31\x38\xC9"
+#define _LEN_BE7FBCFE 19
+#define _T_LEN_BE7FBCFE_No_resources_match_ _T_BE7FBCFE_No_resources_match_, _LEN_BE7FBCFE
+#define _DEC_BE7FBCFE_No_resources_match_( STR ) mx::CStringDecoder::Decode( _T_BE7FBCFE_No_resources_match_, _LEN_BE7FBCFE, STR )
+#define _DEC_S_BE7FBCFE_No_resources_match_ mx::CStringDecoder::DecodeToString( _T_BE7FBCFE_No_resources_match_, _LEN_BE7FBCFE )
+#define _DEC_WS_BE7FBCFE_No_resources_match_ mx::CStringDecoder::DecodeToWString( _T_BE7FBCFE_No_resources_match_, _LEN_BE7FBCFE )
+
+// _
+
+#define _T_29D6A3E8__ "\xE7"
+#define _LEN_29D6A3E8 1
+#define _T_LEN_29D6A3E8__ _T_29D6A3E8__, _LEN_29D6A3E8
+#define _DEC_29D6A3E8__( STR ) mx::CStringDecoder::Decode( _T_29D6A3E8__, _LEN_29D6A3E8, STR )
+#define _DEC_S_29D6A3E8__ mx::CStringDecoder::DecodeToString( _T_29D6A3E8__, _LEN_29D6A3E8 )
+#define _DEC_WS_29D6A3E8__ mx::CStringDecoder::DecodeToWString( _T_29D6A3E8__, _LEN_29D6A3E8 )
+
+// CON
+
+#define _T_6B18D5D6_CON "\xCB\x1D\x1E"
+#define _LEN_6B18D5D6 3
+#define _T_LEN_6B18D5D6_CON _T_6B18D5D6_CON, _LEN_6B18D5D6
+#define _DEC_6B18D5D6_CON( STR ) mx::CStringDecoder::Decode( _T_6B18D5D6_CON, _LEN_6B18D5D6, STR )
+#define _DEC_S_6B18D5D6_CON mx::CStringDecoder::DecodeToString( _T_6B18D5D6_CON, _LEN_6B18D5D6 )
+#define _DEC_WS_6B18D5D6_CON mx::CStringDecoder::DecodeToWString( _T_6B18D5D6_CON, _LEN_6B18D5D6 )
+
+// PRN
+
+#define _T_8A14A4E3_PRN "\xD8\x20\x1E"
+#define _LEN_8A14A4E3 3
+#define _T_LEN_8A14A4E3_PRN _T_8A14A4E3_PRN, _LEN_8A14A4E3
+#define _DEC_8A14A4E3_PRN( STR ) mx::CStringDecoder::Decode( _T_8A14A4E3_PRN, _LEN_8A14A4E3, STR )
+#define _DEC_S_8A14A4E3_PRN mx::CStringDecoder::DecodeToString( _T_8A14A4E3_PRN, _LEN_8A14A4E3 )
+#define _DEC_WS_8A14A4E3_PRN mx::CStringDecoder::DecodeToWString( _T_8A14A4E3_PRN, _LEN_8A14A4E3 )
+
+// AUX
+
+#define _T_2C654E32_AUX "\xC9\x23\x28"
+#define _LEN_2C654E32 3
+#define _T_LEN_2C654E32_AUX _T_2C654E32_AUX, _LEN_2C654E32
+#define _DEC_2C654E32_AUX( STR ) mx::CStringDecoder::Decode( _T_2C654E32_AUX, _LEN_2C654E32, STR )
+#define _DEC_S_2C654E32_AUX mx::CStringDecoder::DecodeToString( _T_2C654E32_AUX, _LEN_2C654E32 )
+#define _DEC_WS_2C654E32_AUX mx::CStringDecoder::DecodeToWString( _T_2C654E32_AUX, _LEN_2C654E32 )
+
+// NUL
+
+#define _T_3DE3DD72_NUL "\xD6\x23\x1C"
+#define _LEN_3DE3DD72 3
+#define _T_LEN_3DE3DD72_NUL _T_3DE3DD72_NUL, _LEN_3DE3DD72
+#define _DEC_3DE3DD72_NUL( STR ) mx::CStringDecoder::Decode( _T_3DE3DD72_NUL, _LEN_3DE3DD72, STR )
+#define _DEC_S_3DE3DD72_NUL mx::CStringDecoder::DecodeToString( _T_3DE3DD72_NUL, _LEN_3DE3DD72 )
+#define _DEC_WS_3DE3DD72_NUL mx::CStringDecoder::DecodeToWString( _T_3DE3DD72_NUL, _LEN_3DE3DD72 )
+
+// COM
+
+#define _T_F211846C_COM "\xCB\x1D\x1D"
+#define _LEN_F211846C 3
+#define _T_LEN_F211846C_COM _T_F211846C_COM, _LEN_F211846C
+#define _DEC_F211846C_COM( STR ) mx::CStringDecoder::Decode( _T_F211846C_COM, _LEN_F211846C, STR )
+#define _DEC_S_F211846C_COM mx::CStringDecoder::DecodeToString( _T_F211846C_COM, _LEN_F211846C )
+#define _DEC_WS_F211846C_COM mx::CStringDecoder::DecodeToWString( _T_F211846C_COM, _LEN_F211846C )
+
+// LPT
+
+#define _T_507C650F_LPT "\xD4\x1E\x24"
+#define _LEN_507C650F 3
+#define _T_LEN_507C650F_LPT _T_507C650F_LPT, _LEN_507C650F
+#define _DEC_507C650F_LPT( STR ) mx::CStringDecoder::Decode( _T_507C650F_LPT, _LEN_507C650F, STR )
+#define _DEC_S_507C650F_LPT mx::CStringDecoder::DecodeToString( _T_507C650F_LPT, _LEN_507C650F )
+#define _DEC_WS_507C650F_LPT mx::CStringDecoder::DecodeToWString( _T_507C650F_LPT, _LEN_507C650F )
+
+// The file could not be opened: 
+
+#define _T_7B2E08AA_The_file_could_not_be_opened__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x2B\x38\x43\xFE\xFF\xE7\xF6\x3D\x44\xBB\xF4\x2E\xAE\x36\x40\x2D\x37\x33\xF6\xD5\xE7"
+#define _LEN_7B2E08AA 30
+#define _T_LEN_7B2E08AA_The_file_could_not_be_opened__ _T_7B2E08AA_The_file_could_not_be_opened__, _LEN_7B2E08AA
+#define _DEC_7B2E08AA_The_file_could_not_be_opened__( STR ) mx::CStringDecoder::Decode( _T_7B2E08AA_The_file_could_not_be_opened__, _LEN_7B2E08AA, STR )
+#define _DEC_S_7B2E08AA_The_file_could_not_be_opened__ mx::CStringDecoder::DecodeToString( _T_7B2E08AA_The_file_could_not_be_opened__, _LEN_7B2E08AA )
+#define _DEC_WS_7B2E08AA_The_file_could_not_be_opened__ mx::CStringDecoder::DecodeToWString( _T_7B2E08AA_The_file_could_not_be_opened__, _LEN_7B2E08AA )
+
+// The file is too large (the limit is 1 GB): 
+
+#define _T_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x06\x0A\x36\xA8\x3A\x31\x0D\xF9\x2E\xAE\xEF\x44\x30\x2E\xEE\xFE\x04\x34\xF1\x42\xF0\x04\x05\xE9\xBF\xE7\x17\x0A\xF2\x08\xB2"
+#define _LEN_4B24F79E 43
+#define _T_LEN_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___ _T_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___, _LEN_4B24F79E
+#define _DEC_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___( STR ) mx::CStringDecoder::Decode( _T_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___, _LEN_4B24F79E, STR )
+#define _DEC_S_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___ mx::CStringDecoder::DecodeToString( _T_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___, _LEN_4B24F79E )
+#define _DEC_WS_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___ mx::CStringDecoder::DecodeToWString( _T_4B24F79E_The_file_is_too_large__the_limit_is_1_GB___, _LEN_4B24F79E )
+
+// There is not enough memory to read the file.
+
+#define _T_D4A867D0_There_is_not_enough_memory_to_read_the_file_ "\xDC\x36\x35\x0D\xF7\xE9\xF7\x3A\xF0\x36\x38\x42\xB2\x00\x35\xF7\x43\x37\x03\xB2\x36\xF3\x34\x3F\x3A\x42\xEE\x06\x0A\xE7\xFA\x33\x31\xFF\xB2\x3D\xF6\x2C\xF0\x2E\x32\x3A\xF7\xC9"
+#define _LEN_D4A867D0 44
+#define _T_LEN_D4A867D0_There_is_not_enough_memory_to_read_the_file_ _T_D4A867D0_There_is_not_enough_memory_to_read_the_file_, _LEN_D4A867D0
+#define _DEC_D4A867D0_There_is_not_enough_memory_to_read_the_file_( STR ) mx::CStringDecoder::Decode( _T_D4A867D0_There_is_not_enough_memory_to_read_the_file_, _LEN_D4A867D0, STR )
+#define _DEC_S_D4A867D0_There_is_not_enough_memory_to_read_the_file_ mx::CStringDecoder::DecodeToString( _T_D4A867D0_There_is_not_enough_memory_to_read_the_file_, _LEN_D4A867D0 )
+#define _DEC_WS_D4A867D0_There_is_not_enough_memory_to_read_the_file_ mx::CStringDecoder::DecodeToWString( _T_D4A867D0_There_is_not_enough_memory_to_read_the_file_, _LEN_D4A867D0 )
+
+// The file could not be read: 
+
+#define _T_202CF237_The_file_could_not_be_read__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x2B\x38\x43\xFE\xFF\xE7\xF6\x3D\x44\xBB\xF4\x2E\xAE\x39\x35\x29\x2D\x08\xB2"
+#define _LEN_202CF237 28
+#define _T_LEN_202CF237_The_file_could_not_be_read__ _T_202CF237_The_file_could_not_be_read__, _LEN_202CF237
+#define _DEC_202CF237_The_file_could_not_be_read__( STR ) mx::CStringDecoder::Decode( _T_202CF237_The_file_could_not_be_read__, _LEN_202CF237, STR )
+#define _DEC_S_202CF237_The_file_could_not_be_read__ mx::CStringDecoder::DecodeToString( _T_202CF237_The_file_could_not_be_read__, _LEN_202CF237 )
+#define _DEC_WS_202CF237_The_file_could_not_be_read__ mx::CStringDecoder::DecodeToWString( _T_202CF237_The_file_could_not_be_read__, _LEN_202CF237 )
+
+// The file could not be created: 
+
+#define _T_B960CD31_The_file_could_not_be_created__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x2B\x38\x43\xFE\xFF\xE7\xF6\x3D\x44\xBB\xF4\x2E\xAE\x2A\x42\x2D\x2A\x42\xF7\xFF\x01\xA8"
+#define _LEN_B960CD31 31
+#define _T_LEN_B960CD31_The_file_could_not_be_created__ _T_B960CD31_The_file_could_not_be_created__, _LEN_B960CD31
+#define _DEC_B960CD31_The_file_could_not_be_created__( STR ) mx::CStringDecoder::Decode( _T_B960CD31_The_file_could_not_be_created__, _LEN_B960CD31, STR )
+#define _DEC_S_B960CD31_The_file_could_not_be_created__ mx::CStringDecoder::DecodeToString( _T_B960CD31_The_file_could_not_be_created__, _LEN_B960CD31 )
+#define _DEC_WS_B960CD31_The_file_could_not_be_created__ mx::CStringDecoder::DecodeToWString( _T_B960CD31_The_file_could_not_be_created__, _LEN_B960CD31 )
+
+// The file could not be written completely: 
+
+#define _T_6C6D758B_The_file_could_not_be_written_completely__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x2B\x38\x43\xFE\xFF\xE7\xF6\x3D\x44\xBB\xF4\x2E\xAE\x3E\x42\x31\x3D\x42\xF7\x09\xE7\xEB\x3D\x3D\x0B\xFE\x2E\x02\x2C\x3C\x41\x03\xEE"
+#define _LEN_6C6D758B 42
+#define _T_LEN_6C6D758B_The_file_could_not_be_written_completely__ _T_6C6D758B_The_file_could_not_be_written_completely__, _LEN_6C6D758B
+#define _DEC_6C6D758B_The_file_could_not_be_written_completely__( STR ) mx::CStringDecoder::Decode( _T_6C6D758B_The_file_could_not_be_written_completely__, _LEN_6C6D758B, STR )
+#define _DEC_S_6C6D758B_The_file_could_not_be_written_completely__ mx::CStringDecoder::DecodeToString( _T_6C6D758B_The_file_could_not_be_written_completely__, _LEN_6C6D758B )
+#define _DEC_WS_6C6D758B_The_file_could_not_be_written_completely__ mx::CStringDecoder::DecodeToWString( _T_6C6D758B_The_file_could_not_be_written_completely__, _LEN_6C6D758B )
+
+// Filter types, IDs, names, languages, and text
+
+#define _T_A1CB0E60_Filter_types__IDs__names__languages__and_text "\xCE\x37\x3C\x0F\xF7\x3B\xAE\x3B\x49\x38\x2E\x41\xBE\xBB\x10\xCC\x41\xFC\xBB\x00\x2A\xFB\x2C\x43\xF4\xE9\x3A\xF3\x09\x2E\xFD\x2F\x37\x00\x05\xF5\xAE\x28\x3E\x2C\xE9\x42\xF7\x13\x3B"
+#define _LEN_A1CB0E60 45
+#define _T_LEN_A1CB0E60_Filter_types__IDs__names__languages__and_text _T_A1CB0E60_Filter_types__IDs__names__languages__and_text, _LEN_A1CB0E60
+#define _DEC_A1CB0E60_Filter_types__IDs__names__languages__and_text( STR ) mx::CStringDecoder::Decode( _T_A1CB0E60_Filter_types__IDs__names__languages__and_text, _LEN_A1CB0E60, STR )
+#define _DEC_S_A1CB0E60_Filter_types__IDs__names__languages__and_text mx::CStringDecoder::DecodeToString( _T_A1CB0E60_Filter_types__IDs__names__languages__and_text, _LEN_A1CB0E60 )
+#define _DEC_WS_A1CB0E60_Filter_types__IDs__names__languages__and_text mx::CStringDecoder::DecodeToWString( _T_A1CB0E60_Filter_types__IDs__names__languages__and_text, _LEN_A1CB0E60 )
+
+// Extract
+
+#define _T_F1E70842_Extract "\xCD\x46\x44\x0D\xF3\x2C\x02"
+#define _LEN_F1E70842 7
+#define _T_LEN_F1E70842_Extract _T_F1E70842_Extract, _LEN_F1E70842
+#define _DEC_F1E70842_Extract( STR ) mx::CStringDecoder::Decode( _T_F1E70842_Extract, _LEN_F1E70842, STR )
+#define _DEC_S_F1E70842_Extract mx::CStringDecoder::DecodeToString( _T_F1E70842_Extract, _LEN_F1E70842 )
+#define _DEC_WS_F1E70842_Extract mx::CStringDecoder::DecodeToWString( _T_F1E70842_Extract, _LEN_F1E70842 )
+
+// Extract All
+
+#define _T_99E9F8A2_Extract_All "\xCD\x46\x44\x0D\xF3\x2C\x02\xE7\x11\x34\x35"
+#define _LEN_99E9F8A2 11
+#define _T_LEN_99E9F8A2_Extract_All _T_99E9F8A2_Extract_All, _LEN_99E9F8A2
+#define _DEC_99E9F8A2_Extract_All( STR ) mx::CStringDecoder::Decode( _T_99E9F8A2_Extract_All, _LEN_99E9F8A2, STR )
+#define _DEC_S_99E9F8A2_Extract_All mx::CStringDecoder::DecodeToString( _T_99E9F8A2_Extract_All, _LEN_99E9F8A2 )
+#define _DEC_WS_99E9F8A2_Extract_All mx::CStringDecoder::DecodeToWString( _T_99E9F8A2_Extract_All, _LEN_99E9F8A2 )
+
+// Review Changes
+
+#define _T_CC67CEB2_Review_Changes "\xDA\x33\x46\x04\xF7\x40\xAE\x0A\x38\x29\x37\x35\xF7\x0E"
+#define _LEN_CC67CEB2 14
+#define _T_LEN_CC67CEB2_Review_Changes _T_CC67CEB2_Review_Changes, _LEN_CC67CEB2
+#define _DEC_CC67CEB2_Review_Changes( STR ) mx::CStringDecoder::Decode( _T_CC67CEB2_Review_Changes, _LEN_CC67CEB2, STR )
+#define _DEC_S_CC67CEB2_Review_Changes mx::CStringDecoder::DecodeToString( _T_CC67CEB2_Review_Changes, _LEN_CC67CEB2 )
+#define _DEC_WS_CC67CEB2_Review_Changes mx::CStringDecoder::DecodeToWString( _T_CC67CEB2_Review_Changes, _LEN_CC67CEB2 )
+
+// Browse
+
+#define _T_7B719F09_Browse "\xCA\x40\x3F\x12\x05\x2E"
+#define _LEN_7B719F09 6
+#define _T_LEN_7B719F09_Browse _T_7B719F09_Browse, _LEN_7B719F09
+#define _DEC_7B719F09_Browse( STR ) mx::CStringDecoder::Decode( _T_7B719F09_Browse, _LEN_7B719F09, STR )
+#define _DEC_S_7B719F09_Browse mx::CStringDecoder::DecodeToString( _T_7B719F09_Browse, _LEN_7B719F09 )
+#define _DEC_WS_7B719F09_Browse mx::CStringDecoder::DecodeToWString( _T_7B719F09_Browse, _LEN_7B719F09 )
+
+// Save Copy As
+
+#define _T_CE389199_Save_Copy_As "\xDB\x2F\x46\x00\xB2\x0C\xFD\x37\x49\xE8\x0A\x41"
+#define _LEN_CE389199 12
+#define _T_LEN_CE389199_Save_Copy_As _T_CE389199_Save_Copy_As, _LEN_CE389199
+#define _DEC_CE389199_Save_Copy_As( STR ) mx::CStringDecoder::Decode( _T_CE389199_Save_Copy_As, _LEN_CE389199, STR )
+#define _DEC_S_CE389199_Save_Copy_As mx::CStringDecoder::DecodeToString( _T_CE389199_Save_Copy_As, _LEN_CE389199 )
+#define _DEC_WS_CE389199_Save_Copy_As mx::CStringDecoder::DecodeToWString( _T_CE389199_Save_Copy_As, _LEN_CE389199 )
+
+// Name / ID
+
+#define _T_0F97789B_Name___ID "\xD6\x2F\x3D\x00\xB2\xF8\xAE\x10\x14"
+#define _LEN_0F97789B 9
+#define _T_LEN_0F97789B_Name___ID _T_0F97789B_Name___ID, _LEN_0F97789B
+#define _DEC_0F97789B_Name___ID( STR ) mx::CStringDecoder::Decode( _T_0F97789B_Name___ID, _LEN_0F97789B, STR )
+#define _DEC_S_0F97789B_Name___ID mx::CStringDecoder::DecodeToString( _T_0F97789B_Name___ID, _LEN_0F97789B )
+#define _DEC_WS_0F97789B_Name___ID mx::CStringDecoder::DecodeToWString( _T_0F97789B_Name___ID, _LEN_0F97789B )
+
+// Language
+
+#define _T_2DAD13E3_Language "\xD4\x2F\x3E\x02\x07\x2A\xF5\x2C"
+#define _LEN_2DAD13E3 8
+#define _T_LEN_2DAD13E3_Language _T_2DAD13E3_Language, _LEN_2DAD13E3
+#define _DEC_2DAD13E3_Language( STR ) mx::CStringDecoder::Decode( _T_2DAD13E3_Language, _LEN_2DAD13E3, STR )
+#define _DEC_S_2DAD13E3_Language mx::CStringDecoder::DecodeToString( _T_2DAD13E3_Language, _LEN_2DAD13E3 )
+#define _DEC_WS_2DAD13E3_Language mx::CStringDecoder::DecodeToWString( _T_2DAD13E3_Language, _LEN_2DAD13E3 )
+
+// Operation
+
+#define _T_9B7024CE_Operation "\xD7\x3E\x35\x0D\xF3\x3D\xF7\x36\x3E"
+#define _LEN_9B7024CE 9
+#define _T_LEN_9B7024CE_Operation _T_9B7024CE_Operation, _LEN_9B7024CE
+#define _DEC_9B7024CE_Operation( STR ) mx::CStringDecoder::Decode( _T_9B7024CE_Operation, _LEN_9B7024CE, STR )
+#define _DEC_S_9B7024CE_Operation mx::CStringDecoder::DecodeToString( _T_9B7024CE_Operation, _LEN_9B7024CE )
+#define _DEC_WS_9B7024CE_Operation mx::CStringDecoder::DecodeToWString( _T_9B7024CE_Operation, _LEN_9B7024CE )
+
+// Payload Size
+
+#define _T_66E7CA3F_Payload_Size "\xD8\x2F\x49\x07\x01\x2A\xF2\xE7\x23\x31\x43\x33"
+#define _LEN_66E7CA3F 12
+#define _T_LEN_66E7CA3F_Payload_Size _T_66E7CA3F_Payload_Size, _LEN_66E7CA3F
+#define _DEC_66E7CA3F_Payload_Size( STR ) mx::CStringDecoder::Decode( _T_66E7CA3F_Payload_Size, _LEN_66E7CA3F, STR )
+#define _DEC_S_66E7CA3F_Payload_Size mx::CStringDecoder::DecodeToString( _T_66E7CA3F_Payload_Size, _LEN_66E7CA3F )
+#define _DEC_WS_66E7CA3F_Payload_Size mx::CStringDecoder::DecodeToWString( _T_66E7CA3F_Payload_Size, _LEN_66E7CA3F )
+
+// Consequences
+
+#define _T_61C35160_Consequences "\xCB\x3D\x3E\x0E\xF7\x3A\x03\x2C\x3E\x2B\x2E\x41"
+#define _LEN_61C35160 12
+#define _T_LEN_61C35160_Consequences _T_61C35160_Consequences, _LEN_61C35160
+#define _DEC_61C35160_Consequences( STR ) mx::CStringDecoder::Decode( _T_61C35160_Consequences, _LEN_61C35160, STR )
+#define _DEC_S_61C35160_Consequences mx::CStringDecoder::DecodeToString( _T_61C35160_Consequences, _LEN_61C35160 )
+#define _DEC_WS_61C35160_Consequences mx::CStringDecoder::DecodeToWString( _T_61C35160_Consequences, _LEN_61C35160 )
+
+// No pending changes.
+
+#define _T_2E94688C_No_pending_changes_ "\xD6\x3D\xF0\x0B\xF7\x37\xF2\x30\x3E\x2F\xE9\x31\xFA\xFC\x35\xEF\x33\x43\xC9"
+#define _LEN_2E94688C 19
+#define _T_LEN_2E94688C_No_pending_changes_ _T_2E94688C_No_pending_changes_, _LEN_2E94688C
+#define _DEC_2E94688C_No_pending_changes_( STR ) mx::CStringDecoder::Decode( _T_2E94688C_No_pending_changes_, _LEN_2E94688C, STR )
+#define _DEC_S_2E94688C_No_pending_changes_ mx::CStringDecoder::DecodeToString( _T_2E94688C_No_pending_changes_, _LEN_2E94688C )
+#define _DEC_WS_2E94688C_No_pending_changes_ mx::CStringDecoder::DecodeToWString( _T_2E94688C_No_pending_changes_, _LEN_2E94688C )
+
+// Resource
+
+#define _T_45E79640_Resource "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C"
+#define _LEN_45E79640 8
+#define _T_LEN_45E79640_Resource _T_45E79640_Resource, _LEN_45E79640
+#define _DEC_45E79640_Resource( STR ) mx::CStringDecoder::Decode( _T_45E79640_Resource, _LEN_45E79640, STR )
+#define _DEC_S_45E79640_Resource mx::CStringDecoder::DecodeToString( _T_45E79640_Resource, _LEN_45E79640 )
+#define _DEC_WS_45E79640_Resource mx::CStringDecoder::DecodeToWString( _T_45E79640_Resource, _LEN_45E79640 )
+
+// Entries
+
+#define _T_E2458A59_Entries "\xCD\x3C\x44\x0D\xFB\x2E\x01"
+#define _LEN_E2458A59 7
+#define _T_LEN_E2458A59_Entries _T_E2458A59_Entries, _LEN_E2458A59
+#define _DEC_E2458A59_Entries( STR ) mx::CStringDecoder::Decode( _T_E2458A59_Entries, _LEN_E2458A59, STR )
+#define _DEC_S_E2458A59_Entries mx::CStringDecoder::DecodeToString( _T_E2458A59_Entries, _LEN_E2458A59 )
+#define _DEC_WS_E2458A59_Entries mx::CStringDecoder::DecodeToWString( _T_E2458A59_Entries, _LEN_E2458A59 )
+
+// Preview
+
+#define _T_763816AC_Preview "\xD8\x40\x35\x11\xFB\x2E\x05"
+#define _LEN_763816AC 7
+#define _T_LEN_763816AC_Preview _T_763816AC_Preview, _LEN_763816AC
+#define _DEC_763816AC_Preview( STR ) mx::CStringDecoder::Decode( _T_763816AC_Preview, _LEN_763816AC, STR )
+#define _DEC_S_763816AC_Preview mx::CStringDecoder::DecodeToString( _T_763816AC_Preview, _LEN_763816AC )
+#define _DEC_WS_763816AC_Preview mx::CStringDecoder::DecodeToWString( _T_763816AC_Preview, _LEN_763816AC )
+
+// Properties
+
+#define _T_C89E3217_Properties "\xD8\x40\x3F\x0B\xF7\x3B\x02\x30\x35\x3B"
+#define _LEN_C89E3217 10
+#define _T_LEN_C89E3217_Properties _T_C89E3217_Properties, _LEN_C89E3217
+#define _DEC_C89E3217_Properties( STR ) mx::CStringDecoder::Decode( _T_C89E3217_Properties, _LEN_C89E3217, STR )
+#define _DEC_S_C89E3217_Properties mx::CStringDecoder::DecodeToString( _T_C89E3217_Properties, _LEN_C89E3217 )
+#define _DEC_WS_C89E3217_Properties mx::CStringDecoder::DecodeToWString( _T_C89E3217_Properties, _LEN_C89E3217 )
+
+// Raw Data
+
+#define _T_A483FDBF_Raw_Data "\xDA\x2F\x47\xBB\xD6\x2A\x02\x28"
+#define _LEN_A483FDBF 8
+#define _T_LEN_A483FDBF_Raw_Data _T_A483FDBF_Raw_Data, _LEN_A483FDBF
+#define _DEC_A483FDBF_Raw_Data( STR ) mx::CStringDecoder::Decode( _T_A483FDBF_Raw_Data, _LEN_A483FDBF, STR )
+#define _DEC_S_A483FDBF_Raw_Data mx::CStringDecoder::DecodeToString( _T_A483FDBF_Raw_Data, _LEN_A483FDBF )
+#define _DEC_WS_A483FDBF_Raw_Data mx::CStringDecoder::DecodeToWString( _T_A483FDBF_Raw_Data, _LEN_A483FDBF )
+
+// Transparency
+
+#define _T_EFD740B9_Transparency "\xDC\x40\x31\x09\x05\x39\xEF\x39\x35\x36\x2C\x47"
+#define _LEN_EFD740B9 12
+#define _T_LEN_EFD740B9_Transparency _T_EFD740B9_Transparency, _LEN_EFD740B9
+#define _DEC_EFD740B9_Transparency( STR ) mx::CStringDecoder::Decode( _T_EFD740B9_Transparency, _LEN_EFD740B9, STR )
+#define _DEC_S_EFD740B9_Transparency mx::CStringDecoder::DecodeToString( _T_EFD740B9_Transparency, _LEN_EFD740B9 )
+#define _DEC_WS_EFD740B9_Transparency mx::CStringDecoder::DecodeToWString( _T_EFD740B9_Transparency, _LEN_EFD740B9 )
+
+// Light
+
+#define _T_AADB73F3_Light "\xD4\x37\x37\x03\x06"
+#define _LEN_AADB73F3 5
+#define _T_LEN_AADB73F3_Light _T_AADB73F3_Light, _LEN_AADB73F3
+#define _DEC_AADB73F3_Light( STR ) mx::CStringDecoder::Decode( _T_AADB73F3_Light, _LEN_AADB73F3, STR )
+#define _DEC_S_AADB73F3_Light mx::CStringDecoder::DecodeToString( _T_AADB73F3_Light, _LEN_AADB73F3 )
+#define _DEC_WS_AADB73F3_Light mx::CStringDecoder::DecodeToWString( _T_AADB73F3_Light, _LEN_AADB73F3 )
+
+// Dark
+
+#define _T_BB4E12C5_Dark "\xCC\x2F\x42\x06"
+#define _LEN_BB4E12C5 4
+#define _T_LEN_BB4E12C5_Dark _T_BB4E12C5_Dark, _LEN_BB4E12C5
+#define _DEC_BB4E12C5_Dark( STR ) mx::CStringDecoder::Decode( _T_BB4E12C5_Dark, _LEN_BB4E12C5, STR )
+#define _DEC_S_BB4E12C5_Dark mx::CStringDecoder::DecodeToString( _T_BB4E12C5_Dark, _LEN_BB4E12C5 )
+#define _DEC_WS_BB4E12C5_Dark mx::CStringDecoder::DecodeToWString( _T_BB4E12C5_Dark, _LEN_BB4E12C5 )
+
+// Fit
+
+#define _T_68014DAB_Fit "\xCE\x37\x44"
+#define _LEN_68014DAB 3
+#define _T_LEN_68014DAB_Fit _T_68014DAB_Fit, _LEN_68014DAB
+#define _DEC_68014DAB_Fit( STR ) mx::CStringDecoder::Decode( _T_68014DAB_Fit, _LEN_68014DAB, STR )
+#define _DEC_S_68014DAB_Fit mx::CStringDecoder::DecodeToString( _T_68014DAB_Fit, _LEN_68014DAB )
+#define _DEC_WS_68014DAB_Fit mx::CStringDecoder::DecodeToWString( _T_68014DAB_Fit, _LEN_68014DAB )
+
+// 100%
+
+#define _T_D9FA47FC_100_ "\xB9\xFE\x00\xC0"
+#define _LEN_D9FA47FC 4
+#define _T_LEN_D9FA47FC_100_ _T_D9FA47FC_100_, _LEN_D9FA47FC
+#define _DEC_D9FA47FC_100_( STR ) mx::CStringDecoder::Decode( _T_D9FA47FC_100_, _LEN_D9FA47FC, STR )
+#define _DEC_S_D9FA47FC_100_ mx::CStringDecoder::DecodeToString( _T_D9FA47FC_100_, _LEN_D9FA47FC )
+#define _DEC_WS_D9FA47FC_100_ mx::CStringDecoder::DecodeToWString( _T_D9FA47FC_100_, _LEN_D9FA47FC )
+
+// 200%
+
+#define _T_CB4FE812_200_ "\xBA\xFE\x00\xC0"
+#define _LEN_CB4FE812 4
+#define _T_LEN_CB4FE812_200_ _T_CB4FE812_200_, _LEN_CB4FE812
+#define _DEC_CB4FE812_200_( STR ) mx::CStringDecoder::Decode( _T_CB4FE812_200_, _LEN_CB4FE812, STR )
+#define _DEC_S_CB4FE812_200_ mx::CStringDecoder::DecodeToString( _T_CB4FE812_200_, _LEN_CB4FE812 )
+#define _DEC_WS_CB4FE812_200_ mx::CStringDecoder::DecodeToWString( _T_CB4FE812_200_, _LEN_CB4FE812 )
+
+// Stage Edit
+
+#define _T_D70D0A7F_Stage_Edit "\xDB\x42\x31\x02\xF7\xE9\xD3\x2B\x39\x3C"
+#define _LEN_D70D0A7F 10
+#define _T_LEN_D70D0A7F_Stage_Edit _T_D70D0A7F_Stage_Edit, _LEN_D70D0A7F
+#define _DEC_D70D0A7F_Stage_Edit( STR ) mx::CStringDecoder::Decode( _T_D70D0A7F_Stage_Edit, _LEN_D70D0A7F, STR )
+#define _DEC_S_D70D0A7F_Stage_Edit mx::CStringDecoder::DecodeToString( _T_D70D0A7F_Stage_Edit, _LEN_D70D0A7F )
+#define _DEC_WS_D70D0A7F_Stage_Edit mx::CStringDecoder::DecodeToWString( _T_D70D0A7F_Stage_Edit, _LEN_D70D0A7F )
+
+// Name or ID
+
+#define _T_0F3EA632_Name_or_ID "\xD6\x2F\x3D\x00\xB2\x38\x00\xE7\x19\x0C"
+#define _LEN_0F3EA632 10
+#define _T_LEN_0F3EA632_Name_or_ID _T_0F3EA632_Name_or_ID, _LEN_0F3EA632
+#define _DEC_0F3EA632_Name_or_ID( STR ) mx::CStringDecoder::Decode( _T_0F3EA632_Name_or_ID, _LEN_0F3EA632, STR )
+#define _DEC_S_0F3EA632_Name_or_ID mx::CStringDecoder::DecodeToString( _T_0F3EA632_Name_or_ID, _LEN_0F3EA632 )
+#define _DEC_WS_0F3EA632_Name_or_ID mx::CStringDecoder::DecodeToWString( _T_0F3EA632_Name_or_ID, _LEN_0F3EA632 )
+
+// Destination
+
+#define _T_B85AB17D_Destination "\xCC\x33\x43\x0F\xFB\x37\xEF\x3B\x39\x37\x37"
+#define _LEN_B85AB17D 11
+#define _T_LEN_B85AB17D_Destination _T_B85AB17D_Destination, _LEN_B85AB17D
+#define _DEC_B85AB17D_Destination( STR ) mx::CStringDecoder::Decode( _T_B85AB17D_Destination, _LEN_B85AB17D, STR )
+#define _DEC_S_B85AB17D_Destination mx::CStringDecoder::DecodeToString( _T_B85AB17D_Destination, _LEN_B85AB17D )
+#define _DEC_WS_B85AB17D_Destination mx::CStringDecoder::DecodeToWString( _T_B85AB17D_Destination, _LEN_B85AB17D )
+
+// Folder
+
+#define _T_EB0E0CFB_Folder "\xCE\x3D\x3C\xFF\xF7\x3B"
+#define _LEN_EB0E0CFB 6
+#define _T_LEN_EB0E0CFB_Folder _T_EB0E0CFB_Folder, _LEN_EB0E0CFB
+#define _DEC_EB0E0CFB_Folder( STR ) mx::CStringDecoder::Decode( _T_EB0E0CFB_Folder, _LEN_EB0E0CFB, STR )
+#define _DEC_S_EB0E0CFB_Folder mx::CStringDecoder::DecodeToString( _T_EB0E0CFB_Folder, _LEN_EB0E0CFB )
+#define _DEC_WS_EB0E0CFB_Folder mx::CStringDecoder::DecodeToWString( _T_EB0E0CFB_Folder, _LEN_EB0E0CFB )
+
+// Background
+
+#define _T_F335B780_Background "\xCA\x2F\x33\x06\xF9\x3B\xFD\x3C\x3E\x2C"
+#define _LEN_F335B780 10
+#define _T_LEN_F335B780_Background _T_F335B780_Background, _LEN_F335B780
+#define _DEC_F335B780_Background( STR ) mx::CStringDecoder::Decode( _T_F335B780_Background, _LEN_F335B780, STR )
+#define _DEC_S_F335B780_Background mx::CStringDecoder::DecodeToString( _T_F335B780_Background, _LEN_F335B780 )
+#define _DEC_WS_F335B780_Background mx::CStringDecoder::DecodeToWString( _T_F335B780_Background, _LEN_F335B780 )
+
+// Zoom
+
+#define _T_1719D64A_Zoom "\xE2\x3D\x3F\x08"
+#define _LEN_1719D64A 4
+#define _T_LEN_1719D64A_Zoom _T_1719D64A_Zoom, _LEN_1719D64A
+#define _DEC_1719D64A_Zoom( STR ) mx::CStringDecoder::Decode( _T_1719D64A_Zoom, _LEN_1719D64A, STR )
+#define _DEC_S_1719D64A_Zoom mx::CStringDecoder::DecodeToString( _T_1719D64A_Zoom, _LEN_1719D64A )
+#define _DEC_WS_1719D64A_Zoom mx::CStringDecoder::DecodeToWString( _T_1719D64A_Zoom, _LEN_1719D64A )
+
+// No resource directory
+
+#define _T_9DDD74FF_No_resource_directory "\xD6\x3D\xF0\x0D\xF7\x3C\xFD\x3C\x42\x2B\x2E\xEE\xF6\x04\x39\xED\x31\x44\x0A\x04\x42"
+#define _LEN_9DDD74FF 21
+#define _T_LEN_9DDD74FF_No_resource_directory _T_9DDD74FF_No_resource_directory, _LEN_9DDD74FF
+#define _DEC_9DDD74FF_No_resource_directory( STR ) mx::CStringDecoder::Decode( _T_9DDD74FF_No_resource_directory, _LEN_9DDD74FF, STR )
+#define _DEC_S_9DDD74FF_No_resource_directory mx::CStringDecoder::DecodeToString( _T_9DDD74FF_No_resource_directory, _LEN_9DDD74FF )
+#define _DEC_WS_9DDD74FF_No_resource_directory mx::CStringDecoder::DecodeToWString( _T_9DDD74FF_No_resource_directory, _LEN_9DDD74FF )
+
+// No pending changes
+
+#define _T_2F0F7D75_No_pending_changes "\xD6\x3D\xF0\x0B\xF7\x37\xF2\x30\x3E\x2F\xE9\x31\xFA\xFC\x35\xEF\x33\x43"
+#define _LEN_2F0F7D75 18
+#define _T_LEN_2F0F7D75_No_pending_changes _T_2F0F7D75_No_pending_changes, _LEN_2F0F7D75
+#define _DEC_2F0F7D75_No_pending_changes( STR ) mx::CStringDecoder::Decode( _T_2F0F7D75_No_pending_changes, _LEN_2F0F7D75, STR )
+#define _DEC_S_2F0F7D75_No_pending_changes mx::CStringDecoder::DecodeToString( _T_2F0F7D75_No_pending_changes, _LEN_2F0F7D75 )
+#define _DEC_WS_2F0F7D75_No_pending_changes mx::CStringDecoder::DecodeToWString( _T_2F0F7D75_No_pending_changes, _LEN_2F0F7D75 )
+
+// Undo: 
+
+#define _T_228BE333_Undo__ "\xDD\x3C\x34\x0A\xCC\xE9"
+#define _LEN_228BE333 6
+#define _T_LEN_228BE333_Undo__ _T_228BE333_Undo__, _LEN_228BE333
+#define _DEC_228BE333_Undo__( STR ) mx::CStringDecoder::Decode( _T_228BE333_Undo__, _LEN_228BE333, STR )
+#define _DEC_S_228BE333_Undo__ mx::CStringDecoder::DecodeToString( _T_228BE333_Undo__, _LEN_228BE333 )
+#define _DEC_WS_228BE333_Undo__ mx::CStringDecoder::DecodeToWString( _T_228BE333_Undo__, _LEN_228BE333 )
+
+// Add Resource
+
+#define _T_4A26B7CA_Add_Resource "\xC9\x32\x34\xBB\xE4\x2E\x01\x36\x45\x3A\x2C\x33"
+#define _LEN_4A26B7CA 12
+#define _T_LEN_4A26B7CA_Add_Resource _T_4A26B7CA_Add_Resource, _LEN_4A26B7CA
+#define _DEC_4A26B7CA_Add_Resource( STR ) mx::CStringDecoder::Decode( _T_4A26B7CA_Add_Resource, _LEN_4A26B7CA, STR )
+#define _DEC_S_4A26B7CA_Add_Resource mx::CStringDecoder::DecodeToString( _T_4A26B7CA_Add_Resource, _LEN_4A26B7CA )
+#define _DEC_WS_4A26B7CA_Add_Resource mx::CStringDecoder::DecodeToWString( _T_4A26B7CA_Add_Resource, _LEN_4A26B7CA )
+
+// Extract 
+
+#define _T_714F08F1_Extract_ "\xCD\x46\x44\x0D\xF3\x2C\x02\xE7"
+#define _LEN_714F08F1 8
+#define _T_LEN_714F08F1_Extract_ _T_714F08F1_Extract_, _LEN_714F08F1
+#define _DEC_714F08F1_Extract_( STR ) mx::CStringDecoder::Decode( _T_714F08F1_Extract_, _LEN_714F08F1, STR )
+#define _DEC_S_714F08F1_Extract_ mx::CStringDecoder::DecodeToString( _T_714F08F1_Extract_, _LEN_714F08F1 )
+#define _DEC_WS_714F08F1_Extract_ mx::CStringDecoder::DecodeToWString( _T_714F08F1_Extract_, _LEN_714F08F1 )
+
+// Extract All Resources (
+
+#define _T_6247868A_Extract_All_Resources__ "\xCD\x46\x44\x0D\xF3\x2C\x02\xE7\x11\x34\x35\xEE\xE4\x00\x3A\xF7\x43\x42\xFE\xF7\x3C\xAE\xEF"
+#define _LEN_6247868A 23
+#define _T_LEN_6247868A_Extract_All_Resources__ _T_6247868A_Extract_All_Resources__, _LEN_6247868A
+#define _DEC_6247868A_Extract_All_Resources__( STR ) mx::CStringDecoder::Decode( _T_6247868A_Extract_All_Resources__, _LEN_6247868A, STR )
+#define _DEC_S_6247868A_Extract_All_Resources__ mx::CStringDecoder::DecodeToString( _T_6247868A_Extract_All_Resources__, _LEN_6247868A )
+#define _DEC_WS_6247868A_Extract_All_Resources__ mx::CStringDecoder::DecodeToWString( _T_6247868A_Extract_All_Resources__, _LEN_6247868A )
+
+//  entries, including those hidden by the filters)
+
+#define _T_7ED18F93__entries__including_those_hidden_by_the_filters_ "\xA8\x33\x3E\x0F\x04\x32\xF3\x3A\xFC\xE8\x32\x3C\xF5\x07\x3C\xEC\x37\x3E\x02\xB2\x3D\xF6\x36\x43\x2D\xE9\x36\xFB\xFF\x2B\xED\x3C\xF0\xFD\x0B\xE9\x02\x2F\x35\xE8\x2F\x37\xFE\x0F\x2C\xFA\x41\xF9"
+#define _LEN_7ED18F93 48
+#define _T_LEN_7ED18F93__entries__including_those_hidden_by_the_filters_ _T_7ED18F93__entries__including_those_hidden_by_the_filters_, _LEN_7ED18F93
+#define _DEC_7ED18F93__entries__including_those_hidden_by_the_filters_( STR ) mx::CStringDecoder::Decode( _T_7ED18F93__entries__including_those_hidden_by_the_filters_, _LEN_7ED18F93, STR )
+#define _DEC_S_7ED18F93__entries__including_those_hidden_by_the_filters_ mx::CStringDecoder::DecodeToString( _T_7ED18F93__entries__including_those_hidden_by_the_filters_, _LEN_7ED18F93 )
+#define _DEC_WS_7ED18F93__entries__including_those_hidden_by_the_filters_ mx::CStringDecoder::DecodeToWString( _T_7ED18F93__entries__including_those_hidden_by_the_filters_, _LEN_7ED18F93 )
+
+// Review Pending Changes
+
+#define _T_AB589761_Review_Pending_Changes "\xDA\x33\x46\x04\xF7\x40\xAE\x17\x35\x36\x2D\x37\x00\x02\xE7\xCB\x36\x31\x09\xF9\x2E\x01"
+#define _LEN_AB589761 22
+#define _T_LEN_AB589761_Review_Pending_Changes _T_AB589761_Review_Pending_Changes, _LEN_AB589761
+#define _DEC_AB589761_Review_Pending_Changes( STR ) mx::CStringDecoder::Decode( _T_AB589761_Review_Pending_Changes, _LEN_AB589761, STR )
+#define _DEC_S_AB589761_Review_Pending_Changes mx::CStringDecoder::DecodeToString( _T_AB589761_Review_Pending_Changes, _LEN_AB589761 )
+#define _DEC_WS_AB589761_Review_Pending_Changes mx::CStringDecoder::DecodeToWString( _T_AB589761_Review_Pending_Changes, _LEN_AB589761 )
+
+// Resource tree
+
+#define _T_70E2C28D_Resource_tree "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C\xF0\x3C\x3B\x33\xF7"
+#define _LEN_70E2C28D 13
+#define _T_LEN_70E2C28D_Resource_tree _T_70E2C28D_Resource_tree, _LEN_70E2C28D
+#define _DEC_70E2C28D_Resource_tree( STR ) mx::CStringDecoder::Decode( _T_70E2C28D_Resource_tree, _LEN_70E2C28D, STR )
+#define _DEC_S_70E2C28D_Resource_tree mx::CStringDecoder::DecodeToString( _T_70E2C28D_Resource_tree, _LEN_70E2C28D )
+#define _DEC_WS_70E2C28D_Resource_tree mx::CStringDecoder::DecodeToWString( _T_70E2C28D_Resource_tree, _LEN_70E2C28D )
+
+//  language entries
+
+#define _T_F7B26FBF__language_entries "\xA8\x3A\x31\x09\xF9\x3E\xEF\x2E\x35\xE8\x2E\x3C\x06\x0D\x30\xED\x41"
+#define _LEN_F7B26FBF 17
+#define _T_LEN_F7B26FBF__language_entries _T_F7B26FBF__language_entries, _LEN_F7B26FBF
+#define _DEC_F7B26FBF__language_entries( STR ) mx::CStringDecoder::Decode( _T_F7B26FBF__language_entries, _LEN_F7B26FBF, STR )
+#define _DEC_S_F7B26FBF__language_entries mx::CStringDecoder::DecodeToString( _T_F7B26FBF__language_entries, _LEN_F7B26FBF )
+#define _DEC_WS_F7B26FBF__language_entries mx::CStringDecoder::DecodeToWString( _T_F7B26FBF__language_entries, _LEN_F7B26FBF )
+
+//  / 
+
+#define _T_EE7E8757____ "\xA8\xFD\xF0"
+#define _LEN_EE7E8757 3
+#define _T_LEN_EE7E8757____ _T_EE7E8757____, _LEN_EE7E8757
+#define _DEC_EE7E8757____( STR ) mx::CStringDecoder::Decode( _T_EE7E8757____, _LEN_EE7E8757, STR )
+#define _DEC_S_EE7E8757____ mx::CStringDecoder::DecodeToString( _T_EE7E8757____, _LEN_EE7E8757 )
+#define _DEC_WS_EE7E8757____ mx::CStringDecoder::DecodeToWString( _T_EE7E8757____, _LEN_EE7E8757 )
+
+// added (pending)
+
+#define _T_165E8605_added__pending_ "\xE9\x32\x34\x00\xF6\xE9\xB6\x37\x35\x36\x2D\x37\x00\x02\xF0"
+#define _LEN_165E8605 15
+#define _T_LEN_165E8605_added__pending_ _T_165E8605_added__pending_, _LEN_165E8605
+#define _DEC_165E8605_added__pending_( STR ) mx::CStringDecoder::Decode( _T_165E8605_added__pending_, _LEN_165E8605, STR )
+#define _DEC_S_165E8605_added__pending_ mx::CStringDecoder::DecodeToString( _T_165E8605_added__pending_, _LEN_165E8605 )
+#define _DEC_WS_165E8605_added__pending_ mx::CStringDecoder::DecodeToWString( _T_165E8605_added__pending_, _LEN_165E8605 )
+
+// modified (pending)
+
+#define _T_832A809B_modified__pending_ "\xF5\x3D\x34\x04\xF8\x32\xF3\x2B\xF0\xF0\x39\x33\x00\xFF\x30\xF6\x35\xF9"
+#define _LEN_832A809B 18
+#define _T_LEN_832A809B_modified__pending_ _T_832A809B_modified__pending_, _LEN_832A809B
+#define _DEC_832A809B_modified__pending_( STR ) mx::CStringDecoder::Decode( _T_832A809B_modified__pending_, _LEN_832A809B, STR )
+#define _DEC_S_832A809B_modified__pending_ mx::CStringDecoder::DecodeToString( _T_832A809B_modified__pending_, _LEN_832A809B )
+#define _DEC_WS_832A809B_modified__pending_ mx::CStringDecoder::DecodeToWString( _T_832A809B_modified__pending_, _LEN_832A809B )
+
+// payload incomplete
+
+#define _T_65140CEA_payload_incomplete "\xF8\x2F\x49\x07\x01\x2A\xF2\xE7\x39\x36\x2C\x3D\xFF\x0B\x33\xED\x42\x35"
+#define _LEN_65140CEA 18
+#define _T_LEN_65140CEA_payload_incomplete _T_65140CEA_payload_incomplete, _LEN_65140CEA
+#define _DEC_65140CEA_payload_incomplete( STR ) mx::CStringDecoder::Decode( _T_65140CEA_payload_incomplete, _LEN_65140CEA, STR )
+#define _DEC_S_65140CEA_payload_incomplete mx::CStringDecoder::DecodeToString( _T_65140CEA_payload_incomplete, _LEN_65140CEA )
+#define _DEC_WS_65140CEA_payload_incomplete mx::CStringDecoder::DecodeToWString( _T_65140CEA_payload_incomplete, _LEN_65140CEA )
+
+// The file has no resources.  Use Add to create one.
+
+#define _T_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x30\x2A\x41\xB2\x09\x36\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\x3B\xF7\xEE\xB2\xF0\x3A\xED\xEE\x11\xFF\xF6\xE9\x02\x36\xF0\x2B\x3B\x33\xF3\x0F\x2C\xA8\x3D\x3E\x00\xC0"
+#define _LEN_C28A2641 50
+#define _T_LEN_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_ _T_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_, _LEN_C28A2641
+#define _DEC_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_( STR ) mx::CStringDecoder::Decode( _T_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_, _LEN_C28A2641, STR )
+#define _DEC_S_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_ mx::CStringDecoder::DecodeToString( _T_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_, _LEN_C28A2641 )
+#define _DEC_WS_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_ mx::CStringDecoder::DecodeToWString( _T_C28A2641_The_file_has_no_resources___Use_Add_to_create_one_, _LEN_C28A2641 )
+
+// Select a language entry in the resource tree.
+
+#define _T_2B953EF1_Select_a_language_entry_in_the_resource_tree_ "\xDB\x33\x3C\x00\xF5\x3D\xAE\x28\xF0\x34\x2A\x3C\xF9\x10\x28\xEF\x33\xF0\x00\x00\x3D\x00\x40\xF0\x31\x37\xEE\x06\x03\x2C\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\xE8\x3D\x40\xF7\x00\xF5"
+#define _LEN_2B953EF1 45
+#define _T_LEN_2B953EF1_Select_a_language_entry_in_the_resource_tree_ _T_2B953EF1_Select_a_language_entry_in_the_resource_tree_, _LEN_2B953EF1
+#define _DEC_2B953EF1_Select_a_language_entry_in_the_resource_tree_( STR ) mx::CStringDecoder::Decode( _T_2B953EF1_Select_a_language_entry_in_the_resource_tree_, _LEN_2B953EF1, STR )
+#define _DEC_S_2B953EF1_Select_a_language_entry_in_the_resource_tree_ mx::CStringDecoder::DecodeToString( _T_2B953EF1_Select_a_language_entry_in_the_resource_tree_, _LEN_2B953EF1 )
+#define _DEC_WS_2B953EF1_Select_a_language_entry_in_the_resource_tree_ mx::CStringDecoder::DecodeToWString( _T_2B953EF1_Select_a_language_entry_in_the_resource_tree_, _LEN_2B953EF1 )
+
+//  declared
+
+#define _T_BDCFAA4D__declared "\xA8\x32\x35\xFE\xFE\x2A\x00\x2C\x34"
+#define _LEN_BDCFAA4D 9
+#define _T_LEN_BDCFAA4D__declared _T_BDCFAA4D__declared, _LEN_BDCFAA4D
+#define _DEC_BDCFAA4D__declared( STR ) mx::CStringDecoder::Decode( _T_BDCFAA4D__declared, _LEN_BDCFAA4D, STR )
+#define _DEC_S_BDCFAA4D__declared mx::CStringDecoder::DecodeToString( _T_BDCFAA4D__declared, _LEN_BDCFAA4D )
+#define _DEC_WS_BDCFAA4D__declared mx::CStringDecoder::DecodeToWString( _T_BDCFAA4D__declared, _LEN_BDCFAA4D )
+
+// File 
+
+#define _T_35966F13_File_ "\xCE\x37\x3C\x00\xB2"
+#define _LEN_35966F13 5
+#define _T_LEN_35966F13_File_ _T_35966F13_File_, _LEN_35966F13
+#define _DEC_35966F13_File_( STR ) mx::CStringDecoder::Decode( _T_35966F13_File_, _LEN_35966F13, STR )
+#define _DEC_S_35966F13_File_ mx::CStringDecoder::DecodeToString( _T_35966F13_File_, _LEN_35966F13 )
+#define _DEC_WS_35966F13_File_ mx::CStringDecoder::DecodeToWString( _T_35966F13_File_, _LEN_35966F13 )
+
+// Pending rebuild: the address is assigned when a copy is saved
+
+#define _T_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved "\xD8\x33\x3E\xFF\xFB\x37\xF5\xE7\x42\x2D\x2B\x43\xFB\x07\x2B\xC2\xEE\x44\x03\xF7\xE9\xEF\x2B\x34\x3A\x2E\x41\x05\xBB\x30\xFB\xEE\x31\x0E\x05\x32\xF5\x35\x35\x2C\xE9\x45\xFA\x00\x35\xA8\x2F\xF0\xFE\x01\x39\x07\xE7\x39\x3B\xE9\x41\xF3\x11\x2C\xEC"
+#define _LEN_4E8056C3 61
+#define _T_LEN_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved _T_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved, _LEN_4E8056C3
+#define _DEC_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved( STR ) mx::CStringDecoder::Decode( _T_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved, _LEN_4E8056C3, STR )
+#define _DEC_S_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved mx::CStringDecoder::DecodeToString( _T_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved, _LEN_4E8056C3 )
+#define _DEC_WS_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved mx::CStringDecoder::DecodeToWString( _T_4E8056C3_Pending_rebuild__the_address_is_assigned_when_a_copy_is_saved, _LEN_4E8056C3 )
+
+//   (the payload is incomplete in the file)
+
+#define _T_FF04E01F____the_payload_is_incomplete_in_the_file_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x37\x31\x41\x35\x3D\xF3\xFF\xE7\xF1\x41\xF0\x04\x00\x2C\xFD\x34\x40\x34\x2E\x42\xF7\xBB\x30\xF6\xEE\x44\x03\xF7\xE9\xF4\x30\x3C\x2D\xF2"
+#define _LEN_FF04E01F 41
+#define _T_LEN_FF04E01F____the_payload_is_incomplete_in_the_file_ _T_FF04E01F____the_payload_is_incomplete_in_the_file_, _LEN_FF04E01F
+#define _DEC_FF04E01F____the_payload_is_incomplete_in_the_file_( STR ) mx::CStringDecoder::Decode( _T_FF04E01F____the_payload_is_incomplete_in_the_file_, _LEN_FF04E01F, STR )
+#define _DEC_S_FF04E01F____the_payload_is_incomplete_in_the_file_ mx::CStringDecoder::DecodeToString( _T_FF04E01F____the_payload_is_incomplete_in_the_file_, _LEN_FF04E01F )
+#define _DEC_WS_FF04E01F____the_payload_is_incomplete_in_the_file_ mx::CStringDecoder::DecodeToWString( _T_FF04E01F____the_payload_is_incomplete_in_the_file_, _LEN_FF04E01F )
+
+// Missing image
+
+#define _T_4593EACE_Missing_image "\xD5\x37\x43\x0E\xFB\x37\xF5\xE7\x39\x35\x2A\x35\xF7"
+#define _LEN_4593EACE 13
+#define _T_LEN_4593EACE_Missing_image _T_4593EACE_Missing_image, _LEN_4593EACE
+#define _DEC_4593EACE_Missing_image( STR ) mx::CStringDecoder::Decode( _T_4593EACE_Missing_image, _LEN_4593EACE, STR )
+#define _DEC_S_4593EACE_Missing_image mx::CStringDecoder::DecodeToString( _T_4593EACE_Missing_image, _LEN_4593EACE )
+#define _DEC_WS_4593EACE_Missing_image mx::CStringDecoder::DecodeToWString( _T_4593EACE_Missing_image, _LEN_4593EACE )
+
+// Size differs from the group entry
+
+#define _T_6D634CA4_Size_differs_from_the_group_entry "\xDB\x37\x4A\x00\xB2\x2D\xF7\x2D\x36\x2D\x3B\x41\xB2\x01\x39\xF7\x3B\xF0\x0F\xFA\x2E\xAE\x2E\x42\x37\x3E\x3E\xB2\x00\x35\xFC\x40\x49"
+#define _LEN_6D634CA4 33
+#define _T_LEN_6D634CA4_Size_differs_from_the_group_entry _T_6D634CA4_Size_differs_from_the_group_entry, _LEN_6D634CA4
+#define _DEC_6D634CA4_Size_differs_from_the_group_entry( STR ) mx::CStringDecoder::Decode( _T_6D634CA4_Size_differs_from_the_group_entry, _LEN_6D634CA4, STR )
+#define _DEC_S_6D634CA4_Size_differs_from_the_group_entry mx::CStringDecoder::DecodeToString( _T_6D634CA4_Size_differs_from_the_group_entry, _LEN_6D634CA4 )
+#define _DEC_WS_6D634CA4_Size_differs_from_the_group_entry mx::CStringDecoder::DecodeToWString( _T_6D634CA4_Size_differs_from_the_group_entry, _LEN_6D634CA4 )
+
+//  bpp
+
+#define _T_B51F67A6__bpp "\xA8\x30\x40\x0B"
+#define _LEN_B51F67A6 4
+#define _T_LEN_B51F67A6__bpp _T_B51F67A6__bpp, _LEN_B51F67A6
+#define _DEC_B51F67A6__bpp( STR ) mx::CStringDecoder::Decode( _T_B51F67A6__bpp, _LEN_B51F67A6, STR )
+#define _DEC_S_B51F67A6__bpp mx::CStringDecoder::DecodeToString( _T_B51F67A6__bpp, _LEN_B51F67A6 )
+#define _DEC_WS_B51F67A6__bpp mx::CStringDecoder::DecodeToWString( _T_B51F67A6__bpp, _LEN_B51F67A6 )
+
+// PNG
+
+#define _T_15BF411A_PNG "\xD8\x1C\x17"
+#define _LEN_15BF411A 3
+#define _T_LEN_15BF411A_PNG _T_15BF411A_PNG, _LEN_15BF411A
+#define _DEC_15BF411A_PNG( STR ) mx::CStringDecoder::Decode( _T_15BF411A_PNG, _LEN_15BF411A, STR )
+#define _DEC_S_15BF411A_PNG mx::CStringDecoder::DecodeToString( _T_15BF411A_PNG, _LEN_15BF411A )
+#define _DEC_WS_15BF411A_PNG mx::CStringDecoder::DecodeToWString( _T_15BF411A_PNG, _LEN_15BF411A )
+
+// DIB
+
+#define _T_31BB28FE_DIB "\xCC\x17\x12"
+#define _LEN_31BB28FE 3
+#define _T_LEN_31BB28FE_DIB _T_31BB28FE_DIB, _LEN_31BB28FE
+#define _DEC_31BB28FE_DIB( STR ) mx::CStringDecoder::Decode( _T_31BB28FE_DIB, _LEN_31BB28FE, STR )
+#define _DEC_S_31BB28FE_DIB mx::CStringDecoder::DecodeToString( _T_31BB28FE_DIB, _LEN_31BB28FE )
+#define _DEC_WS_31BB28FE_DIB mx::CStringDecoder::DecodeToWString( _T_31BB28FE_DIB, _LEN_31BB28FE )
+
+// Resource ID
+
+#define _T_FEE939F5_Resource_ID "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C\xF0\x11\x0D"
+#define _LEN_FEE939F5 11
+#define _T_LEN_FEE939F5_Resource_ID _T_FEE939F5_Resource_ID, _LEN_FEE939F5
+#define _DEC_FEE939F5_Resource_ID( STR ) mx::CStringDecoder::Decode( _T_FEE939F5_Resource_ID, _LEN_FEE939F5, STR )
+#define _DEC_S_FEE939F5_Resource_ID mx::CStringDecoder::DecodeToString( _T_FEE939F5_Resource_ID, _LEN_FEE939F5 )
+#define _DEC_WS_FEE939F5_Resource_ID mx::CStringDecoder::DecodeToWString( _T_FEE939F5_Resource_ID, _LEN_FEE939F5 )
+
+// Dimensions
+
+#define _T_AD208875_Dimensions "\xCC\x37\x3D\x00\x00\x3C\xF7\x36\x3E\x3B"
+#define _LEN_AD208875 10
+#define _T_LEN_AD208875_Dimensions _T_AD208875_Dimensions, _LEN_AD208875
+#define _DEC_AD208875_Dimensions( STR ) mx::CStringDecoder::Decode( _T_AD208875_Dimensions, _LEN_AD208875, STR )
+#define _DEC_S_AD208875_Dimensions mx::CStringDecoder::DecodeToString( _T_AD208875_Dimensions, _LEN_AD208875 )
+#define _DEC_WS_AD208875_Dimensions mx::CStringDecoder::DecodeToWString( _T_AD208875_Dimensions, _LEN_AD208875 )
+
+// Bit Depth
+
+#define _T_3B02B1C1_Bit_Depth "\xCA\x37\x44\xBB\xD6\x2E\xFE\x3B\x38"
+#define _LEN_3B02B1C1 9
+#define _T_LEN_3B02B1C1_Bit_Depth _T_3B02B1C1_Bit_Depth, _LEN_3B02B1C1
+#define _DEC_3B02B1C1_Bit_Depth( STR ) mx::CStringDecoder::Decode( _T_3B02B1C1_Bit_Depth, _LEN_3B02B1C1, STR )
+#define _DEC_S_3B02B1C1_Bit_Depth mx::CStringDecoder::DecodeToString( _T_3B02B1C1_Bit_Depth, _LEN_3B02B1C1 )
+#define _DEC_WS_3B02B1C1_Bit_Depth mx::CStringDecoder::DecodeToWString( _T_3B02B1C1_Bit_Depth, _LEN_3B02B1C1 )
+
+// The group lists no images.
+
+#define _T_FFB8BD4C_The_group_lists_no_images_ "\xDC\x36\x35\xBB\xF9\x3B\xFD\x3C\x40\xE8\x35\x37\x05\x0F\x3A\xA8\x3C\x3F\xBB\xFB\x36\xEF\x2E\x35\x3B\xF7"
+#define _LEN_FFB8BD4C 26
+#define _T_LEN_FFB8BD4C_The_group_lists_no_images_ _T_FFB8BD4C_The_group_lists_no_images_, _LEN_FFB8BD4C
+#define _DEC_FFB8BD4C_The_group_lists_no_images_( STR ) mx::CStringDecoder::Decode( _T_FFB8BD4C_The_group_lists_no_images_, _LEN_FFB8BD4C, STR )
+#define _DEC_S_FFB8BD4C_The_group_lists_no_images_ mx::CStringDecoder::DecodeToString( _T_FFB8BD4C_The_group_lists_no_images_, _LEN_FFB8BD4C )
+#define _DEC_WS_FFB8BD4C_The_group_lists_no_images_ mx::CStringDecoder::DecodeToWString( _T_FFB8BD4C_The_group_lists_no_images_, _LEN_FFB8BD4C )
+
+// Cursor group
+
+#define _T_56BD3290_Cursor_group "\xCB\x43\x42\x0E\x01\x3B\xAE\x2E\x42\x37\x3E\x3E"
+#define _LEN_56BD3290 12
+#define _T_LEN_56BD3290_Cursor_group _T_56BD3290_Cursor_group, _LEN_56BD3290
+#define _DEC_56BD3290_Cursor_group( STR ) mx::CStringDecoder::Decode( _T_56BD3290_Cursor_group, _LEN_56BD3290, STR )
+#define _DEC_S_56BD3290_Cursor_group mx::CStringDecoder::DecodeToString( _T_56BD3290_Cursor_group, _LEN_56BD3290 )
+#define _DEC_WS_56BD3290_Cursor_group mx::CStringDecoder::DecodeToWString( _T_56BD3290_Cursor_group, _LEN_56BD3290 )
+
+// Icon group
+
+#define _T_9AC7CA3C_Icon_group "\xD1\x31\x3F\x09\xB2\x30\x00\x36\x45\x38"
+#define _LEN_9AC7CA3C 10
+#define _T_LEN_9AC7CA3C_Icon_group _T_9AC7CA3C_Icon_group, _LEN_9AC7CA3C
+#define _DEC_9AC7CA3C_Icon_group( STR ) mx::CStringDecoder::Decode( _T_9AC7CA3C_Icon_group, _LEN_9AC7CA3C, STR )
+#define _DEC_S_9AC7CA3C_Icon_group mx::CStringDecoder::DecodeToString( _T_9AC7CA3C_Icon_group, _LEN_9AC7CA3C )
+#define _DEC_WS_9AC7CA3C_Icon_group mx::CStringDecoder::DecodeToWString( _T_9AC7CA3C_Icon_group, _LEN_9AC7CA3C )
+
+//  image
+
+#define _T_B57157D7__image "\xA8\x37\x3D\xFC\xF9\x2E"
+#define _LEN_B57157D7 6
+#define _T_LEN_B57157D7__image _T_B57157D7__image, _LEN_B57157D7
+#define _DEC_B57157D7__image( STR ) mx::CStringDecoder::Decode( _T_B57157D7__image, _LEN_B57157D7, STR )
+#define _DEC_S_B57157D7__image mx::CStringDecoder::DecodeToString( _T_B57157D7__image, _LEN_B57157D7 )
+#define _DEC_WS_B57157D7__image mx::CStringDecoder::DecodeToWString( _T_B57157D7__image, _LEN_B57157D7 )
+
+//  images
+
+#define _T_030CF92B__images "\xA8\x37\x3D\xFC\xF9\x2E\x01"
+#define _LEN_030CF92B 7
+#define _T_LEN_030CF92B__images _T_030CF92B__images, _LEN_030CF92B
+#define _DEC_030CF92B__images( STR ) mx::CStringDecoder::Decode( _T_030CF92B__images, _LEN_030CF92B, STR )
+#define _DEC_S_030CF92B__images mx::CStringDecoder::DecodeToString( _T_030CF92B__images, _LEN_030CF92B )
+#define _DEC_WS_030CF92B__images mx::CStringDecoder::DecodeToWString( _T_030CF92B__images, _LEN_030CF92B )
+
+//   (the group header is malformed)
+
+#define _T_69D217C5____the_group_header_is_malformed_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x2E\x42\x37\x3E\x3E\xB2\x03\x2C\xE9\x32\x35\x0D\xB2\x32\x01\xE7\x3D\x29\x35\x34\x01\x0D\x34\xED\x32\xF9"
+#define _LEN_69D217C5 33
+#define _T_LEN_69D217C5____the_group_header_is_malformed_ _T_69D217C5____the_group_header_is_malformed_, _LEN_69D217C5
+#define _DEC_69D217C5____the_group_header_is_malformed_( STR ) mx::CStringDecoder::Decode( _T_69D217C5____the_group_header_is_malformed_, _LEN_69D217C5, STR )
+#define _DEC_S_69D217C5____the_group_header_is_malformed_ mx::CStringDecoder::DecodeToString( _T_69D217C5____the_group_header_is_malformed_, _LEN_69D217C5 )
+#define _DEC_WS_69D217C5____the_group_header_is_malformed_ mx::CStringDecoder::DecodeToWString( _T_69D217C5____the_group_header_is_malformed_, _LEN_69D217C5 )
+
+// Image directory
+
+#define _T_117D7F05_Image_directory "\xD1\x3B\x31\x02\xF7\xE9\xF2\x30\x42\x2D\x2C\x42\x01\x0D\x40"
+#define _LEN_117D7F05 15
+#define _T_LEN_117D7F05_Image_directory _T_117D7F05_Image_directory, _LEN_117D7F05
+#define _DEC_117D7F05_Image_directory( STR ) mx::CStringDecoder::Decode( _T_117D7F05_Image_directory, _LEN_117D7F05, STR )
+#define _DEC_S_117D7F05_Image_directory mx::CStringDecoder::DecodeToString( _T_117D7F05_Image_directory, _LEN_117D7F05 )
+#define _DEC_WS_117D7F05_Image_directory mx::CStringDecoder::DecodeToWString( _T_117D7F05_Image_directory, _LEN_117D7F05 )
+
+// RT_GROUP_CURSOR -> RT_CURSOR
+
+#define _T_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR "\xDA\x22\x2F\xE2\xE4\x18\xE3\x17\x2F\x0B\x1E\x20\xE5\xEA\x19\xA8\xFB\x0E\xBB\xE4\x1D\xED\x0A\x25\x1A\x1C\x1D\xE4"
+#define _LEN_56F73FA6 28
+#define _T_LEN_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR _T_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR, _LEN_56F73FA6
+#define _DEC_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR( STR ) mx::CStringDecoder::Decode( _T_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR, _LEN_56F73FA6, STR )
+#define _DEC_S_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR mx::CStringDecoder::DecodeToString( _T_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR, _LEN_56F73FA6 )
+#define _DEC_WS_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR mx::CStringDecoder::DecodeToWString( _T_56F73FA6_RT_GROUP_CURSOR____RT_CURSOR, _LEN_56F73FA6 )
+
+// RT_GROUP_ICON -> RT_ICON
+
+#define _T_628C0FC9_RT_GROUP_ICON____RT_ICON "\xDA\x22\x2F\xE2\xE4\x18\xE3\x17\x2F\x11\x0C\x1D\xE0\xBB\xF4\xC6\xEE\x22\xEF\xF1\x12\xD1\x16\x1E"
+#define _LEN_628C0FC9 24
+#define _T_LEN_628C0FC9_RT_GROUP_ICON____RT_ICON _T_628C0FC9_RT_GROUP_ICON____RT_ICON, _LEN_628C0FC9
+#define _DEC_628C0FC9_RT_GROUP_ICON____RT_ICON( STR ) mx::CStringDecoder::Decode( _T_628C0FC9_RT_GROUP_ICON____RT_ICON, _LEN_628C0FC9, STR )
+#define _DEC_S_628C0FC9_RT_GROUP_ICON____RT_ICON mx::CStringDecoder::DecodeToString( _T_628C0FC9_RT_GROUP_ICON____RT_ICON, _LEN_628C0FC9 )
+#define _DEC_WS_628C0FC9_RT_GROUP_ICON____RT_ICON mx::CStringDecoder::DecodeToWString( _T_628C0FC9_RT_GROUP_ICON____RT_ICON, _LEN_628C0FC9 )
+
+// Selected rendition: #
+
+#define _T_74D4DD5A_Selected_rendition___ "\xDB\x33\x3C\x00\xF5\x3D\xF3\x2B\xF0\x3A\x2E\x3C\xF6\x04\x3B\xF1\x3D\x3E\xD5\xB2\xEC"
+#define _LEN_74D4DD5A 21
+#define _T_LEN_74D4DD5A_Selected_rendition___ _T_74D4DD5A_Selected_rendition___, _LEN_74D4DD5A
+#define _DEC_74D4DD5A_Selected_rendition___( STR ) mx::CStringDecoder::Decode( _T_74D4DD5A_Selected_rendition___, _LEN_74D4DD5A, STR )
+#define _DEC_S_74D4DD5A_Selected_rendition___ mx::CStringDecoder::DecodeToString( _T_74D4DD5A_Selected_rendition___, _LEN_74D4DD5A )
+#define _DEC_WS_74D4DD5A_Selected_rendition___ mx::CStringDecoder::DecodeToWString( _T_74D4DD5A_Selected_rendition___, _LEN_74D4DD5A )
+
+// hotspot (
+
+#define _T_F4B6451C_hotspot__ "\xF0\x3D\x44\x0E\x02\x38\x02\xE7\xF8"
+#define _LEN_F4B6451C 9
+#define _T_LEN_F4B6451C_hotspot__ _T_F4B6451C_hotspot__, _LEN_F4B6451C
+#define _DEC_F4B6451C_hotspot__( STR ) mx::CStringDecoder::Decode( _T_F4B6451C_hotspot__, _LEN_F4B6451C, STR )
+#define _DEC_S_F4B6451C_hotspot__ mx::CStringDecoder::DecodeToString( _T_F4B6451C_hotspot__, _LEN_F4B6451C )
+#define _DEC_WS_F4B6451C_hotspot__ mx::CStringDecoder::DecodeToWString( _T_F4B6451C_hotspot__, _LEN_F4B6451C )
+
+//   double-click a row to open its image resource
+
+#define _T_DA4D9E96___double_click_a_row_to_open_its_image_resource "\xA8\xEE\x34\x0A\x07\x2B\xFA\x2C\xFD\x2B\x35\x37\xF5\x06\xE7\xE9\xEE\x42\x0A\x09\xE9\x02\x36\xF0\x37\x39\x33\x00\xBB\x30\xFC\x41\xF0\x04\xFF\x2A\xF5\x2C\xF0\x3A\x2E\x41\x01\x10\x39\xEB\x33"
+#define _LEN_DA4D9E96 47
+#define _T_LEN_DA4D9E96___double_click_a_row_to_open_its_image_resource _T_DA4D9E96___double_click_a_row_to_open_its_image_resource, _LEN_DA4D9E96
+#define _DEC_DA4D9E96___double_click_a_row_to_open_its_image_resource( STR ) mx::CStringDecoder::Decode( _T_DA4D9E96___double_click_a_row_to_open_its_image_resource, _LEN_DA4D9E96, STR )
+#define _DEC_S_DA4D9E96___double_click_a_row_to_open_its_image_resource mx::CStringDecoder::DecodeToString( _T_DA4D9E96___double_click_a_row_to_open_its_image_resource, _LEN_DA4D9E96 )
+#define _DEC_WS_DA4D9E96___double_click_a_row_to_open_its_image_resource mx::CStringDecoder::DecodeToWString( _T_DA4D9E96___double_click_a_row_to_open_its_image_resource, _LEN_DA4D9E96 )
+
+// Cursor Image
+
+#define _T_3F815D0E_Cursor_Image "\xCB\x43\x42\x0E\x01\x3B\xAE\x10\x3D\x29\x30\x33"
+#define _LEN_3F815D0E 12
+#define _T_LEN_3F815D0E_Cursor_Image _T_3F815D0E_Cursor_Image, _LEN_3F815D0E
+#define _DEC_3F815D0E_Cursor_Image( STR ) mx::CStringDecoder::Decode( _T_3F815D0E_Cursor_Image, _LEN_3F815D0E, STR )
+#define _DEC_S_3F815D0E_Cursor_Image mx::CStringDecoder::DecodeToString( _T_3F815D0E_Cursor_Image, _LEN_3F815D0E )
+#define _DEC_WS_3F815D0E_Cursor_Image mx::CStringDecoder::DecodeToWString( _T_3F815D0E_Cursor_Image, _LEN_3F815D0E )
+
+// Icon Image
+
+#define _T_F3FBA5A2_Icon_Image "\xD1\x31\x3F\x09\xB2\x12\xFB\x28\x37\x2D"
+#define _LEN_F3FBA5A2 10
+#define _T_LEN_F3FBA5A2_Icon_Image _T_F3FBA5A2_Icon_Image, _LEN_F3FBA5A2
+#define _DEC_F3FBA5A2_Icon_Image( STR ) mx::CStringDecoder::Decode( _T_F3FBA5A2_Icon_Image, _LEN_F3FBA5A2, STR )
+#define _DEC_S_F3FBA5A2_Icon_Image mx::CStringDecoder::DecodeToString( _T_F3FBA5A2_Icon_Image, _LEN_F3FBA5A2 )
+#define _DEC_WS_F3FBA5A2_Icon_Image mx::CStringDecoder::DecodeToWString( _T_F3FBA5A2_Icon_Image, _LEN_F3FBA5A2 )
+
+// Not recognized
+
+#define _T_6AF672F9_Not_recognized "\xD6\x3D\x44\xBB\x04\x2E\xF1\x36\x37\x36\x32\x48\xF7\xFF"
+#define _LEN_6AF672F9 14
+#define _T_LEN_6AF672F9_Not_recognized _T_6AF672F9_Not_recognized, _LEN_6AF672F9
+#define _DEC_6AF672F9_Not_recognized( STR ) mx::CStringDecoder::Decode( _T_6AF672F9_Not_recognized, _LEN_6AF672F9, STR )
+#define _DEC_S_6AF672F9_Not_recognized mx::CStringDecoder::DecodeToString( _T_6AF672F9_Not_recognized, _LEN_6AF672F9 )
+#define _DEC_WS_6AF672F9_Not_recognized mx::CStringDecoder::DecodeToWString( _T_6AF672F9_Not_recognized, _LEN_6AF672F9 )
+
+// Color Depth
+
+#define _T_3646511C_Color_Depth "\xCB\x3D\x3C\x0A\x04\xE9\xD2\x2C\x40\x3C\x31"
+#define _LEN_3646511C 11
+#define _T_LEN_3646511C_Color_Depth _T_3646511C_Color_Depth, _LEN_3646511C
+#define _DEC_3646511C_Color_Depth( STR ) mx::CStringDecoder::Decode( _T_3646511C_Color_Depth, _LEN_3646511C, STR )
+#define _DEC_S_3646511C_Color_Depth mx::CStringDecoder::DecodeToString( _T_3646511C_Color_Depth, _LEN_3646511C )
+#define _DEC_WS_3646511C_Color_Depth mx::CStringDecoder::DecodeToWString( _T_3646511C_Color_Depth, _LEN_3646511C )
+
+//  (compression 
+
+#define _T_7C724B3E___compression_ "\xA8\xF6\x33\x0A\xFF\x39\x00\x2C\x43\x3B\x32\x3D\x00\xBB"
+#define _LEN_7C724B3E 14
+#define _T_LEN_7C724B3E___compression_ _T_7C724B3E___compression_, _LEN_7C724B3E
+#define _DEC_7C724B3E___compression_( STR ) mx::CStringDecoder::Decode( _T_7C724B3E___compression_, _LEN_7C724B3E, STR )
+#define _DEC_S_7C724B3E___compression_ mx::CStringDecoder::DecodeToString( _T_7C724B3E___compression_, _LEN_7C724B3E )
+#define _DEC_WS_7C724B3E___compression_ mx::CStringDecoder::DecodeToWString( _T_7C724B3E___compression_, _LEN_7C724B3E )
+
+// Alpha channel (PNG)
+
+#define _T_9AA6A23D_Alpha_channel__PNG_ "\xC9\x3A\x40\x03\xF3\xE9\xF1\x2F\x31\x36\x37\x33\xFE\xBB\xEF\xD8\x1C\x17\xC4"
+#define _LEN_9AA6A23D 19
+#define _T_LEN_9AA6A23D_Alpha_channel__PNG_ _T_9AA6A23D_Alpha_channel__PNG_, _LEN_9AA6A23D
+#define _DEC_9AA6A23D_Alpha_channel__PNG_( STR ) mx::CStringDecoder::Decode( _T_9AA6A23D_Alpha_channel__PNG_, _LEN_9AA6A23D, STR )
+#define _DEC_S_9AA6A23D_Alpha_channel__PNG_ mx::CStringDecoder::DecodeToString( _T_9AA6A23D_Alpha_channel__PNG_, _LEN_9AA6A23D )
+#define _DEC_WS_9AA6A23D_Alpha_channel__PNG_ mx::CStringDecoder::DecodeToWString( _T_9AA6A23D_Alpha_channel__PNG_, _LEN_9AA6A23D )
+
+// Alpha channel and AND mask
+
+#define _T_86249C88_Alpha_channel_and_AND_mask "\xC9\x3A\x40\x03\xF3\xE9\xF1\x2F\x31\x36\x37\x33\xFE\xBB\x28\xF6\x32\xF0\xDC\xE0\x0D\xAE\x34\x31\x3B\x34"
+#define _LEN_86249C88 26
+#define _T_LEN_86249C88_Alpha_channel_and_AND_mask _T_86249C88_Alpha_channel_and_AND_mask, _LEN_86249C88
+#define _DEC_86249C88_Alpha_channel_and_AND_mask( STR ) mx::CStringDecoder::Decode( _T_86249C88_Alpha_channel_and_AND_mask, _LEN_86249C88, STR )
+#define _DEC_S_86249C88_Alpha_channel_and_AND_mask mx::CStringDecoder::DecodeToString( _T_86249C88_Alpha_channel_and_AND_mask, _LEN_86249C88 )
+#define _DEC_WS_86249C88_Alpha_channel_and_AND_mask mx::CStringDecoder::DecodeToWString( _T_86249C88_Alpha_channel_and_AND_mask, _LEN_86249C88 )
+
+// AND mask
+
+#define _T_9F02686C_AND_mask "\xC9\x1C\x14\xBB\xFF\x2A\x01\x32"
+#define _LEN_9F02686C 8
+#define _T_LEN_9F02686C_AND_mask _T_9F02686C_AND_mask, _LEN_9F02686C
+#define _DEC_9F02686C_AND_mask( STR ) mx::CStringDecoder::Decode( _T_9F02686C_AND_mask, _LEN_9F02686C, STR )
+#define _DEC_S_9F02686C_AND_mask mx::CStringDecoder::DecodeToString( _T_9F02686C_AND_mask, _LEN_9F02686C )
+#define _DEC_WS_9F02686C_AND_mask mx::CStringDecoder::DecodeToWString( _T_9F02686C_AND_mask, _LEN_9F02686C )
+
+// Hotspot
+
+#define _T_870EBA8F_Hotspot "\xD0\x3D\x44\x0E\x02\x38\x02"
+#define _LEN_870EBA8F 7
+#define _T_LEN_870EBA8F_Hotspot _T_870EBA8F_Hotspot, _LEN_870EBA8F
+#define _DEC_870EBA8F_Hotspot( STR ) mx::CStringDecoder::Decode( _T_870EBA8F_Hotspot, _LEN_870EBA8F, STR )
+#define _DEC_S_870EBA8F_Hotspot mx::CStringDecoder::DecodeToString( _T_870EBA8F_Hotspot, _LEN_870EBA8F )
+#define _DEC_WS_870EBA8F_Hotspot mx::CStringDecoder::DecodeToWString( _T_870EBA8F_Hotspot, _LEN_870EBA8F )
+
+// Referenced By
+
+#define _T_7C0679B9_Referenced_By "\xDA\x33\x36\x00\x04\x2E\xFC\x2A\x35\x2C\xE9\x10\x0B"
+#define _LEN_7C0679B9 13
+#define _T_LEN_7C0679B9_Referenced_By _T_7C0679B9_Referenced_By, _LEN_7C0679B9
+#define _DEC_7C0679B9_Referenced_By( STR ) mx::CStringDecoder::Decode( _T_7C0679B9_Referenced_By, _LEN_7C0679B9, STR )
+#define _DEC_S_7C0679B9_Referenced_By mx::CStringDecoder::DecodeToString( _T_7C0679B9_Referenced_By, _LEN_7C0679B9 )
+#define _DEC_WS_7C0679B9_Referenced_By mx::CStringDecoder::DecodeToWString( _T_7C0679B9_Referenced_By, _LEN_7C0679B9 )
+
+// No group (orphaned image)
+
+#define _T_D1136DFF_No_group__orphaned_image_ "\xD6\x3D\xF0\x02\x04\x38\x03\x37\xF0\xF0\x38\x40\x02\x03\x28\xF6\x33\x34\xBB\xFB\x36\xEF\x2E\x35\xF1"
+#define _LEN_D1136DFF 25
+#define _T_LEN_D1136DFF_No_group__orphaned_image_ _T_D1136DFF_No_group__orphaned_image_, _LEN_D1136DFF
+#define _DEC_D1136DFF_No_group__orphaned_image_( STR ) mx::CStringDecoder::Decode( _T_D1136DFF_No_group__orphaned_image_, _LEN_D1136DFF, STR )
+#define _DEC_S_D1136DFF_No_group__orphaned_image_ mx::CStringDecoder::DecodeToString( _T_D1136DFF_No_group__orphaned_image_, _LEN_D1136DFF )
+#define _DEC_WS_D1136DFF_No_group__orphaned_image_ mx::CStringDecoder::DecodeToWString( _T_D1136DFF_No_group__orphaned_image_, _LEN_D1136DFF )
+
+// Cursor image 
+
+#define _T_09476629_Cursor_image_ "\xCB\x43\x42\x0E\x01\x3B\xAE\x30\x3D\x29\x30\x33\xB2"
+#define _LEN_09476629 13
+#define _T_LEN_09476629_Cursor_image_ _T_09476629_Cursor_image_, _LEN_09476629
+#define _DEC_09476629_Cursor_image_( STR ) mx::CStringDecoder::Decode( _T_09476629_Cursor_image_, _LEN_09476629, STR )
+#define _DEC_S_09476629_Cursor_image_ mx::CStringDecoder::DecodeToString( _T_09476629_Cursor_image_, _LEN_09476629 )
+#define _DEC_WS_09476629_Cursor_image_ mx::CStringDecoder::DecodeToWString( _T_09476629_Cursor_image_, _LEN_09476629 )
+
+// Icon image 
+
+#define _T_D6EBF312_Icon_image_ "\xD1\x31\x3F\x09\xB2\x32\xFB\x28\x37\x2D\xE9"
+#define _LEN_D6EBF312 11
+#define _T_LEN_D6EBF312_Icon_image_ _T_D6EBF312_Icon_image_, _LEN_D6EBF312
+#define _DEC_D6EBF312_Icon_image_( STR ) mx::CStringDecoder::Decode( _T_D6EBF312_Icon_image_, _LEN_D6EBF312, STR )
+#define _DEC_S_D6EBF312_Icon_image_ mx::CStringDecoder::DecodeToString( _T_D6EBF312_Icon_image_, _LEN_D6EBF312 )
+#define _DEC_WS_D6EBF312_Icon_image_ mx::CStringDecoder::DecodeToWString( _T_D6EBF312_Icon_image_, _LEN_D6EBF312 )
+
+// BI_RGB (none)
+
+#define _T_81F74AD0_BI_RGB__none_ "\xCA\x17\x2F\xED\xD9\x0B\xAE\xEF\x3E\x37\x37\x33\xBB"
+#define _LEN_81F74AD0 13
+#define _T_LEN_81F74AD0_BI_RGB__none_ _T_81F74AD0_BI_RGB__none_, _LEN_81F74AD0
+#define _DEC_81F74AD0_BI_RGB__none_( STR ) mx::CStringDecoder::Decode( _T_81F74AD0_BI_RGB__none_, _LEN_81F74AD0, STR )
+#define _DEC_S_81F74AD0_BI_RGB__none_ mx::CStringDecoder::DecodeToString( _T_81F74AD0_BI_RGB__none_, _LEN_81F74AD0 )
+#define _DEC_WS_81F74AD0_BI_RGB__none_ mx::CStringDecoder::DecodeToWString( _T_81F74AD0_BI_RGB__none_, _LEN_81F74AD0 )
+
+// BI_RLE8
+
+#define _T_616408C3_BI_RLE8 "\xCA\x17\x2F\xED\xDE\x0E\xC6"
+#define _LEN_616408C3 7
+#define _T_LEN_616408C3_BI_RLE8 _T_616408C3_BI_RLE8, _LEN_616408C3
+#define _DEC_616408C3_BI_RLE8( STR ) mx::CStringDecoder::Decode( _T_616408C3_BI_RLE8, _LEN_616408C3, STR )
+#define _DEC_S_616408C3_BI_RLE8 mx::CStringDecoder::DecodeToString( _T_616408C3_BI_RLE8, _LEN_616408C3 )
+#define _DEC_WS_616408C3_BI_RLE8 mx::CStringDecoder::DecodeToWString( _T_616408C3_BI_RLE8, _LEN_616408C3 )
+
+// BI_RLE4
+
+#define _T_68D244E8_BI_RLE4 "\xCA\x17\x2F\xED\xDE\x0E\xC2"
+#define _LEN_68D244E8 7
+#define _T_LEN_68D244E8_BI_RLE4 _T_68D244E8_BI_RLE4, _LEN_68D244E8
+#define _DEC_68D244E8_BI_RLE4( STR ) mx::CStringDecoder::Decode( _T_68D244E8_BI_RLE4, _LEN_68D244E8, STR )
+#define _DEC_S_68D244E8_BI_RLE4 mx::CStringDecoder::DecodeToString( _T_68D244E8_BI_RLE4, _LEN_68D244E8 )
+#define _DEC_WS_68D244E8_BI_RLE4 mx::CStringDecoder::DecodeToWString( _T_68D244E8_BI_RLE4, _LEN_68D244E8 )
+
+// BI_BITFIELDS
+
+#define _T_6C64AFE1_BI_BITFIELDS "\xCA\x17\x2F\xDD\xDB\x1D\xD4\x10\x15\x14\x0D\x21"
+#define _LEN_6C64AFE1 12
+#define _T_LEN_6C64AFE1_BI_BITFIELDS _T_6C64AFE1_BI_BITFIELDS, _LEN_6C64AFE1
+#define _DEC_6C64AFE1_BI_BITFIELDS( STR ) mx::CStringDecoder::Decode( _T_6C64AFE1_BI_BITFIELDS, _LEN_6C64AFE1, STR )
+#define _DEC_S_6C64AFE1_BI_BITFIELDS mx::CStringDecoder::DecodeToString( _T_6C64AFE1_BI_BITFIELDS, _LEN_6C64AFE1 )
+#define _DEC_WS_6C64AFE1_BI_BITFIELDS mx::CStringDecoder::DecodeToWString( _T_6C64AFE1_BI_BITFIELDS, _LEN_6C64AFE1 )
+
+// BI_JPEG
+
+#define _T_214F410A_BI_JPEG "\xCA\x17\x2F\xE5\xE2\x0E\xD5"
+#define _LEN_214F410A 7
+#define _T_LEN_214F410A_BI_JPEG _T_214F410A_BI_JPEG, _LEN_214F410A
+#define _DEC_214F410A_BI_JPEG( STR ) mx::CStringDecoder::Decode( _T_214F410A_BI_JPEG, _LEN_214F410A, STR )
+#define _DEC_S_214F410A_BI_JPEG mx::CStringDecoder::DecodeToString( _T_214F410A_BI_JPEG, _LEN_214F410A )
+#define _DEC_WS_214F410A_BI_JPEG mx::CStringDecoder::DecodeToWString( _T_214F410A_BI_JPEG, _LEN_214F410A )
+
+// BI_PNG
+
+#define _T_DF21B700_BI_PNG "\xCA\x17\x2F\xEB\xE0\x10"
+#define _LEN_DF21B700 6
+#define _T_LEN_DF21B700_BI_PNG _T_DF21B700_BI_PNG, _LEN_DF21B700
+#define _DEC_DF21B700_BI_PNG( STR ) mx::CStringDecoder::Decode( _T_DF21B700_BI_PNG, _LEN_DF21B700, STR )
+#define _DEC_S_DF21B700_BI_PNG mx::CStringDecoder::DecodeToString( _T_DF21B700_BI_PNG, _LEN_DF21B700 )
+#define _DEC_WS_DF21B700_BI_PNG mx::CStringDecoder::DecodeToWString( _T_DF21B700_BI_PNG, _LEN_DF21B700 )
+
+// BI_ALPHABITFIELDS
+
+#define _T_9D7B91A4_BI_ALPHABITFIELDS "\xCA\x17\x2F\xDC\xDE\x19\xD6\x08\x12\x11\x1D\x14\xDB\xE0\x13\xCC\x21"
+#define _LEN_9D7B91A4 17
+#define _T_LEN_9D7B91A4_BI_ALPHABITFIELDS _T_9D7B91A4_BI_ALPHABITFIELDS, _LEN_9D7B91A4
+#define _DEC_9D7B91A4_BI_ALPHABITFIELDS( STR ) mx::CStringDecoder::Decode( _T_9D7B91A4_BI_ALPHABITFIELDS, _LEN_9D7B91A4, STR )
+#define _DEC_S_9D7B91A4_BI_ALPHABITFIELDS mx::CStringDecoder::DecodeToString( _T_9D7B91A4_BI_ALPHABITFIELDS, _LEN_9D7B91A4 )
+#define _DEC_WS_9D7B91A4_BI_ALPHABITFIELDS mx::CStringDecoder::DecodeToWString( _T_9D7B91A4_BI_ALPHABITFIELDS, _LEN_9D7B91A4 )
+
+// BITMAPCOREHEADER (12 bytes)
+
+#define _T_5ADB47BA_BITMAPCOREHEADER__12_bytes_ "\xCA\x17\x24\xE8\xD3\x19\xD1\x16\x22\x0D\x11\x13\xD3\xDF\x0C\xDA\xEE\xF8\xCC\xC4\xE9\xF0\x40\x44\x2D\x3C\xF7"
+#define _LEN_5ADB47BA 27
+#define _T_LEN_5ADB47BA_BITMAPCOREHEADER__12_bytes_ _T_5ADB47BA_BITMAPCOREHEADER__12_bytes_, _LEN_5ADB47BA
+#define _DEC_5ADB47BA_BITMAPCOREHEADER__12_bytes_( STR ) mx::CStringDecoder::Decode( _T_5ADB47BA_BITMAPCOREHEADER__12_bytes_, _LEN_5ADB47BA, STR )
+#define _DEC_S_5ADB47BA_BITMAPCOREHEADER__12_bytes_ mx::CStringDecoder::DecodeToString( _T_5ADB47BA_BITMAPCOREHEADER__12_bytes_, _LEN_5ADB47BA )
+#define _DEC_WS_5ADB47BA_BITMAPCOREHEADER__12_bytes_ mx::CStringDecoder::DecodeToWString( _T_5ADB47BA_BITMAPCOREHEADER__12_bytes_, _LEN_5ADB47BA )
+
+// BITMAPINFOHEADER (40 bytes)
+
+#define _T_1E97C5A2_BITMAPINFOHEADER__40_bytes_ "\xCA\x17\x24\xE8\xD3\x19\xD7\x15\x16\x17\x11\x13\xD3\xDF\x0C\xDA\xEE\xF8\xCF\xC2\xE9\xF0\x40\x44\x2D\x3C\xF7"
+#define _LEN_1E97C5A2 27
+#define _T_LEN_1E97C5A2_BITMAPINFOHEADER__40_bytes_ _T_1E97C5A2_BITMAPINFOHEADER__40_bytes_, _LEN_1E97C5A2
+#define _DEC_1E97C5A2_BITMAPINFOHEADER__40_bytes_( STR ) mx::CStringDecoder::Decode( _T_1E97C5A2_BITMAPINFOHEADER__40_bytes_, _LEN_1E97C5A2, STR )
+#define _DEC_S_1E97C5A2_BITMAPINFOHEADER__40_bytes_ mx::CStringDecoder::DecodeToString( _T_1E97C5A2_BITMAPINFOHEADER__40_bytes_, _LEN_1E97C5A2 )
+#define _DEC_WS_1E97C5A2_BITMAPINFOHEADER__40_bytes_ mx::CStringDecoder::DecodeToWString( _T_1E97C5A2_BITMAPINFOHEADER__40_bytes_, _LEN_1E97C5A2 )
+
+// BITMAPV4HEADER (108 bytes)
+
+#define _T_2C61B623_BITMAPV4HEADER__108_bytes_ "\xCA\x17\x24\xE8\xD3\x19\xE4\xFB\x18\x0D\x0A\x12\xD7\xED\xE7\xB0\xFF\x00\xD3\xB2\x2B\x07\x3B\x35\x3B\xF2"
+#define _LEN_2C61B623 26
+#define _T_LEN_2C61B623_BITMAPV4HEADER__108_bytes_ _T_2C61B623_BITMAPV4HEADER__108_bytes_, _LEN_2C61B623
+#define _DEC_2C61B623_BITMAPV4HEADER__108_bytes_( STR ) mx::CStringDecoder::Decode( _T_2C61B623_BITMAPV4HEADER__108_bytes_, _LEN_2C61B623, STR )
+#define _DEC_S_2C61B623_BITMAPV4HEADER__108_bytes_ mx::CStringDecoder::DecodeToString( _T_2C61B623_BITMAPV4HEADER__108_bytes_, _LEN_2C61B623 )
+#define _DEC_WS_2C61B623_BITMAPV4HEADER__108_bytes_ mx::CStringDecoder::DecodeToWString( _T_2C61B623_BITMAPV4HEADER__108_bytes_, _LEN_2C61B623 )
+
+// BITMAPV5HEADER (124 bytes)
+
+#define _T_82DA0BB2_BITMAPV5HEADER__124_bytes_ "\xCA\x17\x24\xE8\xD3\x19\xE4\xFC\x18\x0D\x0A\x12\xD7\xED\xE7\xB0\xFF\x02\xCF\xB2\x2B\x07\x3B\x35\x3B\xF2"
+#define _LEN_82DA0BB2 26
+#define _T_LEN_82DA0BB2_BITMAPV5HEADER__124_bytes_ _T_82DA0BB2_BITMAPV5HEADER__124_bytes_, _LEN_82DA0BB2
+#define _DEC_82DA0BB2_BITMAPV5HEADER__124_bytes_( STR ) mx::CStringDecoder::Decode( _T_82DA0BB2_BITMAPV5HEADER__124_bytes_, _LEN_82DA0BB2, STR )
+#define _DEC_S_82DA0BB2_BITMAPV5HEADER__124_bytes_ mx::CStringDecoder::DecodeToString( _T_82DA0BB2_BITMAPV5HEADER__124_bytes_, _LEN_82DA0BB2 )
+#define _DEC_WS_82DA0BB2_BITMAPV5HEADER__124_bytes_ mx::CStringDecoder::DecodeToWString( _T_82DA0BB2_BITMAPV5HEADER__124_bytes_, _LEN_82DA0BB2 )
+
+// Orientation
+
+#define _T_B01C4A81_Orientation "\xD7\x40\x39\x00\x00\x3D\xEF\x3B\x39\x37\x37"
+#define _LEN_B01C4A81 11
+#define _T_LEN_B01C4A81_Orientation _T_B01C4A81_Orientation, _LEN_B01C4A81
+#define _DEC_B01C4A81_Orientation( STR ) mx::CStringDecoder::Decode( _T_B01C4A81_Orientation, _LEN_B01C4A81, STR )
+#define _DEC_S_B01C4A81_Orientation mx::CStringDecoder::DecodeToString( _T_B01C4A81_Orientation, _LEN_B01C4A81 )
+#define _DEC_WS_B01C4A81_Orientation mx::CStringDecoder::DecodeToWString( _T_B01C4A81_Orientation, _LEN_B01C4A81 )
+
+// Top-down
+
+#define _T_C678B70A_Top_down "\xDC\x3D\x40\xC8\xF6\x38\x05\x35"
+#define _LEN_C678B70A 8
+#define _T_LEN_C678B70A_Top_down _T_C678B70A_Top_down, _LEN_C678B70A
+#define _DEC_C678B70A_Top_down( STR ) mx::CStringDecoder::Decode( _T_C678B70A_Top_down, _LEN_C678B70A, STR )
+#define _DEC_S_C678B70A_Top_down mx::CStringDecoder::DecodeToString( _T_C678B70A_Top_down, _LEN_C678B70A )
+#define _DEC_WS_C678B70A_Top_down mx::CStringDecoder::DecodeToWString( _T_C678B70A_Top_down, _LEN_C678B70A )
+
+// Bottom-up
+
+#define _T_77C4D0A9_Bottom_up "\xCA\x3D\x44\x0F\x01\x36\xBB\x3C\x40"
+#define _LEN_77C4D0A9 9
+#define _T_LEN_77C4D0A9_Bottom_up _T_77C4D0A9_Bottom_up, _LEN_77C4D0A9
+#define _DEC_77C4D0A9_Bottom_up( STR ) mx::CStringDecoder::Decode( _T_77C4D0A9_Bottom_up, _LEN_77C4D0A9, STR )
+#define _DEC_S_77C4D0A9_Bottom_up mx::CStringDecoder::DecodeToString( _T_77C4D0A9_Bottom_up, _LEN_77C4D0A9 )
+#define _DEC_WS_77C4D0A9_Bottom_up mx::CStringDecoder::DecodeToWString( _T_77C4D0A9_Bottom_up, _LEN_77C4D0A9 )
+
+// Compression
+
+#define _T_EEE26782_Compression "\xCB\x3D\x3D\x0B\x04\x2E\x01\x3A\x39\x37\x37"
+#define _LEN_EEE26782 11
+#define _T_LEN_EEE26782_Compression _T_EEE26782_Compression, _LEN_EEE26782
+#define _DEC_EEE26782_Compression( STR ) mx::CStringDecoder::Decode( _T_EEE26782_Compression, _LEN_EEE26782, STR )
+#define _DEC_S_EEE26782_Compression mx::CStringDecoder::DecodeToString( _T_EEE26782_Compression, _LEN_EEE26782 )
+#define _DEC_WS_EEE26782_Compression mx::CStringDecoder::DecodeToWString( _T_EEE26782_Compression, _LEN_EEE26782 )
+
+// Palette
+
+#define _T_08589EE2_Palette "\xD8\x2F\x3C\x00\x06\x3D\xF3"
+#define _LEN_08589EE2 7
+#define _T_LEN_08589EE2_Palette _T_08589EE2_Palette, _LEN_08589EE2
+#define _DEC_08589EE2_Palette( STR ) mx::CStringDecoder::Decode( _T_08589EE2_Palette, _LEN_08589EE2, STR )
+#define _DEC_S_08589EE2_Palette mx::CStringDecoder::DecodeToString( _T_08589EE2_Palette, _LEN_08589EE2 )
+#define _DEC_WS_08589EE2_Palette mx::CStringDecoder::DecodeToWString( _T_08589EE2_Palette, _LEN_08589EE2 )
+
+//  entries
+
+#define _T_2CC0D184__entries "\xA8\x33\x3E\x0F\x04\x32\xF3\x3A"
+#define _LEN_2CC0D184 8
+#define _T_LEN_2CC0D184__entries _T_2CC0D184__entries, _LEN_2CC0D184
+#define _DEC_2CC0D184__entries( STR ) mx::CStringDecoder::Decode( _T_2CC0D184__entries, _LEN_2CC0D184, STR )
+#define _DEC_S_2CC0D184__entries mx::CStringDecoder::DecodeToString( _T_2CC0D184__entries, _LEN_2CC0D184 )
+#define _DEC_WS_2CC0D184__entries mx::CStringDecoder::DecodeToWString( _T_2CC0D184__entries, _LEN_2CC0D184 )
+
+// Header
+
+#define _T_69DEADF7_Header "\xD0\x33\x31\xFF\xF7\x3B"
+#define _LEN_69DEADF7 6
+#define _T_LEN_69DEADF7_Header _T_69DEADF7_Header, _LEN_69DEADF7
+#define _DEC_69DEADF7_Header( STR ) mx::CStringDecoder::Decode( _T_69DEADF7_Header, _LEN_69DEADF7, STR )
+#define _DEC_S_69DEADF7_Header mx::CStringDecoder::DecodeToString( _T_69DEADF7_Header, _LEN_69DEADF7 )
+#define _DEC_WS_69DEADF7_Header mx::CStringDecoder::DecodeToWString( _T_69DEADF7_Header, _LEN_69DEADF7 )
+
+// Image Data
+
+#define _T_CB24C20D_Image_Data "\xD1\x3B\x31\x02\xF7\xE9\xD2\x28\x44\x29"
+#define _LEN_CB24C20D 10
+#define _T_LEN_CB24C20D_Image_Data _T_CB24C20D_Image_Data, _LEN_CB24C20D
+#define _DEC_CB24C20D_Image_Data( STR ) mx::CStringDecoder::Decode( _T_CB24C20D_Image_Data, _LEN_CB24C20D, STR )
+#define _DEC_S_CB24C20D_Image_Data mx::CStringDecoder::DecodeToString( _T_CB24C20D_Image_Data, _LEN_CB24C20D )
+#define _DEC_WS_CB24C20D_Image_Data mx::CStringDecoder::DecodeToWString( _T_CB24C20D_Image_Data, _LEN_CB24C20D )
+
+//  (header says 
+
+#define _T_78313F5D___header_says_ "\xA8\xF6\x38\x00\xF3\x2D\xF3\x39\xF0\x3B\x2A\x47\x05\xBB"
+#define _LEN_78313F5D 14
+#define _T_LEN_78313F5D___header_says_ _T_78313F5D___header_says_, _LEN_78313F5D
+#define _DEC_78313F5D___header_says_( STR ) mx::CStringDecoder::Decode( _T_78313F5D___header_says_, _LEN_78313F5D, STR )
+#define _DEC_S_78313F5D___header_says_ mx::CStringDecoder::DecodeToString( _T_78313F5D___header_says_, _LEN_78313F5D )
+#define _DEC_WS_78313F5D___header_says_ mx::CStringDecoder::DecodeToWString( _T_78313F5D___header_says_, _LEN_78313F5D )
+
+// Bit Masks
+
+#define _T_FC093DCC_Bit_Masks "\xCA\x37\x44\xBB\xDF\x2A\x01\x32\x43"
+#define _LEN_FC093DCC 9
+#define _T_LEN_FC093DCC_Bit_Masks _T_FC093DCC_Bit_Masks, _LEN_FC093DCC
+#define _DEC_FC093DCC_Bit_Masks( STR ) mx::CStringDecoder::Decode( _T_FC093DCC_Bit_Masks, _LEN_FC093DCC, STR )
+#define _DEC_S_FC093DCC_Bit_Masks mx::CStringDecoder::DecodeToString( _T_FC093DCC_Bit_Masks, _LEN_FC093DCC )
+#define _DEC_WS_FC093DCC_Bit_Masks mx::CStringDecoder::DecodeToWString( _T_FC093DCC_Bit_Masks, _LEN_FC093DCC )
+
+// 32 bpp (the fourth byte may be alpha)
+
+#define _T_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_ "\xBB\x00\xF0\xFD\x02\x39\xAE\xEF\x44\x30\x2E\xEE\xF8\x0A\x3C\xFA\x42\x38\xBB\xF4\x42\x02\x2C\xF0\x35\x2A\x47\xB2\xFD\x2C\xA8\x2F\x3C\x0B\xFA\x2A\xB7"
+#define _LEN_EBD1C999 37
+#define _T_LEN_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_ _T_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_, _LEN_EBD1C999
+#define _DEC_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_( STR ) mx::CStringDecoder::Decode( _T_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_, _LEN_EBD1C999, STR )
+#define _DEC_S_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_ mx::CStringDecoder::DecodeToString( _T_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_, _LEN_EBD1C999 )
+#define _DEC_WS_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_ mx::CStringDecoder::DecodeToWString( _T_EBD1C999_32_bpp__the_fourth_byte_may_be_alpha_, _LEN_EBD1C999 )
+
+// Not a valid DIB
+
+#define _T_680631D4_Not_a_valid_DIB "\xD6\x3D\x44\xBB\xF3\xE9\x04\x28\x3C\x31\x2D\xEE\xD6\xE4\x09"
+#define _LEN_680631D4 15
+#define _T_LEN_680631D4_Not_a_valid_DIB _T_680631D4_Not_a_valid_DIB, _LEN_680631D4
+#define _DEC_680631D4_Not_a_valid_DIB( STR ) mx::CStringDecoder::Decode( _T_680631D4_Not_a_valid_DIB, _LEN_680631D4, STR )
+#define _DEC_S_680631D4_Not_a_valid_DIB mx::CStringDecoder::DecodeToString( _T_680631D4_Not_a_valid_DIB, _LEN_680631D4 )
+#define _DEC_WS_680631D4_Not_a_valid_DIB mx::CStringDecoder::DecodeToWString( _T_680631D4_Not_a_valid_DIB, _LEN_680631D4 )
+
+//  (DIB, without a file header)
+
+#define _T_02C9E2AC___DIB__without_a_file_header_ "\xA8\xF6\x14\xE4\xD4\xF5\xAE\x3E\x39\x3C\x31\x3D\x07\x0F\xE7\xE9\xEE\x36\x04\xFE\x2E\xAE\x2F\x35\x29\x2D\x33\x04\xC4"
+#define _LEN_02C9E2AC 29
+#define _T_LEN_02C9E2AC___DIB__without_a_file_header_ _T_02C9E2AC___DIB__without_a_file_header_, _LEN_02C9E2AC
+#define _DEC_02C9E2AC___DIB__without_a_file_header_( STR ) mx::CStringDecoder::Decode( _T_02C9E2AC___DIB__without_a_file_header_, _LEN_02C9E2AC, STR )
+#define _DEC_S_02C9E2AC___DIB__without_a_file_header_ mx::CStringDecoder::DecodeToString( _T_02C9E2AC___DIB__without_a_file_header_, _LEN_02C9E2AC )
+#define _DEC_WS_02C9E2AC___DIB__without_a_file_header_ mx::CStringDecoder::DecodeToWString( _T_02C9E2AC___DIB__without_a_file_header_, _LEN_02C9E2AC )
+
+// GRAYED
+
+#define _T_5D361372_GRAYED "\xCF\x20\x11\xF4\xD7\x0D"
+#define _LEN_5D361372 6
+#define _T_LEN_5D361372_GRAYED _T_5D361372_GRAYED, _LEN_5D361372
+#define _DEC_5D361372_GRAYED( STR ) mx::CStringDecoder::Decode( _T_5D361372_GRAYED, _LEN_5D361372, STR )
+#define _DEC_S_5D361372_GRAYED mx::CStringDecoder::DecodeToString( _T_5D361372_GRAYED, _LEN_5D361372 )
+#define _DEC_WS_5D361372_GRAYED mx::CStringDecoder::DecodeToWString( _T_5D361372_GRAYED, _LEN_5D361372 )
+
+// DISABLED
+
+#define _T_42CDF2AF_DISABLED "\xCC\x17\x23\xDC\xD4\x15\xD3\x0B"
+#define _LEN_42CDF2AF 8
+#define _T_LEN_42CDF2AF_DISABLED _T_42CDF2AF_DISABLED, _LEN_42CDF2AF
+#define _DEC_42CDF2AF_DISABLED( STR ) mx::CStringDecoder::Decode( _T_42CDF2AF_DISABLED, _LEN_42CDF2AF, STR )
+#define _DEC_S_42CDF2AF_DISABLED mx::CStringDecoder::DecodeToString( _T_42CDF2AF_DISABLED, _LEN_42CDF2AF )
+#define _DEC_WS_42CDF2AF_DISABLED mx::CStringDecoder::DecodeToWString( _T_42CDF2AF_DISABLED, _LEN_42CDF2AF )
+
+// CHECKED
+
+#define _T_92464499_CHECKED "\xCB\x16\x15\xDE\xDD\x0E\xD2"
+#define _LEN_92464499 7
+#define _T_LEN_92464499_CHECKED _T_92464499_CHECKED, _LEN_92464499
+#define _DEC_92464499_CHECKED( STR ) mx::CStringDecoder::Decode( _T_92464499_CHECKED, _LEN_92464499, STR )
+#define _DEC_S_92464499_CHECKED mx::CStringDecoder::DecodeToString( _T_92464499_CHECKED, _LEN_92464499 )
+#define _DEC_WS_92464499_CHECKED mx::CStringDecoder::DecodeToWString( _T_92464499_CHECKED, _LEN_92464499 )
+
+// HILITE
+
+#define _T_71C26F1F_HILITE "\xD0\x17\x1C\xE4\xE6\x0E"
+#define _LEN_71C26F1F 6
+#define _T_LEN_71C26F1F_HILITE _T_71C26F1F_HILITE, _LEN_71C26F1F
+#define _DEC_71C26F1F_HILITE( STR ) mx::CStringDecoder::Decode( _T_71C26F1F_HILITE, _LEN_71C26F1F, STR )
+#define _DEC_S_71C26F1F_HILITE mx::CStringDecoder::DecodeToString( _T_71C26F1F_HILITE, _LEN_71C26F1F )
+#define _DEC_WS_71C26F1F_HILITE mx::CStringDecoder::DecodeToWString( _T_71C26F1F_HILITE, _LEN_71C26F1F )
+
+// DEFAULT
+
+#define _T_DC1BFEC5_DEFAULT "\xCC\x13\x16\xDC\xE7\x15\xE2"
+#define _LEN_DC1BFEC5 7
+#define _T_LEN_DC1BFEC5_DEFAULT _T_DC1BFEC5_DEFAULT, _LEN_DC1BFEC5
+#define _DEC_DC1BFEC5_DEFAULT( STR ) mx::CStringDecoder::Decode( _T_DC1BFEC5_DEFAULT, _LEN_DC1BFEC5, STR )
+#define _DEC_S_DC1BFEC5_DEFAULT mx::CStringDecoder::DecodeToString( _T_DC1BFEC5_DEFAULT, _LEN_DC1BFEC5 )
+#define _DEC_WS_DC1BFEC5_DEFAULT mx::CStringDecoder::DecodeToWString( _T_DC1BFEC5_DEFAULT, _LEN_DC1BFEC5 )
+
+// POPUP
+
+#define _T_FD5DA6E8_POPUP "\xD8\x1D\x20\xF0\xE2"
+#define _LEN_FD5DA6E8 5
+#define _T_LEN_FD5DA6E8_POPUP _T_FD5DA6E8_POPUP, _LEN_FD5DA6E8
+#define _DEC_FD5DA6E8_POPUP( STR ) mx::CStringDecoder::Decode( _T_FD5DA6E8_POPUP, _LEN_FD5DA6E8, STR )
+#define _DEC_S_FD5DA6E8_POPUP mx::CStringDecoder::DecodeToString( _T_FD5DA6E8_POPUP, _LEN_FD5DA6E8 )
+#define _DEC_WS_FD5DA6E8_POPUP mx::CStringDecoder::DecodeToWString( _T_FD5DA6E8_POPUP, _LEN_FD5DA6E8 )
+
+// SEPARATOR
+
+#define _T_D330D367_SEPARATOR "\xDB\x13\x20\xDC\xE4\x0A\xE2\x16\x22"
+#define _LEN_D330D367 9
+#define _T_LEN_D330D367_SEPARATOR _T_D330D367_SEPARATOR, _LEN_D330D367
+#define _DEC_D330D367_SEPARATOR( STR ) mx::CStringDecoder::Decode( _T_D330D367_SEPARATOR, _LEN_D330D367, STR )
+#define _DEC_S_D330D367_SEPARATOR mx::CStringDecoder::DecodeToString( _T_D330D367_SEPARATOR, _LEN_D330D367 )
+#define _DEC_WS_D330D367_SEPARATOR mx::CStringDecoder::DecodeToWString( _T_D330D367_SEPARATOR, _LEN_D330D367 )
+
+// MENUBARBREAK
+
+#define _T_3F388120_MENUBARBREAK "\xD5\x13\x1E\xF0\xD4\x0A\xE0\x09\x22\x0D\x0A\x19"
+#define _LEN_3F388120 12
+#define _T_LEN_3F388120_MENUBARBREAK _T_3F388120_MENUBARBREAK, _LEN_3F388120
+#define _DEC_3F388120_MENUBARBREAK( STR ) mx::CStringDecoder::Decode( _T_3F388120_MENUBARBREAK, _LEN_3F388120, STR )
+#define _DEC_S_3F388120_MENUBARBREAK mx::CStringDecoder::DecodeToString( _T_3F388120_MENUBARBREAK, _LEN_3F388120 )
+#define _DEC_WS_3F388120_MENUBARBREAK mx::CStringDecoder::DecodeToWString( _T_3F388120_MENUBARBREAK, _LEN_3F388120 )
+
+// MENUBREAK
+
+#define _T_DDD4CE60_MENUBREAK "\xD5\x13\x1E\xF0\xD4\x1B\xD3\x08\x1B"
+#define _LEN_DDD4CE60 9
+#define _T_LEN_DDD4CE60_MENUBREAK _T_DDD4CE60_MENUBREAK, _LEN_DDD4CE60
+#define _DEC_DDD4CE60_MENUBREAK( STR ) mx::CStringDecoder::Decode( _T_DDD4CE60_MENUBREAK, _LEN_DDD4CE60, STR )
+#define _DEC_S_DDD4CE60_MENUBREAK mx::CStringDecoder::DecodeToString( _T_DDD4CE60_MENUBREAK, _LEN_DDD4CE60 )
+#define _DEC_WS_DDD4CE60_MENUBREAK mx::CStringDecoder::DecodeToWString( _T_DDD4CE60_MENUBREAK, _LEN_DDD4CE60 )
+
+// OWNERDRAW
+
+#define _T_D690A450_OWNERDRAW "\xD7\x25\x1E\xE0\xE4\x0D\xE0\x08\x27"
+#define _LEN_D690A450 9
+#define _T_LEN_D690A450_OWNERDRAW _T_D690A450_OWNERDRAW, _LEN_D690A450
+#define _DEC_D690A450_OWNERDRAW( STR ) mx::CStringDecoder::Decode( _T_D690A450_OWNERDRAW, _LEN_D690A450, STR )
+#define _DEC_S_D690A450_OWNERDRAW mx::CStringDecoder::DecodeToString( _T_D690A450_OWNERDRAW, _LEN_D690A450 )
+#define _DEC_WS_D690A450_OWNERDRAW mx::CStringDecoder::DecodeToWString( _T_D690A450_OWNERDRAW, _LEN_D690A450 )
+
+// RADIOCHECK
+
+#define _T_1830F4FD_RADIOCHECK "\xDA\x0F\x14\xE4\xE1\x0C\xD6\x0C\x13\x13"
+#define _LEN_1830F4FD 10
+#define _T_LEN_1830F4FD_RADIOCHECK _T_1830F4FD_RADIOCHECK, _LEN_1830F4FD
+#define _DEC_1830F4FD_RADIOCHECK( STR ) mx::CStringDecoder::Decode( _T_1830F4FD_RADIOCHECK, _LEN_1830F4FD, STR )
+#define _DEC_S_1830F4FD_RADIOCHECK mx::CStringDecoder::DecodeToString( _T_1830F4FD_RADIOCHECK, _LEN_1830F4FD )
+#define _DEC_WS_1830F4FD_RADIOCHECK mx::CStringDecoder::DecodeToWString( _T_1830F4FD_RADIOCHECK, _LEN_1830F4FD )
+
+// HELP/RIGHTJUSTIFY
+
+#define _T_E3ABFDFD_HELP_RIGHTJUSTIFY "\xD0\x13\x1C\xEB\xC1\x1B\xD7\x0E\x18\x1C\x13\x23\xE5\xEF\x10\xCE\x27"
+#define _LEN_E3ABFDFD 17
+#define _T_LEN_E3ABFDFD_HELP_RIGHTJUSTIFY _T_E3ABFDFD_HELP_RIGHTJUSTIFY, _LEN_E3ABFDFD
+#define _DEC_E3ABFDFD_HELP_RIGHTJUSTIFY( STR ) mx::CStringDecoder::Decode( _T_E3ABFDFD_HELP_RIGHTJUSTIFY, _LEN_E3ABFDFD, STR )
+#define _DEC_S_E3ABFDFD_HELP_RIGHTJUSTIFY mx::CStringDecoder::DecodeToString( _T_E3ABFDFD_HELP_RIGHTJUSTIFY, _LEN_E3ABFDFD )
+#define _DEC_WS_E3ABFDFD_HELP_RIGHTJUSTIFY mx::CStringDecoder::DecodeToWString( _T_E3ABFDFD_HELP_RIGHTJUSTIFY, _LEN_E3ABFDFD )
+
+//  > 
+
+#define _T_BDA7A447____ "\xA8\x0C\xF0"
+#define _LEN_BDA7A447 3
+#define _T_LEN_BDA7A447____ _T_BDA7A447____, _LEN_BDA7A447
+#define _DEC_BDA7A447____( STR ) mx::CStringDecoder::Decode( _T_BDA7A447____, _LEN_BDA7A447, STR )
+#define _DEC_S_BDA7A447____ mx::CStringDecoder::DecodeToString( _T_BDA7A447____, _LEN_BDA7A447 )
+#define _DEC_WS_BDA7A447____ mx::CStringDecoder::DecodeToWString( _T_BDA7A447____, _LEN_BDA7A447 )
+
+// (separator)
+
+#define _T_C7163936__separator_ "\xB0\x41\x35\x0B\xF3\x3B\xEF\x3B\x3F\x3A\xF2"
+#define _LEN_C7163936 11
+#define _T_LEN_C7163936__separator_ _T_C7163936__separator_, _LEN_C7163936
+#define _DEC_C7163936__separator_( STR ) mx::CStringDecoder::Decode( _T_C7163936__separator_, _LEN_C7163936, STR )
+#define _DEC_S_C7163936__separator_ mx::CStringDecoder::DecodeToString( _T_C7163936__separator_, _LEN_C7163936 )
+#define _DEC_WS_C7163936__separator_ mx::CStringDecoder::DecodeToWString( _T_C7163936__separator_, _LEN_C7163936 )
+
+// (menu bar)
+
+#define _T_4C017A37__menu_bar_ "\xB0\x3B\x35\x09\x07\xE9\xF0\x28\x42\xF1"
+#define _LEN_4C017A37 10
+#define _T_LEN_4C017A37__menu_bar_ _T_4C017A37__menu_bar_, _LEN_4C017A37
+#define _DEC_4C017A37__menu_bar_( STR ) mx::CStringDecoder::Decode( _T_4C017A37__menu_bar_, _LEN_4C017A37, STR )
+#define _DEC_S_4C017A37__menu_bar_ mx::CStringDecoder::DecodeToString( _T_4C017A37__menu_bar_, _LEN_4C017A37 )
+#define _DEC_WS_4C017A37__menu_bar_ mx::CStringDecoder::DecodeToWString( _T_4C017A37__menu_bar_, _LEN_4C017A37 )
+
+// Menu Item
+
+#define _T_8E158FD3_Menu_Item "\xD5\x33\x3E\x10\xB2\x12\x02\x2C\x3D"
+#define _LEN_8E158FD3 9
+#define _T_LEN_8E158FD3_Menu_Item _T_8E158FD3_Menu_Item, _LEN_8E158FD3
+#define _DEC_8E158FD3_Menu_Item( STR ) mx::CStringDecoder::Decode( _T_8E158FD3_Menu_Item, _LEN_8E158FD3, STR )
+#define _DEC_S_8E158FD3_Menu_Item mx::CStringDecoder::DecodeToString( _T_8E158FD3_Menu_Item, _LEN_8E158FD3 )
+#define _DEC_WS_8E158FD3_Menu_Item mx::CStringDecoder::DecodeToWString( _T_8E158FD3_Menu_Item, _LEN_8E158FD3 )
+
+// Command ID
+
+#define _T_8DFB404D_Command_ID "\xCB\x3D\x3D\x08\xF3\x37\xF2\xE7\x19\x0C"
+#define _LEN_8DFB404D 10
+#define _T_LEN_8DFB404D_Command_ID _T_8DFB404D_Command_ID, _LEN_8DFB404D
+#define _DEC_8DFB404D_Command_ID( STR ) mx::CStringDecoder::Decode( _T_8DFB404D_Command_ID, _LEN_8DFB404D, STR )
+#define _DEC_S_8DFB404D_Command_ID mx::CStringDecoder::DecodeToString( _T_8DFB404D_Command_ID, _LEN_8DFB404D )
+#define _DEC_WS_8DFB404D_Command_ID mx::CStringDecoder::DecodeToWString( _T_8DFB404D_Command_ID, _LEN_8DFB404D )
+
+// Popup Path
+
+#define _T_8B8517BF_Popup_Path "\xD8\x3D\x40\x10\x02\xE9\xDE\x28\x44\x30"
+#define _LEN_8B8517BF 10
+#define _T_LEN_8B8517BF_Popup_Path _T_8B8517BF_Popup_Path, _LEN_8B8517BF
+#define _DEC_8B8517BF_Popup_Path( STR ) mx::CStringDecoder::Decode( _T_8B8517BF_Popup_Path, _LEN_8B8517BF, STR )
+#define _DEC_S_8B8517BF_Popup_Path mx::CStringDecoder::DecodeToString( _T_8B8517BF_Popup_Path, _LEN_8B8517BF )
+#define _DEC_WS_8B8517BF_Popup_Path mx::CStringDecoder::DecodeToWString( _T_8B8517BF_Popup_Path, _LEN_8B8517BF )
+
+// Type Flags
+
+#define _T_71E1558D_Type_Flags "\xDC\x47\x40\x00\xB2\x0F\xFA\x28\x37\x3B"
+#define _LEN_71E1558D 10
+#define _T_LEN_71E1558D_Type_Flags _T_71E1558D_Type_Flags, _LEN_71E1558D
+#define _DEC_71E1558D_Type_Flags( STR ) mx::CStringDecoder::Decode( _T_71E1558D_Type_Flags, _LEN_71E1558D, STR )
+#define _DEC_S_71E1558D_Type_Flags mx::CStringDecoder::DecodeToString( _T_71E1558D_Type_Flags, _LEN_71E1558D )
+#define _DEC_WS_71E1558D_Type_Flags mx::CStringDecoder::DecodeToWString( _T_71E1558D_Type_Flags, _LEN_71E1558D )
+
+// State Flags
+
+#define _T_C4BFDA71_State_Flags "\xDB\x42\x31\x0F\xF7\xE9\xD4\x33\x31\x2F\x3C"
+#define _LEN_C4BFDA71 11
+#define _T_LEN_C4BFDA71_State_Flags _T_C4BFDA71_State_Flags, _LEN_C4BFDA71
+#define _DEC_C4BFDA71_State_Flags( STR ) mx::CStringDecoder::Decode( _T_C4BFDA71_State_Flags, _LEN_C4BFDA71, STR )
+#define _DEC_S_C4BFDA71_State_Flags mx::CStringDecoder::DecodeToString( _T_C4BFDA71_State_Flags, _LEN_C4BFDA71 )
+#define _DEC_WS_C4BFDA71_State_Flags mx::CStringDecoder::DecodeToWString( _T_C4BFDA71_State_Flags, _LEN_C4BFDA71 )
+
+//  items
+
+#define _T_9152BAC5__items "\xA8\x37\x44\x00\xFF\x3C"
+#define _LEN_9152BAC5 6
+#define _T_LEN_9152BAC5__items _T_9152BAC5__items, _LEN_9152BAC5
+#define _DEC_9152BAC5__items( STR ) mx::CStringDecoder::Decode( _T_9152BAC5__items, _LEN_9152BAC5, STR )
+#define _DEC_S_9152BAC5__items mx::CStringDecoder::DecodeToString( _T_9152BAC5__items, _LEN_9152BAC5 )
+#define _DEC_WS_9152BAC5__items mx::CStringDecoder::DecodeToWString( _T_9152BAC5__items, _LEN_9152BAC5 )
+
+// extended template (MENUEX)
+
+#define _T_F647D028_extended_template__MENUEX_ "\xED\x46\x44\x00\x00\x2D\xF3\x2B\xF0\x3C\x2E\x3B\x02\x07\x28\xFC\x33\xF0\xC3\xDF\x0E\xDC\x1C\x15\x20\xF2"
+#define _LEN_F647D028 26
+#define _T_LEN_F647D028_extended_template__MENUEX_ _T_F647D028_extended_template__MENUEX_, _LEN_F647D028
+#define _DEC_F647D028_extended_template__MENUEX_( STR ) mx::CStringDecoder::Decode( _T_F647D028_extended_template__MENUEX_, _LEN_F647D028, STR )
+#define _DEC_S_F647D028_extended_template__MENUEX_ mx::CStringDecoder::DecodeToString( _T_F647D028_extended_template__MENUEX_, _LEN_F647D028 )
+#define _DEC_WS_F647D028_extended_template__MENUEX_ mx::CStringDecoder::DecodeToWString( _T_F647D028_extended_template__MENUEX_, _LEN_F647D028 )
+
+// standard template
+
+#define _T_3A5942A8_standard_template "\xFB\x42\x31\x09\xF6\x2A\x00\x2B\xF0\x3C\x2E\x3B\x02\x07\x28\xFC\x33"
+#define _LEN_3A5942A8 17
+#define _T_LEN_3A5942A8_standard_template _T_3A5942A8_standard_template, _LEN_3A5942A8
+#define _DEC_3A5942A8_standard_template( STR ) mx::CStringDecoder::Decode( _T_3A5942A8_standard_template, _LEN_3A5942A8, STR )
+#define _DEC_S_3A5942A8_standard_template mx::CStringDecoder::DecodeToString( _T_3A5942A8_standard_template, _LEN_3A5942A8 )
+#define _DEC_WS_3A5942A8_standard_template mx::CStringDecoder::DecodeToWString( _T_3A5942A8_standard_template, _LEN_3A5942A8 )
+
+//   (the template is truncated)
+
+#define _T_CA3095CC____the_template_is_truncated_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x3B\x35\x35\x39\x3A\xF3\x0F\x2C\xA8\x37\x43\xBB\x06\x3B\x03\x35\x33\x29\x3D\x33\xF6\xC4"
+#define _LEN_CA3095CC 29
+#define _T_LEN_CA3095CC____the_template_is_truncated_ _T_CA3095CC____the_template_is_truncated_, _LEN_CA3095CC
+#define _DEC_CA3095CC____the_template_is_truncated_( STR ) mx::CStringDecoder::Decode( _T_CA3095CC____the_template_is_truncated_, _LEN_CA3095CC, STR )
+#define _DEC_S_CA3095CC____the_template_is_truncated_ mx::CStringDecoder::DecodeToString( _T_CA3095CC____the_template_is_truncated_, _LEN_CA3095CC )
+#define _DEC_WS_CA3095CC____the_template_is_truncated_ mx::CStringDecoder::DecodeToWString( _T_CA3095CC____the_template_is_truncated_, _LEN_CA3095CC )
+
+// Menu items
+
+#define _T_C59B76EE_Menu_items "\xD5\x33\x3E\x10\xB2\x32\x02\x2C\x3D\x3B"
+#define _LEN_C59B76EE 10
+#define _T_LEN_C59B76EE_Menu_items _T_C59B76EE_Menu_items, _LEN_C59B76EE
+#define _DEC_C59B76EE_Menu_items( STR ) mx::CStringDecoder::Decode( _T_C59B76EE_Menu_items, _LEN_C59B76EE, STR )
+#define _DEC_S_C59B76EE_Menu_items mx::CStringDecoder::DecodeToString( _T_C59B76EE_Menu_items, _LEN_C59B76EE )
+#define _DEC_WS_C59B76EE_Menu_items mx::CStringDecoder::DecodeToWString( _T_C59B76EE_Menu_items, _LEN_C59B76EE )
+
+// Click a menu-bar item to show its popup; nested popups open one level.
+
+#define _T_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_ "\xCB\x3A\x39\xFE\xFD\xE9\xEF\xE7\x3D\x2D\x37\x43\xBF\xFD\x28\xFA\xEE\x39\x0F\xF7\x36\xAE\x3B\x3F\xE8\x3C\x36\x01\x12\xE7\xF1\x42\x43\xBB\x02\x38\xFE\x3C\x40\x03\xE9\x3C\xF7\x0E\x3B\xED\x32\xF0\x0B\x01\x39\x03\x37\x43\xE8\x38\x3E\xF7\x09\xE7\xF7\x3C\x35\xBB\xFE\x2E\x04\x2C\x3C\xF6"
+#define _LEN_5A632820 70
+#define _T_LEN_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_ _T_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_, _LEN_5A632820
+#define _DEC_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_( STR ) mx::CStringDecoder::Decode( _T_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_, _LEN_5A632820, STR )
+#define _DEC_S_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_ mx::CStringDecoder::DecodeToString( _T_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_, _LEN_5A632820 )
+#define _DEC_WS_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_ mx::CStringDecoder::DecodeToWString( _T_5A632820_Click_a_menu_bar_item_to_show_its_popup__nested_popups_open_one_level_, _LEN_5A632820 )
+
+// -1 (IDC_STATIC)
+
+#define _T_2BBC307E__1__IDC_STATIC_ "\xB5\xFF\xF0\xC3\xDB\x0D\xD1\x26\x23\x1C\x0A\x22\xDB\xDE\xF0"
+#define _LEN_2BBC307E 15
+#define _T_LEN_2BBC307E__1__IDC_STATIC_ _T_2BBC307E__1__IDC_STATIC_, _LEN_2BBC307E
+#define _DEC_2BBC307E__1__IDC_STATIC_( STR ) mx::CStringDecoder::Decode( _T_2BBC307E__1__IDC_STATIC_, _LEN_2BBC307E, STR )
+#define _DEC_S_2BBC307E__1__IDC_STATIC_ mx::CStringDecoder::DecodeToString( _T_2BBC307E__1__IDC_STATIC_, _LEN_2BBC307E )
+#define _DEC_WS_2BBC307E__1__IDC_STATIC_ mx::CStringDecoder::DecodeToWString( _T_2BBC307E__1__IDC_STATIC_, _LEN_2BBC307E )
+
+// ) negative
+
+#define _T_9899FED8___negative "\xB1\xEE\x3E\x00\xF9\x2A\x02\x30\x46\x2D"
+#define _LEN_9899FED8 10
+#define _T_LEN_9899FED8___negative _T_9899FED8___negative, _LEN_9899FED8
+#define _DEC_9899FED8___negative( STR ) mx::CStringDecoder::Decode( _T_9899FED8___negative, _LEN_9899FED8, STR )
+#define _DEC_S_9899FED8___negative mx::CStringDecoder::DecodeToString( _T_9899FED8___negative, _LEN_9899FED8 )
+#define _DEC_WS_9899FED8___negative mx::CStringDecoder::DecodeToWString( _T_9899FED8___negative, _LEN_9899FED8 )
+
+// ID
+
+#define _T_11D3633A_ID "\xD1\x12"
+#define _LEN_11D3633A 2
+#define _T_LEN_11D3633A_ID _T_11D3633A_ID, _LEN_11D3633A
+#define _DEC_11D3633A_ID( STR ) mx::CStringDecoder::Decode( _T_11D3633A_ID, _LEN_11D3633A, STR )
+#define _DEC_S_11D3633A_ID mx::CStringDecoder::DecodeToString( _T_11D3633A_ID, _LEN_11D3633A )
+#define _DEC_WS_11D3633A_ID mx::CStringDecoder::DecodeToWString( _T_11D3633A_ID, _LEN_11D3633A )
+
+// Class
+
+#define _T_2C8A369B_Class "\xCB\x3A\x31\x0E\x05"
+#define _LEN_2C8A369B 5
+#define _T_LEN_2C8A369B_Class _T_2C8A369B_Class, _LEN_2C8A369B
+#define _DEC_2C8A369B_Class( STR ) mx::CStringDecoder::Decode( _T_2C8A369B_Class, _LEN_2C8A369B, STR )
+#define _DEC_S_2C8A369B_Class mx::CStringDecoder::DecodeToString( _T_2C8A369B_Class, _LEN_2C8A369B )
+#define _DEC_WS_2C8A369B_Class mx::CStringDecoder::DecodeToWString( _T_2C8A369B_Class, _LEN_2C8A369B )
+
+// Position
+
+#define _T_BF5A86A3_Position "\xD8\x3D\x43\x04\x06\x32\xFD\x35"
+#define _LEN_BF5A86A3 8
+#define _T_LEN_BF5A86A3_Position _T_BF5A86A3_Position, _LEN_BF5A86A3
+#define _DEC_BF5A86A3_Position( STR ) mx::CStringDecoder::Decode( _T_BF5A86A3_Position, _LEN_BF5A86A3, STR )
+#define _DEC_S_BF5A86A3_Position mx::CStringDecoder::DecodeToString( _T_BF5A86A3_Position, _LEN_BF5A86A3 )
+#define _DEC_WS_BF5A86A3_Position mx::CStringDecoder::DecodeToWString( _T_BF5A86A3_Position, _LEN_BF5A86A3 )
+
+// Style
+
+#define _T_F27C976E_Style "\xDB\x42\x49\x07\xF7"
+#define _LEN_F27C976E 5
+#define _T_LEN_F27C976E_Style _T_F27C976E_Style, _LEN_F27C976E
+#define _DEC_F27C976E_Style( STR ) mx::CStringDecoder::Decode( _T_F27C976E_Style, _LEN_F27C976E, STR )
+#define _DEC_S_F27C976E_Style mx::CStringDecoder::DecodeToString( _T_F27C976E_Style, _LEN_F27C976E )
+#define _DEC_WS_F27C976E_Style mx::CStringDecoder::DecodeToWString( _T_F27C976E_Style, _LEN_F27C976E )
+
+// ExStyle
+
+#define _T_58706A7F_ExStyle "\xCD\x46\x23\x0F\x0B\x35\xF3"
+#define _LEN_58706A7F 7
+#define _T_LEN_58706A7F_ExStyle _T_58706A7F_ExStyle, _LEN_58706A7F
+#define _DEC_58706A7F_ExStyle( STR ) mx::CStringDecoder::Decode( _T_58706A7F_ExStyle, _LEN_58706A7F, STR )
+#define _DEC_S_58706A7F_ExStyle mx::CStringDecoder::DecodeToString( _T_58706A7F_ExStyle, _LEN_58706A7F )
+#define _DEC_WS_58706A7F_ExStyle mx::CStringDecoder::DecodeToWString( _T_58706A7F_ExStyle, _LEN_58706A7F )
+
+// Creation Data
+
+#define _T_184B2692_Creation_Data "\xCB\x40\x35\xFC\x06\x32\xFD\x35\xF0\x0C\x2A\x42\xF3"
+#define _LEN_184B2692 13
+#define _T_LEN_184B2692_Creation_Data _T_184B2692_Creation_Data, _LEN_184B2692
+#define _DEC_184B2692_Creation_Data( STR ) mx::CStringDecoder::Decode( _T_184B2692_Creation_Data, _LEN_184B2692, STR )
+#define _DEC_S_184B2692_Creation_Data mx::CStringDecoder::DecodeToString( _T_184B2692_Creation_Data, _LEN_184B2692 )
+#define _DEC_WS_184B2692_Creation_Data mx::CStringDecoder::DecodeToWString( _T_184B2692_Creation_Data, _LEN_184B2692 )
+
+// The dialog has no controls.
+
+#define _T_5EC0167D_The_dialog_has_no_controls_ "\xDC\x36\x35\xBB\xF6\x32\xEF\x33\x3F\x2F\xE9\x36\xF3\x0E\xE7\xF6\x3D\xF0\xFE\x01\x37\x02\x39\x3F\x34\x3C\xFC"
+#define _LEN_5EC0167D 27
+#define _T_LEN_5EC0167D_The_dialog_has_no_controls_ _T_5EC0167D_The_dialog_has_no_controls_, _LEN_5EC0167D
+#define _DEC_5EC0167D_The_dialog_has_no_controls_( STR ) mx::CStringDecoder::Decode( _T_5EC0167D_The_dialog_has_no_controls_, _LEN_5EC0167D, STR )
+#define _DEC_S_5EC0167D_The_dialog_has_no_controls_ mx::CStringDecoder::DecodeToString( _T_5EC0167D_The_dialog_has_no_controls_, _LEN_5EC0167D )
+#define _DEC_WS_5EC0167D_The_dialog_has_no_controls_ mx::CStringDecoder::DecodeToWString( _T_5EC0167D_The_dialog_has_no_controls_, _LEN_5EC0167D )
+
+// Dialog Template
+
+#define _T_3230122A_Dialog_Template "\xCC\x37\x31\x07\x01\x30\xAE\x1B\x35\x35\x39\x3A\xF3\x0F\x2C"
+#define _LEN_3230122A 15
+#define _T_LEN_3230122A_Dialog_Template _T_3230122A_Dialog_Template, _LEN_3230122A
+#define _DEC_3230122A_Dialog_Template( STR ) mx::CStringDecoder::Decode( _T_3230122A_Dialog_Template, _LEN_3230122A, STR )
+#define _DEC_S_3230122A_Dialog_Template mx::CStringDecoder::DecodeToString( _T_3230122A_Dialog_Template, _LEN_3230122A )
+#define _DEC_WS_3230122A_Dialog_Template mx::CStringDecoder::DecodeToWString( _T_3230122A_Dialog_Template, _LEN_3230122A )
+
+// Extended (DLGTEMPLATEEX)
+
+#define _T_44419C1A_Extended__DLGTEMPLATEEX_ "\xCD\x46\x44\x00\x00\x2D\xF3\x2B\xF0\xF0\x0D\x1A\xD9\xEF\x0C\xD5\x1E\x1C\xDC\xE6\x0E\xD3\x1F\xF9"
+#define _LEN_44419C1A 24
+#define _T_LEN_44419C1A_Extended__DLGTEMPLATEEX_ _T_44419C1A_Extended__DLGTEMPLATEEX_, _LEN_44419C1A
+#define _DEC_44419C1A_Extended__DLGTEMPLATEEX_( STR ) mx::CStringDecoder::Decode( _T_44419C1A_Extended__DLGTEMPLATEEX_, _LEN_44419C1A, STR )
+#define _DEC_S_44419C1A_Extended__DLGTEMPLATEEX_ mx::CStringDecoder::DecodeToString( _T_44419C1A_Extended__DLGTEMPLATEEX_, _LEN_44419C1A )
+#define _DEC_WS_44419C1A_Extended__DLGTEMPLATEEX_ mx::CStringDecoder::DecodeToWString( _T_44419C1A_Extended__DLGTEMPLATEEX_, _LEN_44419C1A )
+
+// Standard (DLGTEMPLATE)
+
+#define _T_3F916D9B_Standard__DLGTEMPLATE_ "\xDB\x42\x31\x09\xF6\x2A\x00\x2B\xF0\xF0\x0D\x1A\xD9\xEF\x0C\xD5\x1E\x1C\xDC\xE6\x0E\xB7"
+#define _LEN_3F916D9B 22
+#define _T_LEN_3F916D9B_Standard__DLGTEMPLATE_ _T_3F916D9B_Standard__DLGTEMPLATE_, _LEN_3F916D9B
+#define _DEC_3F916D9B_Standard__DLGTEMPLATE_( STR ) mx::CStringDecoder::Decode( _T_3F916D9B_Standard__DLGTEMPLATE_, _LEN_3F916D9B, STR )
+#define _DEC_S_3F916D9B_Standard__DLGTEMPLATE_ mx::CStringDecoder::DecodeToString( _T_3F916D9B_Standard__DLGTEMPLATE_, _LEN_3F916D9B )
+#define _DEC_WS_3F916D9B_Standard__DLGTEMPLATE_ mx::CStringDecoder::DecodeToWString( _T_3F916D9B_Standard__DLGTEMPLATE_, _LEN_3F916D9B )
+
+// Caption
+
+#define _T_39C170F9_Caption "\xCB\x2F\x40\x0F\xFB\x38\xFC"
+#define _LEN_39C170F9 7
+#define _T_LEN_39C170F9_Caption _T_39C170F9_Caption, _LEN_39C170F9
+#define _DEC_39C170F9_Caption( STR ) mx::CStringDecoder::Decode( _T_39C170F9_Caption, _LEN_39C170F9, STR )
+#define _DEC_S_39C170F9_Caption mx::CStringDecoder::DecodeToString( _T_39C170F9_Caption, _LEN_39C170F9 )
+#define _DEC_WS_39C170F9_Caption mx::CStringDecoder::DecodeToWString( _T_39C170F9_Caption, _LEN_39C170F9 )
+
+//  DLU
+
+#define _T_B128F04C__DLU "\xA8\x12\x1C\xF0"
+#define _LEN_B128F04C 4
+#define _T_LEN_B128F04C__DLU _T_B128F04C__DLU, _LEN_B128F04C
+#define _DEC_B128F04C__DLU( STR ) mx::CStringDecoder::Decode( _T_B128F04C__DLU, _LEN_B128F04C, STR )
+#define _DEC_S_B128F04C__DLU mx::CStringDecoder::DecodeToString( _T_B128F04C__DLU, _LEN_B128F04C )
+#define _DEC_WS_B128F04C__DLU mx::CStringDecoder::DecodeToWString( _T_B128F04C__DLU, _LEN_B128F04C )
+
+// Extended Style
+
+#define _T_E8388844_Extended_Style "\xCD\x46\x44\x00\x00\x2D\xF3\x2B\xF0\x1B\x3D\x47\xFE\x00"
+#define _LEN_E8388844 14
+#define _T_LEN_E8388844_Extended_Style _T_E8388844_Extended_Style, _LEN_E8388844
+#define _DEC_E8388844_Extended_Style( STR ) mx::CStringDecoder::Decode( _T_E8388844_Extended_Style, _LEN_E8388844, STR )
+#define _DEC_S_E8388844_Extended_Style mx::CStringDecoder::DecodeToString( _T_E8388844_Extended_Style, _LEN_E8388844 )
+#define _DEC_WS_E8388844_Extended_Style mx::CStringDecoder::DecodeToWString( _T_E8388844_Extended_Style, _LEN_E8388844 )
+
+//  pt
+
+#define _T_BF5B5321__pt "\xA8\x3E\x44"
+#define _LEN_BF5B5321 3
+#define _T_LEN_BF5B5321__pt _T_BF5B5321__pt, _LEN_BF5B5321
+#define _DEC_BF5B5321__pt( STR ) mx::CStringDecoder::Decode( _T_BF5B5321__pt, _LEN_BF5B5321, STR )
+#define _DEC_S_BF5B5321__pt mx::CStringDecoder::DecodeToString( _T_BF5B5321__pt, _LEN_BF5B5321 )
+#define _DEC_WS_BF5B5321__pt mx::CStringDecoder::DecodeToWString( _T_BF5B5321__pt, _LEN_BF5B5321 )
+
+// , weight 
+
+#define _T_0E66AB27___weight_ "\xB4\xEE\x47\x00\xFB\x30\xF6\x3B\xF0"
+#define _LEN_0E66AB27 9
+#define _T_LEN_0E66AB27___weight_ _T_0E66AB27___weight_, _LEN_0E66AB27
+#define _DEC_0E66AB27___weight_( STR ) mx::CStringDecoder::Decode( _T_0E66AB27___weight_, _LEN_0E66AB27, STR )
+#define _DEC_S_0E66AB27___weight_ mx::CStringDecoder::DecodeToString( _T_0E66AB27___weight_, _LEN_0E66AB27 )
+#define _DEC_WS_0E66AB27___weight_ mx::CStringDecoder::DecodeToWString( _T_0E66AB27___weight_, _LEN_0E66AB27 )
+
+// System font
+
+#define _T_3C4643ED_System_font "\xDB\x47\x43\x0F\xF7\x36\xAE\x2D\x3F\x36\x3D"
+#define _LEN_3C4643ED 11
+#define _T_LEN_3C4643ED_System_font _T_3C4643ED_System_font, _LEN_3C4643ED
+#define _DEC_3C4643ED_System_font( STR ) mx::CStringDecoder::Decode( _T_3C4643ED_System_font, _LEN_3C4643ED, STR )
+#define _DEC_S_3C4643ED_System_font mx::CStringDecoder::DecodeToString( _T_3C4643ED_System_font, _LEN_3C4643ED )
+#define _DEC_WS_3C4643ED_System_font mx::CStringDecoder::DecodeToWString( _T_3C4643ED_System_font, _LEN_3C4643ED )
+
+// Window Class
+
+#define _T_1B0EA138_Window_Class "\xDF\x37\x3E\xFF\x01\x40\xAE\x0A\x3C\x29\x3C\x41"
+#define _LEN_1B0EA138 12
+#define _T_LEN_1B0EA138_Window_Class _T_1B0EA138_Window_Class, _LEN_1B0EA138
+#define _DEC_1B0EA138_Window_Class( STR ) mx::CStringDecoder::Decode( _T_1B0EA138_Window_Class, _LEN_1B0EA138, STR )
+#define _DEC_S_1B0EA138_Window_Class mx::CStringDecoder::DecodeToString( _T_1B0EA138_Window_Class, _LEN_1B0EA138 )
+#define _DEC_WS_1B0EA138_Window_Class mx::CStringDecoder::DecodeToWString( _T_1B0EA138_Window_Class, _LEN_1B0EA138 )
+
+// Default dialog class
+
+#define _T_31DB1383_Default_dialog_class "\xCC\x33\x36\xFC\x07\x35\x02\xE7\x34\x31\x2A\x3A\x01\x02\xE7\xEB\x3A\x31\x0E\x05"
+#define _LEN_31DB1383 20
+#define _T_LEN_31DB1383_Default_dialog_class _T_31DB1383_Default_dialog_class, _LEN_31DB1383
+#define _DEC_31DB1383_Default_dialog_class( STR ) mx::CStringDecoder::Decode( _T_31DB1383_Default_dialog_class, _LEN_31DB1383, STR )
+#define _DEC_S_31DB1383_Default_dialog_class mx::CStringDecoder::DecodeToString( _T_31DB1383_Default_dialog_class, _LEN_31DB1383 )
+#define _DEC_WS_31DB1383_Default_dialog_class mx::CStringDecoder::DecodeToWString( _T_31DB1383_Default_dialog_class, _LEN_31DB1383 )
+
+// Controls
+
+#define _T_039BEE69_Controls "\xCB\x3D\x3E\x0F\x04\x38\xFA\x3A"
+#define _LEN_039BEE69 8
+#define _T_LEN_039BEE69_Controls _T_039BEE69_Controls, _LEN_039BEE69
+#define _DEC_039BEE69_Controls( STR ) mx::CStringDecoder::Decode( _T_039BEE69_Controls, _LEN_039BEE69, STR )
+#define _DEC_S_039BEE69_Controls mx::CStringDecoder::DecodeToString( _T_039BEE69_Controls, _LEN_039BEE69 )
+#define _DEC_WS_039BEE69_Controls mx::CStringDecoder::DecodeToWString( _T_039BEE69_Controls, _LEN_039BEE69 )
+
+// (no caption)
+
+#define _T_0DEB4A1F__no_caption_ "\xB0\x3C\x3F\xBB\xF5\x2A\xFE\x3B\x39\x37\x37\xF7"
+#define _LEN_0DEB4A1F 12
+#define _T_LEN_0DEB4A1F__no_caption_ _T_0DEB4A1F__no_caption_, _LEN_0DEB4A1F
+#define _DEC_0DEB4A1F__no_caption_( STR ) mx::CStringDecoder::Decode( _T_0DEB4A1F__no_caption_, _LEN_0DEB4A1F, STR )
+#define _DEC_S_0DEB4A1F__no_caption_ mx::CStringDecoder::DecodeToString( _T_0DEB4A1F__no_caption_, _LEN_0DEB4A1F )
+#define _DEC_WS_0DEB4A1F__no_caption_ mx::CStringDecoder::DecodeToWString( _T_0DEB4A1F__no_caption_, _LEN_0DEB4A1F )
+
+//   (the template is malformed)
+
+#define _T_A94E1001____the_template_is_malformed_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x3B\x35\x35\x39\x3A\xF3\x0F\x2C\xA8\x37\x43\xBB\xFF\x2A\xFA\x2D\x3F\x3A\x36\x33\xF6\xC4"
+#define _LEN_A94E1001 29
+#define _T_LEN_A94E1001____the_template_is_malformed_ _T_A94E1001____the_template_is_malformed_, _LEN_A94E1001
+#define _DEC_A94E1001____the_template_is_malformed_( STR ) mx::CStringDecoder::Decode( _T_A94E1001____the_template_is_malformed_, _LEN_A94E1001, STR )
+#define _DEC_S_A94E1001____the_template_is_malformed_ mx::CStringDecoder::DecodeToString( _T_A94E1001____the_template_is_malformed_, _LEN_A94E1001 )
+#define _DEC_WS_A94E1001____the_template_is_malformed_ mx::CStringDecoder::DecodeToWString( _T_A94E1001____the_template_is_malformed_, _LEN_A94E1001 )
+
+// Drawn from the template; no dialog procedure runs
+
+#define _T_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs "\xCC\x40\x31\x12\x00\xE9\xF4\x39\x3F\x35\xE9\x42\xFA\x00\xE7\xFC\x33\x3D\x0B\xFE\x2A\x02\x2C\x0B\xE8\x37\x3D\xB2\xFF\x30\xE9\x3A\x3F\x02\xB2\x39\x00\x36\x33\x2D\x2D\x43\x04\x00\xE7\xFA\x43\x3E\x0E"
+#define _LEN_E351A1A6 49
+#define _T_LEN_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs _T_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs, _LEN_E351A1A6
+#define _DEC_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs( STR ) mx::CStringDecoder::Decode( _T_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs, _LEN_E351A1A6, STR )
+#define _DEC_S_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs mx::CStringDecoder::DecodeToString( _T_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs, _LEN_E351A1A6 )
+#define _DEC_WS_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs mx::CStringDecoder::DecodeToWString( _T_E351A1A6_Drawn_from_the_template__no_dialog_procedure_runs, _LEN_E351A1A6 )
+
+// Selected control: 
+
+#define _T_7C308E76_Selected_control__ "\xDB\x33\x3C\x00\xF5\x3D\xF3\x2B\xF0\x2B\x38\x3C\x06\x0D\x36\xF4\x08\xF0"
+#define _LEN_7C308E76 18
+#define _T_LEN_7C308E76_Selected_control__ _T_7C308E76_Selected_control__, _LEN_7C308E76
+#define _DEC_7C308E76_Selected_control__( STR ) mx::CStringDecoder::Decode( _T_7C308E76_Selected_control__, _LEN_7C308E76, STR )
+#define _DEC_S_7C308E76_Selected_control__ mx::CStringDecoder::DecodeToString( _T_7C308E76_Selected_control__, _LEN_7C308E76 )
+#define _DEC_WS_7C308E76_Selected_control__ mx::CStringDecoder::DecodeToWString( _T_7C308E76_Selected_control__, _LEN_7C308E76 )
+
+// Click a control (or a row) to select it.
+
+#define _T_10CF7440_Click_a_control__or_a_row__to_select_it_ "\xCB\x3A\x39\xFE\xFD\xE9\xEF\xE7\x33\x37\x37\x42\x04\x0A\x33\xA8\xF6\x3F\x0D\xB2\x2A\xAE\x39\x3F\x3F\xF2\xEE\x06\x0A\xE7\xFB\x33\x3C\x00\xF5\x3D\xAE\x30\x44\xF6"
+#define _LEN_10CF7440 40
+#define _T_LEN_10CF7440_Click_a_control__or_a_row__to_select_it_ _T_10CF7440_Click_a_control__or_a_row__to_select_it_, _LEN_10CF7440
+#define _DEC_10CF7440_Click_a_control__or_a_row__to_select_it_( STR ) mx::CStringDecoder::Decode( _T_10CF7440_Click_a_control__or_a_row__to_select_it_, _LEN_10CF7440, STR )
+#define _DEC_S_10CF7440_Click_a_control__or_a_row__to_select_it_ mx::CStringDecoder::DecodeToString( _T_10CF7440_Click_a_control__or_a_row__to_select_it_, _LEN_10CF7440 )
+#define _DEC_WS_10CF7440_Click_a_control__or_a_row__to_select_it_ mx::CStringDecoder::DecodeToWString( _T_10CF7440_Click_a_control__or_a_row__to_select_it_, _LEN_10CF7440 )
+
+// (empty)
+
+#define _T_DC2DBF53__empty_ "\xB0\x33\x3D\x0B\x06\x42\xB7"
+#define _LEN_DC2DBF53 7
+#define _T_LEN_DC2DBF53__empty_ _T_DC2DBF53__empty_, _LEN_DC2DBF53
+#define _DEC_DC2DBF53__empty_( STR ) mx::CStringDecoder::Decode( _T_DC2DBF53__empty_, _LEN_DC2DBF53, STR )
+#define _DEC_S_DC2DBF53__empty_ mx::CStringDecoder::DecodeToString( _T_DC2DBF53__empty_, _LEN_DC2DBF53 )
+#define _DEC_WS_DC2DBF53__empty_ mx::CStringDecoder::DecodeToWString( _T_DC2DBF53__empty_, _LEN_DC2DBF53 )
+
+// String ID
+
+#define _T_39745854_String_ID "\xDB\x42\x42\x04\x00\x30\xAE\x10\x14"
+#define _LEN_39745854 9
+#define _T_LEN_39745854_String_ID _T_39745854_String_ID, _LEN_39745854
+#define _DEC_39745854_String_ID( STR ) mx::CStringDecoder::Decode( _T_39745854_String_ID, _LEN_39745854, STR )
+#define _DEC_S_39745854_String_ID mx::CStringDecoder::DecodeToString( _T_39745854_String_ID, _LEN_39745854 )
+#define _DEC_WS_39745854_String_ID mx::CStringDecoder::DecodeToWString( _T_39745854_String_ID, _LEN_39745854 )
+
+// Length
+
+#define _T_06D19B84_Length "\xD4\x33\x3E\x02\x06\x31"
+#define _LEN_06D19B84 6
+#define _T_LEN_06D19B84_Length _T_06D19B84_Length, _LEN_06D19B84
+#define _DEC_06D19B84_Length( STR ) mx::CStringDecoder::Decode( _T_06D19B84_Length, _LEN_06D19B84, STR )
+#define _DEC_S_06D19B84_Length mx::CStringDecoder::DecodeToString( _T_06D19B84_Length, _LEN_06D19B84 )
+#define _DEC_WS_06D19B84_Length mx::CStringDecoder::DecodeToWString( _T_06D19B84_Length, _LEN_06D19B84 )
+
+// String table block 
+
+#define _T_47EDC395_String_table_block_ "\xDB\x42\x42\x04\x00\x30\xAE\x3B\x31\x2A\x35\x33\xB2\xFD\x33\xF7\x31\x3B\xBB"
+#define _LEN_47EDC395 19
+#define _T_LEN_47EDC395_String_table_block_ _T_47EDC395_String_table_block_, _LEN_47EDC395
+#define _DEC_47EDC395_String_table_block_( STR ) mx::CStringDecoder::Decode( _T_47EDC395_String_table_block_, _LEN_47EDC395, STR )
+#define _DEC_S_47EDC395_String_table_block_ mx::CStringDecoder::DecodeToString( _T_47EDC395_String_table_block_, _LEN_47EDC395 )
+#define _DEC_WS_47EDC395_String_table_block_ mx::CStringDecoder::DecodeToWString( _T_47EDC395_String_table_block_, _LEN_47EDC395 )
+
+// IDs 
+
+#define _T_8FB7E74A_IDs_ "\xD1\x12\x43\xBB"
+#define _LEN_8FB7E74A 4
+#define _T_LEN_8FB7E74A_IDs_ _T_8FB7E74A_IDs_, _LEN_8FB7E74A
+#define _DEC_8FB7E74A_IDs_( STR ) mx::CStringDecoder::Decode( _T_8FB7E74A_IDs_, _LEN_8FB7E74A, STR )
+#define _DEC_S_8FB7E74A_IDs_ mx::CStringDecoder::DecodeToString( _T_8FB7E74A_IDs_, _LEN_8FB7E74A )
+#define _DEC_WS_8FB7E74A_IDs_ mx::CStringDecoder::DecodeToWString( _T_8FB7E74A_IDs_, _LEN_8FB7E74A )
+
+//   (the block is truncated)
+
+#define _T_2453324D____the_block_is_truncated_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x29\x3C\x37\x2C\x39\xB2\x04\x3A\xA8\x42\x42\x10\x00\x2C\xEF\x3B\x35\x2C\xF2"
+#define _LEN_2453324D 26
+#define _T_LEN_2453324D____the_block_is_truncated_ _T_2453324D____the_block_is_truncated_, _LEN_2453324D
+#define _DEC_2453324D____the_block_is_truncated_( STR ) mx::CStringDecoder::Decode( _T_2453324D____the_block_is_truncated_, _LEN_2453324D, STR )
+#define _DEC_S_2453324D____the_block_is_truncated_ mx::CStringDecoder::DecodeToString( _T_2453324D____the_block_is_truncated_, _LEN_2453324D )
+#define _DEC_WS_2453324D____the_block_is_truncated_ mx::CStringDecoder::DecodeToWString( _T_2453324D____the_block_is_truncated_, _LEN_2453324D )
+
+// StringId = ((BlockId - 1) << 4) + Index.  Control characters are shown as \n, \r, and \t.
+
+#define _T_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_ "\xDB\x42\x42\x04\x00\x30\xD7\x2B\xF0\x05\xE9\xF6\xBA\xDD\x33\xF7\x31\x3B\xE4\xF6\xE9\xBB\xE7\x01\xF1\xE9\x0A\xCE\xBB\xFB\xB1\xEE\xFB\xBB\xDB\x37\xF2\x2C\x48\xF6\xE9\xEE\xD5\x0A\x35\xFC\x40\x3F\x07\xB2\x2C\xF6\x28\x42\x29\x2C\x42\xF7\x0D\x3A\xA8\x2F\x42\x00\xB2\x3C\xF6\x36\x47\x36\xE9\x2F\x05\xBB\x23\xF6\xFA\xF0\xF7\x04\xF5\xAE\x28\x3E\x2C\xE9\x2A\x06\xC9"
+#define _LEN_0766A897 89
+#define _T_LEN_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_ _T_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_, _LEN_0766A897
+#define _DEC_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_( STR ) mx::CStringDecoder::Decode( _T_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_, _LEN_0766A897, STR )
+#define _DEC_S_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_ mx::CStringDecoder::DecodeToString( _T_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_, _LEN_0766A897 )
+#define _DEC_WS_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_ mx::CStringDecoder::DecodeToWString( _T_0766A897_StringId_____BlockId___1_____4____Index___Control_characters_are_shown_as__n___r__and__t_, _LEN_0766A897 )
+
+//  '
+
+#define _T_71578336___ "\xA8\xF5"
+#define _LEN_71578336 2
+#define _T_LEN_71578336___ _T_71578336___, _LEN_71578336
+#define _DEC_71578336___( STR ) mx::CStringDecoder::Decode( _T_71578336___, _LEN_71578336, STR )
+#define _DEC_S_71578336___ mx::CStringDecoder::DecodeToString( _T_71578336___, _LEN_71578336 )
+#define _DEC_WS_71578336___ mx::CStringDecoder::DecodeToWString( _T_71578336___, _LEN_71578336 )
+
+// Key Combination
+
+#define _T_DDE0B620_Key_Combination "\xD3\x33\x49\xBB\xD5\x38\xFB\x29\x39\x36\x2A\x42\xFB\x0A\x35"
+#define _LEN_DDE0B620 15
+#define _T_LEN_DDE0B620_Key_Combination _T_DDE0B620_Key_Combination, _LEN_DDE0B620
+#define _DEC_DDE0B620_Key_Combination( STR ) mx::CStringDecoder::Decode( _T_DDE0B620_Key_Combination, _LEN_DDE0B620, STR )
+#define _DEC_S_DDE0B620_Key_Combination mx::CStringDecoder::DecodeToString( _T_DDE0B620_Key_Combination, _LEN_DDE0B620 )
+#define _DEC_WS_DDE0B620_Key_Combination mx::CStringDecoder::DecodeToWString( _T_DDE0B620_Key_Combination, _LEN_DDE0B620 )
+
+// Flags
+
+#define _T_CAC46EBE_Flags "\xCE\x3A\x31\x02\x05"
+#define _LEN_CAC46EBE 5
+#define _T_LEN_CAC46EBE_Flags _T_CAC46EBE_Flags, _LEN_CAC46EBE
+#define _DEC_CAC46EBE_Flags( STR ) mx::CStringDecoder::Decode( _T_CAC46EBE_Flags, _LEN_CAC46EBE, STR )
+#define _DEC_S_CAC46EBE_Flags mx::CStringDecoder::DecodeToString( _T_CAC46EBE_Flags, _LEN_CAC46EBE )
+#define _DEC_WS_CAC46EBE_Flags mx::CStringDecoder::DecodeToWString( _T_CAC46EBE_Flags, _LEN_CAC46EBE )
+
+// Key Value
+
+#define _T_460D3748_Key_Value "\xD3\x33\x49\xBB\xE8\x2A\xFA\x3C\x35"
+#define _LEN_460D3748 9
+#define _T_LEN_460D3748_Key_Value _T_460D3748_Key_Value, _LEN_460D3748
+#define _DEC_460D3748_Key_Value( STR ) mx::CStringDecoder::Decode( _T_460D3748_Key_Value, _LEN_460D3748, STR )
+#define _DEC_S_460D3748_Key_Value mx::CStringDecoder::DecodeToString( _T_460D3748_Key_Value, _LEN_460D3748 )
+#define _DEC_WS_460D3748_Key_Value mx::CStringDecoder::DecodeToWString( _T_460D3748_Key_Value, _LEN_460D3748 )
+
+// Accelerator table
+
+#define _T_0CBCC8C1_Accelerator_table "\xC9\x31\x33\x00\xFE\x2E\x00\x28\x44\x37\x3B\xEE\x06\xFC\x29\xF4\x33"
+#define _LEN_0CBCC8C1 17
+#define _T_LEN_0CBCC8C1_Accelerator_table _T_0CBCC8C1_Accelerator_table, _LEN_0CBCC8C1
+#define _DEC_0CBCC8C1_Accelerator_table( STR ) mx::CStringDecoder::Decode( _T_0CBCC8C1_Accelerator_table, _LEN_0CBCC8C1, STR )
+#define _DEC_S_0CBCC8C1_Accelerator_table mx::CStringDecoder::DecodeToString( _T_0CBCC8C1_Accelerator_table, _LEN_0CBCC8C1 )
+#define _DEC_WS_0CBCC8C1_Accelerator_table mx::CStringDecoder::DecodeToWString( _T_0CBCC8C1_Accelerator_table, _LEN_0CBCC8C1 )
+
+//   (no end marker)
+
+#define _T_80C440FA____no_end_marker_ "\xA8\xEE\xF8\x09\x01\xE9\xF3\x35\x34\xE8\x36\x2F\x04\x06\x2C\xFA\xF7"
+#define _LEN_80C440FA 17
+#define _T_LEN_80C440FA____no_end_marker_ _T_80C440FA____no_end_marker_, _LEN_80C440FA
+#define _DEC_80C440FA____no_end_marker_( STR ) mx::CStringDecoder::Decode( _T_80C440FA____no_end_marker_, _LEN_80C440FA, STR )
+#define _DEC_S_80C440FA____no_end_marker_ mx::CStringDecoder::DecodeToString( _T_80C440FA____no_end_marker_, _LEN_80C440FA )
+#define _DEC_WS_80C440FA____no_end_marker_ mx::CStringDecoder::DecodeToWString( _T_80C440FA____no_end_marker_, _LEN_80C440FA )
+
+// Fixed File Information
+
+#define _T_2C4CDA5D_Fixed_File_Information "\xCE\x37\x48\x00\xF6\xE9\xD4\x30\x3C\x2D\xE9\x17\x00\x01\x36\xFA\x3B\x31\x0F\xFB\x38\xFC"
+#define _LEN_2C4CDA5D 22
+#define _T_LEN_2C4CDA5D_Fixed_File_Information _T_2C4CDA5D_Fixed_File_Information, _LEN_2C4CDA5D
+#define _DEC_2C4CDA5D_Fixed_File_Information( STR ) mx::CStringDecoder::Decode( _T_2C4CDA5D_Fixed_File_Information, _LEN_2C4CDA5D, STR )
+#define _DEC_S_2C4CDA5D_Fixed_File_Information mx::CStringDecoder::DecodeToString( _T_2C4CDA5D_Fixed_File_Information, _LEN_2C4CDA5D )
+#define _DEC_WS_2C4CDA5D_Fixed_File_Information mx::CStringDecoder::DecodeToWString( _T_2C4CDA5D_Fixed_File_Information, _LEN_2C4CDA5D )
+
+// Product Version
+
+#define _T_5CCD4C4D_Product_Version "\xD8\x40\x3F\xFF\x07\x2C\x02\xE7\x26\x2D\x3B\x41\xFB\x0A\x35"
+#define _LEN_5CCD4C4D 15
+#define _T_LEN_5CCD4C4D_Product_Version _T_5CCD4C4D_Product_Version, _LEN_5CCD4C4D
+#define _DEC_5CCD4C4D_Product_Version( STR ) mx::CStringDecoder::Decode( _T_5CCD4C4D_Product_Version, _LEN_5CCD4C4D, STR )
+#define _DEC_S_5CCD4C4D_Product_Version mx::CStringDecoder::DecodeToString( _T_5CCD4C4D_Product_Version, _LEN_5CCD4C4D )
+#define _DEC_WS_5CCD4C4D_Product_Version mx::CStringDecoder::DecodeToWString( _T_5CCD4C4D_Product_Version, _LEN_5CCD4C4D )
+
+// PRERELEASE
+
+#define _T_5B29693E_PRERELEASE "\xD8\x20\x15\xED\xD7\x15\xD3\x08\x23\x0D"
+#define _LEN_5B29693E 10
+#define _T_LEN_5B29693E_PRERELEASE _T_5B29693E_PRERELEASE, _LEN_5B29693E
+#define _DEC_5B29693E_PRERELEASE( STR ) mx::CStringDecoder::Decode( _T_5B29693E_PRERELEASE, _LEN_5B29693E, STR )
+#define _DEC_S_5B29693E_PRERELEASE mx::CStringDecoder::DecodeToString( _T_5B29693E_PRERELEASE, _LEN_5B29693E )
+#define _DEC_WS_5B29693E_PRERELEASE mx::CStringDecoder::DecodeToWString( _T_5B29693E_PRERELEASE, _LEN_5B29693E )
+
+// PATCHED
+
+#define _T_BCB99369_PATCHED "\xD8\x0F\x24\xDE\xDA\x0E\xD2"
+#define _LEN_BCB99369 7
+#define _T_LEN_BCB99369_PATCHED _T_BCB99369_PATCHED, _LEN_BCB99369
+#define _DEC_BCB99369_PATCHED( STR ) mx::CStringDecoder::Decode( _T_BCB99369_PATCHED, _LEN_BCB99369, STR )
+#define _DEC_S_BCB99369_PATCHED mx::CStringDecoder::DecodeToString( _T_BCB99369_PATCHED, _LEN_BCB99369 )
+#define _DEC_WS_BCB99369_PATCHED mx::CStringDecoder::DecodeToWString( _T_BCB99369_PATCHED, _LEN_BCB99369 )
+
+// PRIVATEBUILD
+
+#define _T_E575BF6E_PRIVATEBUILD "\xD8\x20\x19\xF1\xD3\x1D\xD3\x09\x25\x11\x15\x12"
+#define _LEN_E575BF6E 12
+#define _T_LEN_E575BF6E_PRIVATEBUILD _T_E575BF6E_PRIVATEBUILD, _LEN_E575BF6E
+#define _DEC_E575BF6E_PRIVATEBUILD( STR ) mx::CStringDecoder::Decode( _T_E575BF6E_PRIVATEBUILD, _LEN_E575BF6E, STR )
+#define _DEC_S_E575BF6E_PRIVATEBUILD mx::CStringDecoder::DecodeToString( _T_E575BF6E_PRIVATEBUILD, _LEN_E575BF6E )
+#define _DEC_WS_E575BF6E_PRIVATEBUILD mx::CStringDecoder::DecodeToWString( _T_E575BF6E_PRIVATEBUILD, _LEN_E575BF6E )
+
+// INFOINFERRED
+
+#define _T_59D92842_INFOINFERRED "\xD1\x1C\x16\xEA\xDB\x17\xD4\x0C\x22\x1A\x0E\x12"
+#define _LEN_59D92842 12
+#define _T_LEN_59D92842_INFOINFERRED _T_59D92842_INFOINFERRED, _LEN_59D92842
+#define _DEC_59D92842_INFOINFERRED( STR ) mx::CStringDecoder::Decode( _T_59D92842_INFOINFERRED, _LEN_59D92842, STR )
+#define _DEC_S_59D92842_INFOINFERRED mx::CStringDecoder::DecodeToString( _T_59D92842_INFOINFERRED, _LEN_59D92842 )
+#define _DEC_WS_59D92842_INFOINFERRED mx::CStringDecoder::DecodeToWString( _T_59D92842_INFOINFERRED, _LEN_59D92842 )
+
+// SPECIALBUILD
+
+#define _T_F7E0CAFB_SPECIALBUILD "\xDB\x1E\x15\xDE\xDB\x0A\xDA\x09\x25\x11\x15\x12"
+#define _LEN_F7E0CAFB 12
+#define _T_LEN_F7E0CAFB_SPECIALBUILD _T_F7E0CAFB_SPECIALBUILD, _LEN_F7E0CAFB
+#define _DEC_F7E0CAFB_SPECIALBUILD( STR ) mx::CStringDecoder::Decode( _T_F7E0CAFB_SPECIALBUILD, _LEN_F7E0CAFB, STR )
+#define _DEC_S_F7E0CAFB_SPECIALBUILD mx::CStringDecoder::DecodeToString( _T_F7E0CAFB_SPECIALBUILD, _LEN_F7E0CAFB )
+#define _DEC_WS_F7E0CAFB_SPECIALBUILD mx::CStringDecoder::DecodeToWString( _T_F7E0CAFB_SPECIALBUILD, _LEN_F7E0CAFB )
+
+// File Flags
+
+#define _T_D56E624D_File_Flags "\xCE\x37\x3C\x00\xB2\x0F\xFA\x28\x37\x3B"
+#define _LEN_D56E624D 10
+#define _T_LEN_D56E624D_File_Flags _T_D56E624D_File_Flags, _LEN_D56E624D
+#define _DEC_D56E624D_File_Flags( STR ) mx::CStringDecoder::Decode( _T_D56E624D_File_Flags, _LEN_D56E624D, STR )
+#define _DEC_S_D56E624D_File_Flags mx::CStringDecoder::DecodeToString( _T_D56E624D_File_Flags, _LEN_D56E624D )
+#define _DEC_WS_D56E624D_File_Flags mx::CStringDecoder::DecodeToWString( _T_D56E624D_File_Flags, _LEN_D56E624D )
+
+// Application
+
+#define _T_22C75216_Application "\xC9\x3E\x40\x07\xFB\x2C\xEF\x3B\x39\x37\x37"
+#define _LEN_22C75216 11
+#define _T_LEN_22C75216_Application _T_22C75216_Application, _LEN_22C75216
+#define _DEC_22C75216_Application( STR ) mx::CStringDecoder::Decode( _T_22C75216_Application, _LEN_22C75216, STR )
+#define _DEC_S_22C75216_Application mx::CStringDecoder::DecodeToString( _T_22C75216_Application, _LEN_22C75216 )
+#define _DEC_WS_22C75216_Application mx::CStringDecoder::DecodeToWString( _T_22C75216_Application, _LEN_22C75216 )
+
+// Static library
+
+#define _T_801637CA_Static_library "\xDB\x42\x31\x0F\xFB\x2C\xAE\x33\x39\x2A\x3B\x2F\x04\x14"
+#define _LEN_801637CA 14
+#define _T_LEN_801637CA_Static_library _T_801637CA_Static_library, _LEN_801637CA
+#define _DEC_801637CA_Static_library( STR ) mx::CStringDecoder::Decode( _T_801637CA_Static_library, _LEN_801637CA, STR )
+#define _DEC_S_801637CA_Static_library mx::CStringDecoder::DecodeToString( _T_801637CA_Static_library, _LEN_801637CA )
+#define _DEC_WS_801637CA_Static_library mx::CStringDecoder::DecodeToWString( _T_801637CA_Static_library, _LEN_801637CA )
+
+// File Type
+
+#define _T_5C6365C4_File_Type "\xCE\x37\x3C\x00\xB2\x1D\x07\x37\x35"
+#define _LEN_5C6365C4 9
+#define _T_LEN_5C6365C4_File_Type _T_5C6365C4_File_Type, _LEN_5C6365C4
+#define _DEC_5C6365C4_File_Type( STR ) mx::CStringDecoder::Decode( _T_5C6365C4_File_Type, _LEN_5C6365C4, STR )
+#define _DEC_S_5C6365C4_File_Type mx::CStringDecoder::DecodeToString( _T_5C6365C4_File_Type, _LEN_5C6365C4 )
+#define _DEC_WS_5C6365C4_File_Type mx::CStringDecoder::DecodeToWString( _T_5C6365C4_File_Type, _LEN_5C6365C4 )
+
+// ), subtype 
+
+#define _T_F505D88E____subtype_ "\xB1\xFA\xF0\x0E\x07\x2B\x02\x40\x40\x2D\xE9"
+#define _LEN_F505D88E 11
+#define _T_LEN_F505D88E____subtype_ _T_F505D88E____subtype_, _LEN_F505D88E
+#define _DEC_F505D88E____subtype_( STR ) mx::CStringDecoder::Decode( _T_F505D88E____subtype_, _LEN_F505D88E, STR )
+#define _DEC_S_F505D88E____subtype_ mx::CStringDecoder::DecodeToString( _T_F505D88E____subtype_, _LEN_F505D88E )
+#define _DEC_WS_F505D88E____subtype_ mx::CStringDecoder::DecodeToWString( _T_F505D88E____subtype_, _LEN_F505D88E )
+
+// Windows NT, 32-bit
+
+#define _T_74B50691_Windows_NT__32_bit "\xDF\x37\x3E\xFF\x01\x40\x01\xE7\x1E\x1C\xF5\xEE\xC5\xCD\xF4\xEA\x37\x44"
+#define _LEN_74B50691 18
+#define _T_LEN_74B50691_Windows_NT__32_bit _T_74B50691_Windows_NT__32_bit, _LEN_74B50691
+#define _DEC_74B50691_Windows_NT__32_bit( STR ) mx::CStringDecoder::Decode( _T_74B50691_Windows_NT__32_bit, _LEN_74B50691, STR )
+#define _DEC_S_74B50691_Windows_NT__32_bit mx::CStringDecoder::DecodeToString( _T_74B50691_Windows_NT__32_bit, _LEN_74B50691 )
+#define _DEC_WS_74B50691_Windows_NT__32_bit mx::CStringDecoder::DecodeToWString( _T_74B50691_Windows_NT__32_bit, _LEN_74B50691 )
+
+// Windows NT
+
+#define _T_03712763_Windows_NT "\xDF\x37\x3E\xFF\x01\x40\x01\xE7\x1E\x1C"
+#define _LEN_03712763 10
+#define _T_LEN_03712763_Windows_NT _T_03712763_Windows_NT, _LEN_03712763
+#define _DEC_03712763_Windows_NT( STR ) mx::CStringDecoder::Decode( _T_03712763_Windows_NT, _LEN_03712763, STR )
+#define _DEC_S_03712763_Windows_NT mx::CStringDecoder::DecodeToString( _T_03712763_Windows_NT, _LEN_03712763 )
+#define _DEC_WS_03712763_Windows_NT mx::CStringDecoder::DecodeToWString( _T_03712763_Windows_NT, _LEN_03712763 )
+
+// 32-bit Windows
+
+#define _T_27F2096F_32_bit_Windows "\xBB\x00\xFD\xFD\xFB\x3D\xAE\x1E\x39\x36\x2D\x3D\x09\x0E"
+#define _LEN_27F2096F 14
+#define _T_LEN_27F2096F_32_bit_Windows _T_27F2096F_32_bit_Windows, _LEN_27F2096F
+#define _DEC_27F2096F_32_bit_Windows( STR ) mx::CStringDecoder::Decode( _T_27F2096F_32_bit_Windows, _LEN_27F2096F, STR )
+#define _DEC_S_27F2096F_32_bit_Windows mx::CStringDecoder::DecodeToString( _T_27F2096F_32_bit_Windows, _LEN_27F2096F )
+#define _DEC_WS_27F2096F_32_bit_Windows mx::CStringDecoder::DecodeToWString( _T_27F2096F_32_bit_Windows, _LEN_27F2096F )
+
+// 16-bit Windows on MS-DOS
+
+#define _T_AB90930B_16_bit_Windows_on_MS_DOS "\xB9\x04\xFD\xFD\xFB\x3D\xAE\x1E\x39\x36\x2D\x3D\x09\x0E\xE7\xF7\x3C\xF0\xE8\xE5\xF6\xD2\x16\x23"
+#define _LEN_AB90930B 24
+#define _T_LEN_AB90930B_16_bit_Windows_on_MS_DOS _T_AB90930B_16_bit_Windows_on_MS_DOS, _LEN_AB90930B
+#define _DEC_AB90930B_16_bit_Windows_on_MS_DOS( STR ) mx::CStringDecoder::Decode( _T_AB90930B_16_bit_Windows_on_MS_DOS, _LEN_AB90930B, STR )
+#define _DEC_S_AB90930B_16_bit_Windows_on_MS_DOS mx::CStringDecoder::DecodeToString( _T_AB90930B_16_bit_Windows_on_MS_DOS, _LEN_AB90930B )
+#define _DEC_WS_AB90930B_16_bit_Windows_on_MS_DOS mx::CStringDecoder::DecodeToWString( _T_AB90930B_16_bit_Windows_on_MS_DOS, _LEN_AB90930B )
+
+// 32-bit Windows on MS-DOS
+
+#define _T_72F7FE97_32_bit_Windows_on_MS_DOS "\xBB\x00\xFD\xFD\xFB\x3D\xAE\x1E\x39\x36\x2D\x3D\x09\x0E\xE7\xF7\x3C\xF0\xE8\xE5\xF6\xD2\x16\x23"
+#define _LEN_72F7FE97 24
+#define _T_LEN_72F7FE97_32_bit_Windows_on_MS_DOS _T_72F7FE97_32_bit_Windows_on_MS_DOS, _LEN_72F7FE97
+#define _DEC_72F7FE97_32_bit_Windows_on_MS_DOS( STR ) mx::CStringDecoder::Decode( _T_72F7FE97_32_bit_Windows_on_MS_DOS, _LEN_72F7FE97, STR )
+#define _DEC_S_72F7FE97_32_bit_Windows_on_MS_DOS mx::CStringDecoder::DecodeToString( _T_72F7FE97_32_bit_Windows_on_MS_DOS, _LEN_72F7FE97 )
+#define _DEC_WS_72F7FE97_32_bit_Windows_on_MS_DOS mx::CStringDecoder::DecodeToWString( _T_72F7FE97_32_bit_Windows_on_MS_DOS, _LEN_72F7FE97 )
+
+// Target OS
+
+#define _T_B3B18083_Target_OS "\xDC\x2F\x42\x02\xF7\x3D\xAE\x16\x23"
+#define _LEN_B3B18083 9
+#define _T_LEN_B3B18083_Target_OS _T_B3B18083_Target_OS, _LEN_B3B18083
+#define _DEC_B3B18083_Target_OS( STR ) mx::CStringDecoder::Decode( _T_B3B18083_Target_OS, _LEN_B3B18083, STR )
+#define _DEC_S_B3B18083_Target_OS mx::CStringDecoder::DecodeToString( _T_B3B18083_Target_OS, _LEN_B3B18083 )
+#define _DEC_WS_B3B18083_Target_OS mx::CStringDecoder::DecodeToWString( _T_B3B18083_Target_OS, _LEN_B3B18083 )
+
+// File Date
+
+#define _T_7A230597_File_Date "\xCE\x37\x3C\x00\xB2\x0D\xEF\x3B\x35"
+#define _LEN_7A230597 9
+#define _T_LEN_7A230597_File_Date _T_7A230597_File_Date, _LEN_7A230597
+#define _DEC_7A230597_File_Date( STR ) mx::CStringDecoder::Decode( _T_7A230597_File_Date, _LEN_7A230597, STR )
+#define _DEC_S_7A230597_File_Date mx::CStringDecoder::DecodeToString( _T_7A230597_File_Date, _LEN_7A230597 )
+#define _DEC_WS_7A230597_File_Date mx::CStringDecoder::DecodeToWString( _T_7A230597_File_Date, _LEN_7A230597 )
+
+// Not present
+
+#define _T_FBBC5D1E_Not_present "\xD6\x3D\x44\xBB\x02\x3B\xF3\x3A\x35\x36\x3D"
+#define _LEN_FBBC5D1E 11
+#define _T_LEN_FBBC5D1E_Not_present _T_FBBC5D1E_Not_present, _LEN_FBBC5D1E
+#define _DEC_FBBC5D1E_Not_present( STR ) mx::CStringDecoder::Decode( _T_FBBC5D1E_Not_present, _LEN_FBBC5D1E, STR )
+#define _DEC_S_FBBC5D1E_Not_present mx::CStringDecoder::DecodeToString( _T_FBBC5D1E_Not_present, _LEN_FBBC5D1E )
+#define _DEC_WS_FBBC5D1E_Not_present mx::CStringDecoder::DecodeToWString( _T_FBBC5D1E_Not_present, _LEN_FBBC5D1E )
+
+// , code page 
+
+#define _T_C7CFF4D4___code_page_ "\xB4\xEE\x33\x0A\xF6\x2E\xAE\x37\x31\x2F\x2E\xEE"
+#define _LEN_C7CFF4D4 12
+#define _T_LEN_C7CFF4D4___code_page_ _T_C7CFF4D4___code_page_, _LEN_C7CFF4D4
+#define _DEC_C7CFF4D4___code_page_( STR ) mx::CStringDecoder::Decode( _T_C7CFF4D4___code_page_, _LEN_C7CFF4D4, STR )
+#define _DEC_S_C7CFF4D4___code_page_ mx::CStringDecoder::DecodeToString( _T_C7CFF4D4___code_page_, _LEN_C7CFF4D4 )
+#define _DEC_WS_C7CFF4D4___code_page_ mx::CStringDecoder::DecodeToWString( _T_C7CFF4D4___code_page_, _LEN_C7CFF4D4 )
+
+//   (the resource is malformed)
+
+#define _T_FBE947E0____the_resource_is_malformed_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x39\x35\x3B\x38\x43\x04\xFE\x2C\xA8\x37\x43\xBB\xFF\x2A\xFA\x2D\x3F\x3A\x36\x33\xF6\xC4"
+#define _LEN_FBE947E0 29
+#define _T_LEN_FBE947E0____the_resource_is_malformed_ _T_FBE947E0____the_resource_is_malformed_, _LEN_FBE947E0
+#define _DEC_FBE947E0____the_resource_is_malformed_( STR ) mx::CStringDecoder::Decode( _T_FBE947E0____the_resource_is_malformed_, _LEN_FBE947E0, STR )
+#define _DEC_S_FBE947E0____the_resource_is_malformed_ mx::CStringDecoder::DecodeToString( _T_FBE947E0____the_resource_is_malformed_, _LEN_FBE947E0 )
+#define _DEC_WS_FBE947E0____the_resource_is_malformed_ mx::CStringDecoder::DecodeToWString( _T_FBE947E0____the_resource_is_malformed_, _LEN_FBE947E0 )
+
+// Message ID
+
+#define _T_ED603BFE_Message_ID "\xD5\x33\x43\x0E\xF3\x30\xF3\xE7\x19\x0C"
+#define _LEN_ED603BFE 10
+#define _T_LEN_ED603BFE_Message_ID _T_ED603BFE_Message_ID, _LEN_ED603BFE
+#define _DEC_ED603BFE_Message_ID( STR ) mx::CStringDecoder::Decode( _T_ED603BFE_Message_ID, _LEN_ED603BFE, STR )
+#define _DEC_S_ED603BFE_Message_ID mx::CStringDecoder::DecodeToString( _T_ED603BFE_Message_ID, _LEN_ED603BFE )
+#define _DEC_WS_ED603BFE_Message_ID mx::CStringDecoder::DecodeToWString( _T_ED603BFE_Message_ID, _LEN_ED603BFE )
+
+// Message
+
+#define _T_790009E3_Message "\xD5\x33\x43\x0E\xF3\x30\xF3"
+#define _LEN_790009E3 7
+#define _T_LEN_790009E3_Message _T_790009E3_Message, _LEN_790009E3
+#define _DEC_790009E3_Message( STR ) mx::CStringDecoder::Decode( _T_790009E3_Message, _LEN_790009E3, STR )
+#define _DEC_S_790009E3_Message mx::CStringDecoder::DecodeToString( _T_790009E3_Message, _LEN_790009E3 )
+#define _DEC_WS_790009E3_Message mx::CStringDecoder::DecodeToWString( _T_790009E3_Message, _LEN_790009E3 )
+
+// Block
+
+#define _T_42DAB826_Block "\xCA\x3A\x3F\xFE\xFD"
+#define _LEN_42DAB826 5
+#define _T_LEN_42DAB826_Block _T_42DAB826_Block, _LEN_42DAB826
+#define _DEC_42DAB826_Block( STR ) mx::CStringDecoder::Decode( _T_42DAB826_Block, _LEN_42DAB826, STR )
+#define _DEC_S_42DAB826_Block mx::CStringDecoder::DecodeToString( _T_42DAB826_Block, _LEN_42DAB826 )
+#define _DEC_WS_42DAB826_Block mx::CStringDecoder::DecodeToWString( _T_42DAB826_Block, _LEN_42DAB826 )
+
+// Message table
+
+#define _T_4085844C_Message_table "\xD5\x33\x43\x0E\xF3\x30\xF3\xE7\x44\x29\x2B\x3A\xF7"
+#define _LEN_4085844C 13
+#define _T_LEN_4085844C_Message_table _T_4085844C_Message_table, _LEN_4085844C
+#define _DEC_4085844C_Message_table( STR ) mx::CStringDecoder::Decode( _T_4085844C_Message_table, _LEN_4085844C, STR )
+#define _DEC_S_4085844C_Message_table mx::CStringDecoder::DecodeToString( _T_4085844C_Message_table, _LEN_4085844C )
+#define _DEC_WS_4085844C_Message_table mx::CStringDecoder::DecodeToWString( _T_4085844C_Message_table, _LEN_4085844C )
+
+//  messages
+
+#define _T_DAD857F2__messages "\xA8\x3B\x35\x0E\x05\x2A\xF5\x2C\x43"
+#define _LEN_DAD857F2 9
+#define _T_LEN_DAD857F2__messages _T_DAD857F2__messages, _LEN_DAD857F2
+#define _DEC_DAD857F2__messages( STR ) mx::CStringDecoder::Decode( _T_DAD857F2__messages, _LEN_DAD857F2, STR )
+#define _DEC_S_DAD857F2__messages mx::CStringDecoder::DecodeToString( _T_DAD857F2__messages, _LEN_DAD857F2 )
+#define _DEC_WS_DAD857F2__messages mx::CStringDecoder::DecodeToWString( _T_DAD857F2__messages, _LEN_DAD857F2 )
+
+//   (the table is malformed)
+
+#define _T_4B3F942F____the_table_is_malformed_ "\xA8\xEE\xF8\x0F\xFA\x2E\xAE\x3B\x31\x2A\x35\x33\xB2\x04\x3A\xA8\x3B\x31\x07\xF8\x38\x00\x34\x35\x2C\xF2"
+#define _LEN_4B3F942F 26
+#define _T_LEN_4B3F942F____the_table_is_malformed_ _T_4B3F942F____the_table_is_malformed_, _LEN_4B3F942F
+#define _DEC_4B3F942F____the_table_is_malformed_( STR ) mx::CStringDecoder::Decode( _T_4B3F942F____the_table_is_malformed_, _LEN_4B3F942F, STR )
+#define _DEC_S_4B3F942F____the_table_is_malformed_ mx::CStringDecoder::DecodeToString( _T_4B3F942F____the_table_is_malformed_, _LEN_4B3F942F )
+#define _DEC_WS_4B3F942F____the_table_is_malformed_ mx::CStringDecoder::DecodeToWString( _T_4B3F942F____the_table_is_malformed_, _LEN_4B3F942F )
+
+// Payload
+
+#define _T_8D915389_Payload "\xD8\x2F\x49\x07\x01\x2A\xF2"
+#define _LEN_8D915389 7
+#define _T_LEN_8D915389_Payload _T_8D915389_Payload, _LEN_8D915389
+#define _DEC_8D915389_Payload( STR ) mx::CStringDecoder::Decode( _T_8D915389_Payload, _LEN_8D915389, STR )
+#define _DEC_S_8D915389_Payload mx::CStringDecoder::DecodeToString( _T_8D915389_Payload, _LEN_8D915389 )
+#define _DEC_WS_8D915389_Payload mx::CStringDecoder::DecodeToWString( _T_8D915389_Payload, _LEN_8D915389 )
+
+// Detected Format
+
+#define _T_863EA110_Detected_Format "\xCC\x33\x44\x00\xF5\x3D\xF3\x2B\xF0\x0E\x38\x40\xFF\xFC\x3B"
+#define _LEN_863EA110 15
+#define _T_LEN_863EA110_Detected_Format _T_863EA110_Detected_Format, _LEN_863EA110
+#define _DEC_863EA110_Detected_Format( STR ) mx::CStringDecoder::Decode( _T_863EA110_Detected_Format, _LEN_863EA110, STR )
+#define _DEC_S_863EA110_Detected_Format mx::CStringDecoder::DecodeToString( _T_863EA110_Detected_Format, _LEN_863EA110 )
+#define _DEC_WS_863EA110_Detected_Format mx::CStringDecoder::DecodeToWString( _T_863EA110_Detected_Format, _LEN_863EA110 )
+
+// The format is inferred from the first bytes of the payload; it is a guess, not proof of what the data means.
+
+#define _T_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_ "\xDC\x36\x35\xBB\xF8\x38\x00\x34\x31\x3C\xE9\x37\x05\xBB\x30\xF6\x34\x35\x0D\x04\x2E\xF2\xE7\x36\x3A\x38\x3B\xB2\x0F\x2F\xED\xEE\x36\x04\x04\x3C\x02\xE7\x32\x41\x3D\x33\x05\xBB\x36\xEE\xEE\x44\x03\xF7\xE9\xFE\x28\x49\x34\x38\x2F\xF6\xD6\xE7\xF1\x42\xF0\x04\x05\xE9\xEF\xE7\x37\x3D\x2E\x41\x05\xC7\xE7\xF6\x3D\x44\xBB\x02\x3B\xFD\x36\x36\xE8\x38\x34\xB2\x12\x2F\xE9\x42\xF0\x0F\xFA\x2E\xAE\x2B\x31\x3C\x2A\xEE\xFF\x00\x28\xF6\x41\xFE"
+#define _LEN_BB4D8885 108
+#define _T_LEN_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_ _T_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_, _LEN_BB4D8885
+#define _DEC_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_( STR ) mx::CStringDecoder::Decode( _T_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_, _LEN_BB4D8885, STR )
+#define _DEC_S_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_ mx::CStringDecoder::DecodeToString( _T_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_, _LEN_BB4D8885 )
+#define _DEC_WS_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_ mx::CStringDecoder::DecodeToWString( _T_BB4D8885_The_format_is_inferred_from_the_first_bytes_of_the_payload__it_is_a_guess__not_proof_of_what_the_data_means_, _LEN_BB4D8885 )
+
+// Well formed
+
+#define _T_E9C14EBB_Well_formed "\xDF\x33\x3C\x07\xB2\x2F\xFD\x39\x3D\x2D\x2D"
+#define _LEN_E9C14EBB 11
+#define _T_LEN_E9C14EBB_Well_formed _T_E9C14EBB_Well_formed, _LEN_E9C14EBB
+#define _DEC_E9C14EBB_Well_formed( STR ) mx::CStringDecoder::Decode( _T_E9C14EBB_Well_formed, _LEN_E9C14EBB, STR )
+#define _DEC_S_E9C14EBB_Well_formed mx::CStringDecoder::DecodeToString( _T_E9C14EBB_Well_formed, _LEN_E9C14EBB )
+#define _DEC_WS_E9C14EBB_Well_formed mx::CStringDecoder::DecodeToWString( _T_E9C14EBB_Well_formed, _LEN_E9C14EBB )
+
+// Not well formed: 
+
+#define _T_56235269_Not_well_formed__ "\xD6\x3D\x44\xBB\x09\x2E\xFA\x33\xF0\x2E\x38\x40\xFF\x00\x2B\xC2\xEE"
+#define _LEN_56235269 17
+#define _T_LEN_56235269_Not_well_formed__ _T_56235269_Not_well_formed__, _LEN_56235269
+#define _DEC_56235269_Not_well_formed__( STR ) mx::CStringDecoder::Decode( _T_56235269_Not_well_formed__, _LEN_56235269, STR )
+#define _DEC_S_56235269_Not_well_formed__ mx::CStringDecoder::DecodeToString( _T_56235269_Not_well_formed__, _LEN_56235269 )
+#define _DEC_WS_56235269_Not_well_formed__ mx::CStringDecoder::DecodeToWString( _T_56235269_Not_well_formed__, _LEN_56235269 )
+
+// Interpreted Settings
+
+#define _T_1B8F4BD8_Interpreted_Settings "\xD1\x3C\x44\x00\x04\x39\x00\x2C\x44\x2D\x2D\xEE\xE5\x00\x3B\xFC\x37\x3E\x02\x05"
+#define _LEN_1B8F4BD8 20
+#define _T_LEN_1B8F4BD8_Interpreted_Settings _T_1B8F4BD8_Interpreted_Settings, _LEN_1B8F4BD8
+#define _DEC_1B8F4BD8_Interpreted_Settings( STR ) mx::CStringDecoder::Decode( _T_1B8F4BD8_Interpreted_Settings, _LEN_1B8F4BD8, STR )
+#define _DEC_S_1B8F4BD8_Interpreted_Settings mx::CStringDecoder::DecodeToString( _T_1B8F4BD8_Interpreted_Settings, _LEN_1B8F4BD8 )
+#define _DEC_WS_1B8F4BD8_Interpreted_Settings mx::CStringDecoder::DecodeToWString( _T_1B8F4BD8_Interpreted_Settings, _LEN_1B8F4BD8 )
+
+// Execution Level
+
+#define _T_7379C4E8_Execution_Level "\xCD\x46\x35\xFE\x07\x3D\xF7\x36\x3E\xE8\x15\x33\x08\x00\x33"
+#define _LEN_7379C4E8 15
+#define _T_LEN_7379C4E8_Execution_Level _T_7379C4E8_Execution_Level, _LEN_7379C4E8
+#define _DEC_7379C4E8_Execution_Level( STR ) mx::CStringDecoder::Decode( _T_7379C4E8_Execution_Level, _LEN_7379C4E8, STR )
+#define _DEC_S_7379C4E8_Execution_Level mx::CStringDecoder::DecodeToString( _T_7379C4E8_Execution_Level, _LEN_7379C4E8 )
+#define _DEC_WS_7379C4E8_Execution_Level mx::CStringDecoder::DecodeToWString( _T_7379C4E8_Execution_Level, _LEN_7379C4E8 )
+
+// Not declared (asInvoker)
+
+#define _T_9372E215_Not_declared__asInvoker_ "\xD6\x3D\x44\xBB\xF6\x2E\xF1\x33\x31\x3A\x2E\x32\xB2\xC3\x28\xFB\x17\x3E\x11\x01\x34\xF3\x39\xF9"
+#define _LEN_9372E215 24
+#define _T_LEN_9372E215_Not_declared__asInvoker_ _T_9372E215_Not_declared__asInvoker_, _LEN_9372E215
+#define _DEC_9372E215_Not_declared__asInvoker_( STR ) mx::CStringDecoder::Decode( _T_9372E215_Not_declared__asInvoker_, _LEN_9372E215, STR )
+#define _DEC_S_9372E215_Not_declared__asInvoker_ mx::CStringDecoder::DecodeToString( _T_9372E215_Not_declared__asInvoker_, _LEN_9372E215 )
+#define _DEC_WS_9372E215_Not_declared__asInvoker_ mx::CStringDecoder::DecodeToWString( _T_9372E215_Not_declared__asInvoker_, _LEN_9372E215 )
+
+// UI Access
+
+#define _T_97A47F0C_UI_Access "\xDD\x17\xF0\xDC\xF5\x2C\xF3\x3A\x43"
+#define _LEN_97A47F0C 9
+#define _T_LEN_97A47F0C_UI_Access _T_97A47F0C_UI_Access, _LEN_97A47F0C
+#define _DEC_97A47F0C_UI_Access( STR ) mx::CStringDecoder::Decode( _T_97A47F0C_UI_Access, _LEN_97A47F0C, STR )
+#define _DEC_S_97A47F0C_UI_Access mx::CStringDecoder::DecodeToString( _T_97A47F0C_UI_Access, _LEN_97A47F0C )
+#define _DEC_WS_97A47F0C_UI_Access mx::CStringDecoder::DecodeToWString( _T_97A47F0C_UI_Access, _LEN_97A47F0C )
+
+// Assembly Identity
+
+#define _T_53EA3D32_Assembly_Identity "\xC9\x41\x43\x00\xFF\x2B\xFA\x40\xF0\x11\x2D\x33\x00\x0F\x30\xFC\x47"
+#define _LEN_53EA3D32 17
+#define _T_LEN_53EA3D32_Assembly_Identity _T_53EA3D32_Assembly_Identity, _LEN_53EA3D32
+#define _DEC_53EA3D32_Assembly_Identity( STR ) mx::CStringDecoder::Decode( _T_53EA3D32_Assembly_Identity, _LEN_53EA3D32, STR )
+#define _DEC_S_53EA3D32_Assembly_Identity mx::CStringDecoder::DecodeToString( _T_53EA3D32_Assembly_Identity, _LEN_53EA3D32 )
+#define _DEC_WS_53EA3D32_Assembly_Identity mx::CStringDecoder::DecodeToWString( _T_53EA3D32_Assembly_Identity, _LEN_53EA3D32 )
+
+// ; dpiAware 
+
+#define _T_E49D400E___dpiAware_ "\xC3\xEE\x34\x0B\xFB\x0A\x05\x28\x42\x2D\xE9"
+#define _LEN_E49D400E 11
+#define _T_LEN_E49D400E___dpiAware_ _T_E49D400E___dpiAware_, _LEN_E49D400E
+#define _DEC_E49D400E___dpiAware_( STR ) mx::CStringDecoder::Decode( _T_E49D400E___dpiAware_, _LEN_E49D400E, STR )
+#define _DEC_S_E49D400E___dpiAware_ mx::CStringDecoder::DecodeToString( _T_E49D400E___dpiAware_, _LEN_E49D400E )
+#define _DEC_WS_E49D400E___dpiAware_ mx::CStringDecoder::DecodeToWString( _T_E49D400E___dpiAware_, _LEN_E49D400E )
+
+// dpiAware 
+
+#define _T_2D052AC4_dpiAware_ "\xEC\x3E\x39\xDC\x09\x2A\x00\x2C\xF0"
+#define _LEN_2D052AC4 9
+#define _T_LEN_2D052AC4_dpiAware_ _T_2D052AC4_dpiAware_, _LEN_2D052AC4
+#define _DEC_2D052AC4_dpiAware_( STR ) mx::CStringDecoder::Decode( _T_2D052AC4_dpiAware_, _LEN_2D052AC4, STR )
+#define _DEC_S_2D052AC4_dpiAware_ mx::CStringDecoder::DecodeToString( _T_2D052AC4_dpiAware_, _LEN_2D052AC4 )
+#define _DEC_WS_2D052AC4_dpiAware_ mx::CStringDecoder::DecodeToWString( _T_2D052AC4_dpiAware_, _LEN_2D052AC4 )
+
+// DPI Awareness
+
+#define _T_A11DDC2A_DPI_Awareness "\xCC\x1E\x19\xBB\xD3\x40\xEF\x39\x35\x36\x2E\x41\x05"
+#define _LEN_A11DDC2A 13
+#define _T_LEN_A11DDC2A_DPI_Awareness _T_A11DDC2A_DPI_Awareness, _LEN_A11DDC2A
+#define _DEC_A11DDC2A_DPI_Awareness( STR ) mx::CStringDecoder::Decode( _T_A11DDC2A_DPI_Awareness, _LEN_A11DDC2A, STR )
+#define _DEC_S_A11DDC2A_DPI_Awareness mx::CStringDecoder::DecodeToString( _T_A11DDC2A_DPI_Awareness, _LEN_A11DDC2A )
+#define _DEC_WS_A11DDC2A_DPI_Awareness mx::CStringDecoder::DecodeToWString( _T_A11DDC2A_DPI_Awareness, _LEN_A11DDC2A )
+
+// Not declared (unaware)
+
+#define _T_896EA790_Not_declared__unaware_ "\xD6\x3D\x44\xBB\xF6\x2E\xF1\x33\x31\x3A\x2E\x32\xB2\xC3\x3C\xF6\x2F\x47\xFC\x04\x2E\xB7"
+#define _LEN_896EA790 22
+#define _T_LEN_896EA790_Not_declared__unaware_ _T_896EA790_Not_declared__unaware_, _LEN_896EA790
+#define _DEC_896EA790_Not_declared__unaware_( STR ) mx::CStringDecoder::Decode( _T_896EA790_Not_declared__unaware_, _LEN_896EA790, STR )
+#define _DEC_S_896EA790_Not_declared__unaware_ mx::CStringDecoder::DecodeToString( _T_896EA790_Not_declared__unaware_, _LEN_896EA790 )
+#define _DEC_WS_896EA790_Not_declared__unaware_ mx::CStringDecoder::DecodeToWString( _T_896EA790_Not_declared__unaware_, _LEN_896EA790 )
+
+// Compatibility
+
+#define _T_C0B26391_Compatibility "\xCB\x3D\x3D\x0B\xF3\x3D\xF7\x29\x39\x34\x32\x42\x0B"
+#define _LEN_C0B26391 13
+#define _T_LEN_C0B26391_Compatibility _T_C0B26391_Compatibility, _LEN_C0B26391
+#define _DEC_C0B26391_Compatibility( STR ) mx::CStringDecoder::Decode( _T_C0B26391_Compatibility, _LEN_C0B26391, STR )
+#define _DEC_S_C0B26391_Compatibility mx::CStringDecoder::DecodeToString( _T_C0B26391_Compatibility, _LEN_C0B26391 )
+#define _DEC_WS_C0B26391_Compatibility mx::CStringDecoder::DecodeToWString( _T_C0B26391_Compatibility, _LEN_C0B26391 )
+
+// Long Path Awareness
+
+#define _T_63D7A4AF_Long_Path_Awareness "\xD4\x3D\x3E\x02\xB2\x19\xEF\x3B\x38\xE8\x0A\x45\xF3\x0D\x2C\xF6\x33\x43\x0E"
+#define _LEN_63D7A4AF 19
+#define _T_LEN_63D7A4AF_Long_Path_Awareness _T_63D7A4AF_Long_Path_Awareness, _LEN_63D7A4AF
+#define _DEC_63D7A4AF_Long_Path_Awareness( STR ) mx::CStringDecoder::Decode( _T_63D7A4AF_Long_Path_Awareness, _LEN_63D7A4AF, STR )
+#define _DEC_S_63D7A4AF_Long_Path_Awareness mx::CStringDecoder::DecodeToString( _T_63D7A4AF_Long_Path_Awareness, _LEN_63D7A4AF )
+#define _DEC_WS_63D7A4AF_Long_Path_Awareness mx::CStringDecoder::DecodeToWString( _T_63D7A4AF_Long_Path_Awareness, _LEN_63D7A4AF )
+
+// There is no preview for this data.  Use the Raw Data tab or Open in Hex.
+
+#define _T_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_ "\xDC\x36\x35\x0D\xF7\xE9\xF7\x3A\xF0\x36\x38\xEE\x02\x0D\x2C\xFE\x37\x35\x12\xB2\x2F\xFD\x39\xF0\x3C\x31\x37\x05\xBB\x2B\xE9\x42\x31\xC9\xB2\xE9\xE3\x3A\x35\xE8\x3D\x36\xF7\xBB\x19\xE9\x45\xF0\xDF\xF3\x3D\xEF\xE7\x44\x29\x2B\xEE\x01\x0D\xE7\xD7\x3E\x35\x09\xB2\x32\xFC\xE7\x18\x2D\x41\xFC"
+#define _LEN_12FEF32B 72
+#define _T_LEN_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_ _T_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_, _LEN_12FEF32B
+#define _DEC_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_( STR ) mx::CStringDecoder::Decode( _T_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_, _LEN_12FEF32B, STR )
+#define _DEC_S_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_ mx::CStringDecoder::DecodeToString( _T_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_, _LEN_12FEF32B )
+#define _DEC_WS_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_ mx::CStringDecoder::DecodeToWString( _T_12FEF32B_There_is_no_preview_for_this_data___Use_the_Raw_Data_tab_or_Open_in_Hex_, _LEN_12FEF32B )
+
+// Application manifest
+
+#define _T_2C27EB5C_Application_manifest "\xC9\x3E\x40\x07\xFB\x2C\xEF\x3B\x39\x37\x37\xEE\xFF\xFC\x35\xF1\x34\x35\x0E\x06"
+#define _LEN_2C27EB5C 20
+#define _T_LEN_2C27EB5C_Application_manifest _T_2C27EB5C_Application_manifest, _LEN_2C27EB5C
+#define _DEC_2C27EB5C_Application_manifest( STR ) mx::CStringDecoder::Decode( _T_2C27EB5C_Application_manifest, _LEN_2C27EB5C, STR )
+#define _DEC_S_2C27EB5C_Application_manifest mx::CStringDecoder::DecodeToString( _T_2C27EB5C_Application_manifest, _LEN_2C27EB5C )
+#define _DEC_WS_2C27EB5C_Application_manifest mx::CStringDecoder::DecodeToWString( _T_2C27EB5C_Application_manifest, _LEN_2C27EB5C )
+
+// Resource Identity
+
+#define _T_3CD67FC1_Resource_Identity "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C\xF0\x11\x2D\x33\x00\x0F\x30\xFC\x47"
+#define _LEN_3CD67FC1 17
+#define _T_LEN_3CD67FC1_Resource_Identity _T_3CD67FC1_Resource_Identity, _LEN_3CD67FC1
+#define _DEC_3CD67FC1_Resource_Identity( STR ) mx::CStringDecoder::Decode( _T_3CD67FC1_Resource_Identity, _LEN_3CD67FC1, STR )
+#define _DEC_S_3CD67FC1_Resource_Identity mx::CStringDecoder::DecodeToString( _T_3CD67FC1_Resource_Identity, _LEN_3CD67FC1 )
+#define _DEC_WS_3CD67FC1_Resource_Identity mx::CStringDecoder::DecodeToWString( _T_3CD67FC1_Resource_Identity, _LEN_3CD67FC1 )
+
+//  (string)
+
+#define _T_EC23E28F___string_ "\xA8\xF6\x43\x0F\x04\x32\xFC\x2E\xF9"
+#define _LEN_EC23E28F 9
+#define _T_LEN_EC23E28F___string_ _T_EC23E28F___string_, _LEN_EC23E28F
+#define _DEC_EC23E28F___string_( STR ) mx::CStringDecoder::Decode( _T_EC23E28F___string_, _LEN_EC23E28F, STR )
+#define _DEC_S_EC23E28F___string_ mx::CStringDecoder::DecodeToString( _T_EC23E28F___string_, _LEN_EC23E28F )
+#define _DEC_WS_EC23E28F___string_ mx::CStringDecoder::DecodeToWString( _T_EC23E28F___string_, _LEN_EC23E28F )
+
+// Language ID
+
+#define _T_F52A1E24_Language_ID "\xD4\x2F\x3E\x02\x07\x2A\xF5\x2C\xF0\x11\x0D"
+#define _LEN_F52A1E24 11
+#define _T_LEN_F52A1E24_Language_ID _T_F52A1E24_Language_ID, _LEN_F52A1E24
+#define _DEC_F52A1E24_Language_ID( STR ) mx::CStringDecoder::Decode( _T_F52A1E24_Language_ID, _LEN_F52A1E24, STR )
+#define _DEC_S_F52A1E24_Language_ID mx::CStringDecoder::DecodeToString( _T_F52A1E24_Language_ID, _LEN_F52A1E24 )
+#define _DEC_WS_F52A1E24_Language_ID mx::CStringDecoder::DecodeToWString( _T_F52A1E24_Language_ID, _LEN_F52A1E24 )
+
+// Code Page
+
+#define _T_7BA08662_Code_Page "\xCB\x3D\x34\x00\xB2\x19\xEF\x2E\x35"
+#define _LEN_7BA08662 9
+#define _T_LEN_7BA08662_Code_Page _T_7BA08662_Code_Page, _LEN_7BA08662
+#define _DEC_7BA08662_Code_Page( STR ) mx::CStringDecoder::Decode( _T_7BA08662_Code_Page, _LEN_7BA08662, STR )
+#define _DEC_S_7BA08662_Code_Page mx::CStringDecoder::DecodeToString( _T_7BA08662_Code_Page, _LEN_7BA08662 )
+#define _DEC_WS_7BA08662_Code_Page mx::CStringDecoder::DecodeToWString( _T_7BA08662_Code_Page, _LEN_7BA08662 )
+
+// Data Size
+
+#define _T_15CEB50B_Data_Size "\xCC\x2F\x44\xFC\xB2\x1C\xF7\x41\x35"
+#define _LEN_15CEB50B 9
+#define _T_LEN_15CEB50B_Data_Size _T_15CEB50B_Data_Size, _LEN_15CEB50B
+#define _DEC_15CEB50B_Data_Size( STR ) mx::CStringDecoder::Decode( _T_15CEB50B_Data_Size, _LEN_15CEB50B, STR )
+#define _DEC_S_15CEB50B_Data_Size mx::CStringDecoder::DecodeToString( _T_15CEB50B_Data_Size, _LEN_15CEB50B )
+#define _DEC_WS_15CEB50B_Data_Size mx::CStringDecoder::DecodeToWString( _T_15CEB50B_Data_Size, _LEN_15CEB50B )
+
+// Added (pending)
+
+#define _T_9E9BB89B_Added__pending_ "\xC9\x32\x34\x00\xF6\xE9\xB6\x37\x35\x36\x2D\x37\x00\x02\xF0"
+#define _LEN_9E9BB89B 15
+#define _T_LEN_9E9BB89B_Added__pending_ _T_9E9BB89B_Added__pending_, _LEN_9E9BB89B
+#define _DEC_9E9BB89B_Added__pending_( STR ) mx::CStringDecoder::Decode( _T_9E9BB89B_Added__pending_, _LEN_9E9BB89B, STR )
+#define _DEC_S_9E9BB89B_Added__pending_ mx::CStringDecoder::DecodeToString( _T_9E9BB89B_Added__pending_, _LEN_9E9BB89B )
+#define _DEC_WS_9E9BB89B_Added__pending_ mx::CStringDecoder::DecodeToWString( _T_9E9BB89B_Added__pending_, _LEN_9E9BB89B )
+
+// Modified (pending)
+
+#define _T_DE6C38AB_Modified__pending_ "\xD5\x3D\x34\x04\xF8\x32\xF3\x2B\xF0\xF0\x39\x33\x00\xFF\x30\xF6\x35\xF9"
+#define _LEN_DE6C38AB 18
+#define _T_LEN_DE6C38AB_Modified__pending_ _T_DE6C38AB_Modified__pending_, _LEN_DE6C38AB
+#define _DEC_DE6C38AB_Modified__pending_( STR ) mx::CStringDecoder::Decode( _T_DE6C38AB_Modified__pending_, _LEN_DE6C38AB, STR )
+#define _DEC_S_DE6C38AB_Modified__pending_ mx::CStringDecoder::DecodeToString( _T_DE6C38AB_Modified__pending_, _LEN_DE6C38AB )
+#define _DEC_WS_DE6C38AB_Modified__pending_ mx::CStringDecoder::DecodeToWString( _T_DE6C38AB_Modified__pending_, _LEN_DE6C38AB )
+
+// Unmodified
+
+#define _T_125FCC89_Unmodified "\xDD\x3C\x3D\x0A\xF6\x32\xF4\x30\x35\x2C"
+#define _LEN_125FCC89 10
+#define _T_LEN_125FCC89_Unmodified _T_125FCC89_Unmodified, _LEN_125FCC89
+#define _DEC_125FCC89_Unmodified( STR ) mx::CStringDecoder::Decode( _T_125FCC89_Unmodified, _LEN_125FCC89, STR )
+#define _DEC_S_125FCC89_Unmodified mx::CStringDecoder::DecodeToString( _T_125FCC89_Unmodified, _LEN_125FCC89 )
+#define _DEC_WS_125FCC89_Unmodified mx::CStringDecoder::DecodeToWString( _T_125FCC89_Unmodified, _LEN_125FCC89 )
+
+// Working State
+
+#define _T_766E68AE_Working_State "\xDF\x3D\x42\x06\xFB\x37\xF5\xE7\x23\x3C\x2A\x42\xF7"
+#define _LEN_766E68AE 13
+#define _T_LEN_766E68AE_Working_State _T_766E68AE_Working_State, _LEN_766E68AE
+#define _DEC_766E68AE_Working_State( STR ) mx::CStringDecoder::Decode( _T_766E68AE_Working_State, _LEN_766E68AE, STR )
+#define _DEC_S_766E68AE_Working_State mx::CStringDecoder::DecodeToString( _T_766E68AE_Working_State, _LEN_766E68AE )
+#define _DEC_WS_766E68AE_Working_State mx::CStringDecoder::DecodeToWString( _T_766E68AE_Working_State, _LEN_766E68AE )
+
+// Directory and Data Mapping
+
+#define _T_CA605CD4_Directory_and_Data_Mapping "\xCC\x37\x42\x00\xF5\x3D\xFD\x39\x49\xE8\x2A\x3C\xF6\xBB\x0B\xE9\x42\x31\xBB\xDF\x2A\xFE\x37\x39\x36\x30"
+#define _LEN_CA605CD4 26
+#define _T_LEN_CA605CD4_Directory_and_Data_Mapping _T_CA605CD4_Directory_and_Data_Mapping, _LEN_CA605CD4
+#define _DEC_CA605CD4_Directory_and_Data_Mapping( STR ) mx::CStringDecoder::Decode( _T_CA605CD4_Directory_and_Data_Mapping, _LEN_CA605CD4, STR )
+#define _DEC_S_CA605CD4_Directory_and_Data_Mapping mx::CStringDecoder::DecodeToString( _T_CA605CD4_Directory_and_Data_Mapping, _LEN_CA605CD4 )
+#define _DEC_WS_CA605CD4_Directory_and_Data_Mapping mx::CStringDecoder::DecodeToWString( _T_CA605CD4_Directory_and_Data_Mapping, _LEN_CA605CD4 )
+
+// Data Entry RVA
+
+#define _T_7ADB02EC_Data_Entry_RVA "\xCC\x2F\x44\xFC\xB2\x0E\xFC\x3B\x42\x41\xE9\x20\xE8\xDC"
+#define _LEN_7ADB02EC 14
+#define _T_LEN_7ADB02EC_Data_Entry_RVA _T_7ADB02EC_Data_Entry_RVA, _LEN_7ADB02EC
+#define _DEC_7ADB02EC_Data_Entry_RVA( STR ) mx::CStringDecoder::Decode( _T_7ADB02EC_Data_Entry_RVA, _LEN_7ADB02EC, STR )
+#define _DEC_S_7ADB02EC_Data_Entry_RVA mx::CStringDecoder::DecodeToString( _T_7ADB02EC_Data_Entry_RVA, _LEN_7ADB02EC )
+#define _DEC_WS_7ADB02EC_Data_Entry_RVA mx::CStringDecoder::DecodeToWString( _T_7ADB02EC_Data_Entry_RVA, _LEN_7ADB02EC )
+
+// Directory Entry Offset
+
+#define _T_5B59CD27_Directory_Entry_Offset "\xCC\x37\x42\x00\xF5\x3D\xFD\x39\x49\xE8\x0E\x3C\x06\x0D\x40\xA8\x1D\x36\x01\x05\x2E\x02"
+#define _LEN_5B59CD27 22
+#define _T_LEN_5B59CD27_Directory_Entry_Offset _T_5B59CD27_Directory_Entry_Offset, _LEN_5B59CD27
+#define _DEC_5B59CD27_Directory_Entry_Offset( STR ) mx::CStringDecoder::Decode( _T_5B59CD27_Directory_Entry_Offset, _LEN_5B59CD27, STR )
+#define _DEC_S_5B59CD27_Directory_Entry_Offset mx::CStringDecoder::DecodeToString( _T_5B59CD27_Directory_Entry_Offset, _LEN_5B59CD27 )
+#define _DEC_WS_5B59CD27_Directory_Entry_Offset mx::CStringDecoder::DecodeToWString( _T_5B59CD27_Directory_Entry_Offset, _LEN_5B59CD27 )
+
+// Data RVA
+
+#define _T_F3E59B31_Data_RVA "\xCC\x2F\x44\xFC\xB2\x1B\xE4\x08"
+#define _LEN_F3E59B31 8
+#define _T_LEN_F3E59B31_Data_RVA _T_F3E59B31_Data_RVA, _LEN_F3E59B31
+#define _DEC_F3E59B31_Data_RVA( STR ) mx::CStringDecoder::Decode( _T_F3E59B31_Data_RVA, _LEN_F3E59B31, STR )
+#define _DEC_S_F3E59B31_Data_RVA mx::CStringDecoder::DecodeToString( _T_F3E59B31_Data_RVA, _LEN_F3E59B31 )
+#define _DEC_WS_F3E59B31_Data_RVA mx::CStringDecoder::DecodeToWString( _T_F3E59B31_Data_RVA, _LEN_F3E59B31 )
+
+//  (original; pending rebuild)
+
+#define _T_2C197E98___original__pending_rebuild_ "\xA8\xF6\x3F\x0D\xFB\x30\xF7\x35\x31\x34\x04\xEE\x02\x00\x35\xEC\x37\x3E\x02\xB2\x3B\xF3\x29\x45\x31\x35\x32\xBB"
+#define _LEN_2C197E98 28
+#define _T_LEN_2C197E98___original__pending_rebuild_ _T_2C197E98___original__pending_rebuild_, _LEN_2C197E98
+#define _DEC_2C197E98___original__pending_rebuild_( STR ) mx::CStringDecoder::Decode( _T_2C197E98___original__pending_rebuild_, _LEN_2C197E98, STR )
+#define _DEC_S_2C197E98___original__pending_rebuild_ mx::CStringDecoder::DecodeToString( _T_2C197E98___original__pending_rebuild_, _LEN_2C197E98 )
+#define _DEC_WS_2C197E98___original__pending_rebuild_ mx::CStringDecoder::DecodeToWString( _T_2C197E98___original__pending_rebuild_, _LEN_2C197E98 )
+
+//  (original)
+
+#define _T_5AD51B8F___original_ "\xA8\xF6\x3F\x0D\xFB\x30\xF7\x35\x31\x34\xF2"
+#define _LEN_5AD51B8F 11
+#define _T_LEN_5AD51B8F___original_ _T_5AD51B8F___original_, _LEN_5AD51B8F
+#define _DEC_5AD51B8F___original_( STR ) mx::CStringDecoder::Decode( _T_5AD51B8F___original_, _LEN_5AD51B8F, STR )
+#define _DEC_S_5AD51B8F___original_ mx::CStringDecoder::DecodeToString( _T_5AD51B8F___original_, _LEN_5AD51B8F )
+#define _DEC_WS_5AD51B8F___original_ mx::CStringDecoder::DecodeToWString( _T_5AD51B8F___original_, _LEN_5AD51B8F )
+
+// Original Payload Size
+
+#define _T_B7E78060_Original_Payload_Size "\xD7\x40\x39\x02\xFB\x37\xEF\x33\xF0\x18\x2A\x47\xFE\x0A\x28\xEC\xEE\x23\x04\x0C\x2E"
+#define _LEN_B7E78060 21
+#define _T_LEN_B7E78060_Original_Payload_Size _T_B7E78060_Original_Payload_Size, _LEN_B7E78060
+#define _DEC_B7E78060_Original_Payload_Size( STR ) mx::CStringDecoder::Decode( _T_B7E78060_Original_Payload_Size, _LEN_B7E78060, STR )
+#define _DEC_S_B7E78060_Original_Payload_Size mx::CStringDecoder::DecodeToString( _T_B7E78060_Original_Payload_Size, _LEN_B7E78060 )
+#define _DEC_WS_B7E78060_Original_Payload_Size mx::CStringDecoder::DecodeToWString( _T_B7E78060_Original_Payload_Size, _LEN_B7E78060 )
+
+// Pending rebuild
+
+#define _T_F3FACF60_Pending_rebuild "\xD8\x33\x3E\xFF\xFB\x37\xF5\xE7\x42\x2D\x2B\x43\xFB\x07\x2B"
+#define _LEN_F3FACF60 15
+#define _T_LEN_F3FACF60_Pending_rebuild _T_F3FACF60_Pending_rebuild, _LEN_F3FACF60
+#define _DEC_F3FACF60_Pending_rebuild( STR ) mx::CStringDecoder::Decode( _T_F3FACF60_Pending_rebuild, _LEN_F3FACF60, STR )
+#define _DEC_S_F3FACF60_Pending_rebuild mx::CStringDecoder::DecodeToString( _T_F3FACF60_Pending_rebuild, _LEN_F3FACF60 )
+#define _DEC_WS_F3FACF60_Pending_rebuild mx::CStringDecoder::DecodeToWString( _T_F3FACF60_Pending_rebuild, _LEN_F3FACF60 )
+
+// New resource
+
+#define _T_CCD3AFC6_New_resource "\xD6\x33\x47\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33"
+#define _LEN_CCD3AFC6 12
+#define _T_LEN_CCD3AFC6_New_resource _T_CCD3AFC6_New_resource, _LEN_CCD3AFC6
+#define _DEC_CCD3AFC6_New_resource( STR ) mx::CStringDecoder::Decode( _T_CCD3AFC6_New_resource, _LEN_CCD3AFC6, STR )
+#define _DEC_S_CCD3AFC6_New_resource mx::CStringDecoder::DecodeToString( _T_CCD3AFC6_New_resource, _LEN_CCD3AFC6 )
+#define _DEC_WS_CCD3AFC6_New_resource mx::CStringDecoder::DecodeToWString( _T_CCD3AFC6_New_resource, _LEN_CCD3AFC6 )
+
+// The declared payload extends beyond the data stored in the file; only the bytes that exist were read.
+
+#define _T_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_ "\xDC\x36\x35\xBB\xF6\x2E\xF1\x33\x31\x3A\x2E\x32\xB2\x0B\x28\x01\x3A\x3F\xFC\xF6\xE9\xF3\x3F\x44\x2D\x37\x32\x05\xBB\x29\xED\x47\x3F\x09\xF6\xE9\x02\x2F\x35\xE8\x2D\x2F\x06\xFC\xE7\xFB\x42\x3F\x0D\xF7\x2D\xAE\x30\x3E\xE8\x3D\x36\xF7\xBB\x2D\xF1\x3A\x35\xD6\xB2\x38\xFC\x33\x49\xE8\x3D\x36\xF7\xBB\x29\x01\x42\x35\x0E\xB2\x3D\xF6\x28\x44\xE8\x2E\x46\xFB\x0E\x3B\xA8\x45\x35\x0D\xF7\xE9\x00\x2C\x31\x2C\xF7"
+#define _LEN_B928CF02 101
+#define _T_LEN_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_ _T_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_, _LEN_B928CF02
+#define _DEC_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_( STR ) mx::CStringDecoder::Decode( _T_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_, _LEN_B928CF02, STR )
+#define _DEC_S_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_ mx::CStringDecoder::DecodeToString( _T_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_, _LEN_B928CF02 )
+#define _DEC_WS_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_ mx::CStringDecoder::DecodeToWString( _T_B928CF02_The_declared_payload_extends_beyond_the_data_stored_in_the_file__only_the_bytes_that_exist_were_read_, _LEN_B928CF02 )
+
+// Resource Directory Issues
+
+#define _T_28028AA1_Resource_Directory_Issues "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C\xF0\x0C\x32\x40\xF7\xFE\x3B\xF7\x40\x49\xBB\xDB\x3C\x01\x3C\x35\x3B"
+#define _LEN_28028AA1 25
+#define _T_LEN_28028AA1_Resource_Directory_Issues _T_28028AA1_Resource_Directory_Issues, _LEN_28028AA1
+#define _DEC_28028AA1_Resource_Directory_Issues( STR ) mx::CStringDecoder::Decode( _T_28028AA1_Resource_Directory_Issues, _LEN_28028AA1, STR )
+#define _DEC_S_28028AA1_Resource_Directory_Issues mx::CStringDecoder::DecodeToString( _T_28028AA1_Resource_Directory_Issues, _LEN_28028AA1 )
+#define _DEC_WS_28028AA1_Resource_Directory_Issues mx::CStringDecoder::DecodeToWString( _T_28028AA1_Resource_Directory_Issues, _LEN_28028AA1 )
+
+// Issue 
+
+#define _T_2FB37AFB_Issue_ "\xD1\x41\x43\x10\xF7\xE9"
+#define _LEN_2FB37AFB 6
+#define _T_LEN_2FB37AFB_Issue_ _T_2FB37AFB_Issue_, _LEN_2FB37AFB
+#define _DEC_2FB37AFB_Issue_( STR ) mx::CStringDecoder::Decode( _T_2FB37AFB_Issue_, _LEN_2FB37AFB, STR )
+#define _DEC_S_2FB37AFB_Issue_ mx::CStringDecoder::DecodeToString( _T_2FB37AFB_Issue_, _LEN_2FB37AFB )
+#define _DEC_WS_2FB37AFB_Issue_ mx::CStringDecoder::DecodeToWString( _T_2FB37AFB_Issue_, _LEN_2FB37AFB )
+
+// ICO and CUR files added as an Icon Group or Cursor Group become a group plus one image resource per image.  BMP files lose their file header, UTF-16 manifests are stored as UTF-8, and CSV files (ID,Value) become string-table blocks.  Other files are stored as they are.
+
+#define _T_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_ "\xD1\x11\x1F\xBB\xF3\x37\xF2\xE7\x13\x1D\x1B\xEE\xF8\x04\x33\xED\x41\xF0\xFC\xF6\x2D\xF3\x2B\xF0\x29\x3C\xEE\xF3\x09\xE7\xD1\x31\x3F\x09\xB2\x10\x00\x36\x45\x38\xE9\x3D\x04\xBB\x0A\xFD\x40\x43\x0A\x04\xE9\xD5\x39\x3F\x3D\x39\xEE\xF4\x00\x2A\xF7\x3B\x35\xBB\xF3\xE9\xF5\x39\x3F\x3D\x39\xEE\x02\x07\x3C\xFB\xEE\x3F\x09\xF7\xE9\xF7\x34\x31\x2F\x2E\xEE\x04\x00\x3A\xF7\x43\x42\xFE\xF7\xE9\xFE\x2C\x42\xE8\x32\x3B\xF3\x02\x2C\xB6\xEE\xF0\xDD\xDF\x19\xAE\x2D\x39\x34\x2E\x41\xB2\x07\x36\xFB\x33\xF0\x0F\xFA\x2E\xF7\x39\xF0\x2E\x32\x3A\xF7\xBB\x2F\xED\x2F\x34\x00\x04\xF5\xAE\x1C\x24\x0E\xF6\xFF\xC8\xBB\x34\xE9\x3C\x39\x01\xF7\x3C\x02\x3A\xF0\x29\x3B\x33\xB2\x0E\x3B\xF7\x40\x35\xFF\xB2\x2A\x01\xE7\x25\x1C\x0F\xFB\xCA\xC7\xE7\xE9\x3C\x34\xBB\xD5\x1C\xE4\xE7\x36\x31\x35\x33\x05\xBB\xEF\xD1\x12\xFC\xF1\xF3\x35\x03\x2C\xF9\xE8\x2B\x33\xF5\x0A\x34\xED\xEE\x43\x0F\x04\x32\xFC\x2E\xFD\x3C\x2A\x30\xFE\x00\xE7\xEA\x3A\x3F\xFE\xFD\x3C\xBC\xE7\xF0\x17\x3D\x36\xF7\x0D\xE7\xEE\x37\x3C\x00\x05\xE9\xEF\x39\x35\xE8\x3C\x42\x01\x0D\x2C\xEC\xEE\x31\x0E\xB2\x3D\xF6\x2C\x49\xE8\x2A\x40\xF7\xC9"
+#define _LEN_86D0AEA6 269
+#define _T_LEN_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_ _T_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_, _LEN_86D0AEA6
+#define _DEC_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_( STR ) mx::CStringDecoder::Decode( _T_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_, _LEN_86D0AEA6, STR )
+#define _DEC_S_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_ mx::CStringDecoder::DecodeToString( _T_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_, _LEN_86D0AEA6 )
+#define _DEC_WS_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_ mx::CStringDecoder::DecodeToWString( _T_86D0AEA6_ICO_and_CUR_files_added_as_an_Icon_Group_or_Cursor_Group_become_a_group_plus_one_image_resource_per_image___BMP_files_lose_their_file_header__UTF_16_manifests_are_stored_as_UTF_8__and_CSV_files__ID_Value__become_string_table_blocks___Other_files_are_stored_as_they_are_, _LEN_86D0AEA6 )
+
+// The file (ICO or CUR) replaces the whole group in one transaction: its images overwrite the images only this group uses, extra images get new IDs, and images left unused are removed.
+
+#define _T_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\xF0\x12\x11\xE1\xBB\x36\xFA\xEE\x13\xF0\xE4\xF2\xAE\x39\x35\x38\x35\x2F\xF5\x00\x3A\xA8\x42\x38\x00\xB2\x40\xF6\x36\x3C\x2D\xE9\x35\x04\x0A\x3C\xF8\xEE\x39\x09\xB2\x38\xFC\x2C\xF0\x3C\x3B\x2F\x00\x0E\x28\xEB\x42\x39\x0A\x00\x03\xAE\x30\x44\x3B\xE9\x37\xFF\xFC\x2E\xED\x41\xF0\x0A\x08\x2E\x00\x3E\x42\x31\x3D\x33\xB2\x0F\x2F\xED\xEE\x39\x08\xF3\x30\xF3\x3A\xF0\x37\x37\x3A\x0B\xBB\x3B\xF0\x37\x43\xBB\xF9\x3B\xFD\x3C\x40\xE8\x3E\x41\xF7\x0E\xF3\xA8\x33\x48\x0F\x04\x2A\xAE\x30\x3D\x29\x30\x33\x05\xBB\x2E\xED\x42\xF0\x09\xF7\x40\xAE\x10\x14\x3B\xF5\xEE\xF3\x09\x2B\xA8\x37\x3D\xFC\xF9\x2E\x01\xE7\x3C\x2D\x2F\x42\xB2\x10\x35\xFD\x41\x35\xFF\xB2\x2A\x00\x2C\xF0\x3A\x2E\x3B\x01\x11\x2C\xEC\xFC"
+#define _LEN_51FE5B7D 182
+#define _T_LEN_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_ _T_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_, _LEN_51FE5B7D
+#define _DEC_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_( STR ) mx::CStringDecoder::Decode( _T_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_, _LEN_51FE5B7D, STR )
+#define _DEC_S_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_ mx::CStringDecoder::DecodeToString( _T_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_, _LEN_51FE5B7D )
+#define _DEC_WS_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_ mx::CStringDecoder::DecodeToWString( _T_51FE5B7D_The_file__ICO_or_CUR__replaces_the_whole_group_in_one_transaction__its_images_overwrite_the_images_only_this_group_uses__extra_images_get_new_IDs__and_images_left_unused_are_removed_, _LEN_51FE5B7D )
+
+// The first image of an ICO or CUR file (or a raw image payload) replaces this image, and the groups that refer to it are updated in the same transaction.
+
+#define _T_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_ "\xDC\x36\x35\xBB\xF8\x32\x00\x3A\x44\xE8\x32\x3B\xF3\x02\x2C\xA8\x3D\x36\xBB\xF3\x37\xAE\x10\x13\x17\xE9\x3D\x04\xBB\x0A\xDD\x20\xF0\x01\xFB\x35\xF3\xE7\xF8\x37\x3B\xEE\xF3\xBB\x39\xE9\x45\xF0\x04\xFF\x2A\xF5\x2C\xF0\x38\x2A\x47\xFE\x0A\x28\xEC\xF7\xF0\x0D\xF7\x39\xFA\x28\x33\x2D\x3C\xEE\x06\x03\x30\xFB\xEE\x39\x08\xF3\x30\xF3\xF3\xF0\x29\x37\x32\xB2\x0F\x2F\xED\xEE\x37\x0D\x01\x3E\xFE\x3A\xF0\x3C\x31\x2F\x06\xBB\x39\xED\x34\x35\x0D\xB2\x3D\xFD\xE7\x39\x3C\xE9\x2F\x04\x00\xE7\xFD\x3E\x34\xFC\x06\x2E\xF2\xE7\x39\x36\xE9\x42\xFA\x00\xE7\xFB\x2F\x3D\x00\xB2\x3D\x00\x28\x3E\x3B\x2A\x31\x06\x04\x36\xF6\xFC"
+#define _LEN_D332FFB2 152
+#define _T_LEN_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_ _T_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_, _LEN_D332FFB2
+#define _DEC_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_( STR ) mx::CStringDecoder::Decode( _T_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_, _LEN_D332FFB2, STR )
+#define _DEC_S_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_ mx::CStringDecoder::DecodeToString( _T_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_, _LEN_D332FFB2 )
+#define _DEC_WS_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_ mx::CStringDecoder::DecodeToWString( _T_D332FFB2_The_first_image_of_an_ICO_or_CUR_file__or_a_raw_image_payload__replaces_this_image__and_the_groups_that_refer_to_it_are_updated_in_the_same_transaction_, _LEN_D332FFB2 )
+
+// A BMP file loses its 14-byte file header; a raw DIB is stored as it is.
+
+#define _T_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_ "\xC9\xEE\x12\xE8\xE2\xE9\xF4\x30\x3C\x2D\xE9\x3A\x01\x0E\x2C\xFB\xEE\x39\x0F\x05\xE9\xBF\xFB\xFD\x2A\x42\x42\xF7\xBB\x2D\xF1\x3A\x35\xBB\xFA\x2E\xEF\x2B\x35\x3A\x04\xEE\xF3\xBB\x39\xE9\x45\xF0\xDF\xDB\x0B\xAE\x30\x43\xE8\x3C\x42\x01\x0D\x2C\xEC\xEE\x31\x0E\xB2\x32\x02\xE7\x39\x3B\xF7"
+#define _LEN_C1C056AC 71
+#define _T_LEN_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_ _T_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_, _LEN_C1C056AC
+#define _DEC_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_( STR ) mx::CStringDecoder::Decode( _T_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_, _LEN_C1C056AC, STR )
+#define _DEC_S_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_ mx::CStringDecoder::DecodeToString( _T_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_, _LEN_C1C056AC )
+#define _DEC_WS_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_ mx::CStringDecoder::DecodeToWString( _T_C1C056AC_A_BMP_file_loses_its_14_byte_file_header__a_raw_DIB_is_stored_as_it_is_, _LEN_C1C056AC )
+
+// A CSV file (ID,Value) is serialized into this block; its IDs must belong to the block.  A binary block is stored as it is.
+
+#define _T_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_ "\xC9\xEE\x13\xEE\xE8\xE9\xF4\x30\x3C\x2D\xE9\xF6\xDB\xDF\xF3\xDE\x2F\x3C\x10\xF7\xF2\xAE\x30\x43\xE8\x3C\x33\x04\x04\x28\xF4\x37\x4A\x00\xF6\xE9\xF7\x35\x44\x37\xE9\x42\xFA\x04\x3A\xA8\x30\x3C\x0A\xF5\x34\xC9\xE7\x39\x3C\x3C\xEE\xDB\xDF\x3A\xA8\x3B\x45\x0E\x06\xE9\xF0\x2C\x3C\x37\x37\x35\xB2\x0F\x36\xA8\x42\x38\x00\xB2\x2B\xFA\x36\x33\x33\xF7\xEE\xB2\xDC\xE7\xEA\x37\x3E\xFC\x04\x42\xAE\x29\x3C\x37\x2C\x39\xB2\x04\x3A\xA8\x41\x44\x0A\x04\x2E\xF2\xE7\x31\x3B\xE9\x37\x06\xBB\x30\xFB\xFC"
+#define _LEN_2212300B 122
+#define _T_LEN_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_ _T_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_, _LEN_2212300B
+#define _DEC_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_( STR ) mx::CStringDecoder::Decode( _T_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_, _LEN_2212300B, STR )
+#define _DEC_S_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_ mx::CStringDecoder::DecodeToString( _T_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_, _LEN_2212300B )
+#define _DEC_WS_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_ mx::CStringDecoder::DecodeToWString( _T_2212300B_A_CSV_file__ID_Value__is_serialized_into_this_block__its_IDs_must_belong_to_the_block___A_binary_block_is_stored_as_it_is_, _LEN_2212300B )
+
+// UTF-16 manifests are converted to UTF-8.
+
+#define _T_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_ "\xDD\x22\x16\xC8\xC3\xFF\xAE\x34\x31\x36\x32\x34\xF7\x0E\x3B\xFB\xEE\x31\x0D\xF7\xE9\xF1\x36\x3E\x3E\x2E\x40\x06\x00\x2B\xA8\x42\x3F\xBB\xE7\x1D\xD4\xF4\x08\xF6"
+#define _LEN_7242BB01 40
+#define _T_LEN_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_ _T_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_, _LEN_7242BB01
+#define _DEC_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_( STR ) mx::CStringDecoder::Decode( _T_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_, _LEN_7242BB01, STR )
+#define _DEC_S_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_ mx::CStringDecoder::DecodeToString( _T_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_, _LEN_7242BB01 )
+#define _DEC_WS_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_ mx::CStringDecoder::DecodeToWString( _T_7242BB01_UTF_16_manifests_are_converted_to_UTF_8_, _LEN_7242BB01 )
+
+// The file is stored as the new payload without conversion.  The type, name, and language stay the same.
+
+#define _T_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x31\x3C\xEE\x05\x0F\x36\xFA\x33\x34\xBB\xF3\x3C\xAE\x3B\x38\x2D\xE9\x3C\xF7\x12\xE7\xF8\x2F\x49\x07\x01\x2A\xF2\xE7\x47\x31\x3D\x36\x01\x10\x3B\xA8\x31\x3F\x09\x08\x2E\x00\x3A\x39\x37\x37\xFC\xB2\xBB\x1B\xF0\x33\xF0\x0F\x0B\x39\xF3\xF3\xF0\x36\x2A\x3B\xF7\xC7\xE7\xE9\x3C\x34\xBB\xFE\x2A\xFC\x2E\x45\x29\x30\x33\xB2\x0E\x3B\xE9\x47\xF0\x0F\xFA\x2E\xAE\x3A\x31\x35\x2E\xFC"
+#define _LEN_42411AC0 102
+#define _T_LEN_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_ _T_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_, _LEN_42411AC0
+#define _DEC_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_( STR ) mx::CStringDecoder::Decode( _T_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_, _LEN_42411AC0, STR )
+#define _DEC_S_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_ mx::CStringDecoder::DecodeToString( _T_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_, _LEN_42411AC0 )
+#define _DEC_WS_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_ mx::CStringDecoder::DecodeToWString( _T_42411AC0_The_file_is_stored_as_the_new_payload_without_conversion___The_type__name__and_language_stay_the_same_, _LEN_42411AC0 )
+
+// Native formats rebuild the file headers and containers (ICO, CUR, and BMP headers, CSV, or a text report).  Raw extraction writes the payload bytes unchanged.
+
+#define _T_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_ "\xD6\x2F\x44\x04\x08\x2E\xAE\x2D\x3F\x3A\x36\x2F\x06\x0E\xE7\xFA\x33\x32\x10\xFB\x35\xF2\xE7\x44\x30\x2E\xEE\xF8\x04\x33\xED\xEE\x38\x00\xF3\x2D\xF3\x39\x43\xE8\x2A\x3C\xF6\xBB\x2A\xF7\x3C\x44\xFC\xFB\x37\xF3\x39\x43\xE8\xF1\x17\xD5\xEA\xF3\xA8\x11\x25\xED\xBE\xE9\xEF\x35\x34\xE8\x0B\x1B\xE2\xBB\x2F\xED\x2F\x34\x00\x04\x3C\xBA\xE7\x13\x1B\x1F\xFA\xB2\x0A\x39\xA8\x2F\xF0\x0F\xF7\x41\x02\xE7\x42\x2D\x39\x3D\x04\x0F\xF0\xB6\xEE\xF0\xED\xF3\x40\xAE\x2C\x48\x3C\x3B\x2F\xF5\x0F\x30\xF7\x3C\xF0\x12\x04\x32\x02\x2C\x43\xE8\x3D\x36\xF7\xBB\x37\xE9\x47\x3C\x0A\xF3\x2D\xAE\x29\x49\x3C\x2E\x41\xB2\x10\x35\xEB\x36\x31\x09\xF9\x2E\xF2\xF5"
+#define _LEN_F7603CC0 158
+#define _T_LEN_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_ _T_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_, _LEN_F7603CC0
+#define _DEC_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_( STR ) mx::CStringDecoder::Decode( _T_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_, _LEN_F7603CC0, STR )
+#define _DEC_S_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_ mx::CStringDecoder::DecodeToString( _T_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_, _LEN_F7603CC0 )
+#define _DEC_WS_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_ mx::CStringDecoder::DecodeToWString( _T_F7603CC0_Native_formats_rebuild_the_file_headers_and_containers__ICO__CUR__and_BMP_headers__CSV__or_a_text_report____Raw_extraction_writes_the_payload_bytes_unchanged_, _LEN_F7603CC0 )
+
+// Native formats (where supported)
+
+#define _T_025FA959_Native_formats__where_supported_ "\xD6\x2F\x44\x04\x08\x2E\xAE\x2D\x3F\x3A\x36\x2F\x06\x0E\xE7\xB0\x45\x38\x00\x04\x2E\xAE\x3A\x45\x38\x39\x3D\x04\x0F\x2C\xEC\xF7"
+#define _LEN_025FA959 32
+#define _T_LEN_025FA959_Native_formats__where_supported_ _T_025FA959_Native_formats__where_supported_, _LEN_025FA959
+#define _DEC_025FA959_Native_formats__where_supported_( STR ) mx::CStringDecoder::Decode( _T_025FA959_Native_formats__where_supported_, _LEN_025FA959, STR )
+#define _DEC_S_025FA959_Native_formats__where_supported_ mx::CStringDecoder::DecodeToString( _T_025FA959_Native_formats__where_supported_, _LEN_025FA959 )
+#define _DEC_WS_025FA959_Native_formats__where_supported_ mx::CStringDecoder::DecodeToWString( _T_025FA959_Native_formats__where_supported_, _LEN_025FA959 )
+
+// Raw payloads (.bin)
+
+#define _T_47CE39F5_Raw_payloads___bin_ "\xDA\x2F\x47\xBB\x02\x2A\x07\x33\x3F\x29\x2D\x41\xB2\xC3\xF5\xEA\x37\x3E\xC4"
+#define _LEN_47CE39F5 19
+#define _T_LEN_47CE39F5_Raw_payloads___bin_ _T_47CE39F5_Raw_payloads___bin_, _LEN_47CE39F5
+#define _DEC_47CE39F5_Raw_payloads___bin_( STR ) mx::CStringDecoder::Decode( _T_47CE39F5_Raw_payloads___bin_, _LEN_47CE39F5, STR )
+#define _DEC_S_47CE39F5_Raw_payloads___bin_ mx::CStringDecoder::DecodeToString( _T_47CE39F5_Raw_payloads___bin_, _LEN_47CE39F5 )
+#define _DEC_WS_47CE39F5_Raw_payloads___bin_ mx::CStringDecoder::DecodeToWString( _T_47CE39F5_Raw_payloads___bin_, _LEN_47CE39F5 )
+
+// PE
+
+#define _T_FDD4FAB4_PE "\xD8\x13"
+#define _LEN_FDD4FAB4 2
+#define _T_LEN_FDD4FAB4_PE _T_FDD4FAB4_PE, _LEN_FDD4FAB4
+#define _DEC_FDD4FAB4_PE( STR ) mx::CStringDecoder::Decode( _T_FDD4FAB4_PE, _LEN_FDD4FAB4, STR )
+#define _DEC_S_FDD4FAB4_PE mx::CStringDecoder::DecodeToString( _T_FDD4FAB4_PE, _LEN_FDD4FAB4 )
+#define _DEC_WS_FDD4FAB4_PE mx::CStringDecoder::DecodeToWString( _T_FDD4FAB4_PE, _LEN_FDD4FAB4 )
+
+// _Resources
+
+#define _T_200BC810__Resources "\xE7\x20\x35\x0E\x01\x3E\x00\x2A\x35\x3B"
+#define _LEN_200BC810 10
+#define _T_LEN_200BC810__Resources _T_200BC810__Resources, _LEN_200BC810
+#define _DEC_200BC810__Resources( STR ) mx::CStringDecoder::Decode( _T_200BC810__Resources, _LEN_200BC810, STR )
+#define _DEC_S_200BC810__Resources mx::CStringDecoder::DecodeToString( _T_200BC810__Resources, _LEN_200BC810 )
+#define _DEC_WS_200BC810__Resources mx::CStringDecoder::DecodeToWString( _T_200BC810__Resources, _LEN_200BC810 )
+
+// Files are written as <folder>\<type>\<name>\<language>.<extension>.  Names are made safe for the file system, and colliding names get a numeric suffix.  Existing files with the same names are replaced.
+
+#define _T_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_ "\xCE\x37\x3C\x00\x05\xE9\xEF\x39\x35\xE8\x40\x40\xFB\x0F\x3B\xED\x3C\xF0\xFC\x05\xE9\xCA\x2D\x3F\x34\x2D\x33\x04\xD9\x23\xC4\x42\x49\x0B\xF7\x07\xEA\x03\x3E\x29\x36\x33\xD0\xF7\x03\xF4\x2F\x3E\x02\x07\x2A\xF5\x2C\x0E\xF6\x05\x33\x0A\x0F\x2C\xF6\x41\x39\x0A\x00\x07\xBC\xE7\xF0\x16\x2A\x3B\xF7\x0E\xE7\xE9\x40\x35\xBB\xFF\x2A\xF2\x2C\xF0\x3B\x2A\x34\xF7\xBB\x2D\xF7\x40\xF0\x0F\xFA\x2E\xAE\x2D\x39\x34\x2E\xEE\x05\x14\x3A\xFC\x33\x3D\xC7\xB2\x2A\xFC\x2B\xF0\x2B\x38\x3A\xFE\x04\x2B\xF1\x3C\x37\xBB\x00\x2A\xFB\x2C\x43\xE8\x30\x33\x06\xBB\x28\xA8\x3C\x45\x08\xF7\x3B\xF7\x2A\xF0\x3B\x3E\x34\xF8\x04\x3F\xB6\xEE\xF0\xE0\x0A\x32\x01\x3B\x39\x36\x30\xEE\xF8\x04\x33\xED\x41\xF0\x12\xFB\x3D\xF6\xE7\x44\x30\x2E\xEE\x05\xFC\x34\xED\xEE\x3E\xFC\xFF\x2E\x01\xE7\x31\x3A\x2E\xEE\x04\x00\x37\xF4\x2F\x33\x00\xF6\xF7"
+#define _LEN_49FA5F4D 201
+#define _T_LEN_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_ _T_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_, _LEN_49FA5F4D
+#define _DEC_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_( STR ) mx::CStringDecoder::Decode( _T_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_, _LEN_49FA5F4D, STR )
+#define _DEC_S_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_ mx::CStringDecoder::DecodeToString( _T_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_, _LEN_49FA5F4D )
+#define _DEC_WS_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_ mx::CStringDecoder::DecodeToWString( _T_49FA5F4D_Files_are_written_as__folder___type___name___language___extension____Names_are_made_safe_for_the_file_system__and_colliding_names_get_a_numeric_suffix___Existing_files_with_the_same_names_are_replaced_, _LEN_49FA5F4D )
+
+//   The deletion is staged; the file on disk is not changed.
+
+#define _T_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_ "\xA8\xEE\x24\x03\xF7\xE9\xF2\x2C\x3C\x2D\x3D\x37\x01\x09\xE7\xF1\x41\xF0\x0E\x06\x2A\xF5\x2C\x34\x03\xE9\x42\xFA\x00\xE7\xEE\x37\x3C\x00\xB2\x38\xFC\xE7\x34\x31\x3C\x39\xB2\x04\x3A\xA8\x3C\x3F\x0F\xB2\x2C\xF6\x28\x3E\x2F\x2E\x32\xC0"
+#define _LEN_8D775309 58
+#define _T_LEN_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_ _T_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_, _LEN_8D775309
+#define _DEC_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_( STR ) mx::CStringDecoder::Decode( _T_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_, _LEN_8D775309, STR )
+#define _DEC_S_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_ mx::CStringDecoder::DecodeToString( _T_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_, _LEN_8D775309 )
+#define _DEC_WS_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_ mx::CStringDecoder::DecodeToWString( _T_8D775309___The_deletion_is_staged__the_file_on_disk_is_not_changed_, _LEN_8D775309 )
+
+// Stage Add
+
+#define _T_760A35D2_Stage_Add "\xDB\x42\x31\x02\xF7\xE9\xCF\x2B\x34"
+#define _LEN_760A35D2 9
+#define _T_LEN_760A35D2_Stage_Add _T_760A35D2_Stage_Add, _LEN_760A35D2
+#define _DEC_760A35D2_Stage_Add( STR ) mx::CStringDecoder::Decode( _T_760A35D2_Stage_Add, _LEN_760A35D2, STR )
+#define _DEC_S_760A35D2_Stage_Add mx::CStringDecoder::DecodeToString( _T_760A35D2_Stage_Add, _LEN_760A35D2 )
+#define _DEC_WS_760A35D2_Stage_Add mx::CStringDecoder::DecodeToWString( _T_760A35D2_Stage_Add, _LEN_760A35D2 )
+
+// Stage Replace
+
+#define _T_8FD7955D_Stage_Replace "\xDB\x42\x31\x02\xF7\xE9\xE0\x2C\x40\x34\x2A\x31\xF7"
+#define _LEN_8FD7955D 13
+#define _T_LEN_8FD7955D_Stage_Replace _T_8FD7955D_Stage_Replace, _LEN_8FD7955D
+#define _DEC_8FD7955D_Stage_Replace( STR ) mx::CStringDecoder::Decode( _T_8FD7955D_Stage_Replace, _LEN_8FD7955D, STR )
+#define _DEC_S_8FD7955D_Stage_Replace mx::CStringDecoder::DecodeToString( _T_8FD7955D_Stage_Replace, _LEN_8FD7955D )
+#define _DEC_WS_8FD7955D_Stage_Replace mx::CStringDecoder::DecodeToWString( _T_8FD7955D_Stage_Replace, _LEN_8FD7955D )
+
+// Stage Delete
+
+#define _T_A326A390_Stage_Delete "\xDB\x42\x31\x02\xF7\xE9\xD2\x2C\x3C\x2D\x3D\x33"
+#define _LEN_A326A390 12
+#define _T_LEN_A326A390_Stage_Delete _T_A326A390_Stage_Delete, _LEN_A326A390
+#define _DEC_A326A390_Stage_Delete( STR ) mx::CStringDecoder::Decode( _T_A326A390_Stage_Delete, _LEN_A326A390, STR )
+#define _DEC_S_A326A390_Stage_Delete mx::CStringDecoder::DecodeToString( _T_A326A390_Stage_Delete, _LEN_A326A390 )
+#define _DEC_WS_A326A390_Stage_Delete mx::CStringDecoder::DecodeToWString( _T_A326A390_Stage_Delete, _LEN_A326A390 )
+
+// Enter a resource type: choose one from the list, or type a number (1-65535) or a name.
+
+#define _T_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_ "\xCD\x3C\x44\x00\x04\xE9\xEF\xE7\x42\x2D\x3C\x3D\x07\x0D\x2A\xED\xEE\x44\x14\x02\x2E\xC8\xE7\x33\x30\x38\x3D\x05\x00\xE7\xF7\x3C\x35\xBB\xF8\x3B\xFD\x34\xF0\x3C\x31\x33\xB2\x07\x30\xFB\x42\xFC\xBB\x01\x3B\xAE\x3B\x49\x38\x2E\xEE\xF3\xBB\x35\xFD\x3B\x32\x00\x04\xE9\xB6\xF8\xFD\xFE\xFE\x03\xC5\xD0\xF0\xA8\x3D\x42\xBB\xF3\xE9\xFC\x28\x3D\x2D\xF7"
+#define _LEN_B0EA185E 86
+#define _T_LEN_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_ _T_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_, _LEN_B0EA185E
+#define _DEC_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_( STR ) mx::CStringDecoder::Decode( _T_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_, _LEN_B0EA185E, STR )
+#define _DEC_S_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_ mx::CStringDecoder::DecodeToString( _T_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_, _LEN_B0EA185E )
+#define _DEC_WS_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_ mx::CStringDecoder::DecodeToWString( _T_B0EA185E_Enter_a_resource_type__choose_one_from_the_list__or_type_a_number__1_65535__or_a_name_, _LEN_B0EA185E )
+
+// Enter a name or ID: a number from 1 to 65535 (optionally with #) or a string.
+
+#define _T_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_ "\xCD\x3C\x44\x00\x04\xE9\xEF\xE7\x3E\x29\x36\x33\xB2\x0A\x39\xA8\x17\x14\xD5\xB2\x2A\xAE\x35\x45\x35\x2B\x33\x04\xBB\x2D\xFA\x3D\x3D\xBB\xC3\xE9\x02\x36\xF0\xFE\xFE\x03\xC5\xD0\xE7\xB0\x3D\x40\x0F\xFB\x38\xFC\x28\x3C\x34\x42\xEE\x09\x04\x3B\xF0\xEE\xF3\xC4\xB2\x38\x00\xE7\x31\xE8\x3C\x42\x04\x04\x35\xEF\xFC"
+#define _LEN_C7FCB0F5 77
+#define _T_LEN_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_ _T_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_, _LEN_C7FCB0F5
+#define _DEC_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_( STR ) mx::CStringDecoder::Decode( _T_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_, _LEN_C7FCB0F5, STR )
+#define _DEC_S_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_ mx::CStringDecoder::DecodeToString( _T_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_, _LEN_C7FCB0F5 )
+#define _DEC_WS_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_ mx::CStringDecoder::DecodeToWString( _T_C7FCB0F5_Enter_a_name_or_ID__a_number_from_1_to_65535__optionally_with____or_a_string_, _LEN_C7FCB0F5 )
+
+// Enter a language ID as a number (1033) or in hexadecimal (0x0409), or choose one from the list.
+
+#define _T_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_ "\xCD\x3C\x44\x00\x04\xE9\xEF\xE7\x3C\x29\x37\x35\x07\xFC\x2E\xED\xEE\x19\xDF\xB2\x2A\x01\xE7\x31\xE8\x37\x43\xFF\xFD\x2C\xFA\xEE\xF8\xCC\xC2\xFC\xC1\xF0\xF0\x37\x3B\xEE\xFB\x09\xE7\xF0\x33\x48\xFC\xF6\x2E\xF1\x30\x3D\x29\x35\xEE\xBA\xCB\x3F\xB8\x02\x00\xD4\xBB\xF5\xAE\x36\x42\xE8\x2C\x36\x01\x0A\x3A\xED\xEE\x3F\x09\xF7\xE9\xF4\x39\x3F\x35\xE9\x42\xFA\x00\xE7\xF4\x37\x43\x0F\xC0"
+#define _LEN_4F832323 95
+#define _T_LEN_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_ _T_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_, _LEN_4F832323
+#define _DEC_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_( STR ) mx::CStringDecoder::Decode( _T_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_, _LEN_4F832323, STR )
+#define _DEC_S_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_ mx::CStringDecoder::DecodeToString( _T_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_, _LEN_4F832323 )
+#define _DEC_WS_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_ mx::CStringDecoder::DecodeToWString( _T_4F832323_Enter_a_language_ID_as_a_number__1033__or_in_hexadecimal__0x0409___or_choose_one_from_the_list_, _LEN_4F832323 )
+
+// Choose the source file.
+
+#define _T_46165BBB_Choose_the_source_file_ "\xCB\x36\x3F\x0A\x05\x2E\xAE\x3B\x38\x2D\xE9\x41\x01\x10\x39\xEB\x33\xF0\x01\xFB\x35\xF3\xF5"
+#define _LEN_46165BBB 23
+#define _T_LEN_46165BBB_Choose_the_source_file_ _T_46165BBB_Choose_the_source_file_, _LEN_46165BBB
+#define _DEC_46165BBB_Choose_the_source_file_( STR ) mx::CStringDecoder::Decode( _T_46165BBB_Choose_the_source_file_, _LEN_46165BBB, STR )
+#define _DEC_S_46165BBB_Choose_the_source_file_ mx::CStringDecoder::DecodeToString( _T_46165BBB_Choose_the_source_file_, _LEN_46165BBB )
+#define _DEC_WS_46165BBB_Choose_the_source_file_ mx::CStringDecoder::DecodeToWString( _T_46165BBB_Choose_the_source_file_, _LEN_46165BBB )
+
+// Choose a format and a destination.
+
+#define _T_595B2046_Choose_a_format_and_a_destination_ "\xCB\x36\x3F\x0A\x05\x2E\xAE\x28\xF0\x2E\x38\x40\xFF\xFC\x3B\xA8\x2F\x3E\xFF\xB2\x2A\xAE\x2B\x35\x3B\x3D\x37\x00\xFC\x3B\xF1\x3D\x3E\xC9"
+#define _LEN_595B2046 34
+#define _T_LEN_595B2046_Choose_a_format_and_a_destination_ _T_595B2046_Choose_a_format_and_a_destination_, _LEN_595B2046
+#define _DEC_595B2046_Choose_a_format_and_a_destination_( STR ) mx::CStringDecoder::Decode( _T_595B2046_Choose_a_format_and_a_destination_, _LEN_595B2046, STR )
+#define _DEC_S_595B2046_Choose_a_format_and_a_destination_ mx::CStringDecoder::DecodeToString( _T_595B2046_Choose_a_format_and_a_destination_, _LEN_595B2046 )
+#define _DEC_WS_595B2046_Choose_a_format_and_a_destination_ mx::CStringDecoder::DecodeToWString( _T_595B2046_Choose_a_format_and_a_destination_, _LEN_595B2046 )
+
+// The resource could not be converted to this format (an image it refers to may be missing, or its data may be malformed).  Choose the raw format instead.
+
+#define _T_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_ "\xDC\x36\x35\xBB\x04\x2E\x01\x36\x45\x3A\x2C\x33\xB2\xFE\x36\xFD\x3A\x34\xBB\x00\x38\x02\xE7\x32\x2D\xE9\x31\x01\x09\x3D\xED\x40\x44\x00\xF6\xE9\x02\x36\xF0\x3C\x31\x37\x05\xBB\x2D\xF7\x40\x3D\xFC\x06\xE9\xB6\x28\x3E\xE8\x32\x3B\xF3\x02\x2C\xA8\x37\x44\xBB\x04\x2E\xF4\x2C\x42\x3B\xE9\x42\x01\xBB\x34\xE9\x47\xF0\xFD\xF7\xE9\xFB\x30\x43\x3B\x32\x3C\xF9\xC7\xE7\xF7\x40\xF0\x04\x06\x3C\xAE\x2B\x31\x3C\x2A\xEE\xFF\xFC\x40\xA8\x30\x35\xBB\xFF\x2A\xFA\x2D\x3F\x3A\x36\x33\xF6\xC4\xF5\xA8\xEE\x13\x03\x01\x38\x01\x2C\xF0\x3C\x31\x33\xB2\x0D\x28\xFF\xEE\x36\x0A\x04\x36\xEF\x3B\xF0\x31\x37\x41\x06\x00\x28\xEC\xFC"
+#define _LEN_DB75C993 152
+#define _T_LEN_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_ _T_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_, _LEN_DB75C993
+#define _DEC_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_( STR ) mx::CStringDecoder::Decode( _T_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_, _LEN_DB75C993, STR )
+#define _DEC_S_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_ mx::CStringDecoder::DecodeToString( _T_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_, _LEN_DB75C993 )
+#define _DEC_WS_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_ mx::CStringDecoder::DecodeToWString( _T_DB75C993_The_resource_could_not_be_converted_to_this_format__an_image_it_refers_to_may_be_missing__or_its_data_may_be_malformed____Choose_the_raw_format_instead_, _LEN_DB75C993 )
+
+// Saved 
+
+#define _T_A53DFDE7_Saved_ "\xDB\x2F\x46\x00\xF6\xE9"
+#define _LEN_A53DFDE7 6
+#define _T_LEN_A53DFDE7_Saved_ _T_A53DFDE7_Saved_, _LEN_A53DFDE7
+#define _DEC_A53DFDE7_Saved_( STR ) mx::CStringDecoder::Decode( _T_A53DFDE7_Saved_, _LEN_A53DFDE7, STR )
+#define _DEC_S_A53DFDE7_Saved_ mx::CStringDecoder::DecodeToString( _T_A53DFDE7_Saved_, _LEN_A53DFDE7 )
+#define _DEC_WS_A53DFDE7_Saved_ mx::CStringDecoder::DecodeToWString( _T_A53DFDE7_Saved_, _LEN_A53DFDE7 )
+
+// Choose a folder.
+
+#define _T_6C9508AA_Choose_a_folder_ "\xCB\x36\x3F\x0A\x05\x2E\xAE\x28\xF0\x2E\x38\x3A\xF6\x00\x39\xB6"
+#define _LEN_6C9508AA 16
+#define _T_LEN_6C9508AA_Choose_a_folder_ _T_6C9508AA_Choose_a_folder_, _LEN_6C9508AA
+#define _DEC_6C9508AA_Choose_a_folder_( STR ) mx::CStringDecoder::Decode( _T_6C9508AA_Choose_a_folder_, _LEN_6C9508AA, STR )
+#define _DEC_S_6C9508AA_Choose_a_folder_ mx::CStringDecoder::DecodeToString( _T_6C9508AA_Choose_a_folder_, _LEN_6C9508AA )
+#define _DEC_WS_6C9508AA_Choose_a_folder_ mx::CStringDecoder::DecodeToWString( _T_6C9508AA_Choose_a_folder_, _LEN_6C9508AA )
+
+// The folder could not be created: 
+
+#define _T_93A35B6B_The_folder_could_not_be_created__ "\xDC\x36\x35\xBB\xF8\x38\xFA\x2B\x35\x3A\xE9\x31\x01\x10\x33\xEC\xEE\x3E\x0A\x06\xE9\xF0\x2C\xF0\x2B\x3B\x33\xF3\x0F\x2C\xEC\x08\xF0"
+#define _LEN_93A35B6B 33
+#define _T_LEN_93A35B6B_The_folder_could_not_be_created__ _T_93A35B6B_The_folder_could_not_be_created__, _LEN_93A35B6B
+#define _DEC_93A35B6B_The_folder_could_not_be_created__( STR ) mx::CStringDecoder::Decode( _T_93A35B6B_The_folder_could_not_be_created__, _LEN_93A35B6B, STR )
+#define _DEC_S_93A35B6B_The_folder_could_not_be_created__ mx::CStringDecoder::DecodeToString( _T_93A35B6B_The_folder_could_not_be_created__, _LEN_93A35B6B )
+#define _DEC_WS_93A35B6B_The_folder_could_not_be_created__ mx::CStringDecoder::DecodeToWString( _T_93A35B6B_The_folder_could_not_be_created__, _LEN_93A35B6B )
+
+// Extracted 
+
+#define _T_0E0BFA3E_Extracted_ "\xCD\x46\x44\x0D\xF3\x2C\x02\x2C\x34\xE8"
+#define _LEN_0E0BFA3E 10
+#define _T_LEN_0E0BFA3E_Extracted_ _T_0E0BFA3E_Extracted_, _LEN_0E0BFA3E
+#define _DEC_0E0BFA3E_Extracted_( STR ) mx::CStringDecoder::Decode( _T_0E0BFA3E_Extracted_, _LEN_0E0BFA3E, STR )
+#define _DEC_S_0E0BFA3E_Extracted_ mx::CStringDecoder::DecodeToString( _T_0E0BFA3E_Extracted_, _LEN_0E0BFA3E )
+#define _DEC_WS_0E0BFA3E_Extracted_ mx::CStringDecoder::DecodeToWString( _T_0E0BFA3E_Extracted_, _LEN_0E0BFA3E )
+
+//  files to 
+
+#define _T_CC96326D__files_to_ "\xA8\x34\x39\x07\xF7\x3C\xAE\x3B\x3F\xE8"
+#define _LEN_CC96326D 10
+#define _T_LEN_CC96326D__files_to_ _T_CC96326D__files_to_, _LEN_CC96326D
+#define _DEC_CC96326D__files_to_( STR ) mx::CStringDecoder::Decode( _T_CC96326D__files_to_, _LEN_CC96326D, STR )
+#define _DEC_S_CC96326D__files_to_ mx::CStringDecoder::DecodeToString( _T_CC96326D__files_to_, _LEN_CC96326D )
+#define _DEC_WS_CC96326D__files_to_ mx::CStringDecoder::DecodeToWString( _T_CC96326D__files_to_, _LEN_CC96326D )
+
+//  resources could not be converted and were written raw (.bin).
+
+#define _T_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__ "\xA8\x40\x35\x0E\x01\x3E\x00\x2A\x35\x3B\xE9\x31\x01\x10\x33\xEC\xEE\x3E\x0A\x06\xE9\xF0\x2C\xF0\x2B\x38\x3C\x08\x00\x39\xFC\x33\x34\xBB\xF3\x37\xF2\xE7\x47\x2D\x3B\x33\xB2\x12\x39\xF1\x42\x44\x00\x00\xE9\x00\x28\x47\xE8\xF1\xFC\xF4\x04\x35\xB1\xFC"
+#define _LEN_5B9A0FA0 62
+#define _T_LEN_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__ _T_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__, _LEN_5B9A0FA0
+#define _DEC_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__( STR ) mx::CStringDecoder::Decode( _T_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__, _LEN_5B9A0FA0, STR )
+#define _DEC_S_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__ mx::CStringDecoder::DecodeToString( _T_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__, _LEN_5B9A0FA0 )
+#define _DEC_WS_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__ mx::CStringDecoder::DecodeToWString( _T_5B9A0FA0__resources_could_not_be_converted_and_were_written_raw___bin__, _LEN_5B9A0FA0 )
+
+//  files could not be written.
+
+#define _T_C189E2ED__files_could_not_be_written_ "\xA8\x34\x39\x07\xF7\x3C\xAE\x2A\x3F\x3D\x35\x32\xB2\x09\x36\xFC\xEE\x32\x00\xB2\x40\x00\x30\x44\x3C\x2E\x3C\xC0"
+#define _LEN_C189E2ED 28
+#define _T_LEN_C189E2ED__files_could_not_be_written_ _T_C189E2ED__files_could_not_be_written_, _LEN_C189E2ED
+#define _DEC_C189E2ED__files_could_not_be_written_( STR ) mx::CStringDecoder::Decode( _T_C189E2ED__files_could_not_be_written_, _LEN_C189E2ED, STR )
+#define _DEC_S_C189E2ED__files_could_not_be_written_ mx::CStringDecoder::DecodeToString( _T_C189E2ED__files_could_not_be_written_, _LEN_C189E2ED )
+#define _DEC_WS_C189E2ED__files_could_not_be_written_ mx::CStringDecoder::DecodeToWString( _T_C189E2ED__files_could_not_be_written_, _LEN_C189E2ED )
+
+// Select the folder for the extracted resources
+
+#define _T_7806A3D7_Select_the_folder_for_the_extracted_resources "\xDB\x33\x3C\x00\xF5\x3D\xAE\x3B\x38\x2D\xE9\x34\x01\x07\x2B\xED\x40\xF0\x01\x01\x3B\xAE\x3B\x38\x2D\xE9\x33\x0A\x0F\x39\xE9\x31\x44\x00\xF6\xE9\x00\x2C\x43\x37\x3E\x40\xF5\x00\x3A"
+#define _LEN_7806A3D7 45
+#define _T_LEN_7806A3D7_Select_the_folder_for_the_extracted_resources _T_7806A3D7_Select_the_folder_for_the_extracted_resources, _LEN_7806A3D7
+#define _DEC_7806A3D7_Select_the_folder_for_the_extracted_resources( STR ) mx::CStringDecoder::Decode( _T_7806A3D7_Select_the_folder_for_the_extracted_resources, _LEN_7806A3D7, STR )
+#define _DEC_S_7806A3D7_Select_the_folder_for_the_extracted_resources mx::CStringDecoder::DecodeToString( _T_7806A3D7_Select_the_folder_for_the_extracted_resources, _LEN_7806A3D7 )
+#define _DEC_WS_7806A3D7_Select_the_folder_for_the_extracted_resources mx::CStringDecoder::DecodeToWString( _T_7806A3D7_Select_the_folder_for_the_extracted_resources, _LEN_7806A3D7 )
+
+// Resource files
+
+#define _T_1A9EFDA7_Resource_files "\xDA\x33\x43\x0A\x07\x3B\xF1\x2C\xF0\x2E\x32\x3A\xF7\x0E"
+#define _LEN_1A9EFDA7 14
+#define _T_LEN_1A9EFDA7_Resource_files _T_1A9EFDA7_Resource_files, _LEN_1A9EFDA7
+#define _DEC_1A9EFDA7_Resource_files( STR ) mx::CStringDecoder::Decode( _T_1A9EFDA7_Resource_files, _LEN_1A9EFDA7, STR )
+#define _DEC_S_1A9EFDA7_Resource_files mx::CStringDecoder::DecodeToString( _T_1A9EFDA7_Resource_files, _LEN_1A9EFDA7 )
+#define _DEC_WS_1A9EFDA7_Resource_files mx::CStringDecoder::DecodeToWString( _T_1A9EFDA7_Resource_files, _LEN_1A9EFDA7 )
+
+// Added
+
+#define _T_0A7EBFEF_Added "\xC9\x32\x34\x00\xF6"
+#define _LEN_0A7EBFEF 5
+#define _T_LEN_0A7EBFEF_Added _T_0A7EBFEF_Added, _LEN_0A7EBFEF
+#define _DEC_0A7EBFEF_Added( STR ) mx::CStringDecoder::Decode( _T_0A7EBFEF_Added, _LEN_0A7EBFEF, STR )
+#define _DEC_S_0A7EBFEF_Added mx::CStringDecoder::DecodeToString( _T_0A7EBFEF_Added, _LEN_0A7EBFEF )
+#define _DEC_WS_0A7EBFEF_Added mx::CStringDecoder::DecodeToWString( _T_0A7EBFEF_Added, _LEN_0A7EBFEF )
+
+// Deleted
+
+#define _T_248677AF_Deleted "\xCC\x33\x3C\x00\x06\x2E\xF2"
+#define _LEN_248677AF 7
+#define _T_LEN_248677AF_Deleted _T_248677AF_Deleted, _LEN_248677AF
+#define _DEC_248677AF_Deleted( STR ) mx::CStringDecoder::Decode( _T_248677AF_Deleted, _LEN_248677AF, STR )
+#define _DEC_S_248677AF_Deleted mx::CStringDecoder::DecodeToString( _T_248677AF_Deleted, _LEN_248677AF )
+#define _DEC_WS_248677AF_Deleted mx::CStringDecoder::DecodeToWString( _T_248677AF_Deleted, _LEN_248677AF )
+
+// Used by 
+
+#define _T_BF1DF51E_Used_by_ "\xDD\x41\x35\xFF\xB2\x2B\x07\xE7"
+#define _LEN_BF1DF51E 8
+#define _T_LEN_BF1DF51E_Used_by_ _T_BF1DF51E_Used_by_, _LEN_BF1DF51E
+#define _DEC_BF1DF51E_Used_by_( STR ) mx::CStringDecoder::Decode( _T_BF1DF51E_Used_by_, _LEN_BF1DF51E, STR )
+#define _DEC_S_BF1DF51E_Used_by_ mx::CStringDecoder::DecodeToString( _T_BF1DF51E_Used_by_, _LEN_BF1DF51E )
+#define _DEC_WS_BF1DF51E_Used_by_ mx::CStringDecoder::DecodeToWString( _T_BF1DF51E_Used_by_, _LEN_BF1DF51E )
+
+// group 
+
+#define _T_020F393E_group_ "\xEF\x40\x3F\x10\x02\xE9"
+#define _LEN_020F393E 6
+#define _T_LEN_020F393E_group_ _T_020F393E_group_, _LEN_020F393E
+#define _DEC_020F393E_group_( STR ) mx::CStringDecoder::Decode( _T_020F393E_group_, _LEN_020F393E, STR )
+#define _DEC_S_020F393E_group_ mx::CStringDecoder::DecodeToString( _T_020F393E_group_, _LEN_020F393E )
+#define _DEC_WS_020F393E_group_ mx::CStringDecoder::DecodeToWString( _T_020F393E_group_, _LEN_020F393E )
+
+// No longer part of the image
+
+#define _T_B78417F1_No_longer_part_of_the_image "\xD6\x3D\xF0\x07\x01\x37\xF5\x2C\x42\xE8\x39\x2F\x04\x0F\xE7\xF7\x34\xF0\x0F\xFA\x2E\xAE\x30\x3D\x29\x30\x33"
+#define _LEN_B78417F1 27
+#define _T_LEN_B78417F1_No_longer_part_of_the_image _T_B78417F1_No_longer_part_of_the_image, _LEN_B78417F1
+#define _DEC_B78417F1_No_longer_part_of_the_image( STR ) mx::CStringDecoder::Decode( _T_B78417F1_No_longer_part_of_the_image, _LEN_B78417F1, STR )
+#define _DEC_S_B78417F1_No_longer_part_of_the_image mx::CStringDecoder::DecodeToString( _T_B78417F1_No_longer_part_of_the_image, _LEN_B78417F1 )
+#define _DEC_WS_B78417F1_No_longer_part_of_the_image mx::CStringDecoder::DecodeToWString( _T_B78417F1_No_longer_part_of_the_image, _LEN_B78417F1 )
+
+// Not referenced by any group
+
+#define _T_0AB84F76_Not_referenced_by_any_group "\xD6\x3D\x44\xBB\x04\x2E\xF4\x2C\x42\x2D\x37\x31\xF7\xFF\xE7\xEA\x47\xF0\xFC\x00\x42\xAE\x2E\x42\x37\x3E\x3E"
+#define _LEN_0AB84F76 27
+#define _T_LEN_0AB84F76_Not_referenced_by_any_group _T_0AB84F76_Not_referenced_by_any_group, _LEN_0AB84F76
+#define _DEC_0AB84F76_Not_referenced_by_any_group( STR ) mx::CStringDecoder::Decode( _T_0AB84F76_Not_referenced_by_any_group, _LEN_0AB84F76, STR )
+#define _DEC_S_0AB84F76_Not_referenced_by_any_group mx::CStringDecoder::DecodeToString( _T_0AB84F76_Not_referenced_by_any_group, _LEN_0AB84F76 )
+#define _DEC_WS_0AB84F76_Not_referenced_by_any_group mx::CStringDecoder::DecodeToWString( _T_0AB84F76_Not_referenced_by_any_group, _LEN_0AB84F76 )
+
+// Refers to images
+
+#define _T_6F30DE3A_Refers_to_images "\xDA\x33\x36\x00\x04\x3C\xAE\x3B\x3F\xE8\x32\x3B\xF3\x02\x2C\xFB"
+#define _LEN_6F30DE3A 16
+#define _T_LEN_6F30DE3A_Refers_to_images _T_6F30DE3A_Refers_to_images, _LEN_6F30DE3A
+#define _DEC_6F30DE3A_Refers_to_images( STR ) mx::CStringDecoder::Decode( _T_6F30DE3A_Refers_to_images, _LEN_6F30DE3A, STR )
+#define _DEC_S_6F30DE3A_Refers_to_images mx::CStringDecoder::DecodeToString( _T_6F30DE3A_Refers_to_images, _LEN_6F30DE3A )
+#define _DEC_WS_6F30DE3A_Refers_to_images mx::CStringDecoder::DecodeToWString( _T_6F30DE3A_Refers_to_images, _LEN_6F30DE3A )
+
+// , #
+
+#define _T_F9F53346____ "\xB4\xEE\xF3"
+#define _LEN_F9F53346 3
+#define _T_LEN_F9F53346____ _T_F9F53346____, _LEN_F9F53346
+#define _DEC_F9F53346____( STR ) mx::CStringDecoder::Decode( _T_F9F53346____, _LEN_F9F53346, STR )
+#define _DEC_S_F9F53346____ mx::CStringDecoder::DecodeToString( _T_F9F53346____, _LEN_F9F53346 )
+#define _DEC_WS_F9F53346____ mx::CStringDecoder::DecodeToWString( _T_F9F53346____, _LEN_F9F53346 )
+
+//  #
+
+#define _T_763A472F___ "\xA8\xF1"
+#define _LEN_763A472F 2
+#define _T_LEN_763A472F___ _T_763A472F___, _LEN_763A472F
+#define _DEC_763A472F___( STR ) mx::CStringDecoder::Decode( _T_763A472F___, _LEN_763A472F, STR )
+#define _DEC_S_763A472F___ mx::CStringDecoder::DecodeToString( _T_763A472F___, _LEN_763A472F )
+#define _DEC_WS_763A472F___ mx::CStringDecoder::DecodeToWString( _T_763A472F___, _LEN_763A472F )
+
+// Its exclusive images are removed with it
+
+#define _T_147208AA_Its_exclusive_images_are_removed_with_it "\xD1\x42\x43\xBB\xF7\x41\xF1\x33\x45\x3B\x32\x44\xF7\xBB\x30\xF5\x2F\x37\x00\x05\xE9\xEF\x39\x35\xE8\x3B\x33\xFF\x0A\x3D\xED\x32\xF0\x12\xFB\x3D\xF6\xE7\x39\x3C"
+#define _LEN_147208AA 40
+#define _T_LEN_147208AA_Its_exclusive_images_are_removed_with_it _T_147208AA_Its_exclusive_images_are_removed_with_it, _LEN_147208AA
+#define _DEC_147208AA_Its_exclusive_images_are_removed_with_it( STR ) mx::CStringDecoder::Decode( _T_147208AA_Its_exclusive_images_are_removed_with_it, _LEN_147208AA, STR )
+#define _DEC_S_147208AA_Its_exclusive_images_are_removed_with_it mx::CStringDecoder::DecodeToString( _T_147208AA_Its_exclusive_images_are_removed_with_it, _LEN_147208AA )
+#define _DEC_WS_147208AA_Its_exclusive_images_are_removed_with_it mx::CStringDecoder::DecodeToWString( _T_147208AA_Its_exclusive_images_are_removed_with_it, _LEN_147208AA )
+
+// Shown in the file's Properties dialog
+
+#define _T_23B95968_Shown_in_the_file_s_Properties_dialog "\xDB\x36\x3F\x12\x00\xE9\xF7\x35\xF0\x3C\x31\x33\xB2\x01\x30\xF4\x33\xF7\x0E\xB2\x19\x00\x36\x40\x2D\x3B\x42\xFB\x00\x3A\xA8\x32\x39\xFC\xFE\x38\xF5"
+#define _LEN_23B95968 37
+#define _T_LEN_23B95968_Shown_in_the_file_s_Properties_dialog _T_23B95968_Shown_in_the_file_s_Properties_dialog, _LEN_23B95968
+#define _DEC_23B95968_Shown_in_the_file_s_Properties_dialog( STR ) mx::CStringDecoder::Decode( _T_23B95968_Shown_in_the_file_s_Properties_dialog, _LEN_23B95968, STR )
+#define _DEC_S_23B95968_Shown_in_the_file_s_Properties_dialog mx::CStringDecoder::DecodeToString( _T_23B95968_Shown_in_the_file_s_Properties_dialog, _LEN_23B95968 )
+#define _DEC_WS_23B95968_Shown_in_the_file_s_Properties_dialog mx::CStringDecoder::DecodeToWString( _T_23B95968_Shown_in_the_file_s_Properties_dialog, _LEN_23B95968 )
+
+// Changes how Windows loads the application
+
+#define _T_BD311A46_Changes_how_Windows_loads_the_application "\xCB\x36\x31\x09\xF9\x2E\x01\xE7\x38\x37\x40\xEE\xE9\x04\x35\xEC\x3D\x47\x0E\xB2\x35\xFD\x28\x34\x3B\xE9\x42\xFA\x00\xE7\xE9\x3E\x40\x07\xFB\x2C\xEF\x3B\x39\x37\x37"
+#define _LEN_BD311A46 41
+#define _T_LEN_BD311A46_Changes_how_Windows_loads_the_application _T_BD311A46_Changes_how_Windows_loads_the_application, _LEN_BD311A46
+#define _DEC_BD311A46_Changes_how_Windows_loads_the_application( STR ) mx::CStringDecoder::Decode( _T_BD311A46_Changes_how_Windows_loads_the_application, _LEN_BD311A46, STR )
+#define _DEC_S_BD311A46_Changes_how_Windows_loads_the_application mx::CStringDecoder::DecodeToString( _T_BD311A46_Changes_how_Windows_loads_the_application, _LEN_BD311A46 )
+#define _DEC_WS_BD311A46_Changes_how_Windows_loads_the_application mx::CStringDecoder::DecodeToWString( _T_BD311A46_Changes_how_Windows_loads_the_application, _LEN_BD311A46 )
+
+//  changed entries from 
+
+#define _T_7E72AB9D__changed_entries_from_ "\xA8\x31\x38\xFC\x00\x30\xF3\x2B\xF0\x2D\x37\x42\x04\x04\x2C\xFB\xEE\x36\x0D\x01\x36\xAE"
+#define _LEN_7E72AB9D 22
+#define _T_LEN_7E72AB9D__changed_entries_from_ _T_7E72AB9D__changed_entries_from_, _LEN_7E72AB9D
+#define _DEC_7E72AB9D__changed_entries_from_( STR ) mx::CStringDecoder::Decode( _T_7E72AB9D__changed_entries_from_, _LEN_7E72AB9D, STR )
+#define _DEC_S_7E72AB9D__changed_entries_from_ mx::CStringDecoder::DecodeToString( _T_7E72AB9D__changed_entries_from_, _LEN_7E72AB9D )
+#define _DEC_WS_7E72AB9D__changed_entries_from_ mx::CStringDecoder::DecodeToWString( _T_7E72AB9D__changed_entries_from_, _LEN_7E72AB9D )
+
+//  transactions.
+
+#define _T_62FF007E__transactions_ "\xA8\x42\x42\xFC\x00\x3C\xEF\x2A\x44\x31\x38\x3C\x05\xC9"
+#define _LEN_62FF007E 14
+#define _T_LEN_62FF007E__transactions_ _T_62FF007E__transactions_, _LEN_62FF007E
+#define _DEC_62FF007E__transactions_( STR ) mx::CStringDecoder::Decode( _T_62FF007E__transactions_, _LEN_62FF007E, STR )
+#define _DEC_S_62FF007E__transactions_ mx::CStringDecoder::DecodeToString( _T_62FF007E__transactions_, _LEN_62FF007E )
+#define _DEC_WS_62FF007E__transactions_ mx::CStringDecoder::DecodeToWString( _T_62FF007E__transactions_, _LEN_62FF007E )
+
+// Layout: 
+
+#define _T_10409D9C_Layout__ "\xD4\x2F\x49\x0A\x07\x3D\xC8\xE7"
+#define _LEN_10409D9C 8
+#define _T_LEN_10409D9C_Layout__ _T_10409D9C_Layout__, _LEN_10409D9C
+#define _DEC_10409D9C_Layout__( STR ) mx::CStringDecoder::Decode( _T_10409D9C_Layout__, _LEN_10409D9C, STR )
+#define _DEC_S_10409D9C_Layout__ mx::CStringDecoder::DecodeToString( _T_10409D9C_Layout__, _LEN_10409D9C )
+#define _DEC_WS_10409D9C_Layout__ mx::CStringDecoder::DecodeToWString( _T_10409D9C_Layout__, _LEN_10409D9C )
+
+// File size: 
+
+#define _T_D8A475D8_File_size__ "\xCE\x37\x3C\x00\xB2\x3C\xF7\x41\x35\x02\xE9"
+#define _LEN_D8A475D8 11
+#define _T_LEN_D8A475D8_File_size__ _T_D8A475D8_File_size__, _LEN_D8A475D8
+#define _DEC_D8A475D8_File_size__( STR ) mx::CStringDecoder::Decode( _T_D8A475D8_File_size__, _LEN_D8A475D8, STR )
+#define _DEC_S_D8A475D8_File_size__ mx::CStringDecoder::DecodeToString( _T_D8A475D8_File_size__, _LEN_D8A475D8 )
+#define _DEC_WS_D8A475D8_File_size__ mx::CStringDecoder::DecodeToWString( _T_D8A475D8_File_size__, _LEN_D8A475D8 )
+
+// ; the PE checksum will be recomputed
+
+#define _T_4CC0BF9D___the_PE_checksum_will_be_recomputed "\xC3\xEE\x44\x03\xF7\xE9\xDE\x0C\xF0\x2B\x31\x33\xF5\x06\x3A\xFD\x3B\xF0\x12\xFB\x35\xFA\xE7\x32\x2D\xE9\x40\xF7\xFE\x36\xF5\x3E\x45\x0F\xF7\x2D"
+#define _LEN_4CC0BF9D 36
+#define _T_LEN_4CC0BF9D___the_PE_checksum_will_be_recomputed _T_4CC0BF9D___the_PE_checksum_will_be_recomputed, _LEN_4CC0BF9D
+#define _DEC_4CC0BF9D___the_PE_checksum_will_be_recomputed( STR ) mx::CStringDecoder::Decode( _T_4CC0BF9D___the_PE_checksum_will_be_recomputed, _LEN_4CC0BF9D, STR )
+#define _DEC_S_4CC0BF9D___the_PE_checksum_will_be_recomputed mx::CStringDecoder::DecodeToString( _T_4CC0BF9D___the_PE_checksum_will_be_recomputed, _LEN_4CC0BF9D )
+#define _DEC_WS_4CC0BF9D___the_PE_checksum_will_be_recomputed mx::CStringDecoder::DecodeToWString( _T_4CC0BF9D___the_PE_checksum_will_be_recomputed, _LEN_4CC0BF9D )
+
+// ; the PE checksum is 0 and stays 0
+
+#define _T_50E8FA25___the_PE_checksum_is_0_and_stays_0 "\xC3\xEE\x44\x03\xF7\xE9\xDE\x0C\xF0\x2B\x31\x33\xF5\x06\x3A\xFD\x3B\xF0\x04\x05\xE9\xBE\xE7\x31\x36\x2D\xEE\x05\x0F\x28\x01\x41\xF0\xCB"
+#define _LEN_50E8FA25 34
+#define _T_LEN_50E8FA25___the_PE_checksum_is_0_and_stays_0 _T_50E8FA25___the_PE_checksum_is_0_and_stays_0, _LEN_50E8FA25
+#define _DEC_50E8FA25___the_PE_checksum_is_0_and_stays_0( STR ) mx::CStringDecoder::Decode( _T_50E8FA25___the_PE_checksum_is_0_and_stays_0, _LEN_50E8FA25, STR )
+#define _DEC_S_50E8FA25___the_PE_checksum_is_0_and_stays_0 mx::CStringDecoder::DecodeToString( _T_50E8FA25___the_PE_checksum_is_0_and_stays_0, _LEN_50E8FA25 )
+#define _DEC_WS_50E8FA25___the_PE_checksum_is_0_and_stays_0 mx::CStringDecoder::DecodeToWString( _T_50E8FA25___the_PE_checksum_is_0_and_stays_0, _LEN_50E8FA25 )
+
+// Signature: the Authenticode certificate table will be removed (the file must be signed again).
+
+#define _T_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__ "\xDB\x37\x37\x09\xF3\x3D\x03\x39\x35\x02\xE9\x42\xFA\x00\xE7\xC9\x43\x44\x03\xF7\x37\x02\x30\x33\x37\x2D\x33\xB2\xFE\x2C\xFA\x42\x39\x01\xFB\x2C\xEF\x3B\x35\xE8\x3D\x2F\xF4\x07\x2C\xA8\x45\x39\x07\xFE\xE9\xF0\x2C\xF0\x3A\x2E\x3B\x01\x11\x2C\xEC\xEE\xF8\x0F\xFA\x2E\xAE\x2D\x39\x34\x2E\xEE\xFF\x10\x3A\xFC\xEE\x32\x00\xB2\x3C\xF7\x2E\x3E\x2D\x2D\xEE\xF3\x02\x28\xF1\x3C\xF9\xC9"
+#define _LEN_3B0BA0D0 94
+#define _T_LEN_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__ _T_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__, _LEN_3B0BA0D0
+#define _DEC_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__( STR ) mx::CStringDecoder::Decode( _T_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__, _LEN_3B0BA0D0, STR )
+#define _DEC_S_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__ mx::CStringDecoder::DecodeToString( _T_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__, _LEN_3B0BA0D0 )
+#define _DEC_WS_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__ mx::CStringDecoder::DecodeToWString( _T_3B0BA0D0_Signature__the_Authenticode_certificate_table_will_be_removed__the_file_must_be_signed_again__, _LEN_3B0BA0D0 )
+
+// Signature: the Authenticode signature will no longer be valid (the file must be signed again).
+
+#define _T_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__ "\xDB\x37\x37\x09\xF3\x3D\x03\x39\x35\x02\xE9\x42\xFA\x00\xE7\xC9\x43\x44\x03\xF7\x37\x02\x30\x33\x37\x2D\x33\xB2\x0E\x30\xEF\x3C\x31\x0F\x07\x3B\xF3\xE7\x47\x31\x35\x3A\xB2\x09\x36\xA8\x3A\x3F\x09\xF9\x2E\x00\xE7\x32\x2D\xE9\x44\xF3\x07\x30\xEC\xEE\xF8\x0F\xFA\x2E\xAE\x2D\x39\x34\x2E\xEE\xFF\x10\x3A\xFC\xEE\x32\x00\xB2\x3C\xF7\x2E\x3E\x2D\x2D\xEE\xF3\x02\x28\xF1\x3C\xF9\xC9"
+#define _LEN_74EA3A69 94
+#define _T_LEN_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__ _T_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__, _LEN_74EA3A69
+#define _DEC_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__( STR ) mx::CStringDecoder::Decode( _T_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__, _LEN_74EA3A69, STR )
+#define _DEC_S_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__ mx::CStringDecoder::DecodeToString( _T_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__, _LEN_74EA3A69 )
+#define _DEC_WS_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__ mx::CStringDecoder::DecodeToWString( _T_74EA3A69_Signature__the_Authenticode_signature_will_no_longer_be_valid__the_file_must_be_signed_again__, _LEN_74EA3A69 )
+
+// Signature: the file is not signed.
+
+#define _T_87AA193E_Signature__the_file_is_not_signed_ "\xDB\x37\x37\x09\xF3\x3D\x03\x39\x35\x02\xE9\x42\xFA\x00\xE7\xEE\x37\x3C\x00\xB2\x32\x01\xE7\x3E\x37\x3D\xEE\x05\x04\x2E\xF6\x33\x34\xC9"
+#define _LEN_87AA193E 34
+#define _T_LEN_87AA193E_Signature__the_file_is_not_signed_ _T_87AA193E_Signature__the_file_is_not_signed_, _LEN_87AA193E
+#define _DEC_87AA193E_Signature__the_file_is_not_signed_( STR ) mx::CStringDecoder::Decode( _T_87AA193E_Signature__the_file_is_not_signed_, _LEN_87AA193E, STR )
+#define _DEC_S_87AA193E_Signature__the_file_is_not_signed_ mx::CStringDecoder::DecodeToString( _T_87AA193E_Signature__the_file_is_not_signed_, _LEN_87AA193E )
+#define _DEC_WS_87AA193E_Signature__the_file_is_not_signed_ mx::CStringDecoder::DecodeToWString( _T_87AA193E_Signature__the_file_is_not_signed_, _LEN_87AA193E )
+
+// The file on disk changed since it was opened; reopen it before saving a copy.
+
+#define _T_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x37\x37\xEE\xF6\x04\x3A\xF3\xEE\x33\x03\xF3\x37\xF5\x2C\x34\xE8\x3C\x37\x00\xFE\x2C\xA8\x37\x44\xBB\x09\x2A\x01\xE7\x3F\x38\x2E\x3C\xF7\xFF\x02\xA8\x40\x35\x0A\x02\x2E\xFC\xE7\x39\x3C\xE9\x30\xF7\x01\x36\xFA\x33\xF0\x0E\xF3\x3F\xF7\x35\x37\xE8\x2A\xEE\xF5\x0A\x37\x01\xFC"
+#define _LEN_33D826D0 77
+#define _T_LEN_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_ _T_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_, _LEN_33D826D0
+#define _DEC_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_( STR ) mx::CStringDecoder::Decode( _T_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_, _LEN_33D826D0, STR )
+#define _DEC_S_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_ mx::CStringDecoder::DecodeToString( _T_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_, _LEN_33D826D0 )
+#define _DEC_WS_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_ mx::CStringDecoder::DecodeToWString( _T_33D826D0_The_file_on_disk_changed_since_it_was_opened__reopen_it_before_saving_a_copy_, _LEN_33D826D0 )
+
+// Saving writes a rebuilt copy to a new file; the opened file is never modified.
+
+#define _T_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_ "\xDB\x2F\x46\x04\x00\x30\xAE\x3E\x42\x31\x3D\x33\x05\xBB\x28\xA8\x40\x35\xFD\x07\x32\xFA\x3B\xF0\x2B\x38\x3E\x0B\xBB\x3B\xF7\xEE\x31\xBB\x00\x2E\x05\xE7\x36\x31\x35\x33\xCD\xBB\x3B\xF0\x33\xF0\x0A\x02\x2E\xFC\x2C\x34\xE8\x2F\x37\xFE\x00\xE7\xF1\x41\xF0\x09\xF7\x3F\xF3\x39\xF0\x35\x38\x32\xFB\x01\x30\xED\x32\xFE"
+#define _LEN_D3EC67BF 78
+#define _T_LEN_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_ _T_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_, _LEN_D3EC67BF
+#define _DEC_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_( STR ) mx::CStringDecoder::Decode( _T_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_, _LEN_D3EC67BF, STR )
+#define _DEC_S_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_ mx::CStringDecoder::DecodeToString( _T_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_, _LEN_D3EC67BF )
+#define _DEC_WS_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_ mx::CStringDecoder::DecodeToWString( _T_D3EC67BF_Saving_writes_a_rebuilt_copy_to_a_new_file__the_opened_file_is_never_modified_, _LEN_D3EC67BF )
+
+// _modified
+
+#define _T_71AB29CC__modified "\xE7\x3B\x3F\xFF\xFB\x2F\xF7\x2C\x34"
+#define _LEN_71AB29CC 9
+#define _T_LEN_71AB29CC__modified _T_71AB29CC__modified, _LEN_71AB29CC
+#define _DEC_71AB29CC__modified( STR ) mx::CStringDecoder::Decode( _T_71AB29CC__modified, _LEN_71AB29CC, STR )
+#define _DEC_S_71AB29CC__modified mx::CStringDecoder::DecodeToString( _T_71AB29CC__modified, _LEN_71AB29CC )
+#define _DEC_WS_71AB29CC__modified mx::CStringDecoder::DecodeToWString( _T_71AB29CC__modified, _LEN_71AB29CC )
+
+// modified.exe
+
+#define _T_CE260203_modified_exe "\xF5\x3D\x34\x04\xF8\x32\xF3\x2B\xFE\x2D\x41\x33"
+#define _LEN_CE260203 12
+#define _T_LEN_CE260203_modified_exe _T_CE260203_modified_exe, _LEN_CE260203
+#define _DEC_CE260203_modified_exe( STR ) mx::CStringDecoder::Decode( _T_CE260203_modified_exe, _LEN_CE260203, STR )
+#define _DEC_S_CE260203_modified_exe mx::CStringDecoder::DecodeToString( _T_CE260203_modified_exe, _LEN_CE260203 )
+#define _DEC_WS_CE260203_modified_exe mx::CStringDecoder::DecodeToWString( _T_CE260203_modified_exe, _LEN_CE260203 )
+
+// PE files
+
+#define _T_E18CC403_PE_files "\xD8\x13\xF0\x01\xFB\x35\xF3\x3A"
+#define _LEN_E18CC403 8
+#define _T_LEN_E18CC403_PE_files _T_E18CC403_PE_files, _LEN_E18CC403
+#define _DEC_E18CC403_PE_files( STR ) mx::CStringDecoder::Decode( _T_E18CC403_PE_files, _LEN_E18CC403, STR )
+#define _DEC_S_E18CC403_PE_files mx::CStringDecoder::DecodeToString( _T_E18CC403_PE_files, _LEN_E18CC403 )
+#define _DEC_WS_E18CC403_PE_files mx::CStringDecoder::DecodeToWString( _T_E18CC403_PE_files, _LEN_E18CC403 )
+
+// The copy cannot replace the opened file.  Choose a different name.
+
+#define _T_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_ "\xDC\x36\x35\xBB\xF5\x38\xFE\x40\xF0\x2B\x2A\x3C\x00\x0A\x3B\xA8\x40\x35\x0B\xFE\x2A\xF1\x2C\xF0\x3C\x31\x33\xB2\x0A\x37\xED\x3C\x35\xFF\xB2\x2F\xF7\x33\x35\xF6\xE9\xEE\xD5\x03\x36\xF7\x41\x35\xBB\xF3\xE9\xF2\x30\x36\x2E\x2E\x40\xF7\x09\x3B\xA8\x3C\x31\x08\xF7\xF7"
+#define _LEN_3857DAEA 66
+#define _T_LEN_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_ _T_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_, _LEN_3857DAEA
+#define _DEC_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_( STR ) mx::CStringDecoder::Decode( _T_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_, _LEN_3857DAEA, STR )
+#define _DEC_S_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_ mx::CStringDecoder::DecodeToString( _T_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_, _LEN_3857DAEA )
+#define _DEC_WS_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_ mx::CStringDecoder::DecodeToWString( _T_3857DAEA_The_copy_cannot_replace_the_opened_file___Choose_a_different_name_, _LEN_3857DAEA )
+
+// The file could not be rebuilt: 
+
+#define _T_D01B62FB_The_file_could_not_be_rebuilt__ "\xDC\x36\x35\xBB\xF8\x32\xFA\x2C\xF0\x2B\x38\x43\xFE\xFF\xE7\xF6\x3D\x44\xBB\xF4\x2E\xAE\x39\x35\x2A\x3E\x37\xFE\x0F\x01\xA8"
+#define _LEN_D01B62FB 31
+#define _T_LEN_D01B62FB_The_file_could_not_be_rebuilt__ _T_D01B62FB_The_file_could_not_be_rebuilt__, _LEN_D01B62FB
+#define _DEC_D01B62FB_The_file_could_not_be_rebuilt__( STR ) mx::CStringDecoder::Decode( _T_D01B62FB_The_file_could_not_be_rebuilt__, _LEN_D01B62FB, STR )
+#define _DEC_S_D01B62FB_The_file_could_not_be_rebuilt__ mx::CStringDecoder::DecodeToString( _T_D01B62FB_The_file_could_not_be_rebuilt__, _LEN_D01B62FB )
+#define _DEC_WS_D01B62FB_The_file_could_not_be_rebuilt__ mx::CStringDecoder::DecodeToWString( _T_D01B62FB_The_file_could_not_be_rebuilt__, _LEN_D01B62FB )
+
+// Saved a rebuilt copy (
+
+#define _T_EB3F4BD2_Saved_a_rebuilt_copy__ "\xDB\x2F\x46\x00\xF6\xE9\xEF\xE7\x42\x2D\x2B\x43\xFB\x07\x3B\xA8\x31\x3F\x0B\x0B\xE9\xB6"
+#define _LEN_EB3F4BD2 22
+#define _T_LEN_EB3F4BD2_Saved_a_rebuilt_copy__ _T_EB3F4BD2_Saved_a_rebuilt_copy__, _LEN_EB3F4BD2
+#define _DEC_EB3F4BD2_Saved_a_rebuilt_copy__( STR ) mx::CStringDecoder::Decode( _T_EB3F4BD2_Saved_a_rebuilt_copy__, _LEN_EB3F4BD2, STR )
+#define _DEC_S_EB3F4BD2_Saved_a_rebuilt_copy__ mx::CStringDecoder::DecodeToString( _T_EB3F4BD2_Saved_a_rebuilt_copy__, _LEN_EB3F4BD2 )
+#define _DEC_WS_EB3F4BD2_Saved_a_rebuilt_copy__ mx::CStringDecoder::DecodeToWString( _T_EB3F4BD2_Saved_a_rebuilt_copy__, _LEN_EB3F4BD2 )
+
+// ) to 
+
+#define _T_2032827A___to_ "\xB1\xEE\x44\x0A\xB2"
+#define _LEN_2032827A 5
+#define _T_LEN_2032827A___to_ _T_2032827A___to_, _LEN_2032827A
+#define _DEC_2032827A___to_( STR ) mx::CStringDecoder::Decode( _T_2032827A___to_, _LEN_2032827A, STR )
+#define _DEC_S_2032827A___to_ mx::CStringDecoder::DecodeToString( _T_2032827A___to_, _LEN_2032827A )
+#define _DEC_WS_2032827A___to_ mx::CStringDecoder::DecodeToWString( _T_2032827A___to_, _LEN_2032827A )
+
+// .  The pending changes stay in this document; open the copy with File > Open PE to inspect it.
+
+#define _T_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_ "\xB6\xEE\xF0\xEF\xFA\x2E\xAE\x37\x35\x36\x2D\x37\x00\x02\xE7\xEB\x36\x31\x09\xF9\x2E\x01\xE7\x43\x3C\x2A\x47\xB2\x04\x35\xA8\x42\x38\x04\x05\xE9\xF2\x36\x33\x3D\x36\x33\x00\x0F\x02\xA8\x3D\x40\x00\x00\xE9\x02\x2F\x35\xE8\x2C\x3D\x02\x14\xE7\xFF\x37\x44\x03\xB2\x0F\xF7\x33\x35\xE8\x07\xEE\xE1\x0B\x2C\xF6\xEE\x20\xE0\xB2\x3D\xFD\xE7\x39\x36\x3C\x3E\xF7\xFE\x3B\xA8\x37\x44\xC9"
+#define _LEN_B26259C8 94
+#define _T_LEN_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_ _T_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_, _LEN_B26259C8
+#define _DEC_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_( STR ) mx::CStringDecoder::Decode( _T_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_, _LEN_B26259C8, STR )
+#define _DEC_S_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_ mx::CStringDecoder::DecodeToString( _T_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_, _LEN_B26259C8 )
+#define _DEC_WS_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_ mx::CStringDecoder::DecodeToWString( _T_B26259C8____The_pending_changes_stay_in_this_document__open_the_copy_with_File___Open_PE_to_inspect_it_, _LEN_B26259C8 )
+
+// String 
+
+#define _T_89455327_String_ "\xDB\x42\x42\x04\x00\x30\xAE"
+#define _LEN_89455327 7
+#define _T_LEN_89455327_String_ _T_89455327_String_, _LEN_89455327
+#define _DEC_89455327_String_( STR ) mx::CStringDecoder::Decode( _T_89455327_String_, _LEN_89455327, STR )
+#define _DEC_S_89455327_String_ mx::CStringDecoder::DecodeToString( _T_89455327_String_, _LEN_89455327 )
+#define _DEC_WS_89455327_String_ mx::CStringDecoder::DecodeToWString( _T_89455327_String_, _LEN_89455327 )
+
+// Only the first 22 strings can be edited here; the others are kept unchanged.
+
+#define _T_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_ "\xD7\x3C\x3C\x14\xB2\x3D\xF6\x2C\xF0\x2E\x32\x40\x05\x0F\xE7\xBA\x00\xF0\x0E\x06\x3B\xF7\x35\x37\x3B\xE9\x31\xF3\x09\xE7\xEA\x33\xF0\x00\xF6\x32\x02\x2C\x34\xE8\x31\x33\x04\x00\x02\xA8\x42\x38\x00\xB2\x38\x02\x2F\x35\x3A\x3C\xEE\xF3\x0D\x2C\xA8\x39\x35\x0B\x06\xE9\x03\x35\x33\x30\x2A\x3C\xF9\x00\x2B\xB6"
+#define _LEN_F66D0C58 76
+#define _T_LEN_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_ _T_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_, _LEN_F66D0C58
+#define _DEC_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_( STR ) mx::CStringDecoder::Decode( _T_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_, _LEN_F66D0C58, STR )
+#define _DEC_S_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_ mx::CStringDecoder::DecodeToString( _T_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_, _LEN_F66D0C58 )
+#define _DEC_WS_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_ mx::CStringDecoder::DecodeToWString( _T_F66D0C58_Only_the_first_22_strings_can_be_edited_here__the_others_are_kept_unchanged_, _LEN_F66D0C58 )
+
+// Fixed product version
+
+#define _T_3D8AC645_Fixed_product_version "\xCE\x37\x48\x00\xF6\xE9\xFE\x39\x3F\x2C\x3E\x31\x06\xBB\x3D\xED\x40\x43\x04\x01\x37"
+#define _LEN_3D8AC645 21
+#define _T_LEN_3D8AC645_Fixed_product_version _T_3D8AC645_Fixed_product_version, _LEN_3D8AC645
+#define _DEC_3D8AC645_Fixed_product_version( STR ) mx::CStringDecoder::Decode( _T_3D8AC645_Fixed_product_version, _LEN_3D8AC645, STR )
+#define _DEC_S_3D8AC645_Fixed_product_version mx::CStringDecoder::DecodeToString( _T_3D8AC645_Fixed_product_version, _LEN_3D8AC645 )
+#define _DEC_WS_3D8AC645_Fixed_product_version mx::CStringDecoder::DecodeToWString( _T_3D8AC645_Fixed_product_version, _LEN_3D8AC645 )
+
+// Copy the fixed versions to the FileVersion and ProductVersion strings
+
+#define _T_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings "\xCB\x3D\x40\x14\xB2\x3D\xF6\x2C\xF0\x2E\x32\x46\xF7\xFF\xE7\xFE\x33\x42\x0E\xFB\x38\xFC\x3A\xF0\x3C\x38\xEE\x06\x03\x2C\xA8\x14\x39\x07\xF7\x1F\xF3\x39\x43\x31\x38\x3C\xB2\xFC\x35\xEC\xEE\x20\x0D\x01\x2D\x03\x2A\x44\x1E\x2E\x40\x05\x04\x36\xF6\xEE\x43\x0F\x04\x32\xFC\x2E\x43"
+#define _LEN_C4430D25 69
+#define _T_LEN_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings _T_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings, _LEN_C4430D25
+#define _DEC_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings( STR ) mx::CStringDecoder::Decode( _T_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings, _LEN_C4430D25, STR )
+#define _DEC_S_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings mx::CStringDecoder::DecodeToString( _T_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings, _LEN_C4430D25 )
+#define _DEC_WS_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings mx::CStringDecoder::DecodeToWString( _T_C4430D25_Copy_the_fixed_versions_to_the_FileVersion_and_ProductVersion_strings, _LEN_C4430D25 )
+
+// Stage even if the XML is not well formed (raw edit)
+
+#define _T_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_ "\xDB\x42\x31\x02\xF7\xE9\xF3\x3D\x35\x36\xE9\x37\xF8\xBB\x3B\xF0\x33\xF0\xF3\xDF\x15\xAE\x30\x43\xE8\x37\x3D\x06\xBB\x3E\xED\x3A\x3C\xBB\xF8\x38\x00\x34\x35\x2C\xE9\xF6\x04\xFC\x3E\xA8\x33\x34\x04\x06\xF2"
+#define _LEN_56B11E7C 51
+#define _T_LEN_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_ _T_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_, _LEN_56B11E7C
+#define _DEC_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_( STR ) mx::CStringDecoder::Decode( _T_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_, _LEN_56B11E7C, STR )
+#define _DEC_S_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_ mx::CStringDecoder::DecodeToString( _T_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_, _LEN_56B11E7C )
+#define _DEC_WS_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_ mx::CStringDecoder::DecodeToWString( _T_56B11E7C_Stage_even_if_the_XML_is_not_well_formed__raw_edit_, _LEN_56B11E7C )
+
+// Edit 
+
+#define _T_D54E2CE5_Edit_ "\xCD\x32\x39\x0F\xB2"
+#define _LEN_D54E2CE5 5
+#define _T_LEN_D54E2CE5_Edit_ _T_D54E2CE5_Edit_, _LEN_D54E2CE5
+#define _DEC_D54E2CE5_Edit_( STR ) mx::CStringDecoder::Decode( _T_D54E2CE5_Edit_, _LEN_D54E2CE5, STR )
+#define _DEC_S_D54E2CE5_Edit_ mx::CStringDecoder::DecodeToString( _T_D54E2CE5_Edit_, _LEN_D54E2CE5 )
+#define _DEC_WS_D54E2CE5_Edit_ mx::CStringDecoder::DecodeToWString( _T_D54E2CE5_Edit_, _LEN_D54E2CE5 )
+
+//  is longer than 65535 characters.
+
+#define _T_2EE44E1B__is_longer_than_65535_characters_ "\xA8\x37\x43\xBB\xFE\x38\xFC\x2E\x35\x3A\xE9\x42\xFA\xFC\x35\xA8\x04\x05\xD0\xC5\xFE\xAE\x2A\x38\x29\x3B\x2F\xF5\x0F\x2C\xFA\x41\xFE"
+#define _LEN_2EE44E1B 33
+#define _T_LEN_2EE44E1B__is_longer_than_65535_characters_ _T_2EE44E1B__is_longer_than_65535_characters_, _LEN_2EE44E1B
+#define _DEC_2EE44E1B__is_longer_than_65535_characters_( STR ) mx::CStringDecoder::Decode( _T_2EE44E1B__is_longer_than_65535_characters_, _LEN_2EE44E1B, STR )
+#define _DEC_S_2EE44E1B__is_longer_than_65535_characters_ mx::CStringDecoder::DecodeToString( _T_2EE44E1B__is_longer_than_65535_characters_, _LEN_2EE44E1B )
+#define _DEC_WS_2EE44E1B__is_longer_than_65535_characters_ mx::CStringDecoder::DecodeToWString( _T_2EE44E1B__is_longer_than_65535_characters_, _LEN_2EE44E1B )
+
+// Fixed versions must be one to four numbers from 0 to 65535 separated by dots (such as 1.4.3.0).
+
+#define _T_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__ "\xCE\x37\x48\x00\xF6\xE9\x04\x2C\x42\x3B\x32\x3D\x00\x0E\xE7\xF5\x43\x43\x0F\xB2\x2B\xF3\xE7\x3F\x36\x2E\xEE\x06\x0A\xE7\xEE\x3D\x45\x0D\xB2\x37\x03\x34\x32\x2D\x3B\x41\xB2\x01\x39\xF7\x3B\xF0\xCB\xB2\x3D\xFD\xE7\x06\xFD\xFE\x01\xC7\xBB\x3A\xED\x3E\x31\x0D\xF3\x3D\xF3\x2B\xF0\x2A\x42\xEE\xF6\x0A\x3B\xFB\xEE\xF8\x0E\x07\x2C\xF6\xE7\x31\x3B\xE9\xFF\xC0\xCF\xF5\xBB\xFC\x00\xC4\xC0"
+#define _LEN_0D8D2D69 95
+#define _T_LEN_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__ _T_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__, _LEN_0D8D2D69
+#define _DEC_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__( STR ) mx::CStringDecoder::Decode( _T_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__, _LEN_0D8D2D69, STR )
+#define _DEC_S_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__ mx::CStringDecoder::DecodeToString( _T_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__, _LEN_0D8D2D69 )
+#define _DEC_WS_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__ mx::CStringDecoder::DecodeToWString( _T_0D8D2D69_Fixed_versions_must_be_one_to_four_numbers_from_0_to_65535_separated_by_dots__such_as_1_4_3_0__, _LEN_0D8D2D69 )
+
+// The XML is not well formed: 
+
+#define _T_576C9F2F_The_XML_is_not_well_formed__ "\xDC\x36\x35\xBB\xEA\x16\xDA\xE7\x39\x3B\xE9\x3C\x01\x0F\xE7\xFF\x33\x3C\x07\xB2\x2F\xFD\x39\x3D\x2D\x2D\x08\xB2"
+#define _LEN_576C9F2F 28
+#define _T_LEN_576C9F2F_The_XML_is_not_well_formed__ _T_576C9F2F_The_XML_is_not_well_formed__, _LEN_576C9F2F
+#define _DEC_576C9F2F_The_XML_is_not_well_formed__( STR ) mx::CStringDecoder::Decode( _T_576C9F2F_The_XML_is_not_well_formed__, _LEN_576C9F2F, STR )
+#define _DEC_S_576C9F2F_The_XML_is_not_well_formed__ mx::CStringDecoder::DecodeToString( _T_576C9F2F_The_XML_is_not_well_formed__, _LEN_576C9F2F )
+#define _DEC_WS_576C9F2F_The_XML_is_not_well_formed__ mx::CStringDecoder::DecodeToWString( _T_576C9F2F_The_XML_is_not_well_formed__, _LEN_576C9F2F )
+
+// .  Fix it, or check the raw-edit box to stage it anyway.
+
+#define _T_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_ "\xB6\xEE\xF0\xE1\xFB\x41\xAE\x30\x44\xF4\xE9\x3D\x04\xBB\x2A\xF0\x33\x33\x06\xB2\x3D\xF6\x2C\xF0\x3A\x2A\x45\xBF\x00\x2B\xF1\x42\xF0\xFD\x01\x41\xAE\x3B\x3F\xE8\x3C\x42\xF3\x02\x2C\xA8\x37\x44\xBB\xF3\x37\x07\x3E\x31\x41\xF7"
+#define _LEN_A66D3D32 56
+#define _T_LEN_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_ _T_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_, _LEN_A66D3D32
+#define _DEC_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_( STR ) mx::CStringDecoder::Decode( _T_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_, _LEN_A66D3D32, STR )
+#define _DEC_S_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_ mx::CStringDecoder::DecodeToString( _T_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_, _LEN_A66D3D32 )
+#define _DEC_WS_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_ mx::CStringDecoder::DecodeToWString( _T_A66D3D32____Fix_it__or_check_the_raw_edit_box_to_stage_it_anyway_, _LEN_A66D3D32 )
+
+// Icon (.ico)
+
+#define _T_4C32D85F_Icon___ico_ "\xD1\x31\x3F\x09\xB2\xF1\xBC\x30\x33\x37\xF2"
+#define _LEN_4C32D85F 11
+#define _T_LEN_4C32D85F_Icon___ico_ _T_4C32D85F_Icon___ico_, _LEN_4C32D85F
+#define _DEC_4C32D85F_Icon___ico_( STR ) mx::CStringDecoder::Decode( _T_4C32D85F_Icon___ico_, _LEN_4C32D85F, STR )
+#define _DEC_S_4C32D85F_Icon___ico_ mx::CStringDecoder::DecodeToString( _T_4C32D85F_Icon___ico_, _LEN_4C32D85F )
+#define _DEC_WS_4C32D85F_Icon___ico_ mx::CStringDecoder::DecodeToWString( _T_4C32D85F_Icon___ico_, _LEN_4C32D85F )
+
+// Raw group payload (.bin)
+
+#define _T_6235FB90_Raw_group_payload___bin_ "\xDA\x2F\x47\xBB\xF9\x3B\xFD\x3C\x40\xE8\x39\x2F\x0B\x07\x36\xE9\x32\xF0\xC3\xC0\x2B\xF7\x35\xF9"
+#define _LEN_6235FB90 24
+#define _T_LEN_6235FB90_Raw_group_payload___bin_ _T_6235FB90_Raw_group_payload___bin_, _LEN_6235FB90
+#define _DEC_6235FB90_Raw_group_payload___bin_( STR ) mx::CStringDecoder::Decode( _T_6235FB90_Raw_group_payload___bin_, _LEN_6235FB90, STR )
+#define _DEC_S_6235FB90_Raw_group_payload___bin_ mx::CStringDecoder::DecodeToString( _T_6235FB90_Raw_group_payload___bin_, _LEN_6235FB90 )
+#define _DEC_WS_6235FB90_Raw_group_payload___bin_ mx::CStringDecoder::DecodeToWString( _T_6235FB90_Raw_group_payload___bin_, _LEN_6235FB90 )
+
+// Raw image payload (.bin)
+
+#define _T_6D2EE588_Raw_image_payload___bin_ "\xDA\x2F\x47\xBB\xFB\x36\xEF\x2E\x35\xE8\x39\x2F\x0B\x07\x36\xE9\x32\xF0\xC3\xC0\x2B\xF7\x35\xF9"
+#define _LEN_6D2EE588 24
+#define _T_LEN_6D2EE588_Raw_image_payload___bin_ _T_6D2EE588_Raw_image_payload___bin_, _LEN_6D2EE588
+#define _DEC_6D2EE588_Raw_image_payload___bin_( STR ) mx::CStringDecoder::Decode( _T_6D2EE588_Raw_image_payload___bin_, _LEN_6D2EE588, STR )
+#define _DEC_S_6D2EE588_Raw_image_payload___bin_ mx::CStringDecoder::DecodeToString( _T_6D2EE588_Raw_image_payload___bin_, _LEN_6D2EE588 )
+#define _DEC_WS_6D2EE588_Raw_image_payload___bin_ mx::CStringDecoder::DecodeToWString( _T_6D2EE588_Raw_image_payload___bin_, _LEN_6D2EE588 )
+
+// Cursor (.cur)
+
+#define _T_1BE41EDE_Cursor___cur_ "\xCB\x43\x42\x0E\x01\x3B\xAE\xEF\xFE\x2B\x3E\x40\xBB"
+#define _LEN_1BE41EDE 13
+#define _T_LEN_1BE41EDE_Cursor___cur_ _T_1BE41EDE_Cursor___cur_, _LEN_1BE41EDE
+#define _DEC_1BE41EDE_Cursor___cur_( STR ) mx::CStringDecoder::Decode( _T_1BE41EDE_Cursor___cur_, _LEN_1BE41EDE, STR )
+#define _DEC_S_1BE41EDE_Cursor___cur_ mx::CStringDecoder::DecodeToString( _T_1BE41EDE_Cursor___cur_, _LEN_1BE41EDE )
+#define _DEC_WS_1BE41EDE_Cursor___cur_ mx::CStringDecoder::DecodeToWString( _T_1BE41EDE_Cursor___cur_, _LEN_1BE41EDE )
+
+// .cur
+
+#define _T_C77BEFCB__cur "\xB6\x31\x45\x0D"
+#define _LEN_C77BEFCB 4
+#define _T_LEN_C77BEFCB__cur _T_C77BEFCB__cur, _LEN_C77BEFCB
+#define _DEC_C77BEFCB__cur( STR ) mx::CStringDecoder::Decode( _T_C77BEFCB__cur, _LEN_C77BEFCB, STR )
+#define _DEC_S_C77BEFCB__cur mx::CStringDecoder::DecodeToString( _T_C77BEFCB__cur, _LEN_C77BEFCB )
+#define _DEC_WS_C77BEFCB__cur mx::CStringDecoder::DecodeToWString( _T_C77BEFCB__cur, _LEN_C77BEFCB )
+
+// Raw cursor payload (.bin)
+
+#define _T_5D6C7A84_Raw_cursor_payload___bin_ "\xDA\x2F\x47\xBB\xF5\x3E\x00\x3A\x3F\x3A\xE9\x3E\xF3\x14\x33\xF7\x2F\x34\xBB\xBA\xF7\xF0\x30\x3E\xF1"
+#define _LEN_5D6C7A84 25
+#define _T_LEN_5D6C7A84_Raw_cursor_payload___bin_ _T_5D6C7A84_Raw_cursor_payload___bin_, _LEN_5D6C7A84
+#define _DEC_5D6C7A84_Raw_cursor_payload___bin_( STR ) mx::CStringDecoder::Decode( _T_5D6C7A84_Raw_cursor_payload___bin_, _LEN_5D6C7A84, STR )
+#define _DEC_S_5D6C7A84_Raw_cursor_payload___bin_ mx::CStringDecoder::DecodeToString( _T_5D6C7A84_Raw_cursor_payload___bin_, _LEN_5D6C7A84 )
+#define _DEC_WS_5D6C7A84_Raw_cursor_payload___bin_ mx::CStringDecoder::DecodeToWString( _T_5D6C7A84_Raw_cursor_payload___bin_, _LEN_5D6C7A84 )
+
+// Bitmap (.bmp)
+
+#define _T_0CEA37FE_Bitmap___bmp_ "\xCA\x37\x44\x08\xF3\x39\xAE\xEF\xFE\x2A\x36\x3E\xBB"
+#define _LEN_0CEA37FE 13
+#define _T_LEN_0CEA37FE_Bitmap___bmp_ _T_0CEA37FE_Bitmap___bmp_, _LEN_0CEA37FE
+#define _DEC_0CEA37FE_Bitmap___bmp_( STR ) mx::CStringDecoder::Decode( _T_0CEA37FE_Bitmap___bmp_, _LEN_0CEA37FE, STR )
+#define _DEC_S_0CEA37FE_Bitmap___bmp_ mx::CStringDecoder::DecodeToString( _T_0CEA37FE_Bitmap___bmp_, _LEN_0CEA37FE )
+#define _DEC_WS_0CEA37FE_Bitmap___bmp_ mx::CStringDecoder::DecodeToWString( _T_0CEA37FE_Bitmap___bmp_, _LEN_0CEA37FE )
+
+// Raw DIB (.bin)
+
+#define _T_A97B7B56_Raw_DIB___bin_ "\xDA\x2F\x47\xBB\xD6\x12\xD0\xE7\xF8\xF6\x2B\x37\x00\xC4"
+#define _LEN_A97B7B56 14
+#define _T_LEN_A97B7B56_Raw_DIB___bin_ _T_A97B7B56_Raw_DIB___bin_, _LEN_A97B7B56
+#define _DEC_A97B7B56_Raw_DIB___bin_( STR ) mx::CStringDecoder::Decode( _T_A97B7B56_Raw_DIB___bin_, _LEN_A97B7B56, STR )
+#define _DEC_S_A97B7B56_Raw_DIB___bin_ mx::CStringDecoder::DecodeToString( _T_A97B7B56_Raw_DIB___bin_, _LEN_A97B7B56 )
+#define _DEC_WS_A97B7B56_Raw_DIB___bin_ mx::CStringDecoder::DecodeToWString( _T_A97B7B56_Raw_DIB___bin_, _LEN_A97B7B56 )
+
+// CSV (.csv)
+
+#define _T_50D1B47D_CSV___csv_ "\xCB\x21\x26\xBB\xBA\xF7\xF1\x3A\x46\xF1"
+#define _LEN_50D1B47D 10
+#define _T_LEN_50D1B47D_CSV___csv_ _T_50D1B47D_CSV___csv_, _LEN_50D1B47D
+#define _DEC_50D1B47D_CSV___csv_( STR ) mx::CStringDecoder::Decode( _T_50D1B47D_CSV___csv_, _LEN_50D1B47D, STR )
+#define _DEC_S_50D1B47D_CSV___csv_ mx::CStringDecoder::DecodeToString( _T_50D1B47D_CSV___csv_, _LEN_50D1B47D )
+#define _DEC_WS_50D1B47D_CSV___csv_ mx::CStringDecoder::DecodeToWString( _T_50D1B47D_CSV___csv_, _LEN_50D1B47D )
+
+// .csv
+
+#define _T_964C8C54__csv "\xB6\x31\x43\x11"
+#define _LEN_964C8C54 4
+#define _T_LEN_964C8C54__csv _T_964C8C54__csv, _LEN_964C8C54
+#define _DEC_964C8C54__csv( STR ) mx::CStringDecoder::Decode( _T_964C8C54__csv, _LEN_964C8C54, STR )
+#define _DEC_S_964C8C54__csv mx::CStringDecoder::DecodeToString( _T_964C8C54__csv, _LEN_964C8C54 )
+#define _DEC_WS_964C8C54__csv mx::CStringDecoder::DecodeToWString( _T_964C8C54__csv, _LEN_964C8C54 )
+
+// Raw payload (.bin)
+
+#define _T_78DC3496_Raw_payload___bin_ "\xDA\x2F\x47\xBB\x02\x2A\x07\x33\x3F\x29\x2D\xEE\xBA\xC9\x29\xF1\x3C\xF9"
+#define _LEN_78DC3496 18
+#define _T_LEN_78DC3496_Raw_payload___bin_ _T_78DC3496_Raw_payload___bin_, _LEN_78DC3496
+#define _DEC_78DC3496_Raw_payload___bin_( STR ) mx::CStringDecoder::Decode( _T_78DC3496_Raw_payload___bin_, _LEN_78DC3496, STR )
+#define _DEC_S_78DC3496_Raw_payload___bin_ mx::CStringDecoder::DecodeToString( _T_78DC3496_Raw_payload___bin_, _LEN_78DC3496 )
+#define _DEC_WS_78DC3496_Raw_payload___bin_ mx::CStringDecoder::DecodeToWString( _T_78DC3496_Raw_payload___bin_, _LEN_78DC3496 )
+
+// Version report (.txt)
+
+#define _T_4BC2E360_Version_report___txt_ "\xDE\x33\x42\x0E\xFB\x38\xFC\xE7\x42\x2D\x39\x3D\x04\x0F\xE7\xB0\xFC\x44\x13\x06\xF2"
+#define _LEN_4BC2E360 21
+#define _T_LEN_4BC2E360_Version_report___txt_ _T_4BC2E360_Version_report___txt_, _LEN_4BC2E360
+#define _DEC_4BC2E360_Version_report___txt_( STR ) mx::CStringDecoder::Decode( _T_4BC2E360_Version_report___txt_, _LEN_4BC2E360, STR )
+#define _DEC_S_4BC2E360_Version_report___txt_ mx::CStringDecoder::DecodeToString( _T_4BC2E360_Version_report___txt_, _LEN_4BC2E360 )
+#define _DEC_WS_4BC2E360_Version_report___txt_ mx::CStringDecoder::DecodeToWString( _T_4BC2E360_Version_report___txt_, _LEN_4BC2E360 )
+
+// XML (.xml)
+
+#define _T_276BDE5D_XML___xml_ "\xE0\x1B\x1C\xBB\xBA\xF7\x06\x34\x3C\xF1"
+#define _LEN_276BDE5D 10
+#define _T_LEN_276BDE5D_XML___xml_ _T_276BDE5D_XML___xml_, _LEN_276BDE5D
+#define _DEC_276BDE5D_XML___xml_( STR ) mx::CStringDecoder::Decode( _T_276BDE5D_XML___xml_, _LEN_276BDE5D, STR )
+#define _DEC_S_276BDE5D_XML___xml_ mx::CStringDecoder::DecodeToString( _T_276BDE5D_XML___xml_, _LEN_276BDE5D )
+#define _DEC_WS_276BDE5D_XML___xml_ mx::CStringDecoder::DecodeToWString( _T_276BDE5D_XML___xml_, _LEN_276BDE5D )
+
+// , inferred)
+
+#define _T_62B929D0___inferred_ "\xB4\xEE\x39\x09\xF8\x2E\x00\x39\x35\x2C\xF2"
+#define _LEN_62B929D0 11
+#define _T_LEN_62B929D0___inferred_ _T_62B929D0___inferred_, _LEN_62B929D0
+#define _DEC_62B929D0___inferred_( STR ) mx::CStringDecoder::Decode( _T_62B929D0___inferred_, _LEN_62B929D0, STR )
+#define _DEC_S_62B929D0___inferred_ mx::CStringDecoder::DecodeToString( _T_62B929D0___inferred_, _LEN_62B929D0 )
+#define _DEC_WS_62B929D0___inferred_ mx::CStringDecoder::DecodeToWString( _T_62B929D0___inferred_, _LEN_62B929D0 )
+
+// resource
+
+#define _T_BC91F416_resource "\xFA\x33\x43\x0A\x07\x3B\xF1\x2C"
+#define _LEN_BC91F416 8
+#define _T_LEN_BC91F416_resource _T_BC91F416_resource, _LEN_BC91F416
+#define _DEC_BC91F416_resource( STR ) mx::CStringDecoder::Decode( _T_BC91F416_resource, _LEN_BC91F416, STR )
+#define _DEC_S_BC91F416_resource mx::CStringDecoder::DecodeToString( _T_BC91F416_resource, _LEN_BC91F416 )
+#define _DEC_WS_BC91F416_resource mx::CStringDecoder::DecodeToWString( _T_BC91F416_resource, _LEN_BC91F416 )
+
+// .  The pending changes stay in this document.
+
+#define _T_FCEAE4C0____The_pending_changes_stay_in_this_document_ "\xB6\xEE\xF0\xEF\xFA\x2E\xAE\x37\x35\x36\x2D\x37\x00\x02\xE7\xEB\x36\x31\x09\xF9\x2E\x01\xE7\x43\x3C\x2A\x47\xB2\x04\x35\xA8\x42\x38\x04\x05\xE9\xF2\x36\x33\x3D\x36\x33\x00\x0F\xF5"
+#define _LEN_FCEAE4C0 45
+#define _T_LEN_FCEAE4C0____The_pending_changes_stay_in_this_document_ _T_FCEAE4C0____The_pending_changes_stay_in_this_document_, _LEN_FCEAE4C0
+#define _DEC_FCEAE4C0____The_pending_changes_stay_in_this_document_( STR ) mx::CStringDecoder::Decode( _T_FCEAE4C0____The_pending_changes_stay_in_this_document_, _LEN_FCEAE4C0, STR )
+#define _DEC_S_FCEAE4C0____The_pending_changes_stay_in_this_document_ mx::CStringDecoder::DecodeToString( _T_FCEAE4C0____The_pending_changes_stay_in_this_document_, _LEN_FCEAE4C0 )
+#define _DEC_WS_FCEAE4C0____The_pending_changes_stay_in_this_document_ mx::CStringDecoder::DecodeToWString( _T_FCEAE4C0____The_pending_changes_stay_in_this_document_, _LEN_FCEAE4C0 )
+
+// The rebuilt copy was saved.  Open it in a new PE Works tab?
+
+#define _T_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_ "\xDC\x36\x35\xBB\x04\x2E\xF0\x3C\x39\x34\x3D\xEE\xF5\x0A\x37\x01\xEE\x47\xFC\x05\xE9\x01\x28\x46\x2D\x2D\xFC\xB2\xBB\x16\xF8\x33\x3E\xBB\xFB\x3D\xAE\x30\x3E\xE8\x2A\xEE\x00\x00\x3E\xA8\x1E\x15\xBB\xE9\x38\x00\x32\x43\xE8\x3D\x2F\xF4\xDA"
+#define _LEN_CB884DEC 59
+#define _T_LEN_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_ _T_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_, _LEN_CB884DEC
+#define _DEC_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_( STR ) mx::CStringDecoder::Decode( _T_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_, _LEN_CB884DEC, STR )
+#define _DEC_S_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_ mx::CStringDecoder::DecodeToString( _T_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_, _LEN_CB884DEC )
+#define _DEC_WS_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_ mx::CStringDecoder::DecodeToWString( _T_CB884DEC_The_rebuilt_copy_was_saved___Open_it_in_a_new_PE_Works_tab_, _LEN_CB884DEC )
+
+// Reso&urces
+
+#define _T_AD587B09_Reso_urces "\xDA\x33\x43\x0A\xB8\x3E\x00\x2A\x35\x3B"
+#define _LEN_AD587B09 10
+#define _T_LEN_AD587B09_Reso_urces _T_AD587B09_Reso_urces, _LEN_AD587B09
+#define _DEC_AD587B09_Reso_urces( STR ) mx::CStringDecoder::Decode( _T_AD587B09_Reso_urces, _LEN_AD587B09, STR )
+#define _DEC_S_AD587B09_Reso_urces mx::CStringDecoder::DecodeToString( _T_AD587B09_Reso_urces, _LEN_AD587B09 )
+#define _DEC_WS_AD587B09_Reso_urces mx::CStringDecoder::DecodeToWString( _T_AD587B09_Reso_urces, _LEN_AD587B09 )
+
