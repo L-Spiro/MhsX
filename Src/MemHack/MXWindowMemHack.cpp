@@ -1,9 +1,11 @@
 #include "MXWindowMemHack.h"
-#include "../Layouts/MXMainWindowLayout.h"
+
 #include "../Layouts/MXLayoutManager.h"
+#include "../Layouts/MXMainWindowLayout.h"
 #include "../MainWindow//MXMhsMainWindow.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+
 #include <Base/LSWBase.h>
 #include <StatusBar/LSWStatusBar.h>
 
@@ -31,6 +33,7 @@ namespace mx {
 		CMemHack::OpenedProcess();
 		if ( m_pmmwWindow ) {
 			UpdateWindowTitle();
+			m_pmmwWindow->UpdateEmulationView( true );
 			// Stops any search for a closed process.
 			m_pmmwWindow->UpdateReattachTimer();
 
@@ -143,6 +146,7 @@ namespace mx {
 		CMemHack::Detach( _bCallProcessDetach );
 		if ( m_pmmwWindow ) {
 			UpdateWindowTitle();
+			m_pmmwWindow->UpdateEmulationView( true );
 
 			if ( dwDetachedId != DWINVALID && m_pProcess.ProcId() != dwDetachedId ) {
 				CStatusBar * psbStatus = m_pmmwWindow->StatusBar();

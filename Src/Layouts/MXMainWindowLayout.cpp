@@ -1,4 +1,5 @@
 #include "MXMainWindowLayout.h"
+
 #include "../MemHack/MXMemHack.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../System/MXSystem.h"
@@ -186,6 +187,8 @@ namespace mx {
 		{ FALSE,		MX_MWMI_OPENPROCESS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_364A9A57_Open__Process, _LEN_364A9A57 ) },
 		{ FALSE,		MX_MWMI_OPENRECENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EA79B404_Open__Recent, _LEN_EA79B404 ) },
 		{ FALSE,		MX_MWMI_OPENFORDEBUG,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_33B4BD68_Open_for__Debug, _LEN_33B4BD68 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr },
+		{ FALSE,		MX_MWMI_EMULATION_VIEW,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_19755DCD_E_mulation_View, _LEN_19755DCD ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'E', MX_MWMI_EMULATION_VIEW } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_MWMI_OPENSAVEFILE,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_610CBCA6__Open_Save_File, _LEN_610CBCA6 ) },
 		{ FALSE,		MX_MWMI_SAVE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5CB36745__Save, _LEN_5CB36745 ) },

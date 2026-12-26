@@ -1,7 +1,7 @@
 #pragma once
 
+#include "../MemHack/MXEmulatedProcess.h"
 #include "../MXMhsX.h"
-#include "../MemHack/MXProcess.h"
 #include "MXCopyPasteManager.h"
 #include "MXHexEditorInterface.h"
 
@@ -128,8 +128,19 @@ namespace mx {
 		// Sets the target process.
 		bool								SetProcess( DWORD _dwId, CProcess::MX_OPEN_PROC_MODE _opmMode, DWORD _dwFlags );
 
-		// Gets the process object directly.
-		const CProcess &					Process() const { return m_pProcess; }
+		/**
+		 * Gets the process, through which its own memory or its emulated memory is used.
+		 *
+		 * \return Returns the process.
+		 **/
+		const CEmulatedProcess &			Process() const { return m_pProcess; }
+
+		/**
+		 * Gets the process, through which its own memory or its emulated memory is used.
+		 *
+		 * \return Returns the process.
+		 **/
+		CEmulatedProcess &					Process() { return m_pProcess; }
 
 		// Gets the text displayed in the tab.
 		virtual CSecureWString				TabString() const;
@@ -151,6 +162,51 @@ namespace mx {
 		 **/
 		static bool							WriteToProcess( CProcess &_pProcess, uint64_t _ui64Addr, const void * _pvSrc, size_t _sSize );
 
+		/**
+		 * Reads bytes from a process for display.  In emulation mode, the read stops at the end of the address space and which bytes the
+		 *	emulator supplied is kept.
+		 *
+		 * \param _epProcess The process.
+		 * \param _ui64Addr The address of the first byte.
+		 * \param _bDst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \param _ui64LastAddr Receives the address read, in emulation mode.
+		 * \param _vLastAvail Receives which bytes were supplied in emulation mode, and is cleared otherwise.
+		 * \return Returns false only if memory could not be allocated.
+		 **/
+		static bool							ReadFromProcess( const CEmulatedProcess &_epProcess, uint64_t _ui64Addr, CBuffer &_bDst, size_t _sSize, uint64_t &_ui64LastAddr, std::vector<uint8_t> &_vLastAvail );
+
+		/**
+		 * Gets which bytes of the last read of a process were supplied by its emulator.
+		 *
+		 * \param _epProcess The process.
+		 * \param _ui64Addr The address passed to the last read.
+		 * \param _sSize The size passed to the last read.
+		 * \param _ui64LastAddr The address of the last read.
+		 * \param _vLastAvail Which bytes of the last read were supplied.
+		 * \param _vAvail Receives 1 for each byte that was supplied and 0 for each that was not.
+		 * \return Returns true if _vAvail was filled (emulation mode, and the range matches the last read).
+		 **/
+		static bool							AvailabilityOf( const CEmulatedProcess &_epProcess, uint64_t _ui64Addr, size_t _sSize, uint64_t _ui64LastAddr, const std::vector<uint8_t> &_vLastAvail, std::vector<uint8_t> &_vAvail );
+
+		/**
+		 * Gets the text shown in a tab for a process.
+		 *
+		 * \param _epProcess The process.
+		 * \return Returns the name and ID of the process, and in emulation mode the active region.
+		 **/
+		static CSecureWString				ProcessTabString( const CEmulatedProcess &_epProcess );
+
+		/**
+		 * Determines whether a range of a process's memory can change by itself.
+		 *
+		 * \param _epProcess The process.
+		 * \param _ui64Start The first address.
+		 * \param _ui64Total The number of bytes.
+		 * \return Returns true if any writable memory (or, in emulation mode, any memory but ROM) is in the range.
+		 **/
+		static bool							RealTimeInRange( const CEmulatedProcess &_epProcess, uint64_t _ui64Start, uint64_t _ui64Total );
+
 		// Read from the given data stream.
 		virtual bool						Read( uint64_t _ui64Addr, CBuffer &_bDst, size_t _sSize ) const;
 
@@ -158,7 +214,7 @@ namespace mx {
 		virtual bool						OverwriteOnly() const { return true; }
 
 		// Is the process itself read-only (regardless of Read Only mode)?
-		virtual bool						SourceReadOnly() const { return !m_pProcess.Writeable(); }
+		virtual bool						SourceReadOnly() const { return m_pProcess.IsEmulated() ? !m_pProcess.CanWriteEmulatedMemory() : !m_pProcess.Writeable(); }
 
 		// Insert bytes at a given address.
 		virtual bool						Insert( uint64_t /*_ui64Addr*/, const CBuffer &/*_Src*/, uint64_t &/*_ui64Inserted*/ ) { return false; }
@@ -225,6 +281,45 @@ namespace mx {
 		 **/
 		static bool							GatherReadableRanges( const CProcess &_pProcess, uint64_t _ui64Start, uint64_t _ui64End, std::vector<std::pair<uint64_t, uint64_t>> &_vRanges );
 
+		/**
+		 * Gets which bytes of the last Read() were supplied by the emulator.
+		 *
+		 * \param _ui64Addr The address passed to the last Read().
+		 * \param _sSize The size passed to the last Read().
+		 * \param _vAvail Receives 1 for each byte that was supplied and 0 for each that was not.
+		 * \return Returns true if _vAvail was filled (emulation mode, and the range matches the last Read()).
+		 **/
+		virtual bool						Availability( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vAvail ) const override {
+			return AvailabilityOf( m_pProcess, _ui64Addr, _sSize, m_ui64LastAddr, m_vLastAvail, _vAvail );
+		}
+
+		/**
+		 * Gets the address shown for an address (its address in its region when every emulated region is shown).
+		 *
+		 * \param _ui64Addr The address.
+		 * \param _ui64Shown Receives the address to show.
+		 * \return Returns true if the address shown differs.
+		 **/
+		virtual bool						DisplayAddress( uint64_t _ui64Addr, uint64_t &_ui64Shown ) const override { return m_pProcess.DisplayAddress( _ui64Addr, _ui64Shown ); }
+
+		/**
+		 * Gets the largest address DisplayAddress() can return.
+		 *
+		 * \param _ui64Max Receives the largest address.
+		 * \return Returns true if DisplayAddress() is used.
+		 **/
+		virtual bool						DisplayAddressLimit( uint64_t &_ui64Max ) const override { return m_pProcess.DisplayAddressLimit( _ui64Max ); }
+
+		/**
+		 * Gets the addresses at which emulated regions start when every region is shown.
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vStarts Receives the addresses.
+		 * \return Returns true if every region is shown.
+		 **/
+		virtual bool						SegmentStarts( uint64_t _ui64Start, uint64_t _ui64End, std::vector<uint64_t> &_vStarts ) const override { return m_pProcess.SegmentStarts( _ui64Start, _ui64End, _vStarts ); }
+
 		// Begins an Undo sequence.  Call before making multiple overwrite operations in a row.
 		virtual bool						BeginUndo() { return m_puUndo.BeginUndo(); }
 
@@ -232,10 +327,10 @@ namespace mx {
 		virtual bool						EndUndo() { return m_puUndo.EndUndo(); }
 
 		// Determines if there are items to undo.
-		virtual bool						HasUndo() const { return m_puUndo.HasUndo(); };
+		virtual bool						HasUndo() const { return m_ui64UndoLayout == m_pProcess.EmulatorLayout() && m_puUndo.HasUndo(); };
 
 		// Determines if there are items to redo.
-		virtual bool						HasRedo() const { return m_puUndo.HasRedo(); };
+		virtual bool						HasRedo() const { return m_ui64UndoLayout == m_pProcess.EmulatorLayout() && m_puUndo.HasRedo(); };
 
 		// Performs an Undo operation.
 		virtual bool						Undo( CSecureWString &_swsStatus );
@@ -247,11 +342,26 @@ namespace mx {
 	protected :
 		// == Members.
 		// The target process.
-		CProcess							m_pProcess;
+		CEmulatedProcess					m_pProcess;
 		/** The bytes captured by Copy() for each internal clipboard slot (slot 0 goes straight to the Windows clipboard). */
 		CCopyCapture						m_ccClipBoards[CCopyPasteManager::TotalClipboards];
 		/** The Undo/Redo stack of the edits made to the process's memory. */
 		CProcessUndo						m_puUndo;
+		/** The layout of the address space the Undo/Redo stack belongs to (switching to or from emulated memory changes it). */
+		uint64_t							m_ui64UndoLayout = 0;
+		/** The address of the last Read(). */
+		mutable uint64_t					m_ui64LastAddr = 0;
+		/** Which bytes of the last Read() were supplied by the emulator (emulation mode only). */
+		mutable std::vector<uint8_t>		m_vLastAvail;
+
+
+		// == Functions.
+		/**
+		 * Discards the Undo/Redo stack if the layout of the address space changed since it was made.
+		 *
+		 * \return Returns true if the stack belongs to the current layout.
+		 **/
+		bool								CheckUndoLayout();
 		
 	};
 

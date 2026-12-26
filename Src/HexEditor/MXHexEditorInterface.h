@@ -41,8 +41,7 @@ namespace mx {
 			MX_HET_NONE,
 			MX_HET_FILE,
 			MX_HET_PROCESS,
-			MX_HET_CUR_PROCESS,
-			MX_HET_EMULATOR
+			MX_HET_CUR_PROCESS
 		};
 
 		// Undo operations.

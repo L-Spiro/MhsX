@@ -1,4 +1,5 @@
 #include "MXSearcher.h"
+
 #include "../RamBuffer/MXRamBuffer.h"
 #include "../RegEx/MXOnigurumaRegex.h"
 #include "../RegEx/MXOnigurumaRegion.h"
@@ -9,9 +10,10 @@
 #include "MXSearchResultLocker.h"
 #include "MXSearchResultRef.h"
 
+#include <Expressions/LSWExpression.h>
+
 #include <algorithm>
 #include <memory>
-#include <Expressions/LSWExpression.h>
 
 
 //#define MX_SINGLE_THREAD_SEARCH
@@ -63,7 +65,7 @@ namespace mx {
 				if ( mbiInfo.State & MEM_FREE ) { continue; }
 				if ( mbiInfo.State & MEM_RESERVE ) { continue; }
 				if ( mbiInfo.Protect & PAGE_NOACCESS ) { continue; }
-				if ( !(_dwRegionMask & mbiInfo.Type) ) { continue; }
+				if ( !(_dwRegionMask & mbiInfo.Type) && !m_ppProcess->IsEmulated() ) { continue; }
 			}
 
 			// Add the current chunk in separate chunks, each a maximum of _ui64MaxLen bytes.

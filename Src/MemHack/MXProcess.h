@@ -1,6 +1,7 @@
 #pragma once
-#include "../MXMhsX.h"
+#include "../Emulator/MXEmulatorSession.h"
 #include "../IO/MXInOutInterface.h"
+#include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
 #include "../Utilities/MXUtilities.h"
 
@@ -8,8 +9,8 @@
 #include <Helpers/LSWHelpers.h>
 #include <Threads/LSWThread.h.>
 
-#include <set>
 #include <map>
+#include <set>
 
 using namespace lsw;
 
@@ -31,6 +32,20 @@ namespace mx {
 										//	PROCESS_CREATE_THREAD | PROCESS_VM_READ | PROCESS_VM_WRITE |
 										//	PROCESS_VM_OPERATION | PROCESS_QUERY_INFORMATION | PROCESS_SUSPEND_RESUME
 			MX_OPM_FIXED,				// Opens the process using flags specified by the user.
+		};
+
+		/** The state of the attachment to an emulator. */
+		enum MX_EMULATOR_STATE : uint8_t {
+			MX_ES_NONE,																	/**< Not attached to an emulator (an ordinary process). */
+			MX_ES_READY,																/**< Attached and responding. */
+			MX_ES_NOT_RESPONDING,														/**< A call did not return in time (and may still be running). */
+			MX_ES_FAILED,																/**< Calls could not be made. */
+			MX_ES_EXITED,																/**< The emulator has exited. */
+		};
+
+		/** Values of ActiveRegion(). */
+		enum MX_REGIONS : int32_t {
+			MX_ALL_REGIONS				= -1,											/**< Every region, one after the other. */
 		};
 
 
@@ -324,6 +339,242 @@ namespace mx {
 		// Gets the chunks that overlap the given range of addresses.  Call within try/catch.
 		virtual std::vector<uint64_t>	GetChunks( uint64_t _ui64StartAddress, uint64_t _ui64EndAddress );
 
+		// == Functions (emulation).
+		/**
+		 * Determines whether the process exports the MHS X emulator interface (ReadEmulatedMemory() at least).
+		 *
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					IsEmulator() const { return false; }
+
+		/**
+		 * Determines whether reads, writes, and queries go to the emulated memory rather than to the process's own memory.
+		 *
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					IsEmulated() const { return false; }
+
+		/**
+		 * Switches between the process's own memory and its emulated memory.
+		 *
+		 * \param _bEmulated True for the emulated memory.
+		 * \param _pswsError Receives the reason on failure, if not nullptr.
+		 * \return Returns true if the process now uses the requested memory.  An ordinary process can only use its own memory.
+		 **/
+		virtual bool					SetEmulated( bool _bEmulated, CSecureWString * _pswsError = nullptr );
+
+		/**
+		 * Gets the state of the attachment to the emulator.
+		 *
+		 * \return Returns MX_ES_NONE for an ordinary process.
+		 **/
+		virtual MX_EMULATOR_STATE		EmulatorState() const { return MX_ES_NONE; }
+
+		/**
+		 * Gets a counter that changes whenever the layout of the address space changes (mode, active region, or the emulator's regions).
+		 *
+		 * \return Returns 0 for an ordinary process.
+		 **/
+		virtual uint64_t				EmulatorLayout() const { return 0; }
+
+		/**
+		 * Checks whether the emulator's regions changed and updates the layout if so.
+		 *
+		 * \param _bForce If true, everything is discovered again and applied immediately.
+		 * \return Returns true if the layout changed.  Returns false for an ordinary process.
+		 **/
+		virtual bool					RefreshEmulator( bool /*_bForce*/ = false ) { return false; }
+
+		/**
+		 * Gets the region mapped into the address space, or MX_ALL_REGIONS when every region is mapped one after the other.
+		 *
+		 * \return Returns MX_ALL_REGIONS for an ordinary process.
+		 **/
+		virtual int32_t					ActiveRegion() const { return MX_ALL_REGIONS; }
+
+		/**
+		 * Selects the region mapped into the address space, or MX_ALL_REGIONS for every region one after the other.
+		 *
+		 * \param _i32Region The region or MX_ALL_REGIONS.
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					SetActiveRegion( int32_t /*_i32Region*/ ) { return false; }
+
+		/**
+		 * Gets every region of the emulator.
+		 *
+		 * \return Returns no regions for an ordinary process.
+		 **/
+		virtual std::vector<CEmulatorSession::MX_REGION>
+										EmulatedRegions() const { return std::vector<CEmulatorSession::MX_REGION>(); }
+
+		/**
+		 * Sets the range of a region whose range the emulator does not supply.
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64First The first address.
+		 * \param _ui64Last The last address (inclusive).
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					SetEmulatedRegionRange( uint32_t /*_ui32Region*/, uint64_t /*_ui64First*/, uint64_t /*_ui64Last*/ ) { return false; }
+
+		/**
+		 * Determines whether emulated memory can be written (WriteEmulatedMemory() is exported).
+		 *
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					CanWriteEmulatedMemory() const { return false; }
+
+		/**
+		 * Determines whether a call into the emulator failed during the last read.
+		 *
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					EmulatorReadFailed() const { return false; }
+
+		/**
+		 * Gets the number of the emulator's regions (TotalMemoryRegions()).
+		 *
+		 * \return Returns 1, the interface's default, for an ordinary process.
+		 **/
+		virtual uint32_t				TotalMemoryRegions() const { return 1; }
+
+		/**
+		 * Gets the inclusive bounds of a region (GetEmulatedMemoryRange()).
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64First Receives the first address.
+		 * \param _ui64Last Receives the last address.
+		 * \return Returns false (bounds unknown) for an ordinary process.
+		 **/
+		virtual bool					GetEmulatedMemoryRange( uint32_t /*_ui32Region*/, uint64_t &/*_ui64First*/, uint64_t &/*_ui64Last*/ ) const { return false; }
+
+		/**
+		 * Gets the name of a region (GetEmulatedMemoryRegionName()).
+		 *
+		 * \param _ui32Region The region.
+		 * \return Returns an empty string (no name) for an ordinary process.
+		 **/
+		virtual CSecureWString			GetEmulatedMemoryRegionName( uint32_t /*_ui32Region*/ ) const { return CSecureWString(); }
+
+		/**
+		 * Gets the capabilities of a region (GetEmulatedMemoryRegionFlags()).
+		 *
+		 * \param _ui32Region The region.
+		 * \return Returns 0 (unknown) for an ordinary process.
+		 **/
+		virtual uint32_t				GetEmulatedMemoryRegionFlags( uint32_t /*_ui32Region*/ ) const { return 0; }
+
+		/**
+		 * Gets the bits in one native address unit of a region (GetEmulatedMemoryAddressUnitBits()).
+		 *
+		 * \param _ui32Region The region.
+		 * \return Returns 8, the interface's default, for an ordinary process.
+		 **/
+		virtual uint32_t				GetEmulatedMemoryAddressUnitBits( uint32_t /*_ui32Region*/ ) const { return 8; }
+
+		/**
+		 * Reads emulated memory (ReadEmulatedMemory()).
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64Address The first address.
+		 * \param _ui64Total The number of bytes.
+		 * \param _pvDst Receives the bytes.
+		 * \return Returns the number of bytes read from the start.  Returns 0 for an ordinary process.
+		 **/
+		virtual uint64_t				ReadEmulatedMemory( uint32_t /*_ui32Region*/, uint64_t /*_ui64Address*/, uint64_t /*_ui64Total*/, void * /*_pvDst*/ ) const { return 0; }
+
+		/**
+		 * Writes emulated memory (WriteEmulatedMemory()).
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64Address The first address.
+		 * \param _ui64Total The number of bytes.
+		 * \param _pvSrc The bytes.
+		 * \return Returns the number of bytes written from the start.  Returns 0 for an ordinary process.
+		 **/
+		virtual uint64_t				WriteEmulatedMemory( uint32_t /*_ui32Region*/, uint64_t /*_ui64Address*/, uint64_t /*_ui64Total*/, const void * /*_pvSrc*/ ) { return 0; }
+
+		/**
+		 * Gets the size of the address space shown by viewers (the highest application address of an ordinary process).
+		 *
+		 * \return Returns the size of the address space.
+		 **/
+		virtual uint64_t				AddressSpaceSize() const;
+
+		/**
+		 * Gets the address viewers start at.
+		 *
+		 * \return Returns the base of the main module for an ordinary process.
+		 **/
+		virtual uint64_t				DefaultAddress() const;
+
+		/**
+		 * Reads bytes for display, page by page, noting which bytes could be read.  Bytes that cannot be read are 0xFF.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives _sSize bytes.
+		 * \param _sSize The number of bytes.
+		 * \param _pui8Avail If not nullptr, receives _sSize values: 1 for each byte that was read and 0 for each that was not.
+		 * \return Returns false if a call into the emulator failed.
+		 **/
+		virtual bool					ReadWithAvailability( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize, uint8_t * _pui8Avail ) const;
+
+		/**
+		 * Finds the region and region address of an address of the address space.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui32Region Receives the region.
+		 * \param _ui64RegionAddress Receives the address in the region.
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					LocateAddress( uint64_t /*_ui64Address*/, uint32_t &/*_ui32Region*/, uint64_t &/*_ui64RegionAddress*/ ) const { return false; }
+
+		/**
+		 * Gets the address in the address space of an address of a region.
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64RegionAddress The address in the region.
+		 * \param _ui64Address Receives the address.
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					AddressOf( uint32_t /*_ui32Region*/, uint64_t /*_ui64RegionAddress*/, uint64_t &/*_ui64Address*/ ) const { return false; }
+
+		/**
+		 * Describes an address of the address space (its region and region address).
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns an empty string for an ordinary process.
+		 **/
+		virtual CSecureWString			DescribeAddress( uint64_t /*_ui64Address*/ ) const { return CSecureWString(); }
+
+		/**
+		 * Gets the address shown for an address of the address space when they differ (every region one after the other).
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui64Shown Receives the address to show.
+		 * \return Returns false (the address is shown as it is) for an ordinary process.
+		 **/
+		virtual bool					DisplayAddress( uint64_t /*_ui64Address*/, uint64_t &/*_ui64Shown*/ ) const { return false; }
+
+		/**
+		 * Gets the largest address DisplayAddress() can return.
+		 *
+		 * \param _ui64Max Receives the largest address.
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					DisplayAddressLimit( uint64_t &/*_ui64Max*/ ) const { return false; }
+
+		/**
+		 * Gets the addresses at which regions start when every region is mapped one after the other.
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vStarts Receives the addresses in [_ui64Start, _ui64End) at which a region (other than the first) starts.
+		 * \return Returns false for an ordinary process.
+		 **/
+		virtual bool					SegmentStarts( uint64_t /*_ui64Start*/, uint64_t /*_ui64End*/, std::vector<uint64_t> &/*_vStarts*/ ) const { return false; }
+
 		// Resets all assocations with the current process.
 		virtual void					Reset();
 
@@ -351,7 +602,7 @@ namespace mx {
 		 */
 		inline MODULEENTRY32W			FindModuleForAddress( uint64_t _ui64Addr ) const {
 			LSW_ENT_CRIT( m_csCrit );
-			if MX_UNLIKELY( m_dwId == DWINVALID ) { return { .dwSize = 0 }; }
+			if MX_UNLIKELY( m_dwId == DWINVALID || IsEmulated() ) { return { .dwSize = 0 }; }
 			if MX_UNLIKELY( !m_mModuleCache.size() ) {
 				m_mModuleCache = GetStaticAddressRangesByPid( m_dwId );
 			}
@@ -363,7 +614,7 @@ namespace mx {
 		// Determines if an address is part of a module in the target process.
 		inline bool						AddressIsInModule( uint64_t _ui64Addr ) const {
 			LSW_ENT_CRIT( m_csCrit );
-			if MX_UNLIKELY( m_dwId == DWINVALID ) { return false; }
+			if MX_UNLIKELY( m_dwId == DWINVALID || IsEmulated() ) { return false; }
 			if MX_UNLIKELY( !m_mModuleCache.size() ) {
 				m_mModuleCache = GetStaticAddressRangesByPid( m_dwId );
 			}

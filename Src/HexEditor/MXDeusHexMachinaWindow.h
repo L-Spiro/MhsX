@@ -1,25 +1,24 @@
 #pragma once
 
-#include "../MXMhsX.h"
+#include "../ExpEval/MXExpEvalWindow.h"
 #include "../Layouts/MXDeuHexMachinaWindowLayout.h"
 #include "../Layouts/MXEditBytesLayout.h"
-#include "../ExpEval/MXExpEvalWindow.h"
 #include "../Layouts/MXExportHexLayout.h"
 #include "../Layouts/MXFindLayout.h"
 #include "../Layouts/MXFindStringsLayout.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXNumberInputLayout.h"
-#include "../Strings/MXStringDecoder.h"
+#include "../MXMhsX.h"
 #include "../Options/MXUiState.h"
+#include "../Strings/MXStringDecoder.h"
 #include "MXAddressColors.h"
 #include "MXBookmarks.h"
 #include "MXBookmarksWindow.h"
+#include "MXEmulatorBar.h"
 #include "MXFindResults.h"
 #include "MXFindResultsWindow.h"
-#include "MXEmulatorBar.h"
 #include "MXHexEditorControl.h"
 #include "MXHexEditorControlHost.h"
-#include "MXHexEditorEmulator.h"
 #include "MXHexEditorInterface.h"
 #include "MXInspector.h"
 #include "MXInspectorWindow.h"
@@ -428,6 +427,11 @@ namespace mx {
 
 		// Handles opening a process via the Open Process dialog (returns true if a process was actually opened).
 		bool										OpenProcess();
+
+		/**
+		 * Makes every tab follow the emulation mode of its process (called when the mode of MHS X's process changes elsewhere).
+		 **/
+		void										EmulationChanged();
 
 		// Handles opening the current process (opens the Open Process dialog if necessary) (returns true if a process was actually opened).
 		bool										OpenCurProcess( uint64_t _ui64StartAddress = UINT64_MAX );
@@ -1224,14 +1228,14 @@ namespace mx {
 			std::shared_ptr<CAddressColors>			spColors;
 			/** The bookmarks of the tab. */
 			std::vector<CBookmarks::MX_BOOKMARK>	vBookmarks;
-			/** The view not shown: the emulated memory of a process while its own memory is shown, and the other way around. */
-			std::shared_ptr<CHexEditorInterface>	spOtherInterface;
-			/** The colors of the view not shown. */
+			/** The colors of the memory not shown: the emulated memory of a process while its own memory is shown, and the other way around. */
 			std::shared_ptr<CAddressColors>			spOtherColors;
-			/** The bookmarks of the view not shown. */
+			/** The bookmarks of the memory not shown. */
 			std::vector<CBookmarks::MX_BOOKMARK>	vOtherBookmarks;
-			/** Whether the tab's process is an emulator: -1 if not yet checked, 0 if not, 1 if so. */
-			int8_t									i8IsEmulator = -1;
+			/** True if the control was last given the process's emulated memory. */
+			bool									bEmulatedView = false;
+			/** The layout of the emulated memory when the control was last given it. */
+			uint64_t								ui64Layout = 0;
 		};
 
 
@@ -1371,12 +1375,20 @@ namespace mx {
 		void										UpdateTabText( size_t _sIdx );
 
 		/**
-		 * Gets the emulated memory shown by a tab.
+		 * Gets the process shown by a tab, through which its own memory or its emulated memory is shown.
 		 *
 		 * \param _sIdx The tab.
-		 * \return Returns the emulated memory, or nullptr if the tab does not show emulated memory.
+		 * \return Returns the process, or nullptr if the tab does not show a process.
 		 **/
-		std::shared_ptr<CHexEditorEmulator>			TabEmulator( size_t _sIdx );
+		CEmulatedProcess *							TabProcess( size_t _sIdx );
+
+		/**
+		 * Determines whether a tab shows emulated memory.
+		 *
+		 * \param _sIdx The tab.
+		 * \return Returns true if the tab's process is in emulation mode.
+		 **/
+		bool										TabIsEmulated( size_t _sIdx );
 
 		/**
 		 * Gets the ID of the process shown by a tab.
@@ -1387,7 +1399,8 @@ namespace mx {
 		DWORD										TabProcessId( size_t _sIdx );
 
 		/**
-		 * Switches a tab between a process's own memory and its emulated memory, attaching to the emulator the first time.
+		 * Switches a tab between a process's own memory and its emulated memory.  Tabs that show the current process use the setting of all
+		 *	of MHS X, so switching one of them switches MHS X.
 		 *
 		 * \param _sIdx The tab.
 		 * \return Returns true if the tab was switched.
@@ -1395,11 +1408,21 @@ namespace mx {
 		bool										ToggleEmulatedMemory( size_t _sIdx );
 
 		/**
-		 * Exchanges a tab's view with the view not shown.
+		 * Updates the tabs that show a process after its emulation mode, region, or layout changed, and tells MHS X if the process is its own.
+		 *
+		 * \param _pepProcess The process.
+		 * \param _bKeepPosition If true, the caret and scroll position are kept when only the layout changed.
+		 **/
+		void										ProcessEmulationChanged( CEmulatedProcess * _pepProcess, bool _bKeepPosition );
+
+		/**
+		 * Makes a tab show what its process now reads: swaps in the bookmarks and colors of the other memory when the emulation mode changed,
+		 *	or reloads the view when the layout of the emulated memory changed.
 		 *
 		 * \param _sIdx The tab.
+		 * \param _bKeepPosition If true, the caret and scroll position are kept when only the layout changed.
 		 **/
-		void										SwapTabView( size_t _sIdx );
+		void										SyncTabEmulation( size_t _sIdx, bool _bKeepPosition );
 
 		/**
 		 * Shows, hides, and updates the emulator band for the current tab.
@@ -1421,7 +1444,7 @@ namespace mx {
 		void										EmulatorAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
-		 * Makes a tab's control show its emulated memory again after the view or layout changed, discarding what depends on offsets.
+		 * Makes a tab's control show its emulated memory again after the region or layout changed, discarding what depends on addresses.
 		 *
 		 * \param _sIdx The tab.
 		 * \param _bKeepPosition If true, the caret and scroll position are kept; otherwise the view starts at the top.

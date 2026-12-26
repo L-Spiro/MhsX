@@ -475,6 +475,9 @@
     <ClCompile Include="Src\Options\MXOptionsPageOpenProc.cpp">
       <Filter>Source Files\Options</Filter>
     </ClCompile>
+    <ClCompile Include="Src\MemHack\MXEmulatedProcess.cpp">
+      <Filter>Source Files\MemHack</Filter>
+    </ClCompile>
     <ClCompile Include="Src\MemHack\MXProcess.cpp">
       <Filter>Source Files\MemHack</Filter>
     </ClCompile>
@@ -934,9 +937,6 @@
     <ClCompile Include="Src\Emulator\MXEmulatorSession.cpp">
       <Filter>Source Files\Emulator</Filter>
     </ClCompile>
-    <ClCompile Include="Src\HexEditor\MXHexEditorEmulator.cpp">
-      <Filter>Source Files\HexEditor</Filter>
-    </ClCompile>
     <ClCompile Include="Src\HexEditor\MXEmulatorBar.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
@@ -1222,6 +1222,9 @@
     </ClInclude>
     <ClInclude Include="Src\Options\MXOptionsPageOpenProc.h">
       <Filter>Header Files\Options</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\MemHack\MXEmulatedProcess.h">
+      <Filter>Header Files\MemHack</Filter>
     </ClInclude>
     <ClInclude Include="Src\MemHack\MXProcess.h">
       <Filter>Header Files\MemHack</Filter>
@@ -1612,9 +1615,6 @@
     </ClInclude>
     <ClInclude Include="Src\Emulator\MXEmulatorSession.h">
       <Filter>Header Files\Emulator</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\HexEditor\MXHexEditorEmulator.h">
-      <Filter>Header Files\HexEditor</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXEmulatorBar.h">
       <Filter>Header Files\HexEditor</Filter>

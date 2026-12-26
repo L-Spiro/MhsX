@@ -1,30 +1,32 @@
 ﻿#include "MXMhsMainWindow.h"
+
+#include "../HexEditor/MXCopyPasteManager.h"
 #include "../Layouts/MXAddFoundAddressWindowLayout.h"
 #include "../Layouts/MXConverterLayout.h"
+#include "../Layouts/MXDeuHexMachinaWindowLayout.h"
 #include "../Layouts/MXExpressionEvaluatorLayout.h"
 #include "../Layouts/MXFloatingPointStudioLayout.h"
 #include "../Layouts/MXFoundAddressEditLayout.h"
 #include "../Layouts/MXFoundAddressLayout.h"
-#include "../Layouts/MXDeuHexMachinaWindowLayout.h"
 #include "../Layouts/MXLayoutMacros.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXMoveAddressesWindowLayout.h"
 #include "../Layouts/MXNewDataTypeSearchLayout.h"
 #include "../Layouts/MXNewExpressionSearchLayout.h"
 #include "../Layouts/MXNewPointerSearchLayout.h"
-#include "../Layouts/MXSearchBackupWaitLayout.h"
 #include "../Layouts/MXNewStringSearchLayout.h"
 #include "../Layouts/MXOpenProcessLayout.h"
 #include "../Layouts/MXOptionsLayout.h"
 #include "../Layouts/MXPeWorksLayout.h"
+#include "../Layouts/MXSearchBackupWaitLayout.h"
 #include "../Layouts/MXSearchProgressLayout.h"
 #include "../Layouts/MXStandardSubsearchLayout.h"
 #include "../Layouts/MXStringTheoryLayout.h"
 #include "../Layouts/MXUiIds.h"
-#include "../HexEditor/MXCopyPasteManager.h"
 //#include "../Search/MXNewDataTypeSearchWindow.h"
 #include "../System/MXSystem.h"
 #include "../Utilities/MXUtilities.h"
+
 #include <Base/LSWBase.h>
 #include <MultiSplitter/LSWMultiSplitter.h>
 #include <Rebar/LSWRebar.h>
@@ -204,6 +206,14 @@ namespace mx {
 	   ::MoveWindow( plvRebar->Wnd(), 0, 0, rRebarRect.Width(), plvRebar->WindowRect( this ).Height(), FALSE );
 
 		plvRebar->UpdateRects();
+
+		m_pebEmulatorBar = new( std::nothrow ) CEmulatorBar( CPeControl::ChildLayout( Layout::MX_MWI_EMULATOR_BAR, WS_CLIPCHILDREN ), this );
+		if ( m_pebEmulatorBar && m_pebEmulatorBar->Wnd() ) {
+			::ShowWindow( m_pebEmulatorBar->Wnd(), SW_HIDE );
+			m_pebEmulatorBar->SetOnAction( [this]( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+				EmulatorAction( _ui32Action, _ui64Value, _ui64Size );
+			} );
+		}
 		
 
 		// ==== STATUS BAR ==== //
@@ -390,6 +400,10 @@ namespace mx {
 				ShowFoundAddress();
 				ShowExpEval();
 				ShowConverter();
+				break;
+			}
+			case Layout::MX_MWMI_EMULATION_VIEW : {
+				ToggleEmulationView();
 				break;
 			}
 			case Layout::MX_MWMI_ADDENTRY : {
@@ -628,7 +642,132 @@ namespace mx {
 			LSW_RECT rStatus = psbStatus->ClientRect( this );
 			rTemp.bottom -= rStatus.Height();
 		}
+		if ( m_pebEmulatorBar && pwChild != m_pebEmulatorBar && m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN ) {
+			rTemp.top += m_pebEmulatorBar->PreferredHeight();
+		}
 		return rTemp;
+	}
+
+	/**
+	 * Switches MHS X between the process's own memory and its emulated memory (Emulation View).  Searches, the main list, and the
+	 *	Current Process view of Deus Hex Machina all follow this setting.
+	 *
+	 * \return Returns true if the setting was switched.
+	 **/
+	bool CMhsMainWindow::ToggleEmulationView() {
+		if ( !m_pmhMemHack ) { return false; }
+		CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+		const bool bToEmulated = !epProcess.IsEmulated();
+		if ( bToEmulated && !epProcess.ProcIsOpened() ) {
+			lsw::CBase::MessageBoxError( Wnd(), _DEC_WS_567B4BA4_Open_a_process_to_view_its_emulated_memory_.c_str(), _DEC_WS_201878F1_Emulated_Memory.c_str() );
+			UpdateEmulationView( false );
+			return false;
+		}
+		CSecureWString swsError;
+		bool bSwitched = false;
+		{
+			HCURSOR hOld = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
+			bSwitched = epProcess.SetEmulated( bToEmulated, &swsError );
+			::SetCursor( hOld );
+		}
+		if ( !bSwitched ) {
+			lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), _DEC_WS_201878F1_Emulated_Memory.c_str() );
+			UpdateEmulationView( false );
+			return false;
+		}
+		UpdateEmulationView( true );
+		CStatusBar * psbStatus = StatusBar();
+		if ( psbStatus ) {
+			const CSecureWString swsText = bToEmulated ? _DEC_WS_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ :
+				_DEC_WS_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_;
+			psbStatus->SetTextW( 0, 0, swsText.c_str() );
+		}
+		return true;
+	}
+
+	/**
+	 * Updates the Emulation band and the Emulation View check after the emulation mode, region, or layout of MHS X's process changed.
+	 *
+	 * \param _bNotifyHexEditor If true, Deus Hex Machina is told to update its Current Process views too.
+	 **/
+	void CMhsMainWindow::UpdateEmulationView( bool _bNotifyHexEditor ) {
+		if ( m_pebEmulatorBar && m_pebEmulatorBar->Wnd() && m_pmhMemHack ) {
+			const bool bWasShown = m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN;
+			try {
+				CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+				if ( epProcess.IsEmulated() ) { m_pebEmulatorBar->ShowEmulated( &epProcess ); }
+				else if ( epProcess.ProcIsOpened() && epProcess.IsEmulator() ) {
+					std::filesystem::path pPath = std::wstring( epProcess.QueryProcessImageName( 0 ) );
+					m_pebEmulatorBar->ShowOffer( CSecureWString( pPath.filename().wstring() ) );
+				}
+				else { m_pebEmulatorBar->HideBar(); }
+			}
+			catch ( ... ) { m_pebEmulatorBar->HideBar(); }
+			const bool bShown = m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN;
+			if ( bShown != bWasShown ) {
+				::ShowWindow( m_pebEmulatorBar->Wnd(), bShown ? SW_SHOWNA : SW_HIDE );
+				ForceSizeUpdate();
+			}
+			else if ( bShown ) { PlaceEmulatorBar(); }
+		}
+		UpdateWindowChecks();
+		if ( _bNotifyHexEditor && m_pdhmwDeusHexMachinaWindow ) { m_pdhmwDeusHexMachinaWindow->EmulationChanged(); }
+		auto * plvList = MainTreeView();
+		if ( plvList ) { ::InvalidateRect( plvList->Wnd(), NULL, FALSE ); }
+	}
+
+	/**
+	 * Positions the Emulation band below the rebar.
+	 **/
+	void CMhsMainWindow::PlaceEmulatorBar() {
+		if ( !m_pebEmulatorBar || !m_pebEmulatorBar->Wnd() ) { return; }
+		LSW_RECT rClient = ClientRect( this );
+		const CRebar * plvRebar = static_cast<const CRebar *>(FindChild( Layout::MX_MWI_REBAR0 ));
+		const int iTop = plvRebar ? int( plvRebar->ClientRect( this ).Height() ) : 0;
+		const bool bShown = m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN;
+		::SetWindowPos( m_pebEmulatorBar->Wnd(), NULL, 0, iTop, int( rClient.Width() ), bShown ? m_pebEmulatorBar->PreferredHeight() : 0, SWP_NOZORDER | SWP_NOACTIVATE );
+	}
+
+	/**
+	 * Performs an action of the Emulation band.
+	 *
+	 * \param _ui32Action The action (CEmulatorBar::MX_ACTIONS).
+	 * \param _ui64Value The value of the action.
+	 * \param _ui64Size The second value of the action.
+	 **/
+	void CMhsMainWindow::EmulatorAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+		if ( !m_pmhMemHack ) { return; }
+		try {
+			CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+			switch ( _ui32Action ) {
+				case CEmulatorBar::MX_A_VIEW_EMULATED : {
+					if ( !epProcess.IsEmulated() ) { ToggleEmulationView(); }
+					break;
+				}
+				case CEmulatorBar::MX_A_VIEW_PROCESS : {
+					if ( epProcess.IsEmulated() ) { ToggleEmulationView(); }
+					break;
+				}
+				case CEmulatorBar::MX_A_SELECT_VIEW : {
+					const int32_t i32Region = int32_t( int64_t( _ui64Value ) );
+					if ( !epProcess.IsEmulated() || epProcess.ActiveRegion() == i32Region ) { break; }
+					if ( epProcess.SetActiveRegion( i32Region ) ) { UpdateEmulationView( true ); }
+					break;
+				}
+				case CEmulatorBar::MX_A_LAYOUT_CHANGED : {
+					UpdateEmulationView( true );
+					break;
+				}
+				case CEmulatorBar::MX_A_SET_RANGE : {
+					const int32_t i32Region = epProcess.ActiveRegion();
+					if ( !epProcess.IsEmulated() || i32Region == CProcess::MX_ALL_REGIONS ) { break; }
+					if ( epProcess.SetEmulatedRegionRange( uint32_t( i32Region ), _ui64Value, _ui64Size ) ) { UpdateEmulationView( true ); }
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
 	}
 
 	// WM_USER/custom messages.
@@ -1517,6 +1656,9 @@ namespace mx {
 		if ( m_pdhmwDeusHexMachinaWindow && static_cast<CWidget *>(m_pdhmwDeusHexMachinaWindow) == _pwChild ) {
 			m_pdhmwDeusHexMachinaWindow = nullptr;
 		}
+		if ( m_pebEmulatorBar && static_cast<CWidget *>(m_pebEmulatorBar) == _pwChild ) {
+			m_pebEmulatorBar = nullptr;
+		}
 		CMainWindow::ChildWasRemoved( _pwChild );
 	}
 
@@ -1528,6 +1670,8 @@ namespace mx {
 			::CheckMenuItem( hMenu, Layout::MX_MWMI_SHOWFOUNDADDR, m_pfaFoundAddresses ? MF_CHECKED : MF_UNCHECKED );
 			::CheckMenuItem( hMenu, Layout::MX_MWMI_SHOW_EXPEVAL, m_peeExpEval ? MF_CHECKED : MF_UNCHECKED );
 			::CheckMenuItem( hMenu, Layout::MX_MWMI_SHOW_CONVERTER, m_cwConverter ? MF_CHECKED : MF_UNCHECKED );
+			const bool bEmulated = m_pmhMemHack && m_pmhMemHack->Process().IsEmulated();
+			::CheckMenuItem( hMenu, Layout::MX_MWMI_EMULATION_VIEW, bEmulated ? MF_CHECKED : MF_UNCHECKED );
 		}
 	}
 

@@ -1,18 +1,20 @@
 #include "MXDeusHexMachinaWindow.h"
+
+#include "../Files/MXFile.h"
 #include "../Layouts/MXBookmarkLayout.h"
-#include "../Layouts/MXLayoutMacros.h"
-#include "../Layouts/MXLayoutManager.h"
+#include "../Layouts/MXBookmarksLayout.h"
 #include "../Layouts/MXExportHexLayout.h"
 #include "../Layouts/MXExpressionEvaluatorLayout.h"
-#include "../Layouts/MXBookmarksLayout.h"
 #include "../Layouts/MXFindResultsLayout.h"
-#include "../Layouts/MXPasteSpecialLayout.h"
 #include "../Layouts/MXFindStringsLayout.h"
 #include "../Layouts/MXFontDialogLayout.h"
+#include "../Layouts/MXInspectorLayout.h"
+#include "../Layouts/MXLayoutMacros.h"
+#include "../Layouts/MXLayoutManager.h"
+#include "../Layouts/MXMiniMapOptionsLayout.h"
 #include "../Layouts/MXNumberInputLayout.h"
 #include "../Layouts/MXOpenProcessLayout.h"
-#include "../Layouts/MXInspectorLayout.h"
-#include "../Layouts/MXMiniMapOptionsLayout.h"
+#include "../Layouts/MXPasteSpecialLayout.h"
 #include "../Layouts/MXSelectRangeLayout.h"
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../MemHack/MXWindowMemHack.h"
@@ -20,10 +22,8 @@
 #include "../Utilities/MXUtilities.h"
 #include "MXCopyFormatter.h"
 #include "MXCopyPasteManager.h"
-#include "../Files/MXFile.h"
 #include "MXFindProgressDialog.h"
 #include "MXHexEditorCurProcess.h"
-#include "MXHexEditorEmulator.h"
 #include "MXHexEditorFile.h"
 #include "MXHexEditorProcess.h"
 #include "MXHexImport.h"
@@ -2045,18 +2045,17 @@ namespace mx {
 			}
 			case Layout::MX_M_VIEW_EMULATED_MEMORY : {
 				const size_t sIdx = CurrentTab();
-				if ( sIdx != SIZE_MAX && !ToggleEmulatedMemory( sIdx ) && !TabEmulator( sIdx ) && TabProcessId( sIdx ) == 0 ) {
+				if ( sIdx != SIZE_MAX && !ToggleEmulatedMemory( sIdx ) && !TabIsEmulated( sIdx ) && TabProcessId( sIdx ) == 0 ) {
 					SetStatusBarText( _DEC_WS_567B4BA4_Open_a_process_to_view_its_emulated_memory_.c_str(), true, 0 );
 				}
 				break;
 			}
 			case Layout::MX_M_VIEW_EMULATOR_REFRESH : {
 				const size_t sIdx = CurrentTab();
-				std::shared_ptr<CHexEditorEmulator> spEmulator = TabEmulator( sIdx );
-				if ( spEmulator && spEmulator->Session() ) {
-					spEmulator->Session()->Refresh( true );
-					if ( spEmulator->SyncLayout() ) { ReloadEmulatorView( sIdx, true ); }
-					UpdateEmulatorBar();
+				CEmulatedProcess * pepProcess = TabProcess( sIdx );
+				if ( pepProcess && pepProcess->IsEmulated() ) {
+					pepProcess->RefreshEmulator( true );
+					ProcessEmulationChanged( pepProcess, true );
 				}
 				break;
 			}
@@ -2952,14 +2951,30 @@ namespace mx {
 	}
 
 	/**
-	 * Gets the emulated memory shown by a tab.
+	 * Gets the process shown by a tab, through which its own memory or its emulated memory is shown.
 	 *
 	 * \param _sIdx The tab.
-	 * \return Returns the emulated memory, or nullptr if the tab does not show emulated memory.
+	 * \return Returns the process, or nullptr if the tab does not show a process.
 	 **/
-	std::shared_ptr<CHexEditorEmulator> CDeusHexMachinaWindow::TabEmulator( size_t _sIdx ) {
-		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].pheiInterface || m_vTabs[_sIdx].pheiInterface->Type() != CHexEditorInterface::MX_HET_EMULATOR ) { return nullptr; }
-		return std::static_pointer_cast<CHexEditorEmulator>( m_vTabs[_sIdx].pheiInterface );
+	CEmulatedProcess * CDeusHexMachinaWindow::TabProcess( size_t _sIdx ) {
+		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].pheiInterface ) { return nullptr; }
+		CHexEditorInterface * pheiInterface = m_vTabs[_sIdx].pheiInterface.get();
+		switch ( pheiInterface->Type() ) {
+			case CHexEditorInterface::MX_HET_PROCESS : { return &static_cast<CHexEditorProcess *>(pheiInterface)->Process(); }
+			case CHexEditorInterface::MX_HET_CUR_PROCESS : { return &static_cast<CHexEditorCurProcess *>(pheiInterface)->Process(); }
+			default : { return nullptr; }
+		}
+	}
+
+	/**
+	 * Determines whether a tab shows emulated memory.
+	 *
+	 * \param _sIdx The tab.
+	 * \return Returns true if the tab's process is in emulation mode.
+	 **/
+	bool CDeusHexMachinaWindow::TabIsEmulated( size_t _sIdx ) {
+		const CEmulatedProcess * pepProcess = TabProcess( _sIdx );
+		return pepProcess && pepProcess->IsEmulated();
 	}
 
 	/**
@@ -2969,109 +2984,105 @@ namespace mx {
 	 * \return Returns the process ID, or 0 if the tab does not show a process.
 	 **/
 	DWORD CDeusHexMachinaWindow::TabProcessId( size_t _sIdx ) {
-		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].pheiInterface ) { return 0; }
-		const CHexEditorInterface * pheiInterface = m_vTabs[_sIdx].pheiInterface.get();
-		switch ( pheiInterface->Type() ) {
-			case CHexEditorInterface::MX_HET_PROCESS : {
-				const CProcess & pProc = static_cast<const CHexEditorProcess *>(pheiInterface)->Process();
-				return pProc.ProcIsOpened() ? pProc.ProcId() : 0;
-			}
-			case CHexEditorInterface::MX_HET_CUR_PROCESS : {
-				const CProcess & pProc = static_cast<const CHexEditorCurProcess *>(pheiInterface)->Process();
-				return pProc.ProcIsOpened() ? pProc.ProcId() : 0;
-			}
-			case CHexEditorInterface::MX_HET_EMULATOR : {
-				const auto & spSession = static_cast<const CHexEditorEmulator *>(pheiInterface)->Session();
-				return spSession ? spSession->ProcessId() : 0;
-			}
-			default : { return 0; }
-		}
+		const CEmulatedProcess * pepProcess = TabProcess( _sIdx );
+		return (pepProcess && pepProcess->ProcIsOpened()) ? pepProcess->ProcId() : 0;
 	}
 
 	/**
-	 * Switches a tab between a process's own memory and its emulated memory, attaching to the emulator the first time.
+	 * Switches a tab between a process's own memory and its emulated memory.  Tabs that show the current process use the setting of all of
+	 *	MHS X, so switching one of them switches MHS X.
 	 *
 	 * \param _sIdx The tab.
 	 * \return Returns true if the tab was switched.
 	 **/
 	bool CDeusHexMachinaWindow::ToggleEmulatedMemory( size_t _sIdx ) {
-		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].pheiInterface || !m_vTabs[_sIdx].phecWidget ) { return false; }
+		CEmulatedProcess * pepProcess = TabProcess( _sIdx );
+		if ( !pepProcess || !m_vTabs[_sIdx].phecWidget ) { return false; }
 		try {
-			MX_HEX_TAB & htTab = m_vTabs[_sIdx];
-			const CHexEditorInterface::MX_HEX_EDITOR_TYPES hetType = htTab.pheiInterface->Type();
-			if ( hetType == CHexEditorInterface::MX_HET_EMULATOR ) {
-				if ( !htTab.spOtherInterface ) { return false; }
-				SwapTabView( _sIdx );
-				return true;
-			}
-			if ( hetType != CHexEditorInterface::MX_HET_PROCESS && hetType != CHexEditorInterface::MX_HET_CUR_PROCESS ) { return false; }
-			const DWORD dwPid = TabProcessId( _sIdx );
-			if ( htTab.spOtherInterface && htTab.spOtherInterface->Type() == CHexEditorInterface::MX_HET_EMULATOR ) {
-				const auto & spSession = static_cast<CHexEditorEmulator *>(htTab.spOtherInterface.get())->Session();
-				if ( spSession && spSession->ProcessId() == dwPid && spSession->State() != CEmulatorSession::MX_ST_EXITED ) {
-					spSession->Refresh( true );
-					static_cast<CHexEditorEmulator *>(htTab.spOtherInterface.get())->SyncLayout();
-					SwapTabView( _sIdx );
-					return true;
-				}
-				htTab.spOtherInterface.reset();
-				htTab.vOtherBookmarks.clear();
-			}
-			if ( !dwPid ) { return false; }
-			std::shared_ptr<CEmulatorSession> spSession = std::make_shared<CEmulatorSession>();
+			const bool bToEmulated = !pepProcess->IsEmulated();
+			if ( bToEmulated && !pepProcess->ProcIsOpened() ) { return false; }
 			CSecureWString swsError;
-			bool bAttached = false;
+			bool bSwitched = false;
 			{
 				HCURSOR hOld = ::SetCursor( ::LoadCursorW( NULL, IDC_WAIT ) );
-				bAttached = spSession->Attach( dwPid, swsError );
+				bSwitched = pepProcess->SetEmulated( bToEmulated, &swsError );
 				::SetCursor( hOld );
 			}
-			if ( !bAttached ) {
-				htTab.i8IsEmulator = 0;
+			if ( !bSwitched ) {
 				lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), _DEC_WS_201878F1_Emulated_Memory.c_str() );
 				UpdateEmulatorBar();
 				return false;
 			}
-			htTab.i8IsEmulator = 1;
-			std::shared_ptr<CHexEditorEmulator> spEmulator = std::make_shared<CHexEditorEmulator>( spSession );
-			const std::vector<CEmulatorSession::MX_REGION> vRegions = spSession->Regions();
-			for ( uint32_t I = 0; I < uint32_t( vRegions.size() ); ++I ) {
-				if ( vRegions[I].Viewable() ) {
-					spEmulator->SetView( I );
-					break;
-				}
-			}
-			htTab.spOtherInterface = spEmulator;
-			htTab.spOtherColors = std::make_shared<CAddressColors>();
-			htTab.vOtherBookmarks.clear();
-			SwapTabView( _sIdx );
+			ProcessEmulationChanged( pepProcess, false );
 			return true;
 		}
 		catch ( ... ) { return false; }
 	}
 
 	/**
-	 * Exchanges a tab's view with the view not shown.
+	 * Makes every tab follow the emulation mode of its process (called when the mode of MHS X's process changes elsewhere).
+	 **/
+	void CDeusHexMachinaWindow::EmulationChanged() {
+		for ( size_t I = 0; I < m_vTabs.size(); ++I ) { SyncTabEmulation( I, true ); }
+		UpdateEmulatorBar();
+		UpdateToolBar();
+	}
+
+	/**
+	 * Updates the tabs that show a process after its emulation mode, region, or layout changed, and tells MHS X if the process is its own.
+	 *
+	 * \param _pepProcess The process.
+	 * \param _bKeepPosition If true, the caret and scroll position are kept when only the layout changed.
+	 **/
+	void CDeusHexMachinaWindow::ProcessEmulationChanged( CEmulatedProcess * _pepProcess, bool _bKeepPosition ) {
+		for ( size_t I = 0; I < m_vTabs.size(); ++I ) {
+			if ( TabProcess( I ) == _pepProcess ) { SyncTabEmulation( I, _bKeepPosition ); }
+		}
+		UpdateEmulatorBar();
+		UpdateToolBar();
+		if ( m_pmhMemHack && _pepProcess == &m_pmhMemHack->Process() && m_pmhMemHack->Window() ) {
+			m_pmhMemHack->Window()->UpdateEmulationView();
+		}
+	}
+
+	/**
+	 * Makes a tab show what its process now reads: swaps in the bookmarks and colors of the other memory when the emulation mode changed,
+	 *	or reloads the view when the layout of the emulated memory changed.
 	 *
 	 * \param _sIdx The tab.
+	 * \param _bKeepPosition If true, the caret and scroll position are kept when only the layout changed.
 	 **/
-	void CDeusHexMachinaWindow::SwapTabView( size_t _sIdx ) {
-		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].spOtherInterface || !m_vTabs[_sIdx].phecWidget ) { return; }
+	void CDeusHexMachinaWindow::SyncTabEmulation( size_t _sIdx, bool _bKeepPosition ) {
+		CEmulatedProcess * pepProcess = TabProcess( _sIdx );
+		if ( !pepProcess || !m_vTabs[_sIdx].phecWidget ) { return; }
 		MX_HEX_TAB & htTab = m_vTabs[_sIdx];
-		CHexEditorInterface * pheiOld = htTab.pheiInterface.get();
-		CCopyPasteManager::ReleaseInterface( pheiOld );
-		m_frFindResults.RemoveSource( pheiOld );
+		const bool bEmulated = pepProcess->IsEmulated();
+		const uint64_t ui64Layout = pepProcess->EmulatorLayout();
+		if ( htTab.bEmulatedView == bEmulated ) {
+			if ( ui64Layout != htTab.ui64Layout ) {
+				if ( bEmulated ) { ReloadEmulatorView( _sIdx, _bKeepPosition ); }
+				else { htTab.ui64Layout = ui64Layout; }
+			}
+			return;
+		}
+		CHexEditorInterface * pheiInterface = htTab.pheiInterface.get();
+		CCopyPasteManager::ReleaseInterface( pheiInterface );
+		m_frFindResults.RemoveSource( pheiInterface );
 		++m_ui64BookmarksRevision;
-		if ( m_pheiFindLock == pheiOld ) {
+		if ( m_pheiFindLock == pheiInterface ) {
 			m_pheiFindLock = nullptr;
 			m_fpFindParms.bLockToSelection = false;
 		}
-		std::swap( htTab.pheiInterface, htTab.spOtherInterface );
 		std::swap( htTab.spColors, htTab.spOtherColors );
 		std::swap( htTab.vBookmarks, htTab.vOtherBookmarks );
-		if ( !htTab.spColors ) { htTab.spColors = std::make_shared<CAddressColors>(); }
-		htTab.phecWidget->SetStream( htTab.pheiInterface.get(), this );
-		htTab.phecWidget->SetAddressColors( htTab.spColors );
+		try {
+			if ( !htTab.spColors ) { htTab.spColors = std::make_shared<CAddressColors>(); }
+		}
+		catch ( ... ) {}
+		htTab.bEmulatedView = bEmulated;
+		htTab.ui64Layout = ui64Layout;
+		htTab.phecWidget->SetStream( pheiInterface, this );
+		if ( htTab.spColors ) { htTab.phecWidget->SetAddressColors( htTab.spColors ); }
 		RefreshBookmarkColors( _sIdx );
 		UpdateTabText( _sIdx );
 		if ( _sIdx == CurrentTab() ) { TabSelChanged( Tab(), int( _sIdx ), nullptr ); }
@@ -3085,25 +3096,20 @@ namespace mx {
 		const bool bWasShown = m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN;
 		try {
 			const size_t sIdx = CurrentTab();
-			std::shared_ptr<CHexEditorEmulator> spEmulator = TabEmulator( sIdx );
-			if ( spEmulator ) {
-				m_pebEmulatorBar->ShowEmulated( spEmulator );
+			SyncTabEmulation( sIdx, true );
+			CEmulatedProcess * pepProcess = TabProcess( sIdx );
+			if ( pepProcess && pepProcess->IsEmulated() ) {
+				std::shared_ptr<void> spKeepAlive;
+				if ( m_vTabs[sIdx].pheiInterface->Type() == CHexEditorInterface::MX_HET_PROCESS ) { spKeepAlive = m_vTabs[sIdx].pheiInterface; }
+				m_pebEmulatorBar->ShowEmulated( pepProcess, spKeepAlive );
 				if ( m_vTabs[sIdx].phecWidget ) { m_pebEmulatorBar->SetCaret( m_vTabs[sIdx].phecWidget->GetSelctStartOrCaret() ); }
 			}
-			else {
-				const DWORD dwPid = TabProcessId( sIdx );
-				if ( dwPid ) {
-					MX_HEX_TAB & htTab = m_vTabs[sIdx];
-					if ( htTab.i8IsEmulator < 0 ) { htTab.i8IsEmulator = CEmulatorSession::ProcessIsEmulator( dwPid ) ? 1 : 0; }
-					if ( htTab.i8IsEmulator > 0 ) {
-						std::filesystem::path pPath;
-						if ( !PropertiesPath( sIdx, pPath ) ) { pPath.clear(); }
-						m_pebEmulatorBar->ShowOffer( CSecureWString( pPath.filename().wstring() ) );
-					}
-					else { m_pebEmulatorBar->HideBar(); }
-				}
-				else { m_pebEmulatorBar->HideBar(); }
+			else if ( pepProcess && pepProcess->ProcIsOpened() && pepProcess->IsEmulator() ) {
+				std::filesystem::path pPath;
+				if ( !PropertiesPath( sIdx, pPath ) ) { pPath.clear(); }
+				m_pebEmulatorBar->ShowOffer( CSecureWString( pPath.filename().wstring() ) );
 			}
+			else { m_pebEmulatorBar->HideBar(); }
 		}
 		catch ( ... ) { m_pebEmulatorBar->HideBar(); }
 		const bool bShown = m_pebEmulatorBar->Mode() != CEmulatorBar::MX_M_HIDDEN;
@@ -3136,34 +3142,31 @@ namespace mx {
 	void CDeusHexMachinaWindow::EmulatorAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
 		try {
 			const size_t sIdx = CurrentTab();
-			if ( sIdx == SIZE_MAX ) { return; }
+			CEmulatedProcess * pepProcess = TabProcess( sIdx );
+			if ( !pepProcess ) { return; }
 			switch ( _ui32Action ) {
 				case CEmulatorBar::MX_A_VIEW_EMULATED : {
-					if ( !TabEmulator( sIdx ) ) { ToggleEmulatedMemory( sIdx ); }
+					if ( !pepProcess->IsEmulated() ) { ToggleEmulatedMemory( sIdx ); }
 					break;
 				}
 				case CEmulatorBar::MX_A_VIEW_PROCESS : {
-					if ( TabEmulator( sIdx ) ) { ToggleEmulatedMemory( sIdx ); }
+					if ( pepProcess->IsEmulated() ) { ToggleEmulatedMemory( sIdx ); }
 					break;
 				}
 				case CEmulatorBar::MX_A_SELECT_VIEW : {
-					std::shared_ptr<CHexEditorEmulator> spEmulator = TabEmulator( sIdx );
-					if ( !spEmulator || spEmulator->View() == uint32_t( _ui64Value ) ) { break; }
-					spEmulator->SetView( uint32_t( _ui64Value ) );
-					ReloadEmulatorView( sIdx, false );
+					const int32_t i32Region = int32_t( int64_t( _ui64Value ) );
+					if ( !pepProcess->IsEmulated() || pepProcess->ActiveRegion() == i32Region ) { break; }
+					if ( pepProcess->SetActiveRegion( i32Region ) ) { ProcessEmulationChanged( pepProcess, false ); }
 					break;
 				}
 				case CEmulatorBar::MX_A_LAYOUT_CHANGED : {
-					if ( TabEmulator( sIdx ) ) { ReloadEmulatorView( sIdx, true ); }
+					ProcessEmulationChanged( pepProcess, true );
 					break;
 				}
 				case CEmulatorBar::MX_A_SET_RANGE : {
-					std::shared_ptr<CHexEditorEmulator> spEmulator = TabEmulator( sIdx );
-					if ( !spEmulator || !spEmulator->Session() || spEmulator->View() == CHexEditorEmulator::MX_V_STACKED ) { break; }
-					if ( spEmulator->Session()->SetUserRange( spEmulator->View(), _ui64Value, _ui64Size ) ) {
-						spEmulator->SyncLayout();
-						ReloadEmulatorView( sIdx, false );
-					}
+					const int32_t i32Region = pepProcess->ActiveRegion();
+					if ( !pepProcess->IsEmulated() || i32Region == CProcess::MX_ALL_REGIONS ) { break; }
+					if ( pepProcess->SetEmulatedRegionRange( uint32_t( i32Region ), _ui64Value, _ui64Size ) ) { ProcessEmulationChanged( pepProcess, false ); }
 					break;
 				}
 				default : {}
@@ -3173,7 +3176,7 @@ namespace mx {
 	}
 
 	/**
-	 * Makes a tab's control show its emulated memory again after the view or layout changed, discarding what depends on offsets.
+	 * Makes a tab's control show its emulated memory again after the region or layout changed, discarding what depends on addresses.
 	 *
 	 * \param _sIdx The tab.
 	 * \param _bKeepPosition If true, the caret and scroll position are kept; otherwise the view starts at the top.
@@ -3181,6 +3184,8 @@ namespace mx {
 	void CDeusHexMachinaWindow::ReloadEmulatorView( size_t _sIdx, bool _bKeepPosition ) {
 		if ( _sIdx >= m_vTabs.size() || !m_vTabs[_sIdx].phecWidget || !m_vTabs[_sIdx].pheiInterface ) { return; }
 		MX_HEX_TAB & htTab = m_vTabs[_sIdx];
+		const CEmulatedProcess * pepProcess = TabProcess( _sIdx );
+		if ( pepProcess ) { htTab.ui64Layout = pepProcess->EmulatorLayout(); }
 		CCopyPasteManager::ReleaseInterface( htTab.pheiInterface.get() );
 		m_frFindResults.RemoveSource( htTab.pheiInterface.get() );
 		if ( m_pheiFindLock == htTab.pheiInterface.get() ) {
@@ -5930,6 +5935,7 @@ namespace mx {
 		if ( m_piInspector && static_cast<const CWidget *>(m_piInspector) == _pwChild ) { m_piInspector = nullptr; }
 		if ( m_pfrwFindResults && static_cast<const CWidget *>(m_pfrwFindResults) == _pwChild ) { m_pfrwFindResults = nullptr; }
 		if ( m_pbwBookmarks && static_cast<const CWidget *>(m_pbwBookmarks) == _pwChild ) { m_pbwBookmarks = nullptr; }
+		if ( m_pebEmulatorBar && static_cast<const CWidget *>(m_pebEmulatorBar) == _pwChild ) { m_pebEmulatorBar = nullptr; }
 		for ( auto & htTab : m_vTabs ) {
 			if ( htTab.phecWidget && static_cast<const CWidget *>(htTab.phecWidget) == _pwChild ) { htTab.phecWidget = nullptr; }
 		}
@@ -6367,12 +6373,6 @@ namespace mx {
 				}
 				case CHexEditorInterface::MX_HET_CUR_PROCESS : {
 					_pPath = static_cast<const CHexEditorCurProcess *>(m_vTabs[_sIdx].pheiInterface.get())->Process().QueryProcessImageName( 0 );
-					break;
-				}
-				case CHexEditorInterface::MX_HET_EMULATOR : {
-					const auto & spSession = static_cast<const CHexEditorEmulator *>(m_vTabs[_sIdx].pheiInterface.get())->Session();
-					if ( !spSession ) { return false; }
-					_pPath = std::wstring( spSession->ProcessPath() );
 					break;
 				}
 				default : { return false; }
@@ -8140,7 +8140,7 @@ namespace mx {
 					break;
 				}
 				case Layout::MX_M_VIEW_EMULATED_MEMORY : {
-					const bool bEmulated = TabEmulator( sIdx ) != nullptr;
+					const bool bEmulated = TabIsEmulated( sIdx );
 					const bool bProcess = TabProcessId( sIdx ) != 0;
 					MENUITEMINFOW miiInfo = { .cbSize = sizeof( MENUITEMINFOW ), .fMask = MIIM_STATE,
 						.fState = UINT( (bEmulated ? MFS_CHECKED : MFS_UNCHECKED) | ((bEmulated || bProcess) ? MFS_ENABLED : MFS_GRAYED) ) };
@@ -8148,7 +8148,7 @@ namespace mx {
 					break;
 				}
 				case Layout::MX_M_VIEW_EMULATOR_REFRESH : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (TabEmulator( sIdx ) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (TabIsEmulated( sIdx ) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case Layout::MX_M_VIEW_MINI_MAP_OPTIONS : {

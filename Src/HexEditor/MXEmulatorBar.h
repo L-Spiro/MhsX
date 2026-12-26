@@ -1,8 +1,8 @@
 #pragma once
 
+#include "../MemHack/MXEmulatedProcess.h"
 #include "../MXMhsX.h"
 #include "../PE/MXPeControls.h"
-#include "MXHexEditorEmulator.h"
 
 #include <functional>
 #include <memory>
@@ -30,7 +30,7 @@ namespace mx {
 		enum MX_ACTIONS : uint32_t {
 			MX_A_VIEW_EMULATED,											/**< Show the emulated memory of the process. */
 			MX_A_VIEW_PROCESS,											/**< Show the emulator's own process memory. */
-			MX_A_SELECT_VIEW,											/**< Show a region (value) or every region (CHexEditorEmulator::MX_V_STACKED). */
+			MX_A_SELECT_VIEW,											/**< Show a region (value) or every region (CProcess::MX_ALL_REGIONS). */
 			MX_A_LAYOUT_CHANGED,										/**< The emulator's regions changed. */
 			MX_A_SET_RANGE,												/**< Set the range of a region the emulator does not describe (value: first, size: last). */
 		};
@@ -70,9 +70,17 @@ namespace mx {
 		/**
 		 * Shows the controls for emulated memory.
 		 *
-		 * \param _spEmulator The emulated memory shown by the current tab.
+		 * \param _pepProcess The process whose emulated memory is in use.
+		 * \param _spKeepAlive An object that owns _pepProcess, kept alive while the band shows it, or nullptr if _pepProcess outlives the band.
 		 **/
-		void															ShowEmulated( const std::shared_ptr<CHexEditorEmulator> &_spEmulator );
+		void															ShowEmulated( CEmulatedProcess * _pepProcess, const std::shared_ptr<void> &_spKeepAlive = nullptr );
+
+		/**
+		 * Gets the process shown.
+		 *
+		 * \return Returns the process, or nullptr if the band does not show emulated memory.
+		 **/
+		CEmulatedProcess *												Process() const { return m_mMode == MX_M_EMULATED ? m_pepProcess : nullptr; }
 
 		/**
 		 * Hides the band.
@@ -112,18 +120,20 @@ namespace mx {
 		// == Members.
 		/** What the band shows. */
 		MX_MODES														m_mMode = MX_M_HIDDEN;
-		/** The emulated memory shown. */
-		std::shared_ptr<CHexEditorEmulator>								m_spEmulator;
+		/** The process whose emulated memory is shown. */
+		CEmulatedProcess *												m_pepProcess = nullptr;
+		/** Keeps the owner of m_pepProcess alive. */
+		std::shared_ptr<void>											m_spKeepAlive;
 		/** The executable offered in MX_M_OFFER. */
 		CSecureWString													m_swsExe;
 		/** The caret's description. */
 		CSecureWString													m_swsCaret;
 		/** The caret's offset. */
 		uint64_t														m_ui64Caret = 0;
-		/** The session layout counter the region list was filled from. */
+		/** The layout counter the region list was filled from. */
 		uint64_t														m_ui64Layout = UINT64_MAX;
-		/** The views listed by the region list, in order. */
-		std::vector<uint32_t>											m_vViews;
+		/** The regions listed by the region list, in order (CProcess::MX_ALL_REGIONS for every region). */
+		std::vector<int32_t>											m_vViews;
 		/** True while the controls are being filled. */
 		bool															m_bUpdating = false;
 		/** The left of the information text. */
@@ -165,6 +175,13 @@ namespace mx {
 		 * Positions and shows the children for the mode.
 		 **/
 		void															Layout();
+
+		/**
+		 * Gets the name of the emulator's executable.
+		 *
+		 * \return Returns the file name, or an empty string if no emulated memory is shown.
+		 **/
+		CSecureWString													ProcessName() const;
 
 		/**
 		 * Determines whether the region shown needs a range from the user.

@@ -1,4 +1,6 @@
 #include "MXHexEditorProcess.h"
+
+#include "../Emulator/MhsXEmulatorApi.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Strings/MXStringMacros.h"
 
@@ -129,6 +131,7 @@ namespace mx {
 
 	// == CHexEditorProcess.
 	CHexEditorProcess::CHexEditorProcess() {
+		m_ui64UndoLayout = m_pProcess.EmulatorLayout();
 	}
 	CHexEditorProcess::~CHexEditorProcess() {
 	}
@@ -141,18 +144,40 @@ namespace mx {
 
 	// Gets the text displayed in the tab.
 	CSecureWString CHexEditorProcess::TabString() const {
-		CSecureWString swsTmp = _DEC_WS_E9985D3A_Process__;
-		std::filesystem::path pPath = m_pProcess.QueryProcessImageName( 0 );
-		if ( !pPath.has_filename() ) {
-			swsTmp += std::to_wstring( m_pProcess.ProcId() );
+		return ProcessTabString( m_pProcess );
+	}
+
+	/**
+	 * Gets the text shown in a tab for a process.
+	 *
+	 * \param _epProcess The process.
+	 * \return Returns the name and ID of the process, and in emulation mode the active region.
+	 **/
+	CSecureWString CHexEditorProcess::ProcessTabString( const CEmulatedProcess &_epProcess ) {
+		try {
+			const bool bEmulated = _epProcess.IsEmulated();
+			CSecureWString swsTmp = bEmulated ? _DEC_WS_0C887B88_Emulated__ : _DEC_WS_E9985D3A_Process__;
+			std::filesystem::path pPath = _epProcess.QueryProcessImageName( 0 );
+			if ( !pPath.has_filename() ) {
+				swsTmp += std::to_wstring( _epProcess.ProcId() );
+			}
+			else {
+				swsTmp += pPath.filename();
+				swsTmp += L" (";
+				swsTmp += std::to_wstring( _epProcess.ProcId() );
+				swsTmp += L")";
+			}
+			if ( bEmulated ) {
+				swsTmp.push_back( L' ' );
+				swsTmp.push_back( wchar_t( 0x00B7 ) );
+				swsTmp.push_back( L' ' );
+				const int32_t i32Region = _epProcess.ActiveRegion();
+				if ( i32Region == CProcess::MX_ALL_REGIONS ) { swsTmp += _DEC_WS_040D1CCA_All_Regions; }
+				else { swsTmp += _epProcess.GetEmulatedMemoryRegionName( uint32_t( i32Region ) ); }
+			}
+			return swsTmp;
 		}
-		else {
-			swsTmp += pPath.filename();
-			swsTmp += L" (";
-			swsTmp += std::to_wstring( m_pProcess.ProcId() );
-			swsTmp += L")";
-		}
-		return swsTmp;
+		catch ( ... ) { return CSecureWString(); }
 	}
 
 	// Gets the text displayed in the status bar.
@@ -164,45 +189,112 @@ namespace mx {
 	void CHexEditorProcess::Reset() {
 		m_pProcess.Reset();
 		m_puUndo.Reset();
+		m_ui64UndoLayout = m_pProcess.EmulatorLayout();
 	}
 
 	// Read from the given data stream.
 	bool CHexEditorProcess::Read( uint64_t _ui64Addr, CBuffer &_bDst, size_t _sSize ) const {
-		const auto siInfo = mx::CSystem::GetSystemInfo();
-		// Read in chunks of siInfo.dwPageSize.
-		
+		return ReadFromProcess( m_pProcess, _ui64Addr, _bDst, _sSize, m_ui64LastAddr, m_vLastAvail );
+	}
+
+	/**
+	 * Reads bytes from a process for display.  In emulation mode, the read stops at the end of the address space and which bytes the
+	 *	emulator supplied is kept.
+	 *
+	 * \param _epProcess The process.
+	 * \param _ui64Addr The address of the first byte.
+	 * \param _bDst Receives the bytes.
+	 * \param _sSize The number of bytes.
+	 * \param _ui64LastAddr Receives the address read, in emulation mode.
+	 * \param _vLastAvail Receives which bytes were supplied in emulation mode, and is cleared otherwise.
+	 * \return Returns false only if memory could not be allocated.
+	 **/
+	bool CHexEditorProcess::ReadFromProcess( const CEmulatedProcess &_epProcess, uint64_t _ui64Addr, CBuffer &_bDst, size_t _sSize, uint64_t &_ui64LastAddr, std::vector<uint8_t> &_vLastAvail ) {
 		try {
-			uint8_t * pui8Dst = nullptr;
-			_bDst.resize( _sSize );
-			pui8Dst = _bDst.data();
-
-
-			while ( _sSize ) {
-				uint64_t ui64Start = _ui64Addr / siInfo.dwPageSize * siInfo.dwPageSize;
-				uint64_t ui64End = (_ui64Addr / siInfo.dwPageSize + 1) * siInfo.dwPageSize;
-				_ui64Addr = std::max( _ui64Addr, ui64Start );
-				size_t sSize = size_t( ui64End - _ui64Addr );
-				sSize = std::min( sSize, _sSize );
-
-				if ( !m_pProcess.ReadProcessMemory( _ui64Addr, pui8Dst, sSize, nullptr ) ) {
-					std::memset( pui8Dst, 0xFF, sSize );
-				}
-				_ui64Addr += sSize;
-				pui8Dst += sSize;
-				_sSize -= sSize;
+			if ( _epProcess.IsEmulated() ) {
+				const uint64_t ui64Size = _epProcess.AddressSpaceSize();
+				_sSize = (_ui64Addr >= ui64Size) ? 0 : size_t( std::min<uint64_t>( _sSize, ui64Size - _ui64Addr ) );
+				_bDst.resize( _sSize );
+				_vLastAvail.resize( _sSize );
+				_ui64LastAddr = _ui64Addr;
+				_epProcess.ReadWithAvailability( _ui64Addr, _bDst.data(), _sSize, _vLastAvail.data() );
+				return true;
 			}
+			_vLastAvail.clear();
+			_bDst.resize( _sSize );
+			_epProcess.ReadWithAvailability( _ui64Addr, _bDst.data(), _sSize, nullptr );
 			return true;
 		}
 		catch ( ... ) {
-			// Failed to allocate.
+			_vLastAvail.clear();
 			return false;
-		}/*
-		size_t sOff;
-		return m_pProcess.ReadProcessMemory_PreProcessed( _ui64Addr, _bDst, _sSize, sOff, CUtilities::MX_BS_NONE, NULL );*/
+		}
+	}
+
+	/**
+	 * Gets which bytes of the last read of a process were supplied by its emulator.
+	 *
+	 * \param _epProcess The process.
+	 * \param _ui64Addr The address passed to the last read.
+	 * \param _sSize The size passed to the last read.
+	 * \param _ui64LastAddr The address of the last read.
+	 * \param _vLastAvail Which bytes of the last read were supplied.
+	 * \param _vAvail Receives 1 for each byte that was supplied and 0 for each that was not.
+	 * \return Returns true if _vAvail was filled (emulation mode, and the range matches the last read).
+	 **/
+	bool CHexEditorProcess::AvailabilityOf( const CEmulatedProcess &_epProcess, uint64_t _ui64Addr, size_t _sSize, uint64_t _ui64LastAddr, const std::vector<uint8_t> &_vLastAvail, std::vector<uint8_t> &_vAvail ) {
+		if ( !_epProcess.IsEmulated() || _ui64Addr != _ui64LastAddr || _sSize < _vLastAvail.size() ) { return false; }
+		try {
+			_vAvail = _vLastAvail;
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Determines whether a range of a process's memory can change by itself.
+	 *
+	 * \param _epProcess The process.
+	 * \param _ui64Start The first address.
+	 * \param _ui64Total The number of bytes.
+	 * \return Returns true if any writable memory (or, in emulation mode, any memory but ROM) is in the range.
+	 **/
+	bool CHexEditorProcess::RealTimeInRange( const CEmulatedProcess &_epProcess, uint64_t _ui64Start, uint64_t _ui64Total ) {
+		const uint64_t ui64End = (UINT64_MAX - _ui64Start < _ui64Total) ? UINT64_MAX : (_ui64Start + _ui64Total);
+		if ( _epProcess.IsEmulated() ) {
+			const std::vector<CEmulatedProcess::MX_SEGMENT> vSegs = _epProcess.Segments();
+			for ( const auto & sSeg : vSegs ) {
+				if ( sSeg.ui64Offset + sSeg.ui64Size <= _ui64Start || sSeg.ui64Offset >= ui64End ) { continue; }
+				const bool bStatic = (sSeg.ui32Flags & MHSX_EMF_ROM) && !(sSeg.ui32Flags & (MHSX_EMF_VOLATILE | MHSX_EMF_RAM | MHSX_EMF_IO | MHSX_EMF_BUS));
+				if ( !bStatic ) { return true; }
+			}
+			return false;
+		}
+		const uint64_t ui64Page = mx::CSystem::GetSystemInfo().dwPageSize;
+		for ( uint64_t I = _ui64Start / ui64Page * ui64Page; I < ui64End; I += ui64Page ) {
+			if ( _epProcess.IsWritableByQuery( I ) ) { return true; }
+			if ( UINT64_MAX - I < ui64Page ) { break; }
+		}
+		return false;
+	}
+
+	/**
+	 * Discards the Undo/Redo stack if the layout of the address space changed since it was made.
+	 *
+	 * \return Returns true if the stack belongs to the current layout.
+	 **/
+	bool CHexEditorProcess::CheckUndoLayout() {
+		const uint64_t ui64Layout = m_pProcess.EmulatorLayout();
+		if ( ui64Layout == m_ui64UndoLayout ) { return true; }
+		if ( m_puUndo.GroupOpen() ) { return true; }
+		m_puUndo.Reset();
+		m_ui64UndoLayout = ui64Layout;
+		return false;
 	}
 
 	// Overwrite bytes at a given address.
 	bool CHexEditorProcess::Overwrite( uint64_t _ui64Addr, const void * _pvSrc, size_t _sSize ) {
+		CheckUndoLayout();
 		// The bytes being replaced are kept for Undo (unreadable bytes read as 0xFF, and writing them back does nothing).
 		CBuffer bOld;
 		const bool bHaveOld = Read( _ui64Addr, bOld, _sSize );
@@ -237,7 +329,7 @@ namespace mx {
 
 				if ( !_pProcess.WriteProcessMemory( _ui64Addr, pui8Src, sSize, nullptr ) ) {
 					// _pProcess re-opens the process with new permissions, but maybe try changing the writability
-					if ( _pProcess.IsReadableByQuery( _ui64Addr ) /*|| _pProcess.IsAddressReadable( _ui64Addr )*/ ) {
+					if ( !_pProcess.IsEmulated() && _pProcess.IsReadableByQuery( _ui64Addr ) /*|| _pProcess.IsAddressReadable( _ui64Addr )*/ ) {
 						std::vector<CProcess::MX_PROT_RANGE> vRestoreMe;
 						
 						CProcess::MX_PAUSE_RESUME prPauseMe( _pProcess );
@@ -329,6 +421,7 @@ namespace mx {
 	 * \return Returns true if the operation succeeded (or there was nothing to undo).
 	 **/
 	bool CHexEditorProcess::Undo( CSecureWString &_swsStatus ) {
+		if ( !CheckUndoLayout() ) { return true; }
 		return m_puUndo.Undo( [this]( uint64_t _ui64Addr, const void * _pvSrc, size_t _sSize ) { return WriteToProcess( m_pProcess, _ui64Addr, _pvSrc, _sSize ); }, _swsStatus );
 	}
 
@@ -339,26 +432,23 @@ namespace mx {
 	 * \return Returns true if the operation succeeded (or there was nothing to redo).
 	 **/
 	bool CHexEditorProcess::Redo( CSecureWString &_swsStatus ) {
+		if ( !CheckUndoLayout() ) { return true; }
 		return m_puUndo.Redo( [this]( uint64_t _ui64Addr, const void * _pvSrc, size_t _sSize ) { return WriteToProcess( m_pProcess, _ui64Addr, _pvSrc, _sSize ); }, _swsStatus );
 	}
 
 	// Gets the size of the data source.
 	uint64_t CHexEditorProcess::Size() const {
-		return reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
+		return m_pProcess.AddressSpaceSize();
 	}
 
 	// Default starting address.
 	uint64_t CHexEditorProcess::DefaultAddress() const {
-		return Process().GetMainModuleBase_PEB();
+		return m_pProcess.DefaultAddress();
 	}
 
 	// Does the given range of addresses contain anything real-time?
 	bool CHexEditorProcess::RangeContainsRealTime( uint64_t _ui64Start, uint64_t _ui64Total ) const {
-		uint64_t ui64End = _ui64Start + _ui64Total;
-		for ( uint64_t I = _ui64Start / mx::CSystem::GetSystemInfo().dwPageSize * mx::CSystem::GetSystemInfo().dwPageSize; I < ui64End; I += mx::CSystem::GetSystemInfo().dwPageSize ) {
-			if ( Process().IsWritableByQuery( I ) ) { return true; }
-		}
-		return false;
+		return RealTimeInRange( m_pProcess, _ui64Start, _ui64Total );
 	}
 
 	/**

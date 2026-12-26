@@ -7,6 +7,7 @@
 #include <Base/LSWBase.h>
 
 #include <algorithm>
+#include <filesystem>
 
 
 namespace mx {
@@ -123,7 +124,8 @@ namespace mx {
 	void CEmulatorBar::ShowOffer( const CSecureWString &_swsExe ) {
 		if ( !m_pwViewEmulated && !CreateChildren() ) { return; }
 		m_mMode = MX_M_OFFER;
-		m_spEmulator.reset();
+		m_pepProcess = nullptr;
+		m_spKeepAlive.reset();
 		m_swsExe = _swsExe;
 		UpdateTimer();
 		Layout();
@@ -132,17 +134,19 @@ namespace mx {
 	/**
 	 * Shows the controls for emulated memory.
 	 *
-	 * \param _spEmulator The emulated memory shown by the current tab.
+	 * \param _pepProcess The process whose emulated memory is in use.
+	 * \param _spKeepAlive An object that owns _pepProcess, kept alive while the band shows it, or nullptr if _pepProcess outlives the band.
 	 **/
-	void CEmulatorBar::ShowEmulated( const std::shared_ptr<CHexEditorEmulator> &_spEmulator ) {
+	void CEmulatorBar::ShowEmulated( CEmulatedProcess * _pepProcess, const std::shared_ptr<void> &_spKeepAlive ) {
 		if ( !m_pwViewEmulated && !CreateChildren() ) { return; }
-		if ( !_spEmulator ) {
+		if ( !_pepProcess || !_pepProcess->IsEmulated() ) {
 			HideBar();
 			return;
 		}
 		m_mMode = MX_M_EMULATED;
-		if ( m_spEmulator != _spEmulator ) { m_ui64Layout = UINT64_MAX; }
-		m_spEmulator = _spEmulator;
+		if ( m_pepProcess != _pepProcess ) { m_ui64Layout = UINT64_MAX; }
+		m_pepProcess = _pepProcess;
+		m_spKeepAlive = _spKeepAlive;
 		FillRegions();
 		SetCaret( m_ui64Caret );
 		UpdateTimer();
@@ -154,7 +158,8 @@ namespace mx {
 	 **/
 	void CEmulatorBar::HideBar() {
 		m_mMode = MX_M_HIDDEN;
-		m_spEmulator.reset();
+		m_pepProcess = nullptr;
+		m_spKeepAlive.reset();
 		UpdateTimer();
 	}
 
@@ -166,14 +171,28 @@ namespace mx {
 	void CEmulatorBar::SetCaret( uint64_t _ui64Offset ) {
 		m_ui64Caret = _ui64Offset;
 		CSecureWString swsCaret;
-		if ( m_mMode == MX_M_EMULATED && m_spEmulator && m_spEmulator->Segments().size() ) {
+		if ( m_mMode == MX_M_EMULATED && m_pepProcess && m_pepProcess->Segments().size() ) {
 			swsCaret = _DEC_WS_E9F2E6C6_Caret__;
-			swsCaret += m_spEmulator->DescribeOffset( _ui64Offset );
+			swsCaret += m_pepProcess->DescribeAddress( _ui64Offset );
 		}
 		if ( swsCaret != m_swsCaret ) {
 			m_swsCaret = swsCaret;
 			if ( Wnd() ) { ::InvalidateRect( Wnd(), NULL, FALSE ); }
 		}
+	}
+
+	/**
+	 * Gets the name of the emulator's executable.
+	 *
+	 * \return Returns the file name, or an empty string if no emulated memory is shown.
+	 **/
+	CSecureWString CEmulatorBar::ProcessName() const {
+		if ( !m_pepProcess ) { return CSecureWString(); }
+		try {
+			const std::filesystem::path pPath = std::wstring( m_pepProcess->QueryProcessImageName( 0 ) );
+			return CSecureWString( pPath.filename().wstring() );
+		}
+		catch ( ... ) { return CSecureWString(); }
 	}
 
 	/**
@@ -230,11 +249,12 @@ namespace mx {
 	 * Fills the region list from the session.
 	 **/
 	void CEmulatorBar::FillRegions() {
-		if ( !m_pwRegion || !m_spEmulator || !m_spEmulator->Session() ) { return; }
-		const uint64_t ui64Layout = m_spEmulator->Session()->Layout();
+		if ( !m_pwRegion || !m_pepProcess || !m_pepProcess->IsEmulated() ) { return; }
+		const uint64_t ui64Layout = m_pepProcess->EmulatorLayout();
+		const int32_t i32Active = m_pepProcess->ActiveRegion();
 		if ( ui64Layout == m_ui64Layout ) {
 			for ( size_t I = 0; I < m_vViews.size(); ++I ) {
-				if ( m_vViews[I] == m_spEmulator->View() ) {
+				if ( m_vViews[I] == i32Active ) {
 					m_bUpdating = true;
 					::SendMessageW( m_pwRegion->Wnd(), CB_SETCURSEL, WPARAM( I ), 0 );
 					m_bUpdating = false;
@@ -248,11 +268,11 @@ namespace mx {
 		try {
 			::SendMessageW( m_pwRegion->Wnd(), CB_RESETCONTENT, 0, 0 );
 			m_vViews.clear();
-			const std::vector<CEmulatorSession::MX_REGION> vRegions = m_spEmulator->Session()->Regions();
+			const std::vector<CEmulatorSession::MX_REGION> vRegions = m_pepProcess->EmulatedRegions();
 			{
 				CSecureWString swsAll = _DEC_WS_E071CBAB_All_Regions__Stacked_;
 				::SendMessageW( m_pwRegion->Wnd(), CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(swsAll.c_str()) );
-				m_vViews.push_back( CHexEditorEmulator::MX_V_STACKED );
+				m_vViews.push_back( CProcess::MX_ALL_REGIONS );
 			}
 			for ( uint32_t I = 0; I < uint32_t( vRegions.size() ); ++I ) {
 				const CEmulatorSession::MX_REGION & rRegion = vRegions[I];
@@ -273,11 +293,11 @@ namespace mx {
 				else { swsItem += _DEC_WS_887AD319_range_unknown; }
 				swsItem += _DEC_WS_90B077E1__;
 				::SendMessageW( m_pwRegion->Wnd(), CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(swsItem.c_str()) );
-				m_vViews.push_back( I );
+				m_vViews.push_back( int32_t( I ) );
 			}
 			size_t sSel = 0;
 			for ( size_t I = 0; I < m_vViews.size(); ++I ) {
-				if ( m_vViews[I] == m_spEmulator->View() ) { sSel = I; }
+				if ( m_vViews[I] == i32Active ) { sSel = I; }
 			}
 			::SendMessageW( m_pwRegion->Wnd(), CB_SETCURSEL, WPARAM( sSel ), 0 );
 		}
@@ -332,7 +352,7 @@ namespace mx {
 			fPlace( m_pwProcess, iRight, iProcW, iButtonH, 0 );
 			iRight -= iGap + iRefW;
 			fPlace( m_pwRefresh, iRight, iRefW, iButtonH, 0 );
-			const CSecureWString swsName = m_spEmulator && m_spEmulator->Session() ? m_spEmulator->Session()->ProcessName() : CSecureWString();
+			const CSecureWString swsName = ProcessName();
 			iX += Scale( 14 ) + fWidth( swsName, MX_F_BOLD ) + Scale( 16 );
 			iX += fWidth( _DEC_WS_62DAB95B_Region_, MX_F_NORMAL ) + Scale( 6 );
 			const int iComboW = std::clamp( (iRight - iX) / 2, Scale( 160 ), Scale( 330 ) );
@@ -361,9 +381,9 @@ namespace mx {
 	 * \return Returns true if a single region without a known range is selected.
 	 **/
 	bool CEmulatorBar::NeedsRange() const {
-		if ( !m_spEmulator || !m_spEmulator->Session() || m_spEmulator->View() == CHexEditorEmulator::MX_V_STACKED ) { return false; }
-		const std::vector<CEmulatorSession::MX_REGION> vRegions = m_spEmulator->Session()->Regions();
-		const uint32_t ui32View = m_spEmulator->View();
+		if ( !m_pepProcess || m_pepProcess->ActiveRegion() == CProcess::MX_ALL_REGIONS ) { return false; }
+		const std::vector<CEmulatorSession::MX_REGION> vRegions = m_pepProcess->EmulatedRegions();
+		const uint32_t ui32View = uint32_t( m_pepProcess->ActiveRegion() );
 		return ui32View < vRegions.size() && vRegions[ui32View].ui32UnitBits == 8 && (!vRegions[ui32View].bHasRange || vRegions[ui32View].bRangeFromUser);
 	}
 
@@ -374,12 +394,12 @@ namespace mx {
 	 **/
 	CSecureWString CEmulatorBar::RegionInfo() const {
 		CSecureWString swsRet;
-		if ( !m_spEmulator || !m_spEmulator->Session() ) { return swsRet; }
-		const std::vector<CEmulatorSession::MX_REGION> vRegions = m_spEmulator->Session()->Regions();
+		if ( !m_pepProcess || !m_pepProcess->IsEmulated() ) { return swsRet; }
+		const std::vector<CEmulatorSession::MX_REGION> vRegions = m_pepProcess->EmulatedRegions();
 		if ( vRegions.empty() ) { return _DEC_WS_815555CE_The_emulator_reports_no_memory_regions__is_a_game_loaded___; }
-		const uint32_t ui32View = m_spEmulator->View();
-		if ( ui32View == CHexEditorEmulator::MX_V_STACKED ) {
-			const size_t sShown = m_spEmulator->Segments().size();
+		const int32_t i32View = m_pepProcess->ActiveRegion();
+		if ( i32View == CProcess::MX_ALL_REGIONS ) {
+			const size_t sShown = m_pepProcess->Segments().size();
 			swsRet = Dec( sShown );
 			swsRet += sShown == 1 ? _DEC_WS_EC71B637__region : _DEC_WS_A35F1BB2__regions;
 			if ( sShown < vRegions.size() ) {
@@ -391,15 +411,15 @@ namespace mx {
 			swsRet += _DEC_WS_4FF441D7_Addresses_start_over_at_each_region_;
 			return swsRet;
 		}
-		if ( ui32View >= vRegions.size() ) { return swsRet; }
-		const CEmulatorSession::MX_REGION & rRegion = vRegions[ui32View];
+		if ( i32View < 0 || uint32_t( i32View ) >= vRegions.size() ) { return swsRet; }
+		const CEmulatorSession::MX_REGION & rRegion = vRegions[size_t( i32View )];
 		if ( rRegion.ui32UnitBits != 8 ) {
 			swsRet = _DEC_WS_6DA15951_This_region_uses_;
 			swsRet += std::to_wstring( rRegion.ui32UnitBits );
 			swsRet += _DEC_WS_ADEA9829__bit_address_units__which_the_hex_editor_cannot_show_yet_;
 			return swsRet;
 		}
-		if ( !rRegion.bHasRange ) { return _DEC_WS_D7F55D38_The_emulator_does_not_give_this_region_s_range___Enter_the_first_and_last_addresses_to_show_; }
+		if ( !rRegion.bHasRange ) { return _DEC_WS_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_; }
 		struct MX_FLAG {
 			uint32_t													ui32Flag;
 			CSecureWString												swsName;
@@ -426,7 +446,7 @@ namespace mx {
 			swsRet += Dot();
 			swsRet += fFlag.swsName;
 		}
-		if ( rRegion.DescribedReadOnly() || !m_spEmulator->Session()->CanWrite() ) {
+		if ( rRegion.DescribedReadOnly() || !m_pepProcess->CanWriteEmulatedMemory() ) {
 			swsRet += Dot();
 			swsRet += _DEC_WS_64CEDE65_Read_only;
 		}
@@ -515,26 +535,26 @@ namespace mx {
 
 		if ( m_mMode == MX_M_OFFER ) {
 			CSecureWString swsText = m_swsExe;
-			swsText += _DEC_WS_3565D13A__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_shown_instead_of_its_own_memory_;
+			swsText += _DEC_WS_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_;
 			Text( _hDc, swsText.c_str(), LSW_RECT( m_iInfoLeft, 0, std::max( m_iInfoLeft, m_iInfoRight ), iH ), MX_F_NORMAL, cColors.crText, uiLine );
 			return;
 		}
-		if ( !m_spEmulator || !m_spEmulator->Session() ) { return; }
-		const std::shared_ptr<CEmulatorSession> & spSession = m_spEmulator->Session();
+		if ( !m_pepProcess ) { return; }
 		COLORREF crState = cColors.crGood;
 		CSecureWString swsState;
-		switch ( spSession->State() ) {
-			case CEmulatorSession::MX_ST_READY : {
-				swsState = m_spEmulator->LastReadFailed() ? _DEC_WS_768A169F_Some_reads_failed : _DEC_WS_F33D8391_Live;
-				if ( m_spEmulator->LastReadFailed() ) { crState = cColors.crWarning; }
+		switch ( m_pepProcess->EmulatorState() ) {
+			case CProcess::MX_ES_READY : {
+				const bool bFailed = m_pepProcess->EmulatorReadFailed();
+				swsState = bFailed ? _DEC_WS_768A169F_Some_reads_failed : _DEC_WS_F33D8391_Live;
+				if ( bFailed ) { crState = cColors.crWarning; }
 				break;
 			}
-			case CEmulatorSession::MX_ST_NOT_RESPONDING : {
+			case CProcess::MX_ES_NOT_RESPONDING : {
 				crState = cColors.crWarning;
 				swsState = _DEC_WS_FD7F601D_Not_responding;
 				break;
 			}
-			case CEmulatorSession::MX_ST_EXITED : {
+			case CProcess::MX_ES_EXITED : {
 				crState = cColors.crBad;
 				swsState = _DEC_WS_EB056A6A_The_emulator_has_exited;
 				break;
@@ -550,7 +570,7 @@ namespace mx {
 			LSW_RECT rDot( iX, (iH - iDot) / 2, iX + iDot, (iH - iDot) / 2 + iDot );
 			FillRoundRect( _hDc, rDot, iDot / 2, crState, crState, false );
 			iX += iDot + Scale( 6 );
-			const CSecureWString swsName = spSession->ProcessName();
+			const CSecureWString swsName = ProcessName();
 			const int iNameW = TextWidth( _hDc, swsName.c_str(), MX_F_BOLD );
 			Text( _hDc, swsName.c_str(), LSW_RECT( iX, 0, iX + iNameW, iH ), MX_F_BOLD, cColors.crText, uiLine );
 			iX += iNameW + Scale( 16 );
@@ -599,9 +619,8 @@ namespace mx {
 					return LSW_H_HANDLED;
 				}
 				case MX_CI_REFRESH : {
-					if ( m_spEmulator && m_spEmulator->Session() ) {
-						m_spEmulator->Session()->Refresh( true );
-						if ( m_spEmulator->SyncLayout() ) { m_fOnAction( MX_A_LAYOUT_CHANGED, 0, 0 ); }
+					if ( m_pepProcess ) {
+						if ( m_pepProcess->RefreshEmulator( true ) ) { m_fOnAction( MX_A_LAYOUT_CHANGED, 0, 0 ); }
 						FillRegions();
 						Layout();
 					}
@@ -611,7 +630,8 @@ namespace mx {
 					if ( _wCtrlCode == CBN_SELCHANGE ) {
 						const LRESULT lrSel = ::SendMessageW( m_pwRegion->Wnd(), CB_GETCURSEL, 0, 0 );
 						if ( lrSel >= 0 && size_t( lrSel ) < m_vViews.size() ) {
-							m_fOnAction( MX_A_SELECT_VIEW, m_vViews[size_t( lrSel )], 0 );
+							m_fOnAction( MX_A_SELECT_VIEW, uint64_t( int64_t( m_vViews[size_t( lrSel )] ) ), 0 );
+							FillRegions();
 							Layout();
 						}
 					}
@@ -642,11 +662,11 @@ namespace mx {
 	CWidget::LSW_HANDLED CEmulatorBar::Timer( UINT_PTR _uiptrId, TIMERPROC /*_tpProc*/ ) {
 		if ( _uiptrId != MX_REFRESH_TIMER ) { return LSW_H_CONTINUE; }
 		try {
-			if ( m_mMode == MX_M_EMULATED && m_spEmulator && m_spEmulator->Session() ) {
-				const std::shared_ptr<CEmulatorSession> & spSession = m_spEmulator->Session();
-				if ( spSession->State() != CEmulatorSession::MX_ST_NOT_RESPONDING ) { spSession->Refresh(); }
-				if ( m_spEmulator->SyncLayout() && m_fOnAction ) { m_fOnAction( MX_A_LAYOUT_CHANGED, 0, 0 ); }
-				if ( spSession->Layout() != m_ui64Layout ) {
+			if ( m_mMode == MX_M_EMULATED && m_pepProcess ) {
+				if ( m_pepProcess->EmulatorState() != CProcess::MX_ES_NOT_RESPONDING && m_pepProcess->RefreshEmulator( false ) && m_fOnAction ) {
+					m_fOnAction( MX_A_LAYOUT_CHANGED, 0, 0 );
+				}
+				if ( m_pepProcess && m_pepProcess->EmulatorLayout() != m_ui64Layout ) {
 					FillRegions();
 					Layout();
 				}

@@ -28,6 +28,7 @@ namespace mx {
 			MX_MWI_TEST1,
 			MX_MWI_TEST2,
 			MX_MWI_TEST3,
+			MX_MWI_EMULATOR_BAR,
 			
 		};
 
@@ -90,6 +91,7 @@ namespace mx {
 			MX_MWMI_SHOW_EXPEVAL,
 			MX_MWMI_SHOW_CONVERTER,
 			MX_MWMI_SHOW_ALL,
+			MX_MWMI_EMULATION_VIEW,
 
 
 			MX_MWMI_USER_PROGRAMS_BASE			= 1000,

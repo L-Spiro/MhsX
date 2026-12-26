@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../MXMhsX.h"
 #include "../Layouts/MXUiIds.h"
+#include "../MXMhsX.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
 #include "MXAddressColors.h"
@@ -15,9 +15,9 @@
 #include "MXMiniMap.h"
 #include "MXSelection.h"
 
-#include <LSWWin.h>
 #include <Helpers/LSWHelpers.h>
 #include <Layout/LSWWidgetLayout.h>
+#include <LSWWin.h>
 #include <Widget/LSWWidget.h>
 
 #include <map>
@@ -711,8 +711,7 @@ namespace mx {
 		inline bool									IsProcess() const {
 			if ( m_pheiTarget ) {
 				return m_pheiTarget->Type() == CHexEditorInterface::MX_HET_PROCESS ||
-					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_CUR_PROCESS ||
-					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_EMULATOR;
+					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_CUR_PROCESS;
 			}
 			return false;
 		}

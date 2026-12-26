@@ -87,7 +87,7 @@ namespace mx {
 		Detach();
 		if ( !m_rcCall.Open( _dwPid, _swsError ) ) { return false; }
 		if ( !FindExports( m_rcCall.Process(), _dwPid, m_ui64Exports ) ) {
-			_swsError = _DEC_WS_11C431CC_The_export_table_of_the_process_s_executable_could_not_be_read_;
+			_swsError = _DEC_WS_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_;
 			Detach();
 			return false;
 		}

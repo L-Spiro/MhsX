@@ -1,20 +1,20 @@
 #pragma once
 
-#include "../MXMhsX.h"
 #include "../FoundAddresses/MXFoundAddressManager.h"
 #include "../Hotkeys/MXHotkeyManager.h"
+#include "../MXMhsX.h"
 #include "../Options/MXOptions.h"
 #include "../Options/MXUiState.h"
 #include "../Programs/MXPrograms.h"
 #include "../RegEx/MXOnigurumaSystem.h"
 #include "../Search/MXSearcher.h"
 #include "../Utilities/MXStream.h"
-#include "MXProcess.h"
+#include "MXEmulatedProcess.h"
 
 #include <CriticalSection/LSWCriticalSection.h>
+#include <Helpers/LSWHelpers.h>
 #include <LSONJson.h>
 #include <LSWWin.h>
-#include <Helpers/LSWHelpers.h>
 
 
 namespace mx {
@@ -99,10 +99,10 @@ namespace mx {
 		virtual void						SetOptions( const MX_OPTIONS &_oOptions );
 
 		// Gets the process.
-		const CProcess &					Process() const { return m_pProcess; }
+		const CEmulatedProcess &			Process() const { return m_pProcess; }
 
 		// Gets the process.
-		CProcess &							Process() { return m_pProcess; }
+		CEmulatedProcess &					Process() { return m_pProcess; }
 
 		// Gets the searcher.
 		CSearcher &							Searcher() { return m_sSearcher; }
@@ -191,7 +191,7 @@ namespace mx {
 	protected :
 		// == Members.
 		// The process.
-		CProcess							m_pProcess;
+		CEmulatedProcess					m_pProcess;
 		// Options.
 		mutable MX_OPTIONS					m_oOptions;
 		// Floating-Point Studio options.

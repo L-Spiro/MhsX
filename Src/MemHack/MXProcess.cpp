@@ -1,7 +1,11 @@
 #include "MXProcess.h"
+
 #include "../System/MXSystem.h"
 
 #include <EEExpEval.h>
+
+#include <algorithm>
+#include <cstring>
 
 namespace mx {
 
@@ -550,6 +554,65 @@ namespace mx {
 		return vReturn;
 	}
 
+	/**
+	 * Switches between the process's own memory and its emulated memory.
+	 *
+	 * \param _bEmulated True for the emulated memory.
+	 * \param _pswsError Receives the reason on failure, if not nullptr.
+	 * \return Returns true if the process now uses the requested memory.  An ordinary process can only use its own memory.
+	 **/
+	bool CProcess::SetEmulated( bool _bEmulated, CSecureWString * _pswsError ) {
+		if ( !_bEmulated ) { return true; }
+		if ( _pswsError ) { (*_pswsError) = _DEC_WS_BFAB15C2_This_process_object_cannot_read_emulated_memory_; }
+		return false;
+	}
+
+	/**
+	 * Gets the size of the address space shown by viewers (the highest application address of an ordinary process).
+	 *
+	 * \return Returns the size of the address space.
+	 **/
+	uint64_t CProcess::AddressSpaceSize() const {
+		return reinterpret_cast<uintptr_t>(CSystem::GetSystemInfo().lpMaximumApplicationAddress);
+	}
+
+	/**
+	 * Gets the address viewers start at.
+	 *
+	 * \return Returns the base of the main module for an ordinary process.
+	 **/
+	uint64_t CProcess::DefaultAddress() const {
+		return GetMainModuleBase_PEB();
+	}
+
+	/**
+	 * Reads bytes for display, page by page, noting which bytes could be read.  Bytes that cannot be read are 0xFF.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _pui8Dst Receives _sSize bytes.
+	 * \param _sSize The number of bytes.
+	 * \param _pui8Avail If not nullptr, receives _sSize values: 1 for each byte that was read and 0 for each that was not.
+	 * \return Returns false if a call into the emulator failed.
+	 **/
+	bool CProcess::ReadWithAvailability( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize, uint8_t * _pui8Avail ) const {
+		if ( !_pui8Dst ) { return _sSize == 0; }
+		const uint64_t ui64Page = CSystem::GetSystemInfo().dwPageSize ? CSystem::GetSystemInfo().dwPageSize : 0x1000;
+		while ( _sSize ) {
+			const uint64_t ui64End = (_ui64Address / ui64Page + 1) * ui64Page;
+			const size_t sThis = (ui64End <= _ui64Address) ? _sSize : size_t( std::min<uint64_t>( ui64End - _ui64Address, _sSize ) );
+			const bool bRead = ReadProcessMemory( _ui64Address, _pui8Dst, sThis, nullptr );
+			if ( !bRead ) { std::memset( _pui8Dst, 0xFF, sThis ); }
+			if ( _pui8Avail ) {
+				std::memset( _pui8Avail, bRead ? 1 : 0, sThis );
+				_pui8Avail += sThis;
+			}
+			_ui64Address += sThis;
+			_pui8Dst += sThis;
+			_sSize -= sThis;
+		}
+		return true;
+	}
+
 	// Resets all assocations with the current process.
 	void CProcess::Reset() {
 		StopMonitor();
@@ -607,6 +670,10 @@ namespace mx {
 	 */
 	bool CProcess::IsReadableByQuery( uint64_t _ui64Addr ) const {
 		LSW_ENT_CRIT( m_csCrit );
+		if ( IsEmulated() ) {
+			MEMORY_BASIC_INFORMATION64 mbiEmu{};
+			return VirtualQueryEx( _ui64Addr, &mbiEmu ) && mbiEmu.State == MEM_COMMIT && ProtIsReadable( mbiEmu.Protect );
+		}
 		if MX_UNLIKELY( !ProcIsOpened() || !_ui64Addr ) { return false; }
 
 		uint64_t ui64Page = _ui64Addr / CSystem::GetSystemInfo().dwPageSize * CSystem::GetSystemInfo().dwPageSize;
@@ -636,6 +703,10 @@ namespace mx {
 	 */
 	bool CProcess::IsAddressReadable( uint64_t _ui64Addr ) const {
 		LSW_ENT_CRIT( m_csCrit );
+		if ( IsEmulated() ) {
+			BYTE bEmu;
+			return ReadProcessMemory( _ui64Addr, &bEmu, sizeof( bEmu ), nullptr );
+		}
 		if MX_UNLIKELY( !ProcIsOpened() || !_ui64Addr ) { return false; }
 
 		uint64_t ui64Page = _ui64Addr / CSystem::GetSystemInfo().dwPageSize * CSystem::GetSystemInfo().dwPageSize;
@@ -661,7 +732,7 @@ namespace mx {
 	 */
 	bool CProcess::IsWritableByQuery( uint64_t _ui64Addr ) const {
 		LSW_ENT_CRIT( m_csCrit );
-		if MX_UNLIKELY( !ProcIsOpened() || !_ui64Addr ) { return false; }
+		if MX_UNLIKELY( !ProcIsOpened() || (!_ui64Addr && !IsEmulated()) ) { return false; }
 
 		MEMORY_BASIC_INFORMATION64 mbiInfo{};
 		if ( !VirtualQueryEx( _ui64Addr, &mbiInfo ) ) {
@@ -685,6 +756,10 @@ namespace mx {
 	 */
 	bool CProcess::IsExecutableByQuery( uint64_t _ui64Addr ) const {
 		LSW_ENT_CRIT( m_csCrit );
+		if ( IsEmulated() ) {
+			MEMORY_BASIC_INFORMATION64 mbiEmu{};
+			return VirtualQueryEx( _ui64Addr, &mbiEmu ) && mbiEmu.State == MEM_COMMIT && ProtIsExecutable( mbiEmu.Protect );
+		}
 		if MX_UNLIKELY( !ProcIsOpened() || !_ui64Addr ) { return false; }
 
 		uint64_t ui64Page = _ui64Addr / CSystem::GetSystemInfo().dwPageSize * CSystem::GetSystemInfo().dwPageSize;

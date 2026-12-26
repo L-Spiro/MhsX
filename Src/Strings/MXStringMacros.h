@@ -96967,3 +96967,75 @@
 #define _DEC_S_61B759C7_Enter_the_first_and_last_addresses_in_hexadecimal__for_example__0000_and__FFFF____The_last_address_must_not_be_below_the_first_ mx::CStringDecoder::DecodeToString( _T_61B759C7_Enter_the_first_and_last_addresses_in_hexadecimal__for_example__0000_and__FFFF____The_last_address_must_not_be_below_the_first_, _LEN_61B759C7 )
 #define _DEC_WS_61B759C7_Enter_the_first_and_last_addresses_in_hexadecimal__for_example__0000_and__FFFF____The_last_address_must_not_be_below_the_first_ mx::CStringDecoder::DecodeToWString( _T_61B759C7_Enter_the_first_and_last_addresses_in_hexadecimal__for_example__0000_and__FFFF____The_last_address_must_not_be_below_the_first_, _LEN_61B759C7 )
 
+// This process object cannot read emulated memory.
+
+#define _T_BFAB15C2_This_process_object_cannot_read_emulated_memory_ "\xDC\x36\x39\x0E\xB2\x39\x00\x36\x33\x2D\x3C\x41\xB2\x0A\x29\xF2\x33\x33\x0F\xB2\x2C\xEF\x35\x3E\x37\x3D\xEE\x04\x00\x28\xEC\xEE\x35\x08\x07\x35\xEF\x3B\x35\x2C\xE9\x3B\xF7\x08\x36\xFA\x47\xFE"
+#define _LEN_BFAB15C2 48
+#define _T_LEN_BFAB15C2_This_process_object_cannot_read_emulated_memory_ _T_BFAB15C2_This_process_object_cannot_read_emulated_memory_, _LEN_BFAB15C2
+#define _DEC_BFAB15C2_This_process_object_cannot_read_emulated_memory_( STR ) mx::CStringDecoder::Decode( _T_BFAB15C2_This_process_object_cannot_read_emulated_memory_, _LEN_BFAB15C2, STR )
+#define _DEC_S_BFAB15C2_This_process_object_cannot_read_emulated_memory_ mx::CStringDecoder::DecodeToString( _T_BFAB15C2_This_process_object_cannot_read_emulated_memory_, _LEN_BFAB15C2 )
+#define _DEC_WS_BFAB15C2_This_process_object_cannot_read_emulated_memory_ mx::CStringDecoder::DecodeToWString( _T_BFAB15C2_This_process_object_cannot_read_emulated_memory_, _LEN_BFAB15C2 )
+
+// The process is paused.  Emulated memory can be used once it is resumed.
+
+#define _T_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_ "\xDC\x36\x35\xBB\x02\x3B\xFD\x2A\x35\x3B\x3C\xEE\xFB\x0E\xE7\xF8\x2F\x45\x0E\xF7\x2D\xBC\xE7\xF0\x0D\x36\x43\xFE\xFC\x3B\xED\x32\xF0\x08\xF7\x36\xFD\x39\x49\xE8\x2C\x2F\x00\xBB\x29\xED\xEE\x45\x0E\xF7\x2D\xAE\x36\x3E\x2B\x2E\xEE\xFB\x0F\xE7\xF1\x41\xF0\x0D\xF7\x3C\x03\x34\x35\x2C\xF7"
+#define _LEN_F465B834 71
+#define _T_LEN_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_ _T_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_, _LEN_F465B834
+#define _DEC_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_( STR ) mx::CStringDecoder::Decode( _T_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_, _LEN_F465B834, STR )
+#define _DEC_S_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_ mx::CStringDecoder::DecodeToString( _T_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_, _LEN_F465B834 )
+#define _DEC_WS_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_ mx::CStringDecoder::DecodeToWString( _T_F465B834_The_process_is_paused___Emulated_memory_can_be_used_once_it_is_resumed_, _LEN_F465B834 )
+
+//  exports the MHS X emulator interface, so its emulated memory can be used instead of its own memory.
+
+#define _T_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_ "\xA8\x33\x48\x0B\x01\x3B\x02\x3A\xF0\x3C\x31\x33\xB2\xE8\x0F\xDB\xEE\x28\xBB\xF7\x36\x03\x33\x31\x3C\x38\x40\xB2\x04\x35\xFC\x33\x42\x01\xF3\x2C\xF3\xF3\xF0\x3B\x38\xEE\xFB\x0F\x3A\xA8\x33\x3D\x10\xFE\x2A\x02\x2C\x34\xE8\x36\x33\xFF\x0A\x39\x01\xEE\x33\xFC\x00\xE9\xF0\x2C\xF0\x3D\x3C\x33\xF6\xBB\x30\xF6\x41\x44\x00\xF3\x2D\xAE\x36\x36\xE8\x32\x42\x05\xBB\x36\xFF\x3C\xF0\x08\xF7\x36\xFD\x39\x49\xF6"
+#define _LEN_E76E3E29 100
+#define _T_LEN_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_ _T_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_, _LEN_E76E3E29
+#define _DEC_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_( STR ) mx::CStringDecoder::Decode( _T_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_, _LEN_E76E3E29, STR )
+#define _DEC_S_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_ mx::CStringDecoder::DecodeToString( _T_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_, _LEN_E76E3E29 )
+#define _DEC_WS_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_ mx::CStringDecoder::DecodeToWString( _T_E76E3E29__exports_the_MHS_X_emulator_interface__so_its_emulated_memory_can_be_used_instead_of_its_own_memory_, _LEN_E76E3E29 )
+
+// E&mulation View
+
+#define _T_19755DCD_E_mulation_View "\xCD\xF4\x3D\x10\xFE\x2A\x02\x30\x3F\x36\xE9\x24\xFB\x00\x3E"
+#define _LEN_19755DCD 15
+#define _T_LEN_19755DCD_E_mulation_View _T_19755DCD_E_mulation_View, _LEN_19755DCD
+#define _DEC_19755DCD_E_mulation_View( STR ) mx::CStringDecoder::Decode( _T_19755DCD_E_mulation_View, _LEN_19755DCD, STR )
+#define _DEC_S_19755DCD_E_mulation_View mx::CStringDecoder::DecodeToString( _T_19755DCD_E_mulation_View, _LEN_19755DCD )
+#define _DEC_WS_19755DCD_E_mulation_View mx::CStringDecoder::DecodeToWString( _T_19755DCD_E_mulation_View, _LEN_19755DCD )
+
+// Emulation View: searches and views now use the emulated memory.
+
+#define _T_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ "\xCD\x3B\x45\x07\xF3\x3D\xF7\x36\x3E\xE8\x1F\x37\xF7\x12\x01\xA8\x41\x35\xFC\x04\x2C\xF6\x2C\x43\xE8\x2A\x3C\xF6\xBB\x3D\xF1\x33\x47\x0E\xB2\x37\xFD\x3E\xF0\x3D\x3C\x33\xB2\x0F\x2F\xED\xEE\x35\x08\x07\x35\xEF\x3B\x35\x2C\xE9\x3B\xF7\x08\x36\xFA\x47\xFE"
+#define _LEN_E29D8939 63
+#define _T_LEN_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ _T_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_, _LEN_E29D8939
+#define _DEC_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_( STR ) mx::CStringDecoder::Decode( _T_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_, _LEN_E29D8939, STR )
+#define _DEC_S_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ mx::CStringDecoder::DecodeToString( _T_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_, _LEN_E29D8939 )
+#define _DEC_WS_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ mx::CStringDecoder::DecodeToWString( _T_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_, _LEN_E29D8939 )
+
+// The emulator does not give this region’s range.  Enter the first and last addresses to show.
+
+#define _T_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_ "\xDC\x36\x35\xBB\xF7\x36\x03\x33\x31\x3C\x38\x40\xB2\xFF\x36\xED\x41\xF0\x09\x01\x3D\xAE\x2E\x39\x3E\x2E\xEE\x06\x03\x30\xFB\xEE\x42\x00\xF9\x32\xFD\x35\xB2\x48\x62\x41\xB2\x0D\x28\xF6\x35\x35\xC9\xB2\xE9\xD3\x35\x44\x2D\x3B\xEE\x06\x03\x2C\xA8\x34\x39\x0D\x05\x3D\xAE\x28\x3E\x2C\xE9\x3A\xF3\x0E\x3B\xA8\x2F\x34\xFF\x04\x2E\x01\x3A\x35\x3B\xE9\x42\x01\xBB\x3A\xF0\x3D\x47\xC9"
+#define _LEN_755A9E95 94
+#define _T_LEN_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_ _T_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_, _LEN_755A9E95
+#define _DEC_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_( STR ) mx::CStringDecoder::Decode( _T_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_, _LEN_755A9E95, STR )
+#define _DEC_S_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_ mx::CStringDecoder::DecodeToString( _T_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_, _LEN_755A9E95 )
+#define _DEC_WS_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_ mx::CStringDecoder::DecodeToWString( _T_755A9E95_The_emulator_does_not_give_this_region___s_range___Enter_the_first_and_last_addresses_to_show_, _LEN_755A9E95 )
+
+// The export table of the process’s executable could not be read.
+
+#define _T_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_ "\xDC\x36\x35\xBB\xF7\x41\xFE\x36\x42\x3C\xE9\x42\xF3\xFD\x33\xED\xEE\x3F\x01\xB2\x3D\xF6\x2C\xF0\x38\x3B\x3D\xF5\x00\x3A\xFB\xB0\x50\x34\x05\xE9\xF3\x3F\x35\x2B\x3E\x42\xF3\xFD\x33\xED\xEE\x33\x0A\x07\x35\xF2\xE7\x3E\x37\x3D\xEE\xF4\x00\xE7\xFA\x33\x31\xFF\xC0"
+#define _LEN_08B232E6 65
+#define _T_LEN_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_ _T_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_, _LEN_08B232E6
+#define _DEC_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_( STR ) mx::CStringDecoder::Decode( _T_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_, _LEN_08B232E6, STR )
+#define _DEC_S_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_ mx::CStringDecoder::DecodeToString( _T_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_, _LEN_08B232E6 )
+#define _DEC_WS_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_ mx::CStringDecoder::DecodeToWString( _T_08B232E6_The_export_table_of_the_process___s_executable_could_not_be_read_, _LEN_08B232E6 )
+
+// Emulation View off: searches and views now use the process’s own memory.
+
+#define _T_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_ "\xCD\x3B\x45\x07\xF3\x3D\xF7\x36\x3E\xE8\x1F\x37\xF7\x12\xE7\xF7\x34\x36\xD5\xB2\x3C\xF3\x28\x42\x2B\x31\x33\x05\xBB\x28\xF6\x32\xF0\x11\xFB\x2E\x05\x3A\xF0\x36\x38\x45\xB2\x10\x3A\xED\xEE\x44\x03\xF7\xE9\xFE\x39\x3F\x2B\x2E\x41\x05\x7D\x47\x21\x41\xF0\x0A\x09\x37\xAE\x34\x35\x35\x38\x40\x0B\xC9"
+#define _LEN_7A74DF2C 74
+#define _T_LEN_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_ _T_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_, _LEN_7A74DF2C
+#define _DEC_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_( STR ) mx::CStringDecoder::Decode( _T_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_, _LEN_7A74DF2C, STR )
+#define _DEC_S_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_ mx::CStringDecoder::DecodeToString( _T_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_, _LEN_7A74DF2C )
+#define _DEC_WS_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_ mx::CStringDecoder::DecodeToWString( _T_7A74DF2C_Emulation_View_off__searches_and_views_now_use_the_process___s_own_memory_, _LEN_7A74DF2C )
+

@@ -5,6 +5,7 @@
 #include "../FloatingPointStudio/MXFloatingPointStudioWindow.h"
 #include "../FoundAddresses/MXFoundAddressesWindow.h"
 #include "../HexEditor/MXDeusHexMachinaWindow.h"
+#include "../HexEditor/MXEmulatorBar.h"
 #include "../Layouts/MXMainWindowLayout.h"
 #include "../MemHack/MXWindowMemHack.h"
 #include "../Options/MXOptionsWindow.h"
@@ -12,11 +13,11 @@
 #include "../Search/MXSearcher.h"
 #include "../StringTheory/MXStringTheoryWindow.h"
 
-#include <MainWindow/LSWMainWindow.h>
-#include <MultiSplitter/LSWMultiSplitter.h>
 #include <ImageList/LSWImageList.h>
 #include <Images/LSWBitmap.h>
 #include <ListView/LSWListView.h>
+#include <MainWindow/LSWMainWindow.h>
+#include <MultiSplitter/LSWMultiSplitter.h>
 
 using namespace lsw;
 
@@ -121,6 +122,7 @@ namespace mx {
 		virtual LSW_HANDLED					Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) {
 			lsw::CWidget::LSW_SETREDRAW srRedraw( this, false, true, RDW_INVALIDATE |
 				RDW_ERASE | RDW_UPDATENOW | RDW_ALLCHILDREN );
+			PlaceEmulatorBar();
 			return lsw::CMainWindow::Size( _wParam, _lWidth, _lHeight );
 		}
 
@@ -177,6 +179,21 @@ namespace mx {
 
 		// Gets the Hex Editor.
 		CDeusHexMachinaWindow *				HexEditor() { return m_pdhmwDeusHexMachinaWindow; }
+
+		/**
+		 * Switches MHS X between the process's own memory and its emulated memory (Emulation View).  Searches, the main list, and the
+		 *	Current Process view of Deus Hex Machina all follow this setting.
+		 *
+		 * \return Returns true if the setting was switched.
+		 **/
+		bool								ToggleEmulationView();
+
+		/**
+		 * Updates the Emulation band and the Emulation View check after the emulation mode, region, or layout of MHS X's process changed.
+		 *
+		 * \param _bNotifyHexEditor If true, Deus Hex Machina is told to update its Current Process views too.
+		 **/
+		void								UpdateEmulationView( bool _bNotifyHexEditor = false );
 
 		// Virtual client rectangle.  Can be used for things that need to be adjusted based on whether or not status bars, toolbars, etc. are present.
 		virtual const LSW_RECT				VirtualClientRect( const CWidget * pwChild ) const;
@@ -446,6 +463,9 @@ namespace mx {
 		// Last context-menu hit-test;
 		int									m_iContextHitTest = -1;
 
+		/** The Emulation band shown along the top in Emulation View. */
+		CEmulatorBar *						m_pebEmulatorBar = nullptr;
+
 
 		// == Functions.
 		// Informs that a child was removed from a child control (IE this control's child had a child control removed from it).
@@ -454,6 +474,20 @@ namespace mx {
 
 		// Update the "Window" checks.
 		void								UpdateWindowChecks();
+
+		/**
+		 * Positions the Emulation band below the rebar.
+		 **/
+		void								PlaceEmulatorBar();
+
+		/**
+		 * Performs an action of the Emulation band.
+		 *
+		 * \param _ui32Action The action (CEmulatorBar::MX_ACTIONS).
+		 * \param _ui64Value The value of the action.
+		 * \param _ui64Size The second value of the action.
+		 **/
+		void								EmulatorAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		// Updates the Found Address window text.
 		void								UpdateFoundAddressWindowText();
