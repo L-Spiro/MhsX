@@ -1,8 +1,9 @@
 #include "MXPeExceptionsPage.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXDemangler.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

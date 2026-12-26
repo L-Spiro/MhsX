@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../MXMhsX.h"
 #include "../Layouts/MXEntropyExportLayout.h"
+#include "../MXMhsX.h"
 #include "MXPeEntropy.h"
 
 #include <LSWWin.h>

@@ -1,6 +1,7 @@
 #include "MXPeFormat.h"
-#include "MXPeStructs.h"
+
 #include "../Utilities/MXUtilities.h"
+#include "MXPeStructs.h"
 
 #include <algorithm>
 #include <cmath>

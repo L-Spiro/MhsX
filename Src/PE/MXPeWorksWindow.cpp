@@ -1,18 +1,19 @@
 #include "MXPeWorksWindow.h"
-#include "MXPeFormat.h"
-#include "../Utilities/MXDemangler.h"
-#include "../HexEditor/MXDeusHexMachinaWindow.h"
-#include "../MainWindow/MXMhsMainWindow.h"
+
 #include "../CodePages/MXCodePages.h"
+#include "../HexEditor/MXDeusHexMachinaWindow.h"
 #include "../Layouts/MXLayoutMacros.h"
-#include "../Layouts/MXMainWindowLayout.h"
 #include "../Layouts/MXLayoutManager.h"
+#include "../Layouts/MXMainWindowLayout.h"
 #include "../Layouts/MXPeWorksLayout.h"
 #include "../Layouts/MXSymbolSettingsLayout.h"
-#include "../Symbols/MXSymbolManager.h"
+#include "../MainWindow/MXMhsMainWindow.h"
 #include "../Strings/MXStringDecoder.h"
+#include "../Symbols/MXSymbolManager.h"
 #include "../System/MXSystem.h"
+#include "../Utilities/MXDemangler.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 #include <Base/LSWWndClassEx.h>
@@ -21,11 +22,10 @@
 #include <TreeListView/LSWTreeListView.h>
 
 #include <algorithm>
-#include <filesystem>
-#include <cstring>
-#include <memory>
-
 #include <commdlg.h>
+#include <cstring>
+#include <filesystem>
+#include <memory>
 #include <strsafe.h>
 
 #define MW_HEX_PRINT			BytesToHexWithSpaces

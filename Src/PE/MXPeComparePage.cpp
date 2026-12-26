@@ -1,13 +1,13 @@
 #include "MXPeComparePage.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 
-#include <commdlg.h>
-
 #include <algorithm>
+#include <commdlg.h>
 
 namespace mx {
 

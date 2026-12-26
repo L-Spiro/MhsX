@@ -1,4 +1,5 @@
 #include "MXHexEditorEmulator.h"
+
 #include "../Emulator/MhsXEmulatorApi.h"
 #include "../Strings/MXStringDecoder.h"
 
@@ -189,6 +190,7 @@ namespace mx {
 			m_bLastReadFailed = false;
 			m_ui64LastAddr = _ui64Addr;
 			uint32_t ui32Probes = MX_L_MAX_PROBES;
+			const uint64_t ui64Deadline = ui64Now + MX_L_PROBE_MS;
 			const uint64_t ui64End = (_ui64Addr + _sSize < _ui64Addr) ? UINT64_MAX : (_ui64Addr + _sSize);
 			for ( const auto & sSeg : m_vSegments ) {
 				if ( !m_spSession ) { break; }
@@ -199,7 +201,7 @@ namespace mx {
 				const uint64_t ui64To = std::min( ui64SegEnd, ui64End );
 				if ( ui64To <= ui64From ) { continue; }
 				const size_t sDstOff = size_t( ui64From - _ui64Addr );
-				if ( !ReadRegion( sSeg.ui32Region, sSeg.ui64First + (ui64From - sSeg.ui64Offset), _bDst.data() + sDstOff, m_vLastAvail.data() + sDstOff, ui64To - ui64From, ui32Probes ) ) {
+				if ( !ReadRegion( sSeg.ui32Region, sSeg.ui64First + (ui64From - sSeg.ui64Offset), _bDst.data() + sDstOff, m_vLastAvail.data() + sDstOff, ui64To - ui64From, ui32Probes, ui64Deadline ) ) {
 					m_bLastReadFailed = true;
 					break;
 				}
@@ -505,9 +507,10 @@ namespace mx {
 	 * \param _pui8Avail Receives 1 for each byte read.
 	 * \param _ui64Size The number of bytes.
 	 * \param _ui32Probes The reads remaining for reading past unreadable bytes.
+	 * \param _ui64Deadline The GetTickCount64() time after which no more reads are made past unreadable bytes.
 	 * \return Returns false if a call failed.
 	 **/
-	bool CHexEditorEmulator::ReadRegion( uint32_t _ui32Region, uint64_t _ui64Address, uint8_t * _pui8Dst, uint8_t * _pui8Avail, uint64_t _ui64Size, uint32_t &_ui32Probes ) const {
+	bool CHexEditorEmulator::ReadRegion( uint32_t _ui32Region, uint64_t _ui64Address, uint8_t * _pui8Dst, uint8_t * _pui8Avail, uint64_t _ui64Size, uint32_t &_ui32Probes, uint64_t _ui64Deadline ) const {
 		uint64_t ui64Done = 0;
 		uint64_t ui64Stride = 16;
 		while ( ui64Done < _ui64Size ) {
@@ -519,7 +522,7 @@ namespace mx {
 			if ( bTransport ) { return false; }
 			if ( ui64Done >= _ui64Size ) { break; }
 			if ( ui64Read ) { ui64Stride = 16; }
-			if ( !_ui32Probes ) { break; }
+			if ( !_ui32Probes || ::GetTickCount64() >= _ui64Deadline ) { break; }
 			--_ui32Probes;
 			const uint64_t ui64Addr = _ui64Address + ui64Done;
 			uint64_t ui64Skip = ui64Stride - (ui64Addr % ui64Stride);

@@ -1,8 +1,9 @@
 #include "MXEmulatorSession.h"
-#include "MhsXEmulatorApi.h"
+
 #include "../MemHack/MXProcess.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../System/MXSystem.h"
+#include "MhsXEmulatorApi.h"
 
 #include <algorithm>
 #include <cstring>
@@ -137,7 +138,7 @@ namespace mx {
 	 *
 	 * \return Returns true if the regions changed.
 	 **/
-	bool CEmulatorSession::Refresh() {
+	bool CEmulatorSession::Refresh( bool _bForce ) {
 		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
 		if ( m_sState == MX_ST_DETACHED ) { return false; }
 		if ( m_sState == MX_ST_EXITED || m_rcCall.Exited() ) {
@@ -149,17 +150,30 @@ namespace mx {
 			}
 			return false;
 		}
-		std::vector<MX_REGION> vRegions;
-		if ( !Discover( vRegions ) ) { return false; }
-		for ( size_t I = 0; I < vRegions.size() && I < m_vRegions.size(); ++I ) {
-			if ( !vRegions[I].bHasRange && m_vRegions[I].bRangeFromUser && vRegions[I].swsName == m_vRegions[I].swsName ) {
-				vRegions[I].bHasRange = true;
-				vRegions[I].bRangeFromUser = true;
-				vRegions[I].ui64First = m_vRegions[I].ui64First;
-				vRegions[I].ui64Last = m_vRegions[I].ui64Last;
+		if ( !_bForce ) {
+			bool bChanged = false;
+			if ( !QuickCheck( bChanged ) ) { return false; }
+			if ( !bChanged ) {
+				m_bPending = false;
+				m_vPending.clear();
+				return false;
 			}
 		}
-		if ( vRegions == m_vRegions ) { return false; }
+		std::vector<MX_REGION> vRegions;
+		if ( !Discover( vRegions ) ) { return false; }
+		KeepUserRanges( vRegions );
+		if ( vRegions == m_vRegions ) {
+			m_bPending = false;
+			m_vPending.clear();
+			return false;
+		}
+		if ( !_bForce && (!m_bPending || !(vRegions == m_vPending)) ) {
+			m_vPending = std::move( vRegions );
+			m_bPending = true;
+			return false;
+		}
+		m_bPending = false;
+		m_vPending.clear();
 		m_vRegions = std::move( vRegions );
 		++m_ui64Layout;
 		return true;
@@ -504,6 +518,63 @@ namespace mx {
 			return true;
 		}
 		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Asks only for the number of regions and their ranges, and compares them with m_vRegions.
+	 *
+	 * \param _bChanged Receives true if anything differs.
+	 * \return Returns false if a call failed.
+	 **/
+	bool CEmulatorSession::QuickCheck( bool &_bChanged ) {
+		_bChanged = false;
+		uint32_t ui32Total = 1;
+		uint64_t ui64Ret = 0;
+		if ( m_ui64Exports[MX_E_TOTAL_REGIONS] ) {
+			if ( !CallExport( MX_E_TOTAL_REGIONS, nullptr, 0, ui64Ret ) ) { return false; }
+			ui32Total = std::min<uint32_t>( uint32_t( ui64Ret ), MX_MAX_REGIONS );
+		}
+		if ( ui32Total != m_vRegions.size() ) {
+			_bChanged = true;
+			return true;
+		}
+		if ( !m_ui64Exports[MX_E_MEMORY_RANGE] ) { return true; }
+		const uint64_t ui64Out = m_rcCall.Scratch();
+		for ( uint32_t I = 0; I < ui32Total; ++I ) {
+			const uint64_t ui64Init[2] = { UINT64_MAX, 0 };
+			if ( !m_rcCall.Write( ui64Out, ui64Init, sizeof( ui64Init ) ) ) { return false; }
+			const CRemoteCall::MX_ARG aArgs[] = {
+				{ CRemoteCall::MX_AT_U32, I },
+				{ CRemoteCall::MX_AT_PTR, ui64Out },
+				{ CRemoteCall::MX_AT_PTR, ui64Out + sizeof( uint64_t ) },
+			};
+			if ( !CallExport( MX_E_MEMORY_RANGE, aArgs, std::size( aArgs ), ui64Ret ) ) { return false; }
+			uint64_t ui64Range[2] = {};
+			const bool bHas = uint32_t( ui64Ret ) && m_rcCall.Read( ui64Out, ui64Range, sizeof( ui64Range ) ) && ui64Range[0] <= ui64Range[1];
+			const MX_REGION & rRegion = m_vRegions[I];
+			if ( rRegion.bRangeFromUser && !bHas ) { continue; }
+			if ( bHas != rRegion.bHasRange || (bHas && (ui64Range[0] != rRegion.ui64First || ui64Range[1] != rRegion.ui64Last)) ) {
+				_bChanged = true;
+				return true;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Keeps the ranges entered by the user for regions that are still the same.
+	 *
+	 * \param _vRegions The newly discovered regions.
+	 **/
+	void CEmulatorSession::KeepUserRanges( std::vector<MX_REGION> &_vRegions ) const {
+		for ( size_t I = 0; I < _vRegions.size() && I < m_vRegions.size(); ++I ) {
+			if ( !_vRegions[I].bHasRange && m_vRegions[I].bRangeFromUser && _vRegions[I].swsName == m_vRegions[I].swsName ) {
+				_vRegions[I].bHasRange = true;
+				_vRegions[I].bRangeFromUser = true;
+				_vRegions[I].ui64First = m_vRegions[I].ui64First;
+				_vRegions[I].ui64Last = m_vRegions[I].ui64Last;
+			}
+		}
 	}
 
 	/**

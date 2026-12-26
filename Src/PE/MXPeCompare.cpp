@@ -1,11 +1,12 @@
 #include "MXPeCompare.h"
+
+#include "../Strings/MXStringDecoder.h"
+#include "../Utilities/MXHashes.h"
+#include "../Utilities/MXUtilities.h"
 #include "MXPeDebugInfo.h"
 #include "MXPeFormat.h"
 #include "MXPeResources.h"
 #include "MXPeRichHeader.h"
-#include "../Strings/MXStringDecoder.h"
-#include "../Utilities/MXHashes.h"
-#include "../Utilities/MXUtilities.h"
 
 #include <algorithm>
 #include <cstring>

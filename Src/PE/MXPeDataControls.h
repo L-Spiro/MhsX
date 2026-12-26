@@ -2,8 +2,8 @@
 
 #include "MXPeControls.h"
 
-#include <set>
 #include <functional>
+#include <set>
 #include <vector>
 
 namespace mx {

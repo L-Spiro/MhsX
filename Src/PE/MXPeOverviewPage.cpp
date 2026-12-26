@@ -1,7 +1,8 @@
 #include "MXPeOverviewPage.h"
+
+#include "../Utilities/MXUtilities.h"
 #include "MXPeFormat.h"
 #include "MXPeSectionsPage.h"
-#include "../Utilities/MXUtilities.h"
 
 #include <Base/LSWBase.h>
 

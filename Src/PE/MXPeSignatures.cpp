@@ -1,9 +1,10 @@
 #include "MXPeSignatures.h"
-#include "MXPeObject.h"
+
 #include "../Files/MXFile.h"
 #include "../Utilities/MXHashes.h"
 #include "../Utilities/MXPublicKey.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 #include <ctime>

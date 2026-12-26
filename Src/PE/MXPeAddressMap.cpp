@@ -1,8 +1,9 @@
 #include "MXPeAddressMap.h"
+
+#include "../Strings/MXStringDecoder.h"
 #include "MXPeCoff.h"
 #include "MXPeFormat.h"
 #include "MXPeResources.h"
-#include "../Strings/MXStringDecoder.h"
 
 #include <algorithm>
 #include <cstring>

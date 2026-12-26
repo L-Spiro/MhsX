@@ -1,7 +1,8 @@
 #include "MXPeValidationExportDialog.h"
-#include "MXPeControls.h"
+
 #include "../Layouts/MXLayoutMacros.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeControls.h"
 
 #include <Base/LSWBase.h>
 

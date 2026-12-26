@@ -1,7 +1,8 @@
 #include "MXPeCoff.h"
-#include "MXPeFormat.h"
+
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <algorithm>
 #include <cstring>

@@ -1,7 +1,8 @@
 #include "MXPeResources.h"
-#include "MXPeObject.h"
+
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 #include <cstring>

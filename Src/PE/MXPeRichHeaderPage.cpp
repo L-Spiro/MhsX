@@ -1,8 +1,9 @@
 #include "MXPeRichHeaderPage.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXHashes.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

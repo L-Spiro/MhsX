@@ -1,9 +1,10 @@
 #include "MXPeValidationPage.h"
+
+#include "../Layouts/MXLayoutManager.h"
+#include "../Utilities/MXUtilities.h"
 #include "MXPeFormat.h"
 #include "MXPeSignatureTrust.h"
 #include "MXPeValidationExportDialog.h"
-#include "../Layouts/MXLayoutManager.h"
-#include "../Utilities/MXUtilities.h"
 
 #include <Base/LSWBase.h>
 

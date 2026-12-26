@@ -1,6 +1,7 @@
 #include "MXPeDataControls.h"
-#include "MXPeFormat.h"
+
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

@@ -1,4 +1,5 @@
 #include "MXPeEntropyExportDialog.h"
+
 #include "../Layouts/MXLayoutMacros.h"
 #include "../Utilities/MXUtilities.h"
 

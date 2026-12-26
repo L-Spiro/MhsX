@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../MXMhsX.h"
 #include "../Emulator/MXEmulatorSession.h"
+#include "../MXMhsX.h"
 #include "MXCopyPasteManager.h"
 #include "MXHexEditorInterface.h"
 #include "MXHexEditorProcess.h"
@@ -36,7 +36,8 @@ namespace mx {
 		enum MX_LAYOUT : uint64_t {
 			MX_L_STACK_ALIGN											= 0x100,				/**< Each stacked region starts on a multiple of this. */
 			MX_L_STACK_MAX_REGION										= 0x0001000000000000ULL,	/**< The most bytes of one region shown in the stacked view. */
-			MX_L_MAX_PROBES												= 64,					/**< The most reads made past unreadable bytes in one Read(). */
+			MX_L_MAX_PROBES												= 32,					/**< The most reads made past unreadable bytes in one Read(). */
+			MX_L_PROBE_MS												= 100,					/**< The longest time, in milliseconds, one Read() spends reading past unreadable bytes. */
 		};
 
 
@@ -382,9 +383,10 @@ namespace mx {
 		 * \param _pui8Avail Receives 1 for each byte read.
 		 * \param _ui64Size The number of bytes.
 		 * \param _ui32Probes The reads remaining for reading past unreadable bytes.
+		 * \param _ui64Deadline The GetTickCount64() time after which no more reads are made past unreadable bytes.
 		 * \return Returns false if a call failed.
 		 **/
-		bool															ReadRegion( uint32_t _ui32Region, uint64_t _ui64Address, uint8_t * _pui8Dst, uint8_t * _pui8Avail, uint64_t _ui64Size, uint32_t &_ui32Probes ) const;
+		bool															ReadRegion( uint32_t _ui32Region, uint64_t _ui64Address, uint8_t * _pui8Dst, uint8_t * _pui8Avail, uint64_t _ui64Size, uint32_t &_ui32Probes, uint64_t _ui64Deadline ) const;
 
 		/**
 		 * Writes bytes, stopping at the first byte that cannot be written.

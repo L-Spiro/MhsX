@@ -1,4 +1,5 @@
 #include "MXPeResourceFormats.h"
+
 #include "../Strings/MXStringDecoder.h"
 
 #include <algorithm>

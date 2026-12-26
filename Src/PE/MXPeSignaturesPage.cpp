@@ -1,8 +1,9 @@
 #include "MXPeSignaturesPage.h"
-#include "MXPeFormat.h"
+
 #include "../Files/MXFile.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

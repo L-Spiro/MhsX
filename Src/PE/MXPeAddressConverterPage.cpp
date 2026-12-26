@@ -1,13 +1,13 @@
 #include "MXPeAddressConverterPage.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 
-#include <commctrl.h>
-
 #include <algorithm>
+#include <commctrl.h>
 #include <set>
 
 namespace mx {

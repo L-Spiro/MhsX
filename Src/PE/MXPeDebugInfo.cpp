@@ -1,7 +1,8 @@
 #include "MXPeDebugInfo.h"
-#include "MXPeObject.h"
+
 #include "../Utilities/MXInflate.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 

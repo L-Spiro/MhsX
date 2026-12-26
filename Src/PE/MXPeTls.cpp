@@ -1,7 +1,8 @@
 #include "MXPeTls.h"
-#include "MXPeObject.h"
+
 #include "../Symbols/MXSymbolManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 #include <unordered_map>

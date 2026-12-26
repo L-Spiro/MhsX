@@ -1,6 +1,7 @@
 #include "MXPeExceptions.h"
-#include "MXPeObject.h"
+
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 #include <set>

@@ -1,6 +1,7 @@
 #include "MXPeFileView.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

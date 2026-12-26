@@ -1,6 +1,7 @@
 #include "MXPeLoadConfig.h"
-#include "MXPeObject.h"
+
 #include "../Utilities/MXUtilities.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 

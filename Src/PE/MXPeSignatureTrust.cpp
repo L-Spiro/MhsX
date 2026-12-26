@@ -1,13 +1,13 @@
 #include "MXPeSignatureTrust.h"
-#include "../Utilities/MXUtilities.h"
 
-#include <wincrypt.h>
-#include <wintrust.h>
-#include <softpub.h>
-#include <mscat.h>
+#include "../Utilities/MXUtilities.h"
 
 #include <algorithm>
 #include <cstring>
+#include <mscat.h>
+#include <softpub.h>
+#include <wincrypt.h>
+#include <wintrust.h>
 
 namespace mx {
 

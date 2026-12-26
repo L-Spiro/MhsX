@@ -1,4 +1,5 @@
 #include "MXPeRichHeader.h"
+
 #include "../Utilities/MXUtilities.h"
 
 #include <algorithm>

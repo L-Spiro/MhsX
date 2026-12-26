@@ -2054,7 +2054,7 @@ namespace mx {
 				const size_t sIdx = CurrentTab();
 				std::shared_ptr<CHexEditorEmulator> spEmulator = TabEmulator( sIdx );
 				if ( spEmulator && spEmulator->Session() ) {
-					spEmulator->Session()->Refresh();
+					spEmulator->Session()->Refresh( true );
 					if ( spEmulator->SyncLayout() ) { ReloadEmulatorView( sIdx, true ); }
 					UpdateEmulatorBar();
 				}
@@ -3009,7 +3009,7 @@ namespace mx {
 			if ( htTab.spOtherInterface && htTab.spOtherInterface->Type() == CHexEditorInterface::MX_HET_EMULATOR ) {
 				const auto & spSession = static_cast<CHexEditorEmulator *>(htTab.spOtherInterface.get())->Session();
 				if ( spSession && spSession->ProcessId() == dwPid && spSession->State() != CEmulatorSession::MX_ST_EXITED ) {
-					spSession->Refresh();
+					spSession->Refresh( true );
 					static_cast<CHexEditorEmulator *>(htTab.spOtherInterface.get())->SyncLayout();
 					SwapTabView( _sIdx );
 					return true;

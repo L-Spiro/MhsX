@@ -1,8 +1,9 @@
 #include "MXPeDependencies.h"
-#include "MXPeFormat.h"
-#include "MXPeObject.h"
+
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeFormat.h"
+#include "MXPeObject.h"
 
 #include <LSWWin.h>
 

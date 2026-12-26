@@ -1,10 +1,10 @@
 #pragma once
 
+#include "../Symbols/MXSymbolManager.h"
 #include "MXPeControls.h"
 #include "MXPeDataControls.h"
 #include "MXPeExceptions.h"
 #include "MXPeObject.h"
-#include "../Symbols/MXSymbolManager.h"
 
 #include <functional>
 #include <string>

@@ -1,4 +1,5 @@
 #include "MXEmulatorBar.h"
+
 #include "../Emulator/MhsXEmulatorApi.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Strings/MXStringDecoder.h"
@@ -599,7 +600,7 @@ namespace mx {
 				}
 				case MX_CI_REFRESH : {
 					if ( m_spEmulator && m_spEmulator->Session() ) {
-						m_spEmulator->Session()->Refresh();
+						m_spEmulator->Session()->Refresh( true );
 						if ( m_spEmulator->SyncLayout() ) { m_fOnAction( MX_A_LAYOUT_CHANGED, 0, 0 ); }
 						FillRegions();
 						Layout();

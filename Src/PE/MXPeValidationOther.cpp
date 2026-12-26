@@ -1,4 +1,6 @@
 #include "MXPeValidation.h"
+
+#include "../Utilities/MXUtilities.h"
 #include "MXPeDebugInfo.h"
 #include "MXPeDotNet.h"
 #include "MXPeEntropy.h"
@@ -7,7 +9,6 @@
 #include "MXPeRelocations.h"
 #include "MXPeRichHeader.h"
 #include "MXPeTls.h"
-#include "../Utilities/MXUtilities.h"
 
 #include <algorithm>
 #include <chrono>

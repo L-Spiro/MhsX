@@ -143,11 +143,16 @@ namespace mx {
 		void															Detach();
 
 		/**
-		 * Discovers the regions again (after a game is loaded or closed, etc.).
+		 * Checks whether the regions changed (after a game is loaded or closed, etc.) and discovers them again if so.
 		 *
+		 * A periodic check (_bForce false) only asks for the number of regions and their ranges, and applies a change only after
+		 *	seeing the same new regions on two checks in a row, so that a momentary answer (an emulator busy loading a game, say) does
+		 *	not make the regions disappear and reappear.  A forced check discovers everything and applies it at once.
+		 *
+		 * \param _bForce If true, everything is discovered and applied immediately.
 		 * \return Returns true if the regions changed.
 		 **/
-		bool															Refresh();
+		bool															Refresh( bool _bForce = false );
 
 		/**
 		 * Gets the regions found by the last Attach() or Refresh().
@@ -293,6 +298,10 @@ namespace mx {
 		uint64_t														m_ui64Layout = 0;
 		/** The state of the attachment. */
 		MX_STATE														m_sState = MX_ST_DETACHED;
+		/** Regions seen by the last periodic check that differ from m_vRegions, waiting to be seen again. */
+		std::vector<MX_REGION>											m_vPending;
+		/** True if m_vPending holds regions waiting to be confirmed. */
+		bool															m_bPending = false;
 
 
 		// == Functions.
@@ -323,6 +332,21 @@ namespace mx {
 		 * \return Returns false if a call failed.
 		 **/
 		bool															Discover( std::vector<MX_REGION> &_vRegions );
+
+		/**
+		 * Asks only for the number of regions and their ranges, and compares them with m_vRegions.
+		 *
+		 * \param _bChanged Receives true if anything differs.
+		 * \return Returns false if a call failed.
+		 **/
+		bool															QuickCheck( bool &_bChanged );
+
+		/**
+		 * Keeps the ranges entered by the user for regions that are still the same.
+		 *
+		 * \param _vRegions The newly discovered regions.
+		 **/
+		void															KeepUserRanges( std::vector<MX_REGION> &_vRegions ) const;
 	};
 
 }	// namespace mx

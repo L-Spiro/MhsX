@@ -1,6 +1,7 @@
 #include "MXPeValidation.h"
-#include "MXPeResources.h"
+
 #include "../Utilities/MXUtilities.h"
+#include "MXPeResources.h"
 
 #include <algorithm>
 #include <cstring>

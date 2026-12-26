@@ -1,8 +1,9 @@
 #include "MXPeEntropyPage.h"
-#include "MXPeEntropyExportDialog.h"
-#include "MXPeFormat.h"
+
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeEntropyExportDialog.h"
+#include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
 

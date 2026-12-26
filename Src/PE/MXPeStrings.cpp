@@ -1,8 +1,9 @@
 #include "MXPeStrings.h"
-#include "MXPeDebugInfo.h"
-#include "MXPeObject.h"
+
 #include "../Files/MXFile.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeDebugInfo.h"
+#include "MXPeObject.h"
 
 #include <algorithm>
 #include <chrono>
