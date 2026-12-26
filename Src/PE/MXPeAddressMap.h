@@ -123,6 +123,14 @@ namespace mx {
 		bool															Parse( const std::wstring &_wsText, uint8_t _ui8Kind, bool _bHex, uint64_t &_ui64Value, uint8_t &_ui8Resolved, std::wstring &_wsError ) const;
 
 		/**
+		 * Describes where a file offset lies, briefly and quickly: the header field, or the section and distance, or the region.
+		 *
+		 * \param _ui64Offset The file offset.
+		 * \return Returns the description.
+		 **/
+		std::wstring													Locate( uint64_t _ui64Offset ) const;
+
+		/**
 		 * Splits text into the addresses it lists (separated by lines, commas, semicolons, or tabs).
 		 *
 		 * \param _wsText The text.

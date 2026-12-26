@@ -377,6 +377,36 @@ namespace mx {
 	}
 
 	/**
+	 * Describes where a file offset lies, briefly and quickly: the header field, or the section and distance, or the region.
+	 *
+	 * \param _ui64Offset The file offset.
+	 * \return Returns the description.
+	 **/
+	std::wstring CPeAddressMap::Locate( uint64_t _ui64Offset ) const {
+		if ( !m_ppoPe ) { return std::wstring(); }
+		MX_RESULT rRes;
+		rRes.ui8Kind = MX_K_OFFSET;
+		rRes.bOffset = true;
+		rRes.ui64Offset = _ui64Offset;
+		FromOffset( rRes );
+		if ( m_vFields.size() && _ui64Offset < m_ppoPe->FileSize() ) {
+			auto aIt = std::upper_bound( m_vFields.begin(), m_vFields.end(), _ui64Offset, []( uint64_t _ui64V, const MX_FIELD &_fF ) { return _ui64V < _fF.ui64Offset; } );
+			size_t sBack = 0;
+			while ( aIt != m_vFields.begin() && sBack++ < 4 ) {
+				--aIt;
+				if ( _ui64Offset - aIt->ui64Offset < aIt->ui32Size ) { return Plus( aIt->wsName, _ui64Offset - aIt->ui64Offset ); }
+			}
+		}
+		if ( rRes.sSection < m_vSections.size() ) {
+			std::wstring wsRet = Plus( m_vSections[rRes.sSection].wsName.size() ? m_vSections[rRes.sSection].wsName : std::wstring( _DEC_WS_B2C6BC54__unnamed_ ), rRes.ui64SectionDelta );
+			if ( rRes.ui8Region != MX_R_SECTION ) { wsRet += _DEC_WS_E1E89EA7___ + RegionName( rRes.ui8Region ) + _DEC_WS_90B077E1__; }
+			return wsRet;
+		}
+		if ( rRes.ui8Region == MX_R_CERTIFICATES ) { return Plus( RegionName( rRes.ui8Region ), _ui64Offset - m_ui64CertStart ); }
+		return RegionName( rRes.ui8Region );
+	}
+
+	/**
 	 * Splits text into the addresses it lists (separated by lines, commas, semicolons, or tabs).
 	 *
 	 * \param _wsText The text.

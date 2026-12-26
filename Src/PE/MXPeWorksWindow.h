@@ -43,6 +43,7 @@ namespace mx {
 			MX_I_VALIDATION,
 			MX_I_ADDRESS,
 			MX_I_COFF,
+			MX_I_COMPARISON,
 			MX_I_HEX,
 			MX_I_COPY,
 			MX_I_EXPAND,
@@ -486,6 +487,15 @@ namespace mx {
 		 * \param _ui64Size The number of bytes to select.
 		 **/
 		void								CoffAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the File Comparison page.
+		 *
+		 * \param _ui32Action The action (CPeComparePage::MX_ACTIONS).
+		 * \param _ui64Value The file offset or section index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								CompareAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.

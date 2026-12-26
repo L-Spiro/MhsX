@@ -17,6 +17,7 @@
 #include "MXPeValidationPage.h"
 #include "MXPeAddressConverterPage.h"
 #include "MXPeCoffPage.h"
+#include "MXPeComparePage.h"
 #include "MXPeSignaturesPage.h"
 #include "MXPeStringsPage.h"
 #include "MXPeTlsPage.h"
@@ -90,6 +91,7 @@ namespace mx {
 			MX_CI_VALIDATION,																		/**< The Validation page. */
 			MX_CI_ADDRESS_CONVERTER,																/**< The Address Converter page. */
 			MX_CI_COFF,																				/**< The COFF Inspector page. */
+			MX_CI_COMPARISON,																		/**< The File Comparison page. */
 		};
 
 
@@ -250,6 +252,13 @@ namespace mx {
 		CPeCoffPage *													CoffPage() const { return m_pcpCoff; }
 
 		/**
+		 * Gets the File Comparison page.
+		 *
+		 * \return Returns the File Comparison page, or nullptr if it was not created.
+		 **/
+		CPeComparePage *												ComparePage() const { return m_pcpCompare; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -271,7 +280,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET || _ui32Page == MX_P_VALIDATION || _ui32Page == MX_P_ADDRESS_CONVERTER || _ui32Page == MX_P_COFF; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET || _ui32Page == MX_P_VALIDATION || _ui32Page == MX_P_ADDRESS_CONVERTER || _ui32Page == MX_P_COFF || _ui32Page == MX_P_COMPARISON; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -329,6 +338,8 @@ namespace mx {
 		CPeAddressConverterPage *										m_pacpAddress = nullptr;
 		/** The COFF Inspector page. */
 		CPeCoffPage *													m_pcpCoff = nullptr;
+		/** The File Comparison page. */
+		CPeComparePage *												m_pcpCompare = nullptr;
 		/** The ID of the symbol listener (0 if none). */
 		size_t															m_sSymbolListener = 0;
 		/** The shown page. */
