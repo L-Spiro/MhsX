@@ -70,6 +70,7 @@ namespace mx {
 			{ wchar_t( 0xE72E ), wchar_t( 0x2713 ), RGB( 0xB8, 0x86, 0x0B ) },
 			{ wchar_t( 0xE8F1 ), wchar_t( 0x25C6 ), RGB( 0x51, 0x2B, 0xD4 ) },
 			{ wchar_t( 0xE73E ), wchar_t( 0x2714 ), RGB( 0x10, 0x7C, 0x10 ) },
+			{ wchar_t( 0xE895 ), wchar_t( 0x21C4 ), RGB( 0x00, 0x63, 0xB1 ) },
 			{ wchar_t( 0 ), wchar_t( 0 ), RGB( 0x37, 0x37, 0x37 ) },
 			{ wchar_t( 0xE8C8 ), wchar_t( 0x29C9 ), RGB( 0x44, 0x44, 0x44 ) },
 			{ wchar_t( 0xE70D ), wchar_t( 0x25BC ), RGB( 0x00, 0x63, 0xB1 ) },
@@ -224,6 +225,12 @@ namespace mx {
 				ValidationAction( _ui32Action, _ui64Value, _ui64Size );
 			} );
 		}
+		if ( tTab.pfvView->AddressConverterPage() ) {
+			tTab.pfvView->AddressConverterPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->AddressConverterPage()->SetOnAction( [this]( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+				AddressAction( _ui32Action, _ui64Value, _ui64Size );
+			} );
+		}
 		if ( tTab.pfvView->LoadConfigPage() ) {
 			CPeFileView * pfvTabView = tTab.pfvView;
 			tTab.pfvView->LoadConfigPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
@@ -299,6 +306,7 @@ namespace mx {
 			{ m_iImageMap[MX_I_SIGNATURES],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SIGNATURES,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_DOTNET],			CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DOTNET,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_VALIDATION],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_VALIDATION,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_ADDRESS],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_ADDRESS_CONVERTER,	0,			BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
 			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_HEX],			CPeWorksLayout::MX_PEW_OPEN_IN_HEX,										0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_COPY],			CPeWorksLayout::MX_PEW_COPY_PAGE,										0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
@@ -497,7 +505,7 @@ namespace mx {
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET || pfvView->Page() == CPeFileView::MX_P_VALIDATION)) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET || pfvView->Page() == CPeFileView::MX_P_VALIDATION || pfvView->Page() == CPeFileView::MX_P_ADDRESS_CONVERTER)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -868,6 +876,7 @@ namespace mx {
 						case CPeFileView::MX_P_SIGNATURES : { swsTip = _DEC_WS_095750F7_Digital_Signatures; break; }
 						case CPeFileView::MX_P_DOTNET : { swsTip = _DEC_WS_A9F06394__NET_Inspector; break; }
 						case CPeFileView::MX_P_VALIDATION : { swsTip = _DEC_WS_59F158BE_Validation; break; }
+						case CPeFileView::MX_P_ADDRESS_CONVERTER : { swsTip = _DEC_WS_D8124FEC_Address_Converter; break; }
 						default : { return LSW_H_CONTINUE; }
 					}
 				}
@@ -917,13 +926,13 @@ namespace mx {
 			fEnable( CPeWorksLayout::MX_PEW_FORWARD, CanGoHistory( 1 ) );
 			fEnable( CPeWorksLayout::MX_PEW_OPEN_IN_HEX, pfvView != nullptr );
 			static const uint32_t s_ui32Pages[] = { CPeFileView::MX_P_OVERVIEW, CPeFileView::MX_P_STRUCTURE, CPeFileView::MX_P_SECTIONS, CPeFileView::MX_P_IMPORTS, CPeFileView::MX_P_EXPORTS,
-				CPeFileView::MX_P_RESOURCES, CPeFileView::MX_P_STRINGS, CPeFileView::MX_P_SIGNATURES, CPeFileView::MX_P_DOTNET, CPeFileView::MX_P_VALIDATION };
+				CPeFileView::MX_P_RESOURCES, CPeFileView::MX_P_STRINGS, CPeFileView::MX_P_SIGNATURES, CPeFileView::MX_P_DOTNET, CPeFileView::MX_P_VALIDATION, CPeFileView::MX_P_ADDRESS_CONVERTER };
 			for ( uint32_t ui32Page : s_ui32Pages ) {
 				const WORD wId = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + ui32Page );
 				fEnable( wId, pfvView != nullptr );
 				fCheck( wId, pfvView && pfvView->Page() == ui32Page );
 			}
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET || pfvView->Page() == CPeFileView::MX_P_VALIDATION) );
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET || pfvView->Page() == CPeFileView::MX_P_VALIDATION || pfvView->Page() == CPeFileView::MX_P_ADDRESS_CONVERTER) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
@@ -988,6 +997,9 @@ namespace mx {
 				}
 				else if ( pfvView && pfvView->ValidationPage() && pfvView->Page() == CPeFileView::MX_P_VALIDATION ) {
 					swsParts[4] = pfvView->ValidationPage()->StatusText();
+				}
+				else if ( pfvView && pfvView->AddressConverterPage() && pfvView->Page() == CPeFileView::MX_P_ADDRESS_CONVERTER ) {
+					swsParts[4] = pfvView->AddressConverterPage()->StatusText();
 				}
 				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
 				if ( pfvView && pfvView->ResourcesPage() && pfvView->Page() == CPeFileView::MX_P_RESOURCES ) {
@@ -1063,6 +1075,9 @@ namespace mx {
 		}
 		if ( pfvView->Page() == CPeFileView::MX_P_VALIDATION && pfvView->ValidationPage() ) {
 			return CPeControl::CopyText( Wnd(), pfvView->ValidationPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_ADDRESS_CONVERTER && pfvView->AddressConverterPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->AddressConverterPage()->ToText() );
 		}
 		return false;
 	}
@@ -2016,6 +2031,51 @@ namespace mx {
 					else if ( ui32Page == CPeFileView::MX_P_ENTROPY && _ui64Size < ppoPe->FileSize() && pfvView->EntropyPage() ) {
 						pfvView->EntropyPage()->SelectOffset( _ui64Size );
 					}
+					UpdateToolbar();
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Performs an action of the Address Converter page.
+	 *
+	 * \param _ui32Action The action (CPeAddressConverterPage::MX_ACTIONS).
+	 * \param _ui64Value The file offset or section index.
+	 * \param _ui64Size The number of bytes to select.
+	 **/
+	void CPeWorksWindow::AddressAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+		try {
+			const size_t sTab = CurrentTabIndex();
+			if ( sTab >= m_vTabs.size() ) { return; }
+			const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+			CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+			if ( !ppoPe || !pfvView ) { return; }
+			switch ( _ui32Action ) {
+				case CPeAddressConverterPage::MX_A_RANGE_IN_HEX : {
+					if ( ppoPe->GetPath().empty() || _ui64Value >= ppoPe->FileSize() ) { break; }
+					const uint64_t ui64Size = std::max<uint64_t>( std::min<uint64_t>( _ui64Size, ppoPe->FileSize() - _ui64Value ), 1 );
+					CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+					if ( !pmmwMain ) { break; }
+					pmmwMain->ShowDeusHexMachina();
+					CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+					if ( pdhmwHex ) { pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), _ui64Value, ui64Size ); }
+					break;
+				}
+				case CPeAddressConverterPage::MX_A_SECTION : {
+					if ( _ui64Value >= ppoPe->Sections().size() ) { break; }
+					pfvView->SetPage( CPeFileView::MX_P_SECTIONS, true );
+					if ( pfvView->SectionsPage() ) { pfvView->SectionsPage()->SetSelectedSection( size_t( _ui64Value ), true ); }
+					UpdateToolbar();
+					break;
+				}
+				case CPeAddressConverterPage::MX_A_STRUCTURE : {
+					if ( _ui64Value >= ppoPe->FileSize() ) { break; }
+					pfvView->SetPage( CPeFileView::MX_P_STRUCTURE, true );
+					SelectInStructure( sTab, LPARAM( _ui64Value ), 0, std::wstring() );
 					UpdateToolbar();
 					break;
 				}
@@ -5005,7 +5065,8 @@ namespace mx {
 		const bool bRichHeader = pfvView && pfvView->RichHeaderPage() && _pwControl == pfvView->RichHeaderPage() && pfvView->Page() == CPeFileView::MX_P_RICH_HEADER;
 		const bool bDotNet = pfvView && pfvView->DotNetPage() && _pwControl == pfvView->DotNetPage() && pfvView->Page() == CPeFileView::MX_P_DOTNET;
 		const bool bValidation = pfvView && pfvView->ValidationPage() && _pwControl == pfvView->ValidationPage() && pfvView->Page() == CPeFileView::MX_P_VALIDATION;
-		if ( bOverview || bSections || bImports || bExports || bDependencies || bDataDirs || bResources || bRelocations || bExceptions || bLoadConfig || bDebug || bTls || bStrings || bSignatures || bEntropy || bRichHeader || bDotNet || bValidation ) {
+		const bool bAddress = pfvView && pfvView->AddressConverterPage() && _pwControl == pfvView->AddressConverterPage() && pfvView->Page() == CPeFileView::MX_P_ADDRESS_CONVERTER;
+		if ( bOverview || bSections || bImports || bExports || bDependencies || bDataDirs || bResources || bRelocations || bExceptions || bLoadConfig || bDebug || bTls || bStrings || bSignatures || bEntropy || bRichHeader || bDotNet || bValidation || bAddress ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },

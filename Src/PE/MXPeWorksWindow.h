@@ -41,6 +41,7 @@ namespace mx {
 			MX_I_SIGNATURES,
 			MX_I_DOTNET,
 			MX_I_VALIDATION,
+			MX_I_ADDRESS,
 			MX_I_HEX,
 			MX_I_COPY,
 			MX_I_EXPAND,
@@ -466,6 +467,15 @@ namespace mx {
 		 * \param _ui64Size The number of bytes to select, or the target on the related page.
 		 **/
 		void								ValidationAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Address Converter page.
+		 *
+		 * \param _ui32Action The action (CPeAddressConverterPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset or section index.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								AddressAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.

@@ -349,6 +349,12 @@
     <ClCompile Include="Src\Layouts\MXValidationExportLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeAddressMap.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeAddressConverterPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Utilities\MXAsn1.cpp">
       <Filter>Source Files\Utilities</Filter>
     </ClCompile>
@@ -1060,6 +1066,12 @@
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXValidationExportLayout.h">
       <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeAddressMap.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeAddressConverterPage.h">
+      <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\Utilities\MXAsn1.h">
       <Filter>Header Files\Utilities</Filter>
