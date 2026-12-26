@@ -41,7 +41,8 @@ namespace mx {
 			MX_HET_NONE,
 			MX_HET_FILE,
 			MX_HET_PROCESS,
-			MX_HET_CUR_PROCESS
+			MX_HET_CUR_PROCESS,
+			MX_HET_EMULATOR
 		};
 
 		// Undo operations.
@@ -247,6 +248,43 @@ namespace mx {
 		 * \return Returns true if _vRanges was filled.
 		 **/
 		virtual bool						ReadableRanges( uint64_t /*_ui64Start*/, uint64_t /*_ui64End*/, std::vector<std::pair<uint64_t, uint64_t>> &/*_vRanges*/ ) const { return false; }
+
+		/**
+		 * Gets which bytes of the last Read() hold real data.  Sources whose every byte is real (files, processes) return false.
+		 *
+		 * \param _ui64Addr The address passed to the last Read().
+		 * \param _sSize The size passed to the last Read().
+		 * \param _vAvail Receives 1 for each byte that holds real data and 0 for each byte that is unavailable.
+		 * \return Returns true if _vAvail was filled.
+		 **/
+		virtual bool						Availability( uint64_t /*_ui64Addr*/, size_t /*_sSize*/, std::vector<uint8_t> &/*_vAvail*/ ) const { return false; }
+
+		/**
+		 * Gets the address shown in the address column for an offset, for sources whose addresses are not their offsets.
+		 *
+		 * \param _ui64Addr The offset.
+		 * \param _ui64Shown Receives the address to show.
+		 * \return Returns true if _ui64Shown was set.
+		 **/
+		virtual bool						DisplayAddress( uint64_t /*_ui64Addr*/, uint64_t &/*_ui64Shown*/ ) const { return false; }
+
+		/**
+		 * Gets the largest address DisplayAddress() can return (for sizing the address column).
+		 *
+		 * \param _ui64Max Receives the largest address.
+		 * \return Returns true if _ui64Max was set.
+		 **/
+		virtual bool						DisplayAddressLimit( uint64_t &/*_ui64Max*/ ) const { return false; }
+
+		/**
+		 * Gets the offsets at which the parts of a source made of several parts start (each is marked by a line).
+		 *
+		 * \param _ui64Start The start of the range.
+		 * \param _ui64End The end of the range.
+		 * \param _vStarts Receives the offsets in [_ui64Start, _ui64End) at which a part starts.
+		 * \return Returns true if the source has parts.
+		 **/
+		virtual bool						SegmentStarts( uint64_t /*_ui64Start*/, uint64_t /*_ui64End*/, std::vector<uint64_t> &/*_vStarts*/ ) const { return false; }
 
 		// Begins an Undo sequence.  Call before making multiple delete operations in a row.
 		virtual bool						BeginUndo() { return false; }

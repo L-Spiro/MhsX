@@ -2957,6 +2957,7 @@ namespace mx {
 		FlushRealTimeUndo();
 		m_pwHexParent = _pwMainCtrl;
 		m_pheiTarget = _pediStream;
+		m_bCurAvail = false;
 
 		// Changes are tracked per data source.
 		m_mChanges.clear();
@@ -3160,6 +3161,7 @@ namespace mx {
 				const uint64_t ui64BufAddr = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
 				const size_t sBufCap = size_t( (m_sdScrollView[m_eaEditAs].i32PageLines + 1) * RowBytes() );
 				if MX_LIKELY( m_pheiTarget->Read( ui64BufAddr, m_bCurBuffer, sBufCap ) ) {
+					m_bCurAvail = m_pheiTarget->Availability( ui64BufAddr, sBufCap, m_vCurAvail );
 					FindAutoHighlights( ui64BufAddr, sBufCap );
 					// What the edit box would write is shown in both areas.
 					const CHexEditorInterface::CBuffer &bShown = DisplayBuffer( ui64BufAddr, sBufCap );
@@ -3242,6 +3244,25 @@ namespace mx {
 				::LineTo( _hDc, iThisX, rTmp.bottom );
 			}
 			DrawAddressGutter( _hDc, stAll.i32LeftAddrPadding, iY, m_sdScrollView[m_eaEditAs].i32PageLines + 1 );
+		}
+
+		if ( m_pheiTarget && Font() && RowBytes() ) {
+			std::vector<uint64_t> vStarts;
+			const uint64_t ui64FirstLine = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine;
+			const uint64_t ui64BufAddr = ui64FirstLine * RowBytes();
+			const uint64_t ui64BufEnd = ui64BufAddr + uint64_t( m_sdScrollView[m_eaEditAs].i32PageLines + 1 ) * RowBytes();
+			if ( m_pheiTarget->SegmentStarts( ui64BufAddr, ui64BufEnd, vStarts ) && vStarts.size() ) {
+				const int32_t iLineAdv = Font()->iCharCy + LineSpacingPx();
+				const int32_t i32Top = GetRulerHeightPx();
+				lsw::LSW_HPEN pPen( PS_SOLID, 1, MX_GetRgbValue( ForeColors()->crLineNumbers ) );
+				lsw::LSW_SELECTOBJECT soPen( _hDc, pPen.hPen );
+				for ( auto ui64Start : vStarts ) {
+					const int32_t iThisY = i32Top + int32_t( ui64Start / RowBytes() - ui64FirstLine ) * iLineAdv;
+					if ( iThisY < i32Top || iThisY >= _rRect.bottom ) { continue; }
+					::MoveToEx( _hDc, _rRect.left, iThisY, NULL );
+					::LineTo( _hDc, _rRect.right, iThisY );
+				}
+			}
 		}
 
 		if ( stAll.bShowMiniMap && _bDrawMiniMap ) {
@@ -3457,7 +3478,9 @@ namespace mx {
 		auto FormatAddressForLine = [&]( uint64_t _ui64Line ) -> std::wstring {
 			// Base byte index for the start of this line.
 			const uint64_t ui64Bpr = RowBytes() ? RowBytes() : 16;
-			const uint64_t ui64ByteBase = m_sdScrollView[m_eaEditAs].ui64StartAddress + _ui64Line * ui64Bpr;
+			uint64_t ui64Mapped = _ui64Line * ui64Bpr;
+			if ( m_pheiTarget ) { m_pheiTarget->DisplayAddress( _ui64Line * ui64Bpr, ui64Mapped ); }
+			const uint64_t ui64ByteBase = m_sdScrollView[m_eaEditAs].ui64StartAddress + ui64Mapped;
 
 			// Map to displayed scalar according to format.
 			uint64_t v = 0ULL;
@@ -4184,11 +4207,18 @@ namespace mx {
 							break;
 						}
 					}
+					const uint64_t ui64AvailIdx = ui64ThisAddr - ui64StartAddress;
+					const bool bUnavailable = m_bCurAvail && ui64AvailIdx < m_vCurAvail.size() && !m_vCurAvail[size_t( ui64AvailIdx )];
+					if ( bUnavailable ) {
+						for ( auto & wcChar : wsTmp ) {
+							if ( wcChar != L'\0' ) { wcChar = L'?'; }
+						}
+					}
 					// Cells in the edit box that are not drawn normally (typed values, partly typed digits, empty cells).
 					const bool bEditDrawn = EditCovers( ui64ThisAddr, _bRightArea ) &&
 						DrawEditCellText( _hDc, ui64ThisAddr, _dfFmt, iL, iY + LineSpacingPx() / 2, wsTmp, pui8Data + ui32Byte, sDataSize - ui32Byte );
 					if ( !bEditDrawn ) {
-						auto crThisColor = CellFgColor( ui64ThisAddr, pui8Data + ui32Byte, sDataSize - ui32Byte, _bRightArea );
+						auto crThisColor = bUnavailable ? ForeColors()->crLineNumbers : CellFgColor( ui64ThisAddr, pui8Data + ui32Byte, sDataSize - ui32Byte, _bRightArea );
 						if ( crThisColor != MX_GetRgbValue( ForeColors()->crEditor ) ) {
 							lsw::LSW_SETTEXTCOLOR stcTextColor2( _hDc, MX_GetRgbValue( crThisColor ) );
 							::TextOutW( _hDc, iL, iY + LineSpacingPx() / 2, wsTmp.c_str(), static_cast<int>(wsTmp.size()) );
@@ -4361,6 +4391,13 @@ namespace mx {
 		MX_CHECK_PROC( CHexEditorProcess, MX_HET_PROCESS )
 		MX_CHECK_PROC( CHexEditorCurProcess, MX_HET_CUR_PROCESS )
 #undef MX_CHECK_PROC
+		if ( m_bCurAvail && RowBytes() ) {
+			const uint64_t ui64First = m_sdScrollView[m_eaEditAs].ui64FirstVisibleLine * RowBytes();
+			if ( _ui64Address >= ui64First && _ui64Address - ui64First < m_vCurAvail.size() && !m_vCurAvail[size_t( _ui64Address - ui64First )] ) {
+				crBaseColor = BackColors()->crUnreadable;
+				goto PostBase;
+			}
+		}
 		
 
 		bDefaultBaseColor = true;

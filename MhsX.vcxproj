@@ -315,6 +315,10 @@
     <ClCompile Include="Src\HexEditor\MXInspectorCustomizeDialog.cpp" />
     <ClCompile Include="Src\HexEditor\MXInspectorWindow.cpp" />
     <ClCompile Include="Src\HexEditor\MXHexEditorProcess.cpp" />
+    <ClCompile Include="Src\Emulator\MXRemoteCall.cpp" />
+    <ClCompile Include="Src\Emulator\MXEmulatorSession.cpp" />
+    <ClCompile Include="Src\HexEditor\MXHexEditorEmulator.cpp" />
+    <ClCompile Include="Src\HexEditor\MXEmulatorBar.cpp" />
     <ClCompile Include="Src\HexEditor\MXMiniMap.cpp" />
     <ClCompile Include="Src\Hotkeys\MXHotkeyManager.cpp" />
     <ClCompile Include="Src\Hotkeys\MXHotkeyManBase.cpp" />
@@ -572,6 +576,11 @@
     <ClInclude Include="Src\HexEditor\MXInspectorWindow.h" />
     <ClInclude Include="Src\HexEditor\MXHexEditorInterface.h" />
     <ClInclude Include="Src\HexEditor\MXHexEditorProcess.h" />
+    <ClInclude Include="Src\Emulator\MhsXEmulatorApi.h" />
+    <ClInclude Include="Src\Emulator\MXRemoteCall.h" />
+    <ClInclude Include="Src\Emulator\MXEmulatorSession.h" />
+    <ClInclude Include="Src\HexEditor\MXHexEditorEmulator.h" />
+    <ClInclude Include="Src\HexEditor\MXEmulatorBar.h" />
     <ClInclude Include="Src\HexEditor\MXMiniMap.h" />
     <ClInclude Include="Src\HexEditor\MXSelection.h" />
     <ClInclude Include="Src\Hotkeys\MXHotkeyManager.h" />

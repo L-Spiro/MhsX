@@ -394,6 +394,9 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_MINI_MAP,								FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8073DEAF_Mini_Ma_p, _LEN_8073DEAF ) },
 		{ FALSE,		MX_M_VIEW_STATUS_BAR,							FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_0AF8B5FC__Status_Bar, _LEN_0AF8B5FC ) },
 		{ FALSE,		MX_M_VIEW_ENDIAN,								FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6D380769__Endian, _LEN_6D380769 ) },
+		{ TRUE,			0,												FALSE,		FALSE,		TRUE,		nullptr },
+		{ FALSE,		MX_M_VIEW_EMULATED_MEMORY,						TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1C143435_E_mulated_Memory, _LEN_1C143435 ),										false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'E', MX_M_VIEW_EMULATED_MEMORY } },
+		{ FALSE,		MX_M_VIEW_EMULATOR_REFRESH,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_534A713A_Refresh_Emulat_or_Regions, _LEN_534A713A ) },
 	};
 
 	// View -> Edit As menu.

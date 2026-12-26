@@ -1,26 +1,28 @@
 #pragma once
 
 #include "../MXMhsX.h"
-#include "../ExpEval/MXExpEvalWindow.h"
 #include "../Layouts/MXDeuHexMachinaWindowLayout.h"
+#include "../Layouts/MXEditBytesLayout.h"
+#include "../ExpEval/MXExpEvalWindow.h"
 #include "../Layouts/MXExportHexLayout.h"
 #include "../Layouts/MXFindLayout.h"
+#include "../Layouts/MXFindStringsLayout.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../Layouts/MXNumberInputLayout.h"
 #include "../Strings/MXStringDecoder.h"
+#include "../Options/MXUiState.h"
 #include "MXAddressColors.h"
 #include "MXBookmarks.h"
+#include "MXBookmarksWindow.h"
 #include "MXFindResults.h"
+#include "MXFindResultsWindow.h"
+#include "MXEmulatorBar.h"
 #include "MXHexEditorControl.h"
 #include "MXHexEditorControlHost.h"
+#include "MXHexEditorEmulator.h"
 #include "MXHexEditorInterface.h"
 #include "MXInspector.h"
-#include "MXBookmarksWindow.h"
-#include "MXFindResultsWindow.h"
 #include "MXInspectorWindow.h"
-#include "../Layouts/MXEditBytesLayout.h"
-#include "../Layouts/MXFindStringsLayout.h"
-#include "../Options/MXUiState.h"
 
 #include <ImageList/LSWImageList.h>
 #include <Images/LSWBitmap.h>
@@ -287,6 +289,16 @@ namespace mx {
 
 		// Virtual client rectangle.  Can be used for things that need to be adjusted based on whether or not status bars, toolbars, etc. are present.
 		virtual const LSW_RECT						VirtualClientRect( const CWidget * pwChild ) const;
+
+		/**
+		 * WM_SIZE.  Places the emulator band before the other children are laid out.
+		 *
+		 * \param _wParam The type of resizing.
+		 * \param _lWidth The new width of the client area.
+		 * \param _lHeight The new height of the client area.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED							Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) override;
 
 		// Informs tha a child tab closed one of it headers.
 		virtual void								ChildTabClosed( CWidget * _pwChild, INT _iTab );
@@ -1212,6 +1224,14 @@ namespace mx {
 			std::shared_ptr<CAddressColors>			spColors;
 			/** The bookmarks of the tab. */
 			std::vector<CBookmarks::MX_BOOKMARK>	vBookmarks;
+			/** The view not shown: the emulated memory of a process while its own memory is shown, and the other way around. */
+			std::shared_ptr<CHexEditorInterface>	spOtherInterface;
+			/** The colors of the view not shown. */
+			std::shared_ptr<CAddressColors>			spOtherColors;
+			/** The bookmarks of the view not shown. */
+			std::vector<CBookmarks::MX_BOOKMARK>	vOtherBookmarks;
+			/** Whether the tab's process is an emulator: -1 if not yet checked, 0 if not, 1 if so. */
+			int8_t									i8IsEmulator = -1;
 		};
 
 
@@ -1245,6 +1265,8 @@ namespace mx {
 		MX_NEW_FILE									m_nfLastNew = MX_NF_HEX;
 		/** The File -> Open Recent submenu (owned by the File menu), or NULL. */
 		HMENU										m_hRecentMenu = NULL;
+		/** The band shown above the tabs for emulators. */
+		CEmulatorBar *								m_pebEmulatorBar = nullptr;
 		/** If true, the Select Range dialog last took an end address rather than a size (it starts that way next time). */
 		bool										m_bSelectRangeEnd = false;
 		/** The Export Hex settings last used (the path is not kept). */
@@ -1347,6 +1369,64 @@ namespace mx {
 		 * \param _sIdx The tab.
 		 **/
 		void										UpdateTabText( size_t _sIdx );
+
+		/**
+		 * Gets the emulated memory shown by a tab.
+		 *
+		 * \param _sIdx The tab.
+		 * \return Returns the emulated memory, or nullptr if the tab does not show emulated memory.
+		 **/
+		std::shared_ptr<CHexEditorEmulator>			TabEmulator( size_t _sIdx );
+
+		/**
+		 * Gets the ID of the process shown by a tab.
+		 *
+		 * \param _sIdx The tab.
+		 * \return Returns the process ID, or 0 if the tab does not show a process.
+		 **/
+		DWORD										TabProcessId( size_t _sIdx );
+
+		/**
+		 * Switches a tab between a process's own memory and its emulated memory, attaching to the emulator the first time.
+		 *
+		 * \param _sIdx The tab.
+		 * \return Returns true if the tab was switched.
+		 **/
+		bool										ToggleEmulatedMemory( size_t _sIdx );
+
+		/**
+		 * Exchanges a tab's view with the view not shown.
+		 *
+		 * \param _sIdx The tab.
+		 **/
+		void										SwapTabView( size_t _sIdx );
+
+		/**
+		 * Shows, hides, and updates the emulator band for the current tab.
+		 **/
+		void										UpdateEmulatorBar();
+
+		/**
+		 * Positions the emulator band below the rebar.
+		 **/
+		void										PlaceEmulatorBar();
+
+		/**
+		 * Performs an action of the emulator band.
+		 *
+		 * \param _ui32Action The action (CEmulatorBar::MX_ACTIONS).
+		 * \param _ui64Value The value of the action.
+		 * \param _ui64Size The second value of the action.
+		 **/
+		void										EmulatorAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Makes a tab's control show its emulated memory again after the view or layout changed, discarding what depends on offsets.
+		 *
+		 * \param _sIdx The tab.
+		 * \param _bKeepPosition If true, the caret and scroll position are kept; otherwise the view starts at the top.
+		 **/
+		void										ReloadEmulatorView( size_t _sIdx, bool _bKeepPosition );
 
 		/**
 		 * Enables and disables the toolbar buttons for the current tab (Save, Cut/Copy with a selection, Undo/Redo, etc.)

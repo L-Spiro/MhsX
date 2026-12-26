@@ -711,7 +711,8 @@ namespace mx {
 		inline bool									IsProcess() const {
 			if ( m_pheiTarget ) {
 				return m_pheiTarget->Type() == CHexEditorInterface::MX_HET_PROCESS ||
-					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_CUR_PROCESS;
+					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_CUR_PROCESS ||
+					m_pheiTarget->Type() == CHexEditorInterface::MX_HET_EMULATOR;
 			}
 			return false;
 		}
@@ -1919,6 +1920,8 @@ namespace mx {
 		std::map<uint64_t, COLORREF>				m_mColorLookup;											/**< Quick mixing of colors. */
 
 		CHexEditorInterface::CBuffer				m_bCurBuffer;											/**< The current data buffer being displayed. */
+		std::vector<uint8_t>						m_vCurAvail;											/**< Which bytes of m_bCurBuffer hold real data (see CHexEditorInterface::Availability()). */
+		bool										m_bCurAvail = false;									/**< True if m_vCurAvail applies to m_bCurBuffer. */
 		std::vector<std::pair<uint64_t, uint64_t>>	m_vAutoHighlights;										/**< The [start, end) ranges outlined by Auto-Highlight Selection in the current paint. */
 
 		CHexEditorInterface *						m_pheiTarget = nullptr;									/**< The stream of data to handle. */
@@ -2725,6 +2728,8 @@ namespace mx {
 		uint32_t									MinAddrDigits() const {
 			uint64_t ui64Rows = Size() / RowBytes();
 			uint64_t ui64TotalLines = ui64Rows * RowBytes();
+			uint64_t ui64Limit = 0;
+			if ( m_pheiTarget && m_pheiTarget->DisplayAddressLimit( ui64Limit ) ) { ui64TotalLines = ui64Limit; }
 			uint32_t ui32Result = 4;
 			switch( CurStyle()->daAddressStyle.afFormat ) {
 				case MX_AF_BYTES_HEX :		{ ui32Result = uint32_t( DigitCount( ui64TotalLines, 16 ) ); break; }

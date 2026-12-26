@@ -188,6 +188,12 @@
     <Filter Include="Source Files\HexEditor">
       <UniqueIdentifier>{0daef47f-a6b0-4dc2-9ec4-5ac54a0aea35}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Emulator">
+      <UniqueIdentifier>{a3528c2d-2ba5-4b7a-8ed1-bcecf2ef8d0a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Emulator">
+      <UniqueIdentifier>{5ed0c35b-c0dc-4b07-bec6-91d0fb9f5ea7}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\CRC">
       <UniqueIdentifier>{88e4822f-e7db-46ab-a7c7-40af0b78faaa}</UniqueIdentifier>
     </Filter>
@@ -922,6 +928,18 @@
     <ClCompile Include="Src\HexEditor\MXHexEditorProcess.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Emulator\MXRemoteCall.cpp">
+      <Filter>Source Files\Emulator</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Emulator\MXEmulatorSession.cpp">
+      <Filter>Source Files\Emulator</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXHexEditorEmulator.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\HexEditor\MXEmulatorBar.cpp">
+      <Filter>Source Files\HexEditor</Filter>
+    </ClCompile>
     <ClCompile Include="Src\HexEditor\MXHexEditorCurProcess.cpp">
       <Filter>Source Files\HexEditor</Filter>
     </ClCompile>
@@ -1584,6 +1602,21 @@
       <Filter>Header Files\HexEditor</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXHexEditorProcess.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Emulator\MhsXEmulatorApi.h">
+      <Filter>Header Files\Emulator</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Emulator\MXRemoteCall.h">
+      <Filter>Header Files\Emulator</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Emulator\MXEmulatorSession.h">
+      <Filter>Header Files\Emulator</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXHexEditorEmulator.h">
+      <Filter>Header Files\HexEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\HexEditor\MXEmulatorBar.h">
       <Filter>Header Files\HexEditor</Filter>
     </ClInclude>
     <ClInclude Include="Src\HexEditor\MXHexEditorCurProcess.h">
