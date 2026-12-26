@@ -14,6 +14,7 @@
 #include "MXPeEntropyPage.h"
 #include "MXPeRichHeaderPage.h"
 #include "MXPeDotNetPage.h"
+#include "MXPeValidationPage.h"
 #include "MXPeSignaturesPage.h"
 #include "MXPeStringsPage.h"
 #include "MXPeTlsPage.h"
@@ -84,6 +85,7 @@ namespace mx {
 			MX_CI_ENTROPY,																			/**< The Entropy page. */
 			MX_CI_RICH_HEADER,																		/**< The Rich Header page. */
 			MX_CI_DOTNET,																			/**< The .NET Inspector page. */
+			MX_CI_VALIDATION,																		/**< The Validation page. */
 		};
 
 
@@ -223,6 +225,13 @@ namespace mx {
 		CPeDotNetPage *													DotNetPage() const { return m_pdnpDotNet; }
 
 		/**
+		 * Gets the Validation page.
+		 *
+		 * \return Returns the Validation page, or nullptr if it was not created.
+		 **/
+		CPeValidationPage *												ValidationPage() const { return m_pvpValidation; }
+
+		/**
 		 * Gets the shown page.
 		 *
 		 * \return Returns the shown page.
@@ -244,7 +253,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET || _ui32Page == MX_P_VALIDATION; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -296,6 +305,8 @@ namespace mx {
 		CPeRichHeaderPage *												m_prhpRichHeader = nullptr;
 		/** The .NET Inspector page. */
 		CPeDotNetPage *													m_pdnpDotNet = nullptr;
+		/** The Validation page. */
+		CPeValidationPage *												m_pvpValidation = nullptr;
 		/** The ID of the symbol listener (0 if none). */
 		size_t															m_sSymbolListener = 0;
 		/** The shown page. */

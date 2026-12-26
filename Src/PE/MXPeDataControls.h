@@ -412,6 +412,18 @@ namespace mx {
 		CSecureWString													SelectedText() const;
 
 		/**
+		 * Gets the IDs of the rows in display order.
+		 *
+		 * \return Returns the IDs.
+		 **/
+		std::vector<uint32_t>											RowIds() const {
+			std::vector<uint32_t> vRet;
+			vRet.reserve( m_vRows.size() );
+			for ( const auto & aRow : m_vRows ) { vRet.push_back( aRow.ui32Id ); }
+			return vRet;
+		}
+
+		/**
 		 * Sets the function called on WM_CONTEXTMENU after the row under the cursor is selected.
 		 *
 		 * \param _fFunc The function, which receives the screen position (-1, -1 for the keyboard) and returns true if it showed its own menu.

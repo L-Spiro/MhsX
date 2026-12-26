@@ -63,6 +63,7 @@ namespace mx {
 		MX_BOOKMARKS_LIST,
 		MX_SYMBOL_SETTINGS,
 		MX_ENTROPY_EXPORT,
+		MX_VALIDATION_EXPORT,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

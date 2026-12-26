@@ -448,6 +448,13 @@ namespace mx {
 		void															EnsureAnalyzed();
 
 		/**
+		 * Selects the region that contains a file offset on the Regions tab, and the nearest analysis window.
+		 *
+		 * \param _ui64Offset The file offset.
+		 **/
+		void															SelectOffset( uint64_t _ui64Offset );
+
+		/**
 		 * Gets the text for the status bar.
 		 *
 		 * \return Returns a description of the selection or the running analysis.

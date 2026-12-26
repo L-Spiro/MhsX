@@ -328,6 +328,27 @@
     <ClCompile Include="Src\Layouts\MXEntropyExportLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidation.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidationHeaders.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidationTables.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidationOther.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidationPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeValidationExportDialog.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXValidationExportLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Utilities\MXAsn1.cpp">
       <Filter>Source Files\Utilities</Filter>
     </ClCompile>
@@ -1026,6 +1047,18 @@
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXEntropyExportLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeValidation.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeValidationPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeValidationExportDialog.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXValidationExportLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Utilities\MXAsn1.h">

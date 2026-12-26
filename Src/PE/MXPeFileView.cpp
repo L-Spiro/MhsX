@@ -181,6 +181,10 @@ namespace mx {
 			if ( !m_pdnpDotNet ) { return false; }
 			::ShowWindow( m_pdnpDotNet->Wnd(), SW_HIDE );
 
+			m_pvpValidation = new( std::nothrow ) CPeValidationPage( ChildLayout( MX_CI_VALIDATION, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pvpValidation ) { return false; }
+			::ShowWindow( m_pvpValidation->Wnd(), SW_HIDE );
+
 			m_pdpDependencies = new( std::nothrow ) CPeDependenciesPage( ChildLayout( MX_CI_DEPENDENCIES, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
 			if ( !m_pdpDependencies ) { return false; }
 			::ShowWindow( m_pdpDependencies->Wnd(), SW_HIDE );
@@ -220,6 +224,13 @@ namespace mx {
 			if ( m_prhpRichHeader->RichHeader().Present() ) { m_pnlNav->SetBadge( MX_P_RICH_HEADER, CPeFormat::Dec( m_prhpRichHeader->RichHeader().Entries().size() ) ); }
 			m_pdnpDotNet->SetPeObject( m_ppoPeObject );
 			if ( m_pdnpDotNet->DotNet().Present() ) { m_pnlNav->SetBadge( MX_P_DOTNET, CPeFormat::Dec( m_pdnpDotNet->DotNet().Rows( CPeDotNet::MX_T_TYPEDEF ) ) ); }
+			m_pvpValidation->SetPeObject( m_ppoPeObject );
+			m_pvpValidation->SetOnFinished( [this]() {
+				if ( !m_pnlNav || !m_pvpValidation || !m_pvpValidation->HasReport() ) { return; }
+				const auto & rReport = m_pvpValidation->Report();
+				const size_t sProblems = rReport.sCounts[CPeValidation::MX_S_ERROR] + rReport.sCounts[CPeValidation::MX_S_WARNING];
+				m_pnlNav->SetBadge( MX_P_VALIDATION, sProblems ? CPeFormat::Dec( sProblems ) : CSecureWString( 1, wchar_t( 0x2713 ) ) );
+			} );
 			if ( m_pspSignatures->Signatures().Present() ) { m_pnlNav->SetBadge( MX_P_SIGNATURES, CPeFormat::Dec( m_pspSignatures->Signatures().Signatures().size() ) ); }
 			if ( m_ptpTls->Tls().Present() ) { m_pnlNav->SetBadge( MX_P_TLS, CPeFormat::Dec( m_ptpTls->Tls().CallbackCount() ) ); }
 			if ( m_prpRelocations->FixupCount() ) { m_pnlNav->SetBadge( MX_P_RELOCATIONS, CPeFormat::Dec( m_prpRelocations->FixupCount() ) ); }
@@ -262,6 +273,10 @@ namespace mx {
 		}
 		if ( m_prhpRichHeader ) { ::ShowWindow( m_prhpRichHeader->Wnd(), _ui32Page == MX_P_RICH_HEADER ? SW_SHOW : SW_HIDE ); }
 		if ( m_pdnpDotNet ) { ::ShowWindow( m_pdnpDotNet->Wnd(), _ui32Page == MX_P_DOTNET ? SW_SHOW : SW_HIDE ); }
+		if ( m_pvpValidation ) {
+			::ShowWindow( m_pvpValidation->Wnd(), _ui32Page == MX_P_VALIDATION ? SW_SHOW : SW_HIDE );
+			if ( _ui32Page == MX_P_VALIDATION ) { m_pvpValidation->EnsureValidated(); }
+		}
 		if ( m_pspStrings ) {
 			::ShowWindow( m_pspStrings->Wnd(), _ui32Page == MX_P_STRINGS ? SW_SHOW : SW_HIDE );
 			if ( _ui32Page == MX_P_STRINGS ) { m_pspStrings->EnsureScanned(); }
@@ -289,6 +304,7 @@ namespace mx {
 			else if ( _ui32Page == MX_P_ENTROPY && m_pepEntropy ) { ::SetFocus( m_pepEntropy->Wnd() ); }
 			else if ( _ui32Page == MX_P_RICH_HEADER && m_prhpRichHeader ) { ::SetFocus( m_prhpRichHeader->Wnd() ); }
 			else if ( _ui32Page == MX_P_DOTNET && m_pdnpDotNet ) { ::SetFocus( m_pdnpDotNet->Wnd() ); }
+			else if ( _ui32Page == MX_P_VALIDATION && m_pvpValidation ) { ::SetFocus( m_pvpValidation->Wnd() ); }
 		}
 		if ( bChanged && m_fOnPageChanged ) { m_fOnPageChanged(); }
 		return true;
@@ -320,6 +336,7 @@ namespace mx {
 		if ( m_pepEntropy ) { m_pepEntropy->Place( iNav, 0, iPageW, iH ); }
 		if ( m_prhpRichHeader ) { m_prhpRichHeader->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pdnpDotNet ) { m_pdnpDotNet->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pvpValidation ) { m_pvpValidation->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptlvTree ) { ::SetWindowPos( m_ptlvTree->Wnd(), NULL, iNav, 0, iPageW, iH, SWP_NOZORDER | SWP_NOACTIVATE ); }
 	}
 

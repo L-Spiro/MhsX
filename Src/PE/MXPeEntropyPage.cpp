@@ -1563,6 +1563,40 @@ namespace mx {
 	}
 
 	/**
+	 * Selects the region that contains a file offset on the Regions tab, and the nearest analysis window.
+	 *
+	 * \param _ui64Offset The file offset.
+	 **/
+	void CPeEntropyPage::SelectOffset( uint64_t _ui64Offset ) {
+		size_t sRegion = SIZE_MAX;
+		for ( size_t I = 0; I < m_vRegions.size(); ++I ) {
+			const E::MX_REGION & rReg = m_vRegions[I];
+			if ( _ui64Offset < rReg.ui64Offset || _ui64Offset - rReg.ui64Offset >= rReg.ui64Size ) { continue; }
+			sRegion = I;
+			if ( rReg.ui8Kind != E::MX_RK_GAP ) { break; }
+		}
+		if ( sRegion < m_vRegions.size() && m_vRegions[sRegion].ui8Kind == E::MX_RK_GAP && !m_bGaps ) {
+			m_bGaps = true;
+			if ( m_pwGaps && m_pwGaps->Wnd() ) { ::SendMessageW( m_pwGaps->Wnd(), BM_SETCHECK, BST_CHECKED, 0 ); }
+		}
+		m_sSelRegion = sRegion;
+		if ( m_ptsTabs ) { m_ptsTabs->SetSelected( MX_T_REGIONS, false ); }
+		if ( m_spResult && m_spResult->vWindows.size() ) {
+			const uint64_t ui64Start = m_spResult->pParams.ui64Start, ui64End = ui64Start + m_spResult->pParams.ui64Size;
+			if ( _ui64Offset >= ui64Start && _ui64Offset < ui64End ) {
+				SelectWindow( E::NearestWindow( m_spResult->vWindows, _ui64Offset ), true );
+				return;
+			}
+		}
+		try {
+			UpdateAll();
+		}
+		catch ( ... ) {}
+		Layout();
+		if ( m_fOnSelChanged ) { m_fOnSelChanged(); }
+	}
+
+	/**
 	 * Selects a window.
 	 *
 	 * \param _sWindow The window.
