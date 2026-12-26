@@ -414,6 +414,8 @@
     <ClCompile Include="Src\Layouts\MXValidationExportLayout.cpp" />
     <ClCompile Include="Src\PE\MXPeAddressMap.cpp" />
     <ClCompile Include="Src\PE\MXPeAddressConverterPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeCoff.cpp" />
+    <ClCompile Include="Src\PE\MXPeCoffPage.cpp" />
     <ClCompile Include="Src\Layouts\MXEntropyExportLayout.cpp" />
     <ClCompile Include="Src\Utilities\MXAsn1.cpp" />
     <ClCompile Include="Src\Utilities\MXPublicKey.cpp" />
@@ -666,6 +668,8 @@
     <ClInclude Include="Src\Layouts\MXValidationExportLayout.h" />
     <ClInclude Include="Src\PE\MXPeAddressMap.h" />
     <ClInclude Include="Src\PE\MXPeAddressConverterPage.h" />
+    <ClInclude Include="Src\PE\MXPeCoff.h" />
+    <ClInclude Include="Src\PE\MXPeCoffPage.h" />
     <ClInclude Include="Src\Layouts\MXEntropyExportLayout.h" />
     <ClInclude Include="Src\Utilities\MXAsn1.h" />
     <ClInclude Include="Src\Utilities\MXPublicKey.h" />

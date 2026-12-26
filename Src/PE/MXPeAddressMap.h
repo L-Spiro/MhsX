@@ -11,7 +11,7 @@ namespace mx {
 	/**
 	 * Class CPeAddressMap
 	 * \brief Converts between file offsets, RVAs, and virtual addresses the way the Windows loader maps an image, and describes what
-	 *	lies at an address: the header field, section, data directory, export, import thunk, resource, and relocation.
+	 *	lies at an address: the header field, section, data directory, export, COFF symbol, import thunk, resource, and relocation.
 	 **/
 	class CPeAddressMap {
 	public :
@@ -109,8 +109,8 @@ namespace mx {
 		MX_RESULT														Convert( uint64_t _ui64Value, uint8_t _ui8Kind ) const;
 
 		/**
-		 * Parses an address expression.  Numbers, + and -, parentheses, ImageBase, EntryPoint, SizeOfImage, section names, and export
-		 *	names are accepted, and a leading va:, rva:, or off: selects the kind.  Symbols take the value of the kind being parsed.
+		 * Parses an address expression.  Numbers, + and -, parentheses, ImageBase, EntryPoint, SizeOfImage, section names, export
+		 *	names, and COFF symbol names are accepted, and a leading va:, rva:, or off: selects the kind.  Symbols take the value of the kind being parsed.
 		 *
 		 * \param _wsText The expression.
 		 * \param _ui8Kind The kind requested (MX_KIND, including MX_K_AUTO).
@@ -238,6 +238,8 @@ namespace mx {
 		std::vector<MX_SPAN>											m_vSpans;
 		/** Exports, sorted by RVA. */
 		std::vector<MX_EXPORT>											m_vExports;
+		/** COFF symbols with addresses, sorted by RVA. */
+		std::vector<MX_EXPORT>											m_vCoffSymbols;
 		/** Relocation fixups, sorted by RVA. */
 		std::vector<MX_FIXUP>											m_vFixups;
 		/** The mapped size of the headers. */

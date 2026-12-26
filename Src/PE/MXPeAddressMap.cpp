@@ -1,4 +1,5 @@
 #include "MXPeAddressMap.h"
+#include "MXPeCoff.h"
 #include "MXPeFormat.h"
 #include "MXPeResources.h"
 #include "../Strings/MXStringDecoder.h"
@@ -98,6 +99,7 @@ namespace mx {
 		m_vSpans.clear();
 		m_vExports.clear();
 		m_vFixups.clear();
+		m_vCoffSymbols.clear();
 		const uint64_t ui64SectAlign = _poPe.SectionAlignment() ? _poPe.SectionAlignment() : 0x1000;
 		m_bLowAlignment = _poPe.SectionAlignment() && _poPe.SectionAlignment() < 0x1000;
 		m_ui64HeaderSpan = std::max<uint64_t>( AlignUp( _poPe.SizeOfHeaders(), ui64SectAlign ), _poPe.SizeOfHeaders() );
@@ -132,6 +134,7 @@ namespace mx {
 			m_vSpans.clear();
 			m_vExports.clear();
 			m_vFixups.clear();
+			m_vCoffSymbols.clear();
 			return false;
 		}
 		return true;
@@ -194,8 +197,8 @@ namespace mx {
 	}
 
 	/**
-	 * Parses an address expression.  Numbers, + and -, parentheses, ImageBase, EntryPoint, SizeOfImage, section names, and export
-	 *	names are accepted, and a leading va:, rva:, or off: selects the kind.  Symbols take the value of the kind being parsed.
+	 * Parses an address expression.  Numbers, + and -, parentheses, ImageBase, EntryPoint, SizeOfImage, section names, export
+	 *	names, and COFF symbol names are accepted, and a leading va:, rva:, or off: selects the kind.  Symbols take the value of the kind being parsed.
 	 *
 	 * \param _wsText The expression.
 	 * \param _ui8Kind The kind requested (MX_KIND, including MX_K_AUTO).
@@ -683,6 +686,20 @@ namespace mx {
 				}
 			}
 		}
+		if ( poPe.CoffHeader().PointerToSymbolTable && poPe.CoffHeader().NumberOfSymbols ) {
+			CPeCoff cCoff;
+			cCoff.Load( poPe );
+			for ( const auto & aSym : cCoff.Symbols() ) {
+				if ( !aSym.bRva || aSym.sName.empty() || aSym.sName[0] == '.' ) { continue; }
+				if ( aSym.ui8Kind != CPeCoff::MX_SK_FUNCTION && aSym.ui8Kind != CPeCoff::MX_SK_DATA && aSym.ui8Kind != CPeCoff::MX_SK_STATIC ) { continue; }
+				MX_EXPORT eSym;
+				eSym.ui64Rva = aSym.ui32Rva;
+				eSym.wsName = CPeCoff::Wide( aSym.sName );
+				m_vCoffSymbols.push_back( eSym );
+				if ( m_vCoffSymbols.size() >= 2000000 ) { break; }
+			}
+			std::stable_sort( m_vCoffSymbols.begin(), m_vCoffSymbols.end(), []( const MX_EXPORT &_eA, const MX_EXPORT &_eB ) { return _eA.ui64Rva < _eB.ui64Rva; } );
+		}
 		for ( const auto & aB : poPe.BaseRelocs() ) {
 			if ( !aB.pibrReloc || !aB.puiOffsets ) { continue; }
 			const uint64_t ui64Page = aB.pibrReloc->VirtualAddress;
@@ -895,6 +912,21 @@ namespace mx {
 					if ( bSame ) { _rRes.vContext.push_back( { ui64Delta ? _DEC_WS_B7F5584B_Nearest_export : _DEC_WS_452013A2_Export, Plus( aIt->wsName, ui64Delta ) } ); }
 				}
 			}
+			if ( m_vCoffSymbols.size() ) {
+				auto aIt = std::upper_bound( m_vCoffSymbols.begin(), m_vCoffSymbols.end(), ui64Rva, []( uint64_t _ui64V, const MX_EXPORT &_eE ) { return _ui64V < _eE.ui64Rva; } );
+				if ( aIt != m_vCoffSymbols.begin() ) {
+					--aIt;
+					const uint64_t ui64Delta = ui64Rva - aIt->ui64Rva;
+					bool bSame = ui64Delta < 0x100000;
+					for ( size_t I = 0; I < m_vSections.size() && bSame; ++I ) {
+						const MX_SECTION_MAP & smS = m_vSections[I];
+						const bool bA = aIt->ui64Rva >= smS.ui64VirtStart && aIt->ui64Rva - smS.ui64VirtStart < smS.ui64VirtSize;
+						const bool bB = ui64Rva >= smS.ui64VirtStart && ui64Rva - smS.ui64VirtStart < smS.ui64VirtSize;
+						if ( bA != bB ) { bSame = false; }
+					}
+					if ( bSame ) { _rRes.vContext.push_back( { ui64Delta ? _DEC_WS_D9D40CAF_Nearest_COFF_symbol : _DEC_WS_9B518D0E_COFF_symbol, Plus( aIt->wsName, ui64Delta ) } ); }
+				}
+			}
 			if ( ui64Ep && ui64Rva > ui64Ep && ui64Rva - ui64Ep < 0x1000 && _rRes.sSection != SIZE_MAX ) {
 				const MX_SECTION_MAP & smS = m_vSections[_rRes.sSection];
 				if ( ui64Ep >= smS.ui64VirtStart && ui64Ep - smS.ui64VirtStart < smS.ui64VirtSize ) { _rRes.vContext.push_back( { _DEC_WS_43F83E1D_Near_the_entry_point, Plus( _DEC_WS_C03ED7F8_EntryPoint, ui64Rva - ui64Ep ) } ); }
@@ -964,6 +996,12 @@ namespace mx {
 			for ( const auto & aE : m_vExports ) {
 				const bool bMatch = iPass == 0 ? aE.wsName == _wsName : LowerW( aE.wsName ) == wsLow;
 				if ( bMatch ) { return RvaAs( aE.ui64Rva, _ui8Kind, _ui64Value ); }
+			}
+		}
+		for ( int iPass = 0; iPass < 2; ++iPass ) {
+			for ( const auto & aS : m_vCoffSymbols ) {
+				const bool bMatch = iPass == 0 ? aS.wsName == _wsName : LowerW( aS.wsName ) == wsLow;
+				if ( bMatch ) { return RvaAs( aS.ui64Rva, _ui8Kind, _ui64Value ); }
 			}
 		}
 		return false;

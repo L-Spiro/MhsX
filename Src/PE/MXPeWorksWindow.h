@@ -42,6 +42,7 @@ namespace mx {
 			MX_I_DOTNET,
 			MX_I_VALIDATION,
 			MX_I_ADDRESS,
+			MX_I_COFF,
 			MX_I_HEX,
 			MX_I_COPY,
 			MX_I_EXPAND,
@@ -476,6 +477,15 @@ namespace mx {
 		 * \param _ui64Size The number of bytes to select.
 		 **/
 		void								AddressAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the COFF Inspector page.
+		 *
+		 * \param _ui32Action The action (CPeCoffPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset, section index, or RVA.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								CoffAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.
