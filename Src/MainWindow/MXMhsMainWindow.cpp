@@ -1578,6 +1578,13 @@ namespace mx {
 			if ( plvList ) {
 				::RedrawWindow( plvList->Wnd(), NULL, NULL, RDW_INVALIDATE | /*RDW_NOCHILDREN | */RDW_UPDATENOW | RDW_FRAME );
 			}
+			if ( m_pmhMemHack && m_pmhMemHack->Process().EmulationPending() ) {
+				const uint64_t ui64Now = ::GetTickCount64();
+				if ( ui64Now - m_ui64LastEmulationRetry >= m_uiEmulationRetryInterval ) {
+					m_ui64LastEmulationRetry = ui64Now;
+					if ( m_pmhMemHack->Process().RetryEmulation() ) { UpdateEmulationView( true ); }
+				}
+			}
 		}
 		if ( _uiptrId == m_tUpdateLocksTimer.uiptrActiveId ) {
 			MemHack()->ApplyFoundAddressLocks();

@@ -33,6 +33,8 @@ namespace mx {
 			MX_L_MAX_PROBES												= 32,					/**< The most reads made past unreadable bytes in one ReadWithAvailability(). */
 			MX_L_PROBE_MS												= 100,					/**< The longest time, in milliseconds, one ReadWithAvailability() spends reading past unreadable bytes. */
 			MX_L_CACHE_MS												= 16,					/**< How long, in milliseconds, the bytes of ReadWithAvailability() are reused. */
+			MX_L_RECHECK_MS												= 1000,					/**< How long, in milliseconds, a process found not to be an emulator is believed before checking again. */
+			MX_L_RETRY_MS												= 15000,				/**< How long, in milliseconds, after a process is opened that emulation mode is retried (see RetryEmulation()). */
 		};
 
 
@@ -379,6 +381,22 @@ namespace mx {
 		virtual bool													SegmentStarts( uint64_t _ui64Start, uint64_t _ui64End, std::vector<uint64_t> &_vStarts ) const override;
 
 		/**
+		 * Determines whether emulation mode should be turned back on but has not been yet: emulation mode was on when the previous process
+		 *	closed, and the process opened since (within MX_L_RETRY_MS) has not yet been found to be an emulator.  A process that was just
+		 *	started may not show its exports until it has finished loading.
+		 *
+		 * \return Returns true if RetryEmulation() should be called again.
+		 **/
+		bool															EmulationPending() const;
+
+		/**
+		 * Tries again to turn emulation mode back on (see EmulationPending()).
+		 *
+		 * \return Returns true if emulation mode was turned on.
+		 **/
+		bool															RetryEmulation();
+
+		/**
 		 * Gets the mapped regions.
 		 *
 		 * \return Returns a copy of the segments, in order.
@@ -415,6 +433,10 @@ namespace mx {
 		mutable DWORD													m_dwEmulatorCheckId = DWINVALID;
 		/** The cached emulator status of m_dwEmulatorCheckId. */
 		mutable bool													m_bEmulatorCheck = false;
+		/** When the emulator status was checked (GetTickCount64()). */
+		mutable uint64_t												m_ui64EmulatorCheckTick = 0;
+		/** When the process was opened (GetTickCount64()). */
+		uint64_t														m_ui64OpenTick = 0;
 		/** The number of times the process was paused and not yet resumed. */
 		mutable int32_t													m_i32Suspends = 0;
 		/** True if a call failed during the last ReadWithAvailability(). */

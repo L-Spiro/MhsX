@@ -76,6 +76,7 @@ namespace mx {
 		const bool bWant = m_bWantEmulated;
 		if ( !CProcess::OpenProc( _dwId, _opmMode, _dwFlags ) ) { return false; }
 		m_bWantEmulated = bWant;
+		m_ui64OpenTick = ::GetTickCount64();
 		if ( m_bWantEmulated && IsEmulator() ) {
 			SetEmulated( true, nullptr );
 			m_bWantEmulated = true;
@@ -304,9 +305,11 @@ namespace mx {
 		if ( m_spSession ) { return true; }
 		if ( !ProcIsOpened() ) { return false; }
 		const DWORD dwId = ProcId();
-		if ( dwId != m_dwEmulatorCheckId ) {
+		const uint64_t ui64Now = ::GetTickCount64();
+		if ( dwId != m_dwEmulatorCheckId || (!m_bEmulatorCheck && ui64Now - m_ui64EmulatorCheckTick >= MX_L_RECHECK_MS) ) {
 			m_bEmulatorCheck = CEmulatorSession::ProcessIsEmulator( dwId );
 			m_dwEmulatorCheckId = dwId;
+			m_ui64EmulatorCheckTick = ui64Now;
 		}
 		return m_bEmulatorCheck;
 	}
@@ -809,6 +812,29 @@ namespace mx {
 		}
 		catch ( ... ) { _vStarts.clear(); }
 		return true;
+	}
+
+	/**
+	 * Determines whether emulation mode should be turned back on but has not been yet: emulation mode was on when the previous process
+	 *	closed, and the process opened since (within MX_L_RETRY_MS) has not yet been found to be an emulator.  A process that was just
+	 *	started may not show its exports until it has finished loading.
+	 *
+	 * \return Returns true if RetryEmulation() should be called again.
+	 **/
+	bool CEmulatedProcess::EmulationPending() const {
+		LSW_ENT_CRIT( m_csCrit );
+		return m_bWantEmulated && !m_bEmulated && ProcIsOpened() && ::GetTickCount64() - m_ui64OpenTick < MX_L_RETRY_MS;
+	}
+
+	/**
+	 * Tries again to turn emulation mode back on (see EmulationPending()).
+	 *
+	 * \return Returns true if emulation mode was turned on.
+	 **/
+	bool CEmulatedProcess::RetryEmulation() {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !EmulationPending() || !IsEmulator() ) { return false; }
+		return SetEmulated( true, nullptr );
 	}
 
 	/**

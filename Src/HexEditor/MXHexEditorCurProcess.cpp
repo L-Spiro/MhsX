@@ -213,7 +213,7 @@ namespace mx {
 
 	// Default starting address.
 	uint64_t CHexEditorCurProcess::DefaultAddress() const {
-		return (m_ui64StartAddress == UINT64_MAX || m_pProcess.IsEmulated()) ? m_pProcess.DefaultAddress() : m_ui64StartAddress;
+		return (m_ui64StartAddress == UINT64_MAX || m_ui64StartAddress >= m_pProcess.AddressSpaceSize()) ? m_pProcess.DefaultAddress() : m_ui64StartAddress;
 	}
 
 	// Does the given range of addresses contain anything real-time?

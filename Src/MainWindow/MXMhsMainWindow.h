@@ -460,6 +460,12 @@ namespace mx {
 		/** How often, in milliseconds, to search for the closed process. */
 		static constexpr UINT				m_uiReattachInterval = 250;
 
+		/** When emulation mode was last retried for a re-opened emulator (GetTickCount64()). */
+		uint64_t							m_ui64LastEmulationRetry = 0;
+
+		/** How often, in milliseconds, to retry emulation mode for a re-opened emulator. */
+		static constexpr UINT				m_uiEmulationRetryInterval = 500;
+
 		// Last context-menu hit-test;
 		int									m_iContextHitTest = -1;
 
