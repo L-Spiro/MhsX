@@ -46,9 +46,10 @@
         "RegexNegateSingleLine" : false,
         "RegexFlavor" : 10,
         "ByteSwap" : 0,
-        "From" : "10000h // \u00d7 \u005c\u0022' \ud83d\udd12",
+        "From" : "00000h // \u00d7 \u005c\u0022' \ud83d\udd12",
         "To" : "7FFFFFFF0000h /*\u00ae*/",
         "FromHistory" : [
+            "00000h // \u00d7 \u005c\u0022' \ud83d\udd12",
             "10000h // \u00d7 \u005c\u0022' \ud83d\udd12",
             "7FFC5C4954B0",
             "10000h // \u00d7 \u005c\u0022'",
@@ -551,11 +552,11 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 718,
-            "Top" : 52,
-            "Right" : 1914,
-            "Bottom" : 961,
-            "Maximized" : false,
+            "Left" : 94,
+            "Top" : 51,
+            "Right" : 1290,
+            "Bottom" : 960,
+            "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
                 "Dist" : 500,
@@ -637,10 +638,10 @@
             "ChecksumMode" : 1
         },
         "HexEditor" : {
-            "Left" : 101,
-            "Top" : 0,
-            "Right" : 1577,
-            "Bottom" : 999,
+            "Left" : 232,
+            "Top" : 67,
+            "Right" : 1708,
+            "Bottom" : 1066,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,

@@ -4375,7 +4375,7 @@ namespace mx {
 		COLORREF crBaseColor;
 		bool bDefaultBaseColor = false;
 #define MX_CHECK_PROC( CAST, ENUM )																																	\
-	if ( m_pheiTarget && m_pheiTarget->Type() == CHexEditorInterface::ENUM ) {																						\
+	if ( m_pheiTarget && m_pheiTarget->Type() == CHexEditorInterface::ENUM && _ui64Address < Size() ) {																\
 		CAST * phepProc = static_cast<CAST *>(m_pheiTarget);																										\
 		if ( !phepProc->Process().IsReadableByQuery( _ui64Address ) ) {																								\
 			crBaseColor = BackColors()->crUnreadable; goto PostBase;																								\
