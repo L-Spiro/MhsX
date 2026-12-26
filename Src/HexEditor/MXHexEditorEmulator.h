@@ -140,7 +140,8 @@ namespace mx {
 		virtual CSecureWString											StatusString() const override;
 
 		/**
-		 * Reads bytes of the view.  Bytes the emulator does not supply read as 0xFF and are marked unavailable (see Availability()).
+		 * Reads bytes of the view, stopping at the end of the view.  Bytes the emulator does not supply read as 0xFF and are marked
+		 *	unavailable (see Availability()).
 		 *
 		 * \param _ui64Addr The offset of the first byte.
 		 * \param _bDst Receives the bytes.
@@ -261,7 +262,7 @@ namespace mx {
 		 *
 		 * \param _ui64Addr The address passed to the last Read().
 		 * \param _sSize The size passed to the last Read().
-		 * \param _vAvail Receives 1 for each byte that was supplied and 0 for each that was not.
+		 * \param _vAvail Receives 1 for each byte that was supplied and 0 for each that was not, for the bytes the last Read() returned.
 		 * \return Returns true if _vAvail was filled (the range matches the last Read()).
 		 **/
 		virtual bool													Availability( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vAvail ) const override;

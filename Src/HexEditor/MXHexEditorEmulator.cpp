@@ -170,7 +170,8 @@ namespace mx {
 	}
 
 	/**
-	 * Reads bytes of the view.  Bytes the emulator does not supply read as 0xFF and are marked unavailable (see Availability()).
+	 * Reads bytes of the view, stopping at the end of the view.  Bytes the emulator does not supply read as 0xFF and are marked
+	 *	unavailable (see Availability()).
 	 *
 	 * \param _ui64Addr The offset of the first byte.
 	 * \param _bDst Receives the bytes.
@@ -178,6 +179,7 @@ namespace mx {
 	 * \return Returns false only if memory could not be allocated.
 	 **/
 	bool CHexEditorEmulator::Read( uint64_t _ui64Addr, CBuffer &_bDst, size_t _sSize ) const {
+		_sSize = _ui64Addr >= m_ui64Size ? 0 : size_t( std::min<uint64_t>( _sSize, m_ui64Size - _ui64Addr ) );
 		try {
 			const uint64_t ui64Now = ::GetTickCount64();
 			if ( m_bLastValid && m_ui64LastAddr == _ui64Addr && m_bLastData.size() == _sSize && ui64Now - m_ui64LastTick < 16 ) {
@@ -372,7 +374,7 @@ namespace mx {
 	 * \return Returns true if _vAvail was filled (the range matches the last Read()).
 	 **/
 	bool CHexEditorEmulator::Availability( uint64_t _ui64Addr, size_t _sSize, std::vector<uint8_t> &_vAvail ) const {
-		if ( _ui64Addr != m_ui64LastAddr || _sSize != m_vLastAvail.size() ) { return false; }
+		if ( _ui64Addr != m_ui64LastAddr || _sSize < m_vLastAvail.size() ) { return false; }
 		try {
 			_vAvail = m_vLastAvail;
 			return true;
