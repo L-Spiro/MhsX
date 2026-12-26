@@ -310,6 +310,21 @@
     <ClCompile Include="Src\PE\MXPeEntropyExportDialog.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeRichHeader.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeRichHeaderPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDotNet.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDotNetIl.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDotNetPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Layouts\MXEntropyExportLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
@@ -996,6 +1011,18 @@
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeEntropyExportDialog.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeRichHeader.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeRichHeaderPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeDotNet.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeDotNetPage.h">
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXEntropyExportLayout.h">

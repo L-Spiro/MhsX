@@ -400,6 +400,11 @@
     <ClCompile Include="Src\PE\MXPeEntropy.cpp" />
     <ClCompile Include="Src\PE\MXPeEntropyPage.cpp" />
     <ClCompile Include="Src\PE\MXPeEntropyExportDialog.cpp" />
+    <ClCompile Include="Src\PE\MXPeRichHeader.cpp" />
+    <ClCompile Include="Src\PE\MXPeRichHeaderPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeDotNet.cpp" />
+    <ClCompile Include="Src\PE\MXPeDotNetIl.cpp" />
+    <ClCompile Include="Src\PE\MXPeDotNetPage.cpp" />
     <ClCompile Include="Src\Layouts\MXEntropyExportLayout.cpp" />
     <ClCompile Include="Src\Utilities\MXAsn1.cpp" />
     <ClCompile Include="Src\Utilities\MXPublicKey.cpp" />
@@ -642,6 +647,10 @@
     <ClInclude Include="Src\PE\MXPeEntropy.h" />
     <ClInclude Include="Src\PE\MXPeEntropyPage.h" />
     <ClInclude Include="Src\PE\MXPeEntropyExportDialog.h" />
+    <ClInclude Include="Src\PE\MXPeRichHeader.h" />
+    <ClInclude Include="Src\PE\MXPeRichHeaderPage.h" />
+    <ClInclude Include="Src\PE\MXPeDotNet.h" />
+    <ClInclude Include="Src\PE\MXPeDotNetPage.h" />
     <ClInclude Include="Src\Layouts\MXEntropyExportLayout.h" />
     <ClInclude Include="Src\Utilities\MXAsn1.h" />
     <ClInclude Include="Src\Utilities\MXPublicKey.h" />

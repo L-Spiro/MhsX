@@ -29,8 +29,18 @@ namespace mx {
 		enum MX_IMAGES {
 			MX_I_OPENFILE,
 			MX_I_CLOSE,
+			MX_I_BACK,
+			MX_I_FORWARD,
 			MX_I_OVERVIEW,
 			MX_I_STRUCTURE,
+			MX_I_SECTIONS,
+			MX_I_IMPORTS,
+			MX_I_EXPORTS,
+			MX_I_RESOURCES,
+			MX_I_STRINGS,
+			MX_I_SIGNATURES,
+			MX_I_DOTNET,
+			MX_I_HEX,
 			MX_I_COPY,
 			MX_I_EXPAND,
 			MX_I_COLLAPSE,
@@ -75,6 +85,14 @@ namespace mx {
 		 * \return Returns an LSW_HANDLED code.
 		 **/
 		virtual LSW_HANDLED					InitMenuPopup( HMENU _hMenu, WORD _wPos, BOOL _bIsWindowMenu ) override;
+
+		/**
+		 * Handles TBN_GETINFOTIPW: supplies the tooltips of the toolbar buttons.  The text is decrypted only when it is needed.
+		 *
+		 * \param _pgitTip The notification data.  iItem is the command ID of the button.
+		 * \return Returns LSW_H_HANDLED if text was supplied.
+		 **/
+		virtual LSW_HANDLED					TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) override;
 
 		/**
 		 * Called when the selected tab changes.
@@ -127,17 +145,19 @@ namespace mx {
 			CTreeListView *					ptWidget;				// The CTreeListView pointer.
 			CPeObject *						ppoPeObject;			// The PE file.
 			CPeFileView *					pfvView;				// The view of the file (the widget of the tab).
+			std::vector<uint32_t>			vHistory;				// The pages shown, oldest first.
+			size_t							sHistory;				// The position of the shown page in vHistory.
 		};
 
 		// == Members.
 		// Image list.
 		CImageList							m_iImages;
-		// Images.
-		CBitmap								m_bBitmaps[MX_I_TOTAL];
 		// Image mapping.
 		INT									m_iImageMap[MX_I_TOTAL];
 		// Tabs.
 		std::vector<MX_TAB>					m_vTabs;
+		// True while a page is shown by Back or Forward.
+		bool								m_bHistoryNav = false;
 
 		// The main window class.
 		static ATOM							m_aAtom;
@@ -164,6 +184,54 @@ namespace mx {
 		 * \param _ui32Page The page (CPeFileView::MX_PAGES).
 		 **/
 		void								ShowPage( uint32_t _ui32Page );
+
+		/**
+		 * Records a page change in the history of the tab that owns a view.
+		 *
+		 * \param _pfvView The view whose page changed.
+		 **/
+		void								PageChanged( CPeFileView * _pfvView );
+
+		/**
+		 * Moves back or forward through the page history of the current tab.
+		 *
+		 * \param _iDelta -1 for Back, 1 for Forward.
+		 **/
+		void								GoHistory( int _iDelta );
+
+		/**
+		 * Determines whether the current tab can move back or forward.
+		 *
+		 * \param _iDelta -1 for Back, 1 for Forward.
+		 * \return Returns true if there is a page in that direction.
+		 **/
+		bool								CanGoHistory( int _iDelta ) const;
+
+		/**
+		 * Opens the current file in Deus Hex Machina.
+		 **/
+		void								OpenInHex();
+
+		/**
+		 * Draws a toolbar icon: a glyph of Segoe MDL2 Assets (or of Segoe UI Symbol when that font is missing, as on Windows 7), or a short
+		 *	text, as a premultiplied 32-bit bitmap.
+		 *
+		 * \param _wcGlyph The Segoe MDL2 Assets glyph, or 0 to draw _wsText.
+		 * \param _wcFallback The Segoe UI Symbol glyph.
+		 * \param _wsText The text drawn when _wcGlyph is 0.
+		 * \param _crColor The color.
+		 * \param _iSize The width and height in pixels.
+		 * \return Returns the bitmap, which the caller must delete, or NULL.
+		 **/
+		static HBITMAP						GlyphBitmap( wchar_t _wcGlyph, wchar_t _wcFallback, const std::wstring &_wsText, COLORREF _crColor, int _iSize );
+
+		/**
+		 * Determines whether a font is installed.
+		 *
+		 * \param _wsFace The face name.
+		 * \return Returns true if the font is installed.
+		 **/
+		static bool							FontInstalled( const std::wstring &_wsFace );
 
 		/**
 		 * Closes a tab.
@@ -370,6 +438,24 @@ namespace mx {
 		 * \param _ui64Size The number of bytes to select.
 		 **/
 		void								EntropyAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Rich Header page.
+		 *
+		 * \param _ui32Action The action (CPeRichHeaderPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								RichHeaderAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the .NET Inspector page.
+		 *
+		 * \param _ui32Action The action (CPeDotNetPage::MX_ACTIONS).
+		 * \param _ui64Value The file offset.
+		 * \param _ui64Size The number of bytes to select.
+		 **/
+		void								DotNetAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
 
 		/**
 		 * Shows a file in PE Works, selecting its tab if it is already open and opening it otherwise.

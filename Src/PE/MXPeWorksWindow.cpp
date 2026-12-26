@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <cstring>
 #include <memory>
 
 #include <commdlg.h>
@@ -49,25 +50,42 @@ namespace mx {
 
 	CPeWorksWindow::CPeWorksWindow( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget, HMENU _hMenu, uint64_t _ui64Data ) :
 		lsw::CMainWindow( _wlLayout.ChangeClass( reinterpret_cast<LPCWSTR>(m_aAtom) ), _pwParent, _bCreateWidget, _hMenu, _ui64Data ) {
-		const CSecureWString swsImages[MX_I_TOTAL] = {
-			_DEC_WS_AF73A217_fo,
-			_DEC_WS_A6C5EE3C_fc,
-			_DEC_WS_C4B6B3E2_his,
-			_DEC_WS_F7E03A4A_97,
-			_DEC_WS_4DBABB82_copy,
-			_DEC_WS_EE1CB326_60,
-			_DEC_WS_BCED5841_59,
+		struct MX_ICON {
+			wchar_t							wcGlyph;
+			wchar_t							wcFallback;
+			COLORREF						crColor;
 		};
-		const CSecureWString swsExt = _DEC_WS_AAAC7C89__bmp;
-		m_iImages.Create( 24, 24, ILC_COLOR32, MX_I_TOTAL, MX_I_TOTAL );
-
+		const MX_ICON iIcons[MX_I_TOTAL] = {
+			{ wchar_t( 0xE8E5 ), wchar_t( 0x2197 ), RGB( 0xC8, 0x82, 0x00 ) },
+			{ wchar_t( 0xE711 ), wchar_t( 0x2715 ), RGB( 0xC4, 0x2B, 0x1C ) },
+			{ wchar_t( 0xE72B ), wchar_t( 0x2190 ), RGB( 0x2B, 0x57, 0x9A ) },
+			{ wchar_t( 0xE72A ), wchar_t( 0x2192 ), RGB( 0x2B, 0x57, 0x9A ) },
+			{ wchar_t( 0xE80F ), wchar_t( 0x2302 ), RGB( 0x00, 0x78, 0xD4 ) },
+			{ wchar_t( 0xE8FD ), wchar_t( 0x2630 ), RGB( 0x00, 0x83, 0x7A ) },
+			{ wchar_t( 0xE8A9 ), wchar_t( 0x25A4 ), RGB( 0x6B, 0x4F, 0xBB ) },
+			{ wchar_t( 0xE896 ), wchar_t( 0x2193 ), RGB( 0x10, 0x7C, 0x10 ) },
+			{ wchar_t( 0xE898 ), wchar_t( 0x2191 ), RGB( 0xCA, 0x50, 0x10 ) },
+			{ wchar_t( 0xE91B ), wchar_t( 0x25A3 ), RGB( 0xC2, 0x39, 0xB3 ) },
+			{ wchar_t( 0xE8D2 ), wchar_t( 0x00B6 ), RGB( 0x5C, 0x5C, 0x5C ) },
+			{ wchar_t( 0xE72E ), wchar_t( 0x2713 ), RGB( 0xB8, 0x86, 0x0B ) },
+			{ wchar_t( 0xE8F1 ), wchar_t( 0x25C6 ), RGB( 0x51, 0x2B, 0xD4 ) },
+			{ wchar_t( 0 ), wchar_t( 0 ), RGB( 0x37, 0x37, 0x37 ) },
+			{ wchar_t( 0xE8C8 ), wchar_t( 0x29C9 ), RGB( 0x44, 0x44, 0x44 ) },
+			{ wchar_t( 0xE70D ), wchar_t( 0x25BC ), RGB( 0x00, 0x63, 0xB1 ) },
+			{ wchar_t( 0xE70E ), wchar_t( 0x25B2 ), RGB( 0x00, 0x63, 0xB1 ) },
+		};
+		int iSize = 24;
+		HDC hScreen = ::GetDC( NULL );
+		if ( hScreen ) {
+			iSize = std::clamp( ::MulDiv( 24, ::GetDeviceCaps( hScreen, LOGPIXELSY ), 96 ), 16, 96 );
+			::ReleaseDC( NULL, hScreen );
+		}
+		m_iImages.Create( iSize, iSize, ILC_COLOR32, MX_I_TOTAL, MX_I_TOTAL );
+		const std::wstring wsHex( { L'0', L'x' } );
 		for ( size_t I = 0; I < MX_I_TOTAL; ++I ) {
-			CSecureWString wsTemp = CSystem::GetResourcesPathW();
-			wsTemp += swsImages[I];
-			wsTemp += swsExt;
-
-			m_bBitmaps[I].LoadFromFile( wsTemp.c_str(), 0, 0, LR_CREATEDIBSECTION );
-			m_iImageMap[I] = m_iImages.Add( m_bBitmaps[I].Handle() );
+			HBITMAP hBitmap = GlyphBitmap( iIcons[I].wcGlyph, iIcons[I].wcFallback, wsHex, iIcons[I].crColor, iSize );
+			m_iImageMap[I] = hBitmap ? m_iImages.Add( hBitmap ) : -1;
+			if ( hBitmap ) { ::DeleteObject( hBitmap ); }
 		}
 	}
 	CPeWorksWindow::~CPeWorksWindow() {
@@ -117,7 +135,12 @@ namespace mx {
 			return false;
 		}
 		tTab.ptWidget = tTab.pfvView->Tree();
-		tTab.pfvView->SetOnPageChanged( [this]() { UpdateToolbar(); } );
+		{
+			CPeFileView * pfvHistoryView = tTab.pfvView;
+			tTab.pfvView->SetOnPageChanged( [this, pfvHistoryView]() { PageChanged( pfvHistoryView ); } );
+			tTab.vHistory.push_back( tTab.pfvView->Page() );
+			tTab.sHistory = 0;
+		}
 		if ( tTab.pfvView->SectionsPage() ) {
 			tTab.pfvView->SectionsPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
 			tTab.pfvView->SectionsPage()->SetOnAction( [this]( uint32_t _ui32Action, size_t _sSection ) { SectionAction( _ui32Action, _sSection ); } );
@@ -182,6 +205,18 @@ namespace mx {
 				EntropyAction( _ui32Action, _ui64Value, _ui64Size );
 			} );
 		}
+		if ( tTab.pfvView->RichHeaderPage() ) {
+			tTab.pfvView->RichHeaderPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->RichHeaderPage()->SetOnAction( [this]( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+				RichHeaderAction( _ui32Action, _ui64Value, _ui64Size );
+			} );
+		}
+		if ( tTab.pfvView->DotNetPage() ) {
+			tTab.pfvView->DotNetPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
+			tTab.pfvView->DotNetPage()->SetOnAction( [this]( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+				DotNetAction( _ui32Action, _ui64Value, _ui64Size );
+			} );
+		}
 		if ( tTab.pfvView->LoadConfigPage() ) {
 			CPeFileView * pfvTabView = tTab.pfvView;
 			tTab.pfvView->LoadConfigPage()->SetOnSelChanged( [this]() { UpdateToolbar(); } );
@@ -244,9 +279,20 @@ namespace mx {
 			{ m_iImageMap[MX_I_OPENFILE],		CPeWorksLayout::MX_PEW_OPENPE,											TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_CLOSE],			CPeWorksLayout::MX_PEW_CLOSE,											0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_BACK],			CPeWorksLayout::MX_PEW_BACK,											0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_FORWARD],		CPeWorksLayout::MX_PEW_FORWARD,											0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_OVERVIEW],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_STRUCTURE],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_SECTIONS],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SECTIONS,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_IMPORTS],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_IMPORTS,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_EXPORTS],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_EXPORTS,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_RESOURCES],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_RESOURCES,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_STRINGS],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRINGS,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_SIGNATURES],		CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_SIGNATURES,	0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_DOTNET],			CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_DOTNET,		0,					BTNS_AUTOSIZE | BTNS_CHECKGROUP,	{ 0 },		0,		0 },
 			{ -1,								0,																		TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+			{ m_iImageMap[MX_I_HEX],			CPeWorksLayout::MX_PEW_OPEN_IN_HEX,										0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_COPY],			CPeWorksLayout::MX_PEW_COPY_PAGE,										0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_EXPAND],			CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL,									0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 			{ m_iImageMap[MX_I_COLLAPSE],		CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL,								0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
@@ -361,6 +407,18 @@ namespace mx {
 				CopyPage();
 				break;
 			}
+			case CPeWorksLayout::MX_PEW_BACK : {
+				GoHistory( -1 );
+				break;
+			}
+			case CPeWorksLayout::MX_PEW_FORWARD : {
+				GoHistory( 1 );
+				break;
+			}
+			case CPeWorksLayout::MX_PEW_OPEN_IN_HEX : {
+				OpenInHex();
+				break;
+			}
 			case CPeWorksLayout::MX_PEW_SYMBOL_SETTINGS : {
 				CSymbolManager::MX_SETTINGS sSettings = CSymbolManager::Instance().Settings();
 				if ( CSymbolSettingsLayout::CreateSymbolSettingsDialog( this, &sSettings ) ) { CSymbolManager::Instance().Settings() = sSettings; }
@@ -416,13 +474,22 @@ namespace mx {
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | MF_GRAYED );
 					break;
 				}
+				case CPeWorksLayout::MX_PEW_BACK : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (CanGoHistory( -1 ) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_FORWARD : {
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (CanGoHistory( 1 ) ? MF_ENABLED : MF_GRAYED) );
+					break;
+				}
+				case CPeWorksLayout::MX_PEW_OPEN_IN_HEX : {}				MX_FALLTHROUGH
 				case CPeWorksLayout::MX_PEW_CLOSE : {}						MX_FALLTHROUGH
 				case CPeWorksLayout::MX_PEW_CLOSE_ALL : {
 					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | (pfvView ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_PAGE : {
-					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY)) ? MF_ENABLED : MF_GRAYED) );
+					::EnableMenuItem( _hMenu, uiId, MF_BYCOMMAND | ((pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET)) ? MF_ENABLED : MF_GRAYED) );
 					break;
 				}
 				case CPeWorksLayout::MX_PEW_COPY_FIELD : {}					MX_FALLTHROUGH
@@ -584,6 +651,225 @@ namespace mx {
 	}
 
 	/**
+	 * Records a page change in the history of the tab that owns a view.
+	 *
+	 * \param _pfvView The view whose page changed.
+	 **/
+	void CPeWorksWindow::PageChanged( CPeFileView * _pfvView ) {
+		try {
+			for ( auto & aTab : m_vTabs ) {
+				if ( aTab.pfvView != _pfvView || !_pfvView ) { continue; }
+				const uint32_t ui32Page = _pfvView->Page();
+				if ( !m_bHistoryNav && (aTab.sHistory >= aTab.vHistory.size() || aTab.vHistory[aTab.sHistory] != ui32Page) ) {
+					if ( aTab.sHistory + 1 < aTab.vHistory.size() ) { aTab.vHistory.resize( aTab.sHistory + 1 ); }
+					aTab.vHistory.push_back( ui32Page );
+					if ( aTab.vHistory.size() > 64 ) { aTab.vHistory.erase( aTab.vHistory.begin() ); }
+					aTab.sHistory = aTab.vHistory.size() - 1;
+				}
+				break;
+			}
+		}
+		catch ( ... ) {}
+		UpdateToolbar();
+	}
+
+	/**
+	 * Moves back or forward through the page history of the current tab.
+	 *
+	 * \param _iDelta -1 for Back, 1 for Forward.
+	 **/
+	void CPeWorksWindow::GoHistory( int _iDelta ) {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() || !CanGoHistory( _iDelta ) ) { return; }
+		MX_TAB & tTab = m_vTabs[sTab];
+		tTab.sHistory = _iDelta < 0 ? tTab.sHistory - 1 : tTab.sHistory + 1;
+		m_bHistoryNav = true;
+		if ( tTab.pfvView ) { tTab.pfvView->SetPage( tTab.vHistory[tTab.sHistory], true ); }
+		m_bHistoryNav = false;
+		UpdateToolbar();
+	}
+
+	/**
+	 * Determines whether the current tab can move back or forward.
+	 *
+	 * \param _iDelta -1 for Back, 1 for Forward.
+	 * \return Returns true if there is a page in that direction.
+	 **/
+	bool CPeWorksWindow::CanGoHistory( int _iDelta ) const {
+		const size_t sTab = CurrentTabIndex();
+		if ( sTab >= m_vTabs.size() ) { return false; }
+		const MX_TAB & tTab = m_vTabs[sTab];
+		if ( tTab.sHistory >= tTab.vHistory.size() ) { return false; }
+		return _iDelta < 0 ? tTab.sHistory > 0 : tTab.sHistory + 1 < tTab.vHistory.size();
+	}
+
+	/**
+	 * Opens the current file in Deus Hex Machina.
+	 **/
+	void CPeWorksWindow::OpenInHex() {
+		try {
+			const size_t sTab = CurrentTabIndex();
+			if ( sTab >= m_vTabs.size() || !m_vTabs[sTab].ppoPeObject || m_vTabs[sTab].ppoPeObject->GetPath().empty() ) { return; }
+			CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+			if ( !pmmwMain ) { return; }
+			pmmwMain->ShowDeusHexMachina();
+			CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+			if ( pdhmwHex ) { pdhmwHex->OpenAndSelect( std::filesystem::path( m_vTabs[sTab].ppoPeObject->GetPath() ), 0, 1 ); }
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Determines whether a font is installed.
+	 *
+	 * \param _wsFace The face name.
+	 * \return Returns true if the font is installed.
+	 **/
+	bool CPeWorksWindow::FontInstalled( const std::wstring &_wsFace ) {
+		HDC hDc = ::GetDC( NULL );
+		if ( !hDc ) { return false; }
+		LOGFONTW lfFont = {};
+		lfFont.lfCharSet = DEFAULT_CHARSET;
+		const size_t sLen = std::min<size_t>( _wsFace.size(), LF_FACESIZE - 1 );
+		std::memcpy( lfFont.lfFaceName, _wsFace.c_str(), sLen * sizeof( wchar_t ) );
+		lfFont.lfFaceName[sLen] = L'\0';
+		bool bFound = false;
+		::EnumFontFamiliesExW( hDc, &lfFont, []( const LOGFONTW *, const TEXTMETRICW *, DWORD, LPARAM _lpParm ) -> int {
+			(*reinterpret_cast<bool *>(_lpParm)) = true;
+			return 0;
+		}, reinterpret_cast<LPARAM>(&bFound), 0 );
+		::ReleaseDC( NULL, hDc );
+		return bFound;
+	}
+
+	/**
+	 * Draws a toolbar icon: a glyph of Segoe MDL2 Assets (or of Segoe UI Symbol when that font is missing, as on Windows 7), or a short
+	 *	text, as a premultiplied 32-bit bitmap.
+	 *
+	 * \param _wcGlyph The Segoe MDL2 Assets glyph, or 0 to draw _wsText.
+	 * \param _wcFallback The Segoe UI Symbol glyph.
+	 * \param _wsText The text drawn when _wcGlyph is 0.
+	 * \param _crColor The color.
+	 * \param _iSize The width and height in pixels.
+	 * \return Returns the bitmap, which the caller must delete, or NULL.
+	 **/
+	HBITMAP CPeWorksWindow::GlyphBitmap( wchar_t _wcGlyph, wchar_t _wcFallback, const std::wstring &_wsText, COLORREF _crColor, int _iSize ) {
+		if ( _iSize <= 0 || _iSize > 256 ) { return NULL; }
+		static int s_iMdl2 = -1;
+		if ( s_iMdl2 < 0 ) { s_iMdl2 = FontInstalled( _DEC_WS_EE207214_Segoe_MDL2_Assets ) ? 1 : 0; }
+		BITMAPINFO biInfo = {};
+		biInfo.bmiHeader.biSize = sizeof( BITMAPINFOHEADER );
+		biInfo.bmiHeader.biWidth = _iSize;
+		biInfo.bmiHeader.biHeight = -_iSize;
+		biInfo.bmiHeader.biPlanes = 1;
+		biInfo.bmiHeader.biBitCount = 32;
+		biInfo.bmiHeader.biCompression = BI_RGB;
+		void * pvBits = nullptr;
+		HDC hScreen = ::GetDC( NULL );
+		HBITMAP hBitmap = ::CreateDIBSection( hScreen, &biInfo, DIB_RGB_COLORS, &pvBits, NULL, 0 );
+		HDC hDc = hScreen ? ::CreateCompatibleDC( hScreen ) : NULL;
+		if ( hScreen ) { ::ReleaseDC( NULL, hScreen ); }
+		if ( !hBitmap || !pvBits || !hDc ) {
+			if ( hDc ) { ::DeleteDC( hDc ); }
+			if ( hBitmap ) { ::DeleteObject( hBitmap ); }
+			return NULL;
+		}
+		std::memset( pvBits, 0, size_t( _iSize ) * size_t( _iSize ) * 4 );
+		std::wstring wsDraw;
+		std::wstring wsFace;
+		int iHeight = 0;
+		LONG lWeight = FW_NORMAL;
+		if ( !_wcGlyph ) {
+			wsDraw = _wsText;
+			wsFace = _DEC_WS_A4207D2F_Consolas;
+			iHeight = _iSize * 3 / 4;
+			lWeight = FW_BOLD;
+		}
+		else if ( s_iMdl2 ) {
+			wsDraw = std::wstring( 1, _wcGlyph );
+			wsFace = _DEC_WS_EE207214_Segoe_MDL2_Assets;
+			iHeight = _iSize * 3 / 4;
+		}
+		else {
+			wsDraw = std::wstring( 1, _wcFallback );
+			wsFace = _DEC_WS_9CDD0C32_Segoe_UI_Symbol;
+			iHeight = _iSize * 5 / 6;
+		}
+		LOGFONTW lfFont = {};
+		lfFont.lfHeight = -iHeight;
+		lfFont.lfWeight = lWeight;
+		lfFont.lfCharSet = DEFAULT_CHARSET;
+		lfFont.lfQuality = ANTIALIASED_QUALITY;
+		const size_t sLen = std::min<size_t>( wsFace.size(), LF_FACESIZE - 1 );
+		std::memcpy( lfFont.lfFaceName, wsFace.c_str(), sLen * sizeof( wchar_t ) );
+		lfFont.lfFaceName[sLen] = L'\0';
+		HFONT hFont = ::CreateFontIndirectW( &lfFont );
+		HGDIOBJ hOldBitmap = ::SelectObject( hDc, hBitmap );
+		HGDIOBJ hOldFont = hFont ? ::SelectObject( hDc, hFont ) : NULL;
+		::SetBkMode( hDc, TRANSPARENT );
+		::SetTextColor( hDc, RGB( 0xFF, 0xFF, 0xFF ) );
+		RECT rDraw = { 0, 0, _iSize, _iSize };
+		::DrawTextW( hDc, wsDraw.c_str(), int( wsDraw.size() ), &rDraw, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+		::GdiFlush();
+		if ( hOldFont ) { ::SelectObject( hDc, hOldFont ); }
+		::SelectObject( hDc, hOldBitmap );
+		if ( hFont ) { ::DeleteObject( hFont ); }
+		::DeleteDC( hDc );
+		uint8_t * pui8Px = static_cast<uint8_t *>(pvBits);
+		const uint32_t ui32R = GetRValue( _crColor ), ui32G = GetGValue( _crColor ), ui32B = GetBValue( _crColor );
+		for ( size_t I = 0; I < size_t( _iSize ) * size_t( _iSize ); ++I ) {
+			uint8_t * pui8P = pui8Px + I * 4;
+			const uint32_t ui32A = std::max( std::max( pui8P[0], pui8P[1] ), pui8P[2] );
+			pui8P[0] = uint8_t( ui32B * ui32A / 255 );
+			pui8P[1] = uint8_t( ui32G * ui32A / 255 );
+			pui8P[2] = uint8_t( ui32R * ui32A / 255 );
+			pui8P[3] = uint8_t( ui32A );
+		}
+		return hBitmap;
+	}
+
+	/**
+	 * Handles TBN_GETINFOTIPW: supplies the tooltips of the toolbar buttons.  The text is decrypted only when it is needed.
+	 *
+	 * \param _pgitTip The notification data.  iItem is the command ID of the button.
+	 * \return Returns LSW_H_HANDLED if text was supplied.
+	 **/
+	CWidget::LSW_HANDLED CPeWorksWindow::TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) {
+		if ( !_pgitTip || !_pgitTip->pszText || _pgitTip->cchTextMax <= 0 ) { return LSW_H_CONTINUE; }
+		try {
+			CSecureWString swsTip;
+			const int iPage = _pgitTip->iItem - int( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE );
+			switch ( _pgitTip->iItem ) {
+				case CPeWorksLayout::MX_PEW_OPENPE : { swsTip = _DEC_WS_34384767_Open_PE_File__Ctrl_O_; break; }
+				case CPeWorksLayout::MX_PEW_CLOSE : { swsTip = _DEC_WS_4E621A6E_Close__Ctrl_W_; break; }
+				case CPeWorksLayout::MX_PEW_BACK : { swsTip = _DEC_WS_7B329739_Back__Alt_Left_; break; }
+				case CPeWorksLayout::MX_PEW_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
+				case CPeWorksLayout::MX_PEW_OPEN_IN_HEX : { swsTip = _DEC_WS_AB42E8DF_Open_in_Deus_Hex_Machina__Ctrl_H_; break; }
+				case CPeWorksLayout::MX_PEW_COPY_PAGE : { swsTip = _DEC_WS_0F105BC4_Copy_Page_as_Text__Ctrl_Shift_C_; break; }
+				case CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL : { swsTip = _DEC_WS_5399ED28_Expand_All; break; }
+				case CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL : { swsTip = _DEC_WS_FEE3E192_Collapse_All; break; }
+				default : {
+					switch ( iPage ) {
+						case CPeFileView::MX_P_OVERVIEW : { swsTip = _DEC_WS_31BFB602_Overview__Ctrl_1_; break; }
+						case CPeFileView::MX_P_STRUCTURE : { swsTip = _DEC_WS_416C5D09_PE_Structure__Ctrl_2_; break; }
+						case CPeFileView::MX_P_SECTIONS : { swsTip = _DEC_WS_C297C1B5_Sections__Ctrl_3_; break; }
+						case CPeFileView::MX_P_IMPORTS : { swsTip = _DEC_WS_8BC6DACC_Imports__Ctrl_4_; break; }
+						case CPeFileView::MX_P_EXPORTS : { swsTip = _DEC_WS_421A1981_Exports__Ctrl_5_; break; }
+						case CPeFileView::MX_P_RESOURCES : { swsTip = _DEC_WS_9802B1AE_Resources__Ctrl_8_; break; }
+						case CPeFileView::MX_P_STRINGS : { swsTip = _DEC_WS_7B275369_Strings; break; }
+						case CPeFileView::MX_P_SIGNATURES : { swsTip = _DEC_WS_095750F7_Digital_Signatures; break; }
+						case CPeFileView::MX_P_DOTNET : { swsTip = _DEC_WS_A9F06394__NET_Inspector; break; }
+						default : { return LSW_H_CONTINUE; }
+					}
+				}
+			}
+			::wcsncpy_s( _pgitTip->pszText, static_cast<size_t>(_pgitTip->cchTextMax), swsTip.c_str(), _TRUNCATE );
+			return LSW_H_HANDLED;
+		}
+		catch ( ... ) { return LSW_H_CONTINUE; }
+	}
+
+	/**
 	 * Closes a tab.
 	 *
 	 * \param _sIdx The index of the tab.
@@ -617,14 +903,18 @@ namespace mx {
 			auto fCheck = [&]( WORD _wId, bool _bCheck ) {
 				::SendMessageW( ptbToolBar->Wnd(), TB_CHECKBUTTON, _wId, MAKELPARAM( _bCheck ? TRUE : FALSE, 0 ) );
 			};
-			const WORD wOverview = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_OVERVIEW );
-			const WORD wStructure = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + CPeFileView::MX_P_STRUCTURE );
 			fEnable( CPeWorksLayout::MX_PEW_CLOSE, pfvView != nullptr );
-			fEnable( wOverview, pfvView != nullptr );
-			fEnable( wStructure, pfvView != nullptr );
-			fCheck( wOverview, pfvView && pfvView->Page() == CPeFileView::MX_P_OVERVIEW );
-			fCheck( wStructure, pfvView && pfvView->Page() == CPeFileView::MX_P_STRUCTURE );
-			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY) );
+			fEnable( CPeWorksLayout::MX_PEW_BACK, CanGoHistory( -1 ) );
+			fEnable( CPeWorksLayout::MX_PEW_FORWARD, CanGoHistory( 1 ) );
+			fEnable( CPeWorksLayout::MX_PEW_OPEN_IN_HEX, pfvView != nullptr );
+			static const uint32_t s_ui32Pages[] = { CPeFileView::MX_P_OVERVIEW, CPeFileView::MX_P_STRUCTURE, CPeFileView::MX_P_SECTIONS, CPeFileView::MX_P_IMPORTS, CPeFileView::MX_P_EXPORTS,
+				CPeFileView::MX_P_RESOURCES, CPeFileView::MX_P_STRINGS, CPeFileView::MX_P_SIGNATURES, CPeFileView::MX_P_DOTNET };
+			for ( uint32_t ui32Page : s_ui32Pages ) {
+				const WORD wId = WORD( CPeWorksLayout::MX_PEW_VIEW_PAGE_BASE + ui32Page );
+				fEnable( wId, pfvView != nullptr );
+				fCheck( wId, pfvView && pfvView->Page() == ui32Page );
+			}
+			fEnable( CPeWorksLayout::MX_PEW_COPY_PAGE, pfvView && (pfvView->Page() == CPeFileView::MX_P_OVERVIEW || pfvView->Page() == CPeFileView::MX_P_SECTIONS || pfvView->Page() == CPeFileView::MX_P_IMPORTS || pfvView->Page() == CPeFileView::MX_P_EXPORTS || pfvView->Page() == CPeFileView::MX_P_DEPENDENCIES || pfvView->Page() == CPeFileView::MX_P_DATA_DIRECTORIES || pfvView->Page() == CPeFileView::MX_P_RESOURCES || pfvView->Page() == CPeFileView::MX_P_RELOCATIONS || pfvView->Page() == CPeFileView::MX_P_EXCEPTIONS || pfvView->Page() == CPeFileView::MX_P_LOAD_CONFIG || pfvView->Page() == CPeFileView::MX_P_DEBUG || pfvView->Page() == CPeFileView::MX_P_TLS || pfvView->Page() == CPeFileView::MX_P_STRINGS || pfvView->Page() == CPeFileView::MX_P_SIGNATURES || pfvView->Page() == CPeFileView::MX_P_ENTROPY || pfvView->Page() == CPeFileView::MX_P_RICH_HEADER || pfvView->Page() == CPeFileView::MX_P_DOTNET) );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_EXPAND_ALL, bStructure );
 			fEnable( CPeWorksLayout::MX_PEW_COPY_COLLAPSE_ALL, bStructure );
 		}
@@ -680,6 +970,12 @@ namespace mx {
 				}
 				else if ( pfvView && pfvView->EntropyPage() && pfvView->Page() == CPeFileView::MX_P_ENTROPY ) {
 					swsParts[4] = pfvView->EntropyPage()->StatusText();
+				}
+				else if ( pfvView && pfvView->RichHeaderPage() && pfvView->Page() == CPeFileView::MX_P_RICH_HEADER ) {
+					swsParts[4] = pfvView->RichHeaderPage()->StatusText();
+				}
+				else if ( pfvView && pfvView->DotNetPage() && pfvView->Page() == CPeFileView::MX_P_DOTNET ) {
+					swsParts[4] = pfvView->DotNetPage()->StatusText();
 				}
 				swsParts[5] = _DEC_WS_64CEDE65_Read_only;
 				if ( pfvView && pfvView->ResourcesPage() && pfvView->Page() == CPeFileView::MX_P_RESOURCES ) {
@@ -746,6 +1042,12 @@ namespace mx {
 		}
 		if ( pfvView->Page() == CPeFileView::MX_P_ENTROPY && pfvView->EntropyPage() ) {
 			return CPeControl::CopyText( Wnd(), pfvView->EntropyPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_RICH_HEADER && pfvView->RichHeaderPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->RichHeaderPage()->ToText() );
+		}
+		if ( pfvView->Page() == CPeFileView::MX_P_DOTNET && pfvView->DotNetPage() ) {
+			return CPeControl::CopyText( Wnd(), pfvView->DotNetPage()->ToText() );
 		}
 		return false;
 	}
@@ -1564,6 +1866,68 @@ namespace mx {
 					break;
 				}
 				case CPeEntropyPage::MX_A_RANGE_IN_HEX : {
+					if ( ppoPe->GetPath().empty() || _ui64Value >= ppoPe->FileSize() ) { break; }
+					const uint64_t ui64Size = std::max<uint64_t>( std::min<uint64_t>( _ui64Size, ppoPe->FileSize() - _ui64Value ), 1 );
+					CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+					if ( !pmmwMain ) { break; }
+					pmmwMain->ShowDeusHexMachina();
+					CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+					if ( pdhmwHex ) { pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), _ui64Value, ui64Size ); }
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Performs an action of the Rich Header page.
+	 *
+	 * \param _ui32Action The action (CPeRichHeaderPage::MX_ACTIONS).
+	 * \param _ui64Value The file offset.
+	 * \param _ui64Size The number of bytes to select.
+	 **/
+	void CPeWorksWindow::RichHeaderAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+		try {
+			const size_t sTab = CurrentTabIndex();
+			if ( sTab >= m_vTabs.size() ) { return; }
+			const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+			CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+			if ( !ppoPe || !pfvView || !pfvView->RichHeaderPage() ) { return; }
+			switch ( _ui32Action ) {
+				case CPeRichHeaderPage::MX_A_RANGE_IN_HEX : {
+					if ( ppoPe->GetPath().empty() || _ui64Value >= ppoPe->FileSize() ) { break; }
+					const uint64_t ui64Size = std::max<uint64_t>( std::min<uint64_t>( _ui64Size, ppoPe->FileSize() - _ui64Value ), 1 );
+					CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
+					if ( !pmmwMain ) { break; }
+					pmmwMain->ShowDeusHexMachina();
+					CDeusHexMachinaWindow * pdhmwHex = pmmwMain->HexEditor();
+					if ( pdhmwHex ) { pdhmwHex->OpenAndSelect( std::filesystem::path( ppoPe->GetPath() ), _ui64Value, ui64Size ); }
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Performs an action of the .NET Inspector page.
+	 *
+	 * \param _ui32Action The action (CPeDotNetPage::MX_ACTIONS).
+	 * \param _ui64Value The file offset.
+	 * \param _ui64Size The number of bytes to select.
+	 **/
+	void CPeWorksWindow::DotNetAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size ) {
+		try {
+			const size_t sTab = CurrentTabIndex();
+			if ( sTab >= m_vTabs.size() ) { return; }
+			const CPeObject * ppoPe = m_vTabs[sTab].ppoPeObject;
+			CPeFileView * pfvView = m_vTabs[sTab].pfvView;
+			if ( !ppoPe || !pfvView || !pfvView->DotNetPage() ) { return; }
+			switch ( _ui32Action ) {
+				case CPeDotNetPage::MX_A_RANGE_IN_HEX : {
 					if ( ppoPe->GetPath().empty() || _ui64Value >= ppoPe->FileSize() ) { break; }
 					const uint64_t ui64Size = std::max<uint64_t>( std::min<uint64_t>( _ui64Size, ppoPe->FileSize() - _ui64Value ), 1 );
 					CMhsMainWindow * pmmwMain = static_cast<CMhsMainWindow *>(FindParent( mx::CMainWindowLayout::MX_MWI_MAINWINDOW ));
@@ -4556,7 +4920,9 @@ namespace mx {
 		const bool bStrings = pfvView && pfvView->StringsPage() && _pwControl == pfvView->StringsPage() && pfvView->Page() == CPeFileView::MX_P_STRINGS;
 		const bool bSignatures = pfvView && pfvView->SignaturesPage() && _pwControl == pfvView->SignaturesPage() && pfvView->Page() == CPeFileView::MX_P_SIGNATURES;
 		const bool bEntropy = pfvView && pfvView->EntropyPage() && _pwControl == pfvView->EntropyPage() && pfvView->Page() == CPeFileView::MX_P_ENTROPY;
-		if ( bOverview || bSections || bImports || bExports || bDependencies || bDataDirs || bResources || bRelocations || bExceptions || bLoadConfig || bDebug || bTls || bStrings || bSignatures || bEntropy ) {
+		const bool bRichHeader = pfvView && pfvView->RichHeaderPage() && _pwControl == pfvView->RichHeaderPage() && pfvView->Page() == CPeFileView::MX_P_RICH_HEADER;
+		const bool bDotNet = pfvView && pfvView->DotNetPage() && _pwControl == pfvView->DotNetPage() && pfvView->Page() == CPeFileView::MX_P_DOTNET;
+		if ( bOverview || bSections || bImports || bExports || bDependencies || bDataDirs || bResources || bRelocations || bExceptions || bLoadConfig || bDebug || bTls || bStrings || bSignatures || bEntropy || bRichHeader || bDotNet ) {
 			LSW_MENU_ITEM miMenuBar[] = {
 				//bIsSeperator	dwId													bCheckable	bChecked	bEnabled	lpwcText, stTextLen												bSkip
 				{ FALSE,		CPeWorksLayout::MX_PEW_COPY_PAGE,						FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5913FE21_Copy__Page_as_Text, _LEN_5913FE21 ),										FALSE },
