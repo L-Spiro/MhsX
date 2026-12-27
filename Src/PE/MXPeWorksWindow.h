@@ -141,6 +141,27 @@ namespace mx {
 		// Closes down the PE Works library.
 		static void							ShutDown();
 
+		/**
+		 * Draws a toolbar icon: a glyph of Segoe MDL2 Assets (or of Segoe UI Symbol when that font is missing, as on Windows 7), or a short
+		 *	text, as a premultiplied 32-bit bitmap.
+		 *
+		 * \param _wcGlyph The Segoe MDL2 Assets glyph, or 0 to draw _wsText.
+		 * \param _wcFallback The Segoe UI Symbol glyph.
+		 * \param _wsText The text drawn when _wcGlyph is 0.
+		 * \param _crColor The color.
+		 * \param _iSize The width and height in pixels.
+		 * \return Returns the bitmap, which the caller must delete, or NULL.
+		 **/
+		static HBITMAP						GlyphBitmap( wchar_t _wcGlyph, wchar_t _wcFallback, const std::wstring &_wsText, COLORREF _crColor, int _iSize );
+
+		/**
+		 * Determines whether a font is installed.
+		 *
+		 * \param _wsFace The face name.
+		 * \return Returns true if the font is installed.
+		 **/
+		static bool							FontInstalled( const std::wstring &_wsFace );
+
 
 	protected :
 		// == Types.
@@ -215,27 +236,6 @@ namespace mx {
 		 * Opens the current file in Deus Hex Machina.
 		 **/
 		void								OpenInHex();
-
-		/**
-		 * Draws a toolbar icon: a glyph of Segoe MDL2 Assets (or of Segoe UI Symbol when that font is missing, as on Windows 7), or a short
-		 *	text, as a premultiplied 32-bit bitmap.
-		 *
-		 * \param _wcGlyph The Segoe MDL2 Assets glyph, or 0 to draw _wsText.
-		 * \param _wcFallback The Segoe UI Symbol glyph.
-		 * \param _wsText The text drawn when _wcGlyph is 0.
-		 * \param _crColor The color.
-		 * \param _iSize The width and height in pixels.
-		 * \return Returns the bitmap, which the caller must delete, or NULL.
-		 **/
-		static HBITMAP						GlyphBitmap( wchar_t _wcGlyph, wchar_t _wcFallback, const std::wstring &_wsText, COLORREF _crColor, int _iSize );
-
-		/**
-		 * Determines whether a font is installed.
-		 *
-		 * \param _wsFace The face name.
-		 * \return Returns true if the font is installed.
-		 **/
-		static bool							FontInstalled( const std::wstring &_wsFace );
 
 		/**
 		 * Closes a tab.

@@ -1,0 +1,134 @@
+#pragma once
+
+#include "../Emulator/MXEmulatorSession.h"
+#include "../MXMhsX.h"
+#include "../Strings/MXSecureWString.h"
+#include "MXDisasmSource.h"
+
+#include <cstdint>
+#include <vector>
+
+
+namespace mx {
+
+	class CProcess;
+
+	/**
+	 * Class CDisasmProcessSource
+	 * \brief The emulated memory of a process (an emulator that exports the MHS X emulator API).
+	 *
+	 * Each viewable region is a space.  The regions guest processors fetch from hold code for their instruction sets.  The process is
+	 *	not owned and must outlive the source.
+	 **/
+	class CDisasmProcessSource : public CDisasmSource {
+	public :
+		CDisasmProcessSource( CProcess * _ppProcess );
+
+
+		// == Functions.
+		/**
+		 * Gets the number of address spaces.
+		 *
+		 * \return Returns the number of viewable emulated regions.
+		 **/
+		virtual size_t														Spaces() const override { return m_vSpaces.size(); }
+
+		/**
+		 * Gets an address space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _sSpaceInfo Receives the space.
+		 * \return Returns false if _sSpace is invalid.
+		 **/
+		virtual bool														Space( size_t _sSpace, MX_SPACE &_sSpaceInfo ) const override;
+
+		/**
+		 * Reads bytes from an address space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives the bytes.
+		 * \param _sSize The number of bytes to read.
+		 * \return Returns the number of bytes read from the start of the request.
+		 **/
+		virtual size_t														Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const override;
+
+		/**
+		 * Gets the display name of the source.
+		 *
+		 * \return Returns the name of the first processor, or a general name.
+		 **/
+		virtual CSecureWString												Name() const override { return m_swsName; }
+
+		/**
+		 * Determines whether the bytes can change while viewed.
+		 *
+		 * \return Returns true.
+		 **/
+		virtual bool														Live() const override { return true; }
+
+		/**
+		 * Updates the spaces if the emulator's memory layout changed.
+		 *
+		 * \return Returns true if the spaces changed.
+		 **/
+		virtual bool														Refresh() override;
+
+		/**
+		 * Gets the number of processors whose registers can be read.
+		 *
+		 * \return Returns the number of processors.
+		 **/
+		virtual uint32_t													Processors() const override { return uint32_t( m_vProcessors.size() ); }
+
+		/**
+		 * Gets the space a processor sees.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \return Returns the index of the space, or SIZE_MAX if it is not known.
+		 **/
+		virtual size_t														ProcessorSpace( uint32_t _ui32Processor ) const override;
+
+		/**
+		 * Reads a register of a processor.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _pcName The name of the register.
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if the register was read.
+		 **/
+		virtual bool														ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value ) const override;
+
+		/**
+		 * Determines whether the process is still in emulation mode.
+		 *
+		 * \return Returns true if emulated memory can be read.
+		 **/
+		bool																Attached() const;
+
+		/**
+		 * Determines the instruction set of a processor from its type and name.
+		 *
+		 * \param _pProcessor The processor.
+		 * \return Returns an MX_DIS_ARCHITECTURE value, or MX_DA_UNKNOWN.
+		 **/
+		static uint32_t														ArchitectureOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor );
+
+
+	protected :
+		// == Members.
+		/** The process. */
+		CProcess *															m_ppProcess;
+		/** The spaces. */
+		std::vector<MX_SPACE>												m_vSpaces;
+		/** The processors. */
+		std::vector<CEmulatorSession::MX_PROCESSOR>							m_vProcessors;
+		/** The layout the spaces were made from. */
+		uint64_t															m_ui64Layout = 0;
+		/** True once the spaces have been made. */
+		bool																m_bHaveLayout = false;
+		/** The display name. */
+		CSecureWString														m_swsName;
+	};
+
+}	// namespace mx

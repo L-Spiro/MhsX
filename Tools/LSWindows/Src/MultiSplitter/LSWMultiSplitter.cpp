@@ -53,14 +53,34 @@ namespace lsw {
 	// == Functions.
 	// Attach a widget.
 	bool CMultiSplitter::Attach( const LSW_DT_ATTACH &_maAttach ) {
+		if ( !_maAttach.pwWidget ) { return false; }
 		LSW_SETREDRAW srRedraw( this );
+		if ( IsAttached( _maAttach.pwWidget ) ) {
+			for ( size_t I = 0; I < 64 && Detach( WORD( _maAttach.pwWidget->Id() ), m_meRoot ); ++I ) {}
+		}
 		return Attach( _maAttach, m_meRoot );
 	}
 
 	// Detaches a widget given its ID.
 	bool CMultiSplitter::Detach( WORD _wId ) {
 		LSW_SETREDRAW srRedraw( this );
-		return Detach( _wId, m_meRoot );
+		bool bRet = false;
+		for ( size_t I = 0; I < 64 && Detach( _wId, m_meRoot ); ++I ) { bRet = true; }
+		return bRet;
+	}
+
+	/**
+	 * Determines whether a widget is docked here, either in a rectangle of its own or in a group of tabbed dockables.
+	 *
+	 * \param _pwWidget The widget.
+	 * \return Returns true if the widget is docked here.
+	 **/
+	bool CMultiSplitter::IsAttached( const CWidget * _pwWidget ) const {
+		if ( !_pwWidget ) { return false; }
+		for ( const auto & mgGroup : m_vGroups ) {
+			if ( std::find( mgGroup.vMembers.begin(), mgGroup.vMembers.end(), _pwWidget ) != mgGroup.vMembers.end() ) { return true; }
+		}
+		return FindCellByWidget( _pwWidget, const_cast<LSW_MS_RECT &>(m_meRoot) ) != nullptr;
 	}
 
 	// Client rectangle.
@@ -1206,7 +1226,9 @@ namespace lsw {
 	 **/
 	bool CMultiSplitter::AttachAsTab( const LSW_DT_ATTACH &_maAttach, LSW_MS_RECT &_mrRect ) {
 		if ( !_maAttach.pwWidget || !_mrRect.bContainsWidget || !_mrRect.u.pqWidget ) { return false; }
+		if ( _mrRect.u.pqWidget == _maAttach.pwWidget ) { return false; }
 		size_t sGroup = FindGroup( _mrRect.u.pqWidget );
+		if ( sGroup != SIZE_MAX && std::find( m_vGroups[sGroup].vMembers.begin(), m_vGroups[sGroup].vMembers.end(), _maAttach.pwWidget ) != m_vGroups[sGroup].vMembers.end() ) { return false; }
 		if ( sGroup == SIZE_MAX ) {
 			if ( !_mrRect.u.pqWidget->IsDockable() ) { return false; }
 			sGroup = CreateGroup();

@@ -1,0 +1,356 @@
+#pragma once
+
+#include "../MXMhsX.h"
+#include "MXDisasmTypes.h"
+#include "MXDisassemblerBase.h"
+
+#include <cstdint>
+#include <map>
+#include <utility>
+#include <vector>
+
+
+namespace mx {
+
+	/**
+	 * Class CDisasmAnalysis
+	 * \brief Finds the code, functions, labels, and cross references of a snapshot of an address space by recursive traversal.
+	 *
+	 * Traversal starts at the entry points (reset/interrupt vectors, user-marked code and functions) and follows every branch, jump,
+	 *	and call.  Bytes that are never reached stay undefined (shown as data).  The snapshot is kept so that the listing shows exactly
+	 *	what was analyzed.
+	 **/
+	class CDisasmAnalysis {
+	public :
+		// == Enumerations.
+		/** Per-byte flags. */
+		enum MX_FLAGS : uint8_t {
+			MX_F_READABLE													= (1U << 0),			/**< The byte could be read. */
+			MX_F_CODE_START													= (1U << 1),			/**< The first byte of an instruction. */
+			MX_F_CODE														= (1U << 2),			/**< A later byte of an instruction. */
+			MX_F_DATA														= (1U << 3),			/**< Data (marked by the user, or a vector). */
+			MX_F_LABEL														= (1U << 4),			/**< Something refers to the byte. */
+			MX_F_FUNCTION													= (1U << 5),			/**< The start of a function. */
+			MX_F_WORD														= (1U << 6),			/**< The first byte of a 16-bit word (a vector). */
+			MX_F_ENTRY														= (1U << 7),			/**< An entry point (a vector target). */
+		};
+
+		/** Kinds of cross references. */
+		enum MX_XREF_KINDS : uint8_t {
+			MX_XK_CALL,																				/**< A call (JSR). */
+			MX_XK_JUMP,																				/**< A jump (JMP). */
+			MX_XK_BRANCH,																			/**< A conditional branch. */
+			MX_XK_READ,																				/**< A read of data. */
+			MX_XK_WRITE,																			/**< A write of data. */
+			MX_XK_READ_WRITE,																		/**< A read-modify-write of data. */
+			MX_XK_POINTER,																			/**< A read of a pointer (JMP (ind), (zp,X), (zp),Y). */
+			MX_XK_INDIRECT,																			/**< A jump through a pointer whose value is known. */
+			MX_XK_VECTOR,																			/**< A vector. */
+			MX_XK_TOTAL																				/**< The number of kinds. */
+		};
+
+		/** User overrides. */
+		enum MX_OVERRIDES : uint8_t {
+			MX_O_NONE,																				/**< No override. */
+			MX_O_CODE,																				/**< Start decoding here. */
+			MX_O_DATA,																				/**< Never decode here. */
+			MX_O_FUNCTION,																			/**< A function starts here. */
+		};
+
+		/** Kinds of entry points. */
+		enum MX_ENTRY_KINDS : uint8_t {
+			MX_EK_RESET,																			/**< The reset vector. */
+			MX_EK_NMI,																				/**< The NMI vector. */
+			MX_EK_IRQ,																				/**< The IRQ/BRK vector. */
+			MX_EK_OTHER,																			/**< Another entry point. */
+			MX_EK_NONE														= 0xFF,					/**< Not an entry point. */
+		};
+
+		/** Special values. */
+		enum MX_ANALYSIS_VALUES : uint32_t {
+			MX_AV_NO_FUNCTION												= 0xFFFFFFFFU,			/**< No function. */
+			MX_AV_MAX_SIZE													= 16 * 1024 * 1024,		/**< The largest space that is analyzed. */
+		};
+
+
+		// == Types.
+		/** A cross reference. */
+		struct MX_XREF {
+			uint64_t														ui64From = 0;											/**< The address of the instruction (or vector) that refers. */
+			uint64_t														ui64To = 0;												/**< The address referred to. */
+			uint8_t															ui8Kind = MX_XK_READ;									/**< MX_XREF_KINDS. */
+			bool															bIndexed = false;										/**< True if the address is the base of an indexed access (a table). */
+		};
+
+		/** An entry point. */
+		struct MX_ENTRY {
+			uint64_t														ui64Address = 0;										/**< The address of the code. */
+			uint64_t														ui64Vector = UINT64_MAX;								/**< The address of the vector that holds ui64Address, or UINT64_MAX. */
+			uint8_t															ui8Kind = MX_EK_OTHER;									/**< MX_ENTRY_KINDS. */
+		};
+
+		/** A function. */
+		struct MX_FUNCTION {
+			uint64_t														ui64Start = 0;											/**< The entry. */
+			uint64_t														ui64End = 0;											/**< One past the last byte of its last instruction. */
+			uint32_t														ui32Instructions = 0;									/**< The number of instructions. */
+			uint32_t														ui32Callers = 0;										/**< The number of calls to the function. */
+			uint8_t															ui8Entry = MX_EK_NONE;									/**< MX_ENTRY_KINDS if the function is an entry point. */
+		};
+
+		/** What to analyze. */
+		struct MX_INPUT {
+			uint64_t														ui64Base = 0;											/**< The address of vBytes[0]. */
+			std::vector<uint8_t>											vBytes;													/**< The snapshot. */
+			std::vector<uint8_t>											vReadable;												/**< Nonzero for each byte of vBytes that could be read. */
+			std::vector<MX_ENTRY>											vEntries;												/**< The entry points. */
+			std::map<uint64_t, uint8_t>										mOverrides;												/**< MX_OVERRIDES by address. */
+			uint64_t														ui64TrustFirst = 0;										/**< The first address whose pointers are trusted (ROM). */
+			uint64_t														ui64TrustEnd = 0;										/**< One past the last address whose pointers are trusted. */
+			uint32_t														ui32Accept = MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE);	/**< MX_DIS_ACCEPT of instructions followed. */
+		};
+
+		/** Totals. */
+		struct MX_STATS {
+			uint64_t														ui64Readable = 0;										/**< Readable bytes. */
+			uint64_t														ui64Code = 0;											/**< Bytes of instructions. */
+			uint64_t														ui64Instructions = 0;									/**< Instructions. */
+			uint64_t														ui64Conflicts = 0;										/**< Paths that ran into the middle of an instruction or into data. */
+		};
+
+
+		// == Functions.
+		/**
+		 * Analyzes a snapshot.
+		 *
+		 * \param _dbDecoder The decoder of the instruction set.
+		 * \param _iInput The snapshot, entry points, and overrides (moved into the analysis).
+		 * \return Returns false if the snapshot is too large or memory ran out (the analysis is then empty).
+		 **/
+		bool																Analyze( const CDisassemblerBase &_dbDecoder, MX_INPUT &&_iInput );
+
+		/**
+		 * Gets the address of the first byte.
+		 *
+		 * \return Returns the address of the first byte.
+		 **/
+		uint64_t															Base() const { return m_iInput.ui64Base; }
+
+		/**
+		 * Gets the number of bytes.
+		 *
+		 * \return Returns the number of bytes in the snapshot.
+		 **/
+		uint64_t															Size() const { return m_iInput.vBytes.size(); }
+
+		/**
+		 * Determines whether an address is in the snapshot.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns true if the address is in the snapshot.
+		 **/
+		bool																Contains( uint64_t _ui64Address ) const { return _ui64Address >= Base() && _ui64Address - Base() < Size(); }
+
+		/**
+		 * Gets the flags of a byte.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns MX_FLAGS (0 outside of the snapshot).
+		 **/
+		uint8_t																Flags( uint64_t _ui64Address ) const { return Contains( _ui64Address ) ? m_vFlags[size_t( _ui64Address - Base() )] : uint8_t( 0 ); }
+
+		/**
+		 * Reads bytes from the snapshot.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of readable bytes copied from the start.
+		 **/
+		size_t																Read( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const;
+
+		/**
+		 * Decodes the instruction at an address of the snapshot.
+		 *
+		 * \param _dbDecoder The decoder.
+		 * \param _ui64Address The address.
+		 * \param _ui8Level The MX_DIS_DECODE_LEVEL.
+		 * \param _diInstruction Receives the instruction.
+		 * \return Returns true if the instruction was decoded without errors.
+		 **/
+		bool																Decode( const CDisassemblerBase &_dbDecoder, uint64_t _ui64Address, uint8_t _ui8Level, MX_DIS_INSTRUCTION &_diInstruction ) const;
+
+		/**
+		 * Gets the cross references to an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the range [first, second) of indices into Xrefs().
+		 **/
+		std::pair<size_t, size_t>											XrefsTo( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the cross references from an instruction.
+		 *
+		 * \param _ui64Address The address of the instruction.
+		 * \param _vXrefs Receives the cross references.
+		 **/
+		void																XrefsFrom( uint64_t _ui64Address, std::vector<MX_XREF> &_vXrefs ) const;
+
+		/**
+		 * Gets every cross reference, sorted by the address referred to.
+		 *
+		 * \return Returns the cross references.
+		 **/
+		const std::vector<MX_XREF> &										Xrefs() const { return m_vXrefs; }
+
+		/**
+		 * Gets the functions, sorted by address.
+		 *
+		 * \return Returns the functions.
+		 **/
+		const std::vector<MX_FUNCTION> &									Functions() const { return m_vFunctions; }
+
+		/**
+		 * Finds the function an address belongs to.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the index of the function, or MX_AV_NO_FUNCTION.
+		 **/
+		uint32_t															FunctionAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Finds the function that starts at an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the index of the function, or MX_AV_NO_FUNCTION.
+		 **/
+		uint32_t															FunctionStartingAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the kind of entry point at an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns an MX_ENTRY_KINDS value (MX_EK_NONE if the address is not an entry point).
+		 **/
+		uint8_t																EntryAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the kind of vector at an address.
+		 *
+		 * \param _ui64Address The address of the vector.
+		 * \return Returns an MX_ENTRY_KINDS value (MX_EK_NONE if the address is not a vector).
+		 **/
+		uint8_t																VectorAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the entry points.
+		 *
+		 * \return Returns the entry points.
+		 **/
+		const std::vector<MX_ENTRY> &										Entries() const { return m_iInput.vEntries; }
+
+		/**
+		 * Gets the totals.
+		 *
+		 * \return Returns the totals.
+		 **/
+		const MX_STATS &													Stats() const { return m_sStats; }
+
+		/**
+		 * Gets the readable bytes from an address up to the end of the readable run.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the number of readable bytes starting at _ui64Address.
+		 **/
+		uint64_t															ReadableRun( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the unreadable bytes from an address up to the next readable byte.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the number of unreadable bytes starting at _ui64Address.
+		 **/
+		uint64_t															UnreadableRun( uint64_t _ui64Address ) const;
+
+		/**
+		 * Determines whether the snapshot equals another snapshot.
+		 *
+		 * \param _vBytes The bytes of the other snapshot.
+		 * \param _vReadable The readability of the other snapshot.
+		 * \return Returns true if they are the same.
+		 **/
+		bool																SameBytes( const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable ) const {
+			return _vBytes == m_iInput.vBytes && _vReadable == m_iInput.vReadable;
+		}
+
+		/**
+		 * Replaces the bytes of the snapshot if none of the changes can change the analysis (no byte of an instruction and no
+		 *	trusted pointer changed, and the same bytes are readable).
+		 *
+		 * \param _vBytes The new bytes.
+		 * \param _vReadable The readability of the new bytes.
+		 * \return Returns true if the bytes were replaced; false means the snapshot must be analyzed again.
+		 **/
+		bool																PatchBytes( const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable );
+
+
+	protected :
+		// == Types.
+		/** A run of instructions that belong to one function. */
+		struct MX_CHUNK {
+			uint64_t														ui64Start = 0;											/**< The first address. */
+			uint64_t														ui64End = 0;											/**< One past the last address. */
+			uint32_t														ui32Function = MX_AV_NO_FUNCTION;						/**< The function. */
+		};
+
+
+		// == Members.
+		/** The input. */
+		MX_INPUT															m_iInput;
+		/** The flags of each byte. */
+		std::vector<uint8_t>												m_vFlags;
+		/** The cross references, sorted by ui64To. */
+		std::vector<MX_XREF>												m_vXrefs;
+		/** The cross references, sorted by ui64From (indices into m_vXrefs). */
+		std::vector<uint32_t>												m_vXrefsFrom;
+		/** The functions, sorted by ui64Start. */
+		std::vector<MX_FUNCTION>											m_vFunctions;
+		/** The chunks, sorted by ui64Start. */
+		std::vector<MX_CHUNK>												m_vChunks;
+		/** The totals. */
+		MX_STATS															m_sStats;
+
+
+		// == Functions.
+		/**
+		 * Determines whether a byte can be read.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns true if the byte is in the snapshot and readable.
+		 **/
+		inline bool															Readable( uint64_t _ui64Address ) const { return (Flags( _ui64Address ) & MX_F_READABLE) != 0; }
+
+		/**
+		 * Adds a flag to a byte (if it is in the snapshot).
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui8Flag The flag.
+		 **/
+		inline void															AddFlag( uint64_t _ui64Address, uint8_t _ui8Flag ) { if ( Contains( _ui64Address ) ) { m_vFlags[size_t( _ui64Address - Base() )] |= _ui8Flag; } }
+
+		/**
+		 * Follows code from the entry points.
+		 *
+		 * \param _dbDecoder The decoder.
+		 **/
+		void																Traverse( const CDisassemblerBase &_dbDecoder );
+
+		/**
+		 * Finds the instructions of each function.
+		 *
+		 * \param _dbDecoder The decoder.
+		 **/
+		void																BuildFunctions( const CDisassemblerBase &_dbDecoder );
+	};
+
+}	// namespace mx

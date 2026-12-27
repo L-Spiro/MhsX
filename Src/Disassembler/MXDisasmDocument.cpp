@@ -1,0 +1,1178 @@
+#include "MXDisasmDocument.h"
+#include "../Strings/MXStringDecoder.h"
+
+#include <algorithm>
+#include <cwctype>
+
+
+namespace mx {
+
+	CDisasmDocument::CDisasmDocument() {
+		try {
+			m_swsPrefixes[0] = _DEC_WS_A6EB3F95_sub_;
+			m_swsPrefixes[1] = _DEC_WS_A63B6FBB_loc_;
+			m_swsPrefixes[2] = _DEC_WS_83412F2D_byte_;
+			m_swsPrefixes[3] = _DEC_WS_43A5726F_word_;
+			m_swsEntries[0] = _DEC_WS_915C9049_Reset;
+			m_swsEntries[1] = _DEC_WS_CF92B1A4_NMI;
+			m_swsEntries[2] = _DEC_WS_14EB31E9_IRQ;
+			m_swsEntries[3] = _DEC_WS_EAE0B274_Entry;
+			m_swsDirectives[0] = _DEC_WS_0457230A__byte;
+			m_swsDirectives[1] = _DEC_WS_5A66CC75__word;
+			m_swsDirectives[2] = _DEC_WS_E75A044B__res;
+			m_swsCommentText[0] = _DEC_WS_F87D0F1A__vector;
+			m_swsCommentText[1] = _DEC_WS_37848FE2_undocumented_opcode;
+			m_swsCommentText[2] = _DEC_WS_C3F3BA15_unreadable;
+			m_swsCommentText[3] = _DEC_WS_ADF5F579__more;
+			Split( _DEC_WS_6CF88C46_Call_Jump_Branch_Read_Write_Read_Write_Pointer_Indirect_Jump_Vector, m_vXrefKinds );
+			Split( _DEC_WS_3C56022E_Implied_Accumulator_Immediate_Zero_Page_Zero_Page_X_Zero_Page_Y_Absolute_Absolute_X_Absolute_Y_Indirect__Indirect_X___Indirect__Y_Relative, m_vModes );
+			Split( _DEC_WS_E07262C7_PPUCTRL_PPUMASK_PPUSTATUS_OAMADDR_OAMDATA_PPUSCROLL_PPUADDR_PPUDATA_SQ1_VOL_SQ1_SWEEP_SQ1_LO_SQ1_HI_SQ2_VOL_SQ2_SWEEP_SQ2_LO_SQ2_HI_TRI_LINEAR___TRI_LO_TRI_HI_NOISE_VOL___NOISE_LO_NOISE_HI_DMC_FREQ_DMC_RAW_DMC_START_DMC_LEN_OAMDMA_SND_CHN_JOY1_JOY2, m_vHardware );
+		}
+		catch ( ... ) {}
+		m_dfoOptions = CDisasm6502Formatter::DefaultOptions();
+		m_dfoOptions.ui64Flags &= ~uint64_t( MX_DFO_DUMP );
+	}
+	CDisasmDocument::~CDisasmDocument() {
+	}
+
+	// == Functions.
+	/**
+	 * Sets the source (taking ownership) and analyzes its first code space.
+	 *
+	 * \param _upSource The source.
+	 **/
+	void CDisasmDocument::SetSource( std::unique_ptr<CDisasmSource> _upSource ) {
+		Close();
+		m_upSource = std::move( _upSource );
+		if ( !m_upSource ) { return; }
+		SetSpace( m_upSource->FirstCodeSpace() );
+	}
+
+	/**
+	 * Closes the source and forgets everything.
+	 **/
+	void CDisasmDocument::Close() {
+		m_upSource.reset();
+		m_sSpace = 0;
+		m_sSpaceInfo = CDisasmSource::MX_SPACE();
+		m_bCode = false;
+		m_bHardware = false;
+		m_daAnalysis.Analyze( m_d6Decoder, CDisasmAnalysis::MX_INPUT() );
+		m_vLines.clear();
+		m_mLabels.clear();
+		m_mComments.clear();
+		m_mOverrides.clear();
+		m_sKnownCode.clear();
+		++m_ui64Revision;
+	}
+
+	/**
+	 * Views another space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \return Returns true if the space is valid.
+	 **/
+	bool CDisasmDocument::SetSpace( size_t _sSpace ) {
+		if ( !m_upSource ) { return false; }
+		CDisasmSource::MX_SPACE sSpace;
+		if ( !m_upSource->Space( _sSpace, sSpace ) ) { return false; }
+		if ( _sSpace != m_sSpace ) { m_sKnownCode.clear(); }
+		m_sSpace = _sSpace;
+		m_sSpaceInfo = sSpace;
+		m_bCode = (sSpace.ui32Flags & CDisasmSource::MX_SF_CODE) && (sSpace.ui32Architecture == MX_DA_6502 || sSpace.ui32Architecture == MX_DA_2A03);
+		m_bHardware = m_bCode && (sSpace.ui32Flags & CDisasmSource::MX_SF_CPU_BUS) && sSpace.ui32Architecture == MX_DA_2A03;
+		if ( m_bCode ) {
+			m_d6Decoder = CDisasm6502( sSpace.ui32Architecture );
+			m_d6fFormatter = CDisasm6502Formatter( sSpace.ui32Architecture );
+		}
+		Reanalyze();
+		return true;
+	}
+
+	/**
+	 * Selects a bank of the space being viewed and analyzes again.
+	 *
+	 * \param _ui32Bank The bank.
+	 * \return Returns true if the bank was selected.
+	 **/
+	bool CDisasmDocument::SetBank( uint32_t _ui32Bank ) {
+		if ( !m_upSource || !m_upSource->SetBank( m_sSpace, _ui32Bank ) ) { return false; }
+		Reanalyze();
+		return true;
+	}
+
+	/**
+	 * Reads the source again and analyzes the space being viewed.
+	 **/
+	void CDisasmDocument::Reanalyze() {
+		std::vector<uint8_t> vBytes, vReadable;
+		Snapshot( vBytes, vReadable );
+		Analyze( std::move( vBytes ), std::move( vReadable ) );
+	}
+
+	/**
+	 * Reads a live source again and analyzes again if anything that matters changed.
+	 *
+	 * \return Returns an MX_REFRESH value.
+	 **/
+	uint32_t CDisasmDocument::RefreshLive() {
+		if ( !m_upSource || !m_upSource->Live() ) { return MX_R_NONE; }
+		try {
+			if ( m_upSource->Refresh() ) {
+				if ( !m_upSource->Spaces() ) {
+					m_sSpaceInfo = CDisasmSource::MX_SPACE();
+					m_bCode = false;
+					m_daAnalysis.Analyze( m_d6Decoder, CDisasmAnalysis::MX_INPUT() );
+					BuildLines();
+					return MX_R_ANALYSIS;
+				}
+				const size_t sSpace = m_sSpace < m_upSource->Spaces() ? m_sSpace : m_upSource->FirstCodeSpace();
+				SetSpace( sSpace );
+				return MX_R_ANALYSIS;
+			}
+			std::vector<uint8_t> vBytes, vReadable;
+			Snapshot( vBytes, vReadable );
+			if ( m_daAnalysis.SameBytes( vBytes, vReadable ) ) { return MX_R_NONE; }
+			if ( m_daAnalysis.PatchBytes( vBytes, vReadable ) ) {
+				BuildLines();
+				return MX_R_BYTES;
+			}
+			Analyze( std::move( vBytes ), std::move( vReadable ) );
+			return MX_R_ANALYSIS;
+		}
+		catch ( ... ) { return MX_R_NONE; }
+	}
+
+	/**
+	 * Sets the options (and analyzes again if needed).
+	 *
+	 * \param _ui32Options MX_OPTIONS.
+	 **/
+	void CDisasmDocument::SetOptions( uint32_t _ui32Options ) {
+		const uint32_t ui32Changed = m_ui32Options ^ _ui32Options;
+		m_ui32Options = _ui32Options;
+		const uint8_t ui8Case = (m_ui32Options & MX_O_LOWERCASE) ? uint8_t( MX_DCA_LOWER ) : uint8_t( MX_DCA_UPPER );
+		m_dfoOptions.ui8MnemonicCase = ui8Case;
+		m_dfoOptions.ui8RegisterCase = ui8Case;
+		if ( ui32Changed & MX_O_UNDOCUMENTED ) { Reanalyze(); }
+		else { ++m_ui64Revision; }
+	}
+
+	/**
+	 * Finds the line that shows an address (the instruction, data, or gap line, not a label).
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the index of the line, or SIZE_MAX.
+	 **/
+	size_t CDisasmDocument::LineOf( uint64_t _ui64Address ) const {
+		auto aIt = std::upper_bound( m_vLines.begin(), m_vLines.end(), _ui64Address, []( uint64_t _ui64A, const MX_LINE &_lR ) { return _ui64A < _lR.ui64Address; } );
+		if ( aIt == m_vLines.begin() ) { return SIZE_MAX; }
+		--aIt;
+		if ( aIt->ui64Size && _ui64Address - aIt->ui64Address < aIt->ui64Size ) { return size_t( aIt - m_vLines.begin() ); }
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Finds the first line at an address (including the separator and label lines above it).
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the index of the line, or SIZE_MAX.
+	 **/
+	size_t CDisasmDocument::FirstLineOf( uint64_t _ui64Address ) const {
+		size_t sLine = LineOf( _ui64Address );
+		if ( sLine == SIZE_MAX ) { return SIZE_MAX; }
+		const uint64_t ui64Start = m_vLines[sLine].ui64Address;
+		if ( ui64Start != _ui64Address ) { return sLine; }
+		while ( sLine && m_vLines[sLine-1].ui64Address == ui64Start && !m_vLines[sLine-1].ui64Size ) { --sLine; }
+		return sLine;
+	}
+
+	/**
+	 * Gets the text of a line.
+	 *
+	 * \param _sLine The index of the line.
+	 * \param _ltText Receives the text.
+	 * \return Returns false if _sLine is invalid.
+	 **/
+	bool CDisasmDocument::LineText( size_t _sLine, MX_LINE_TEXT &_ltText ) const {
+		_ltText = MX_LINE_TEXT();
+		if ( _sLine >= m_vLines.size() ) { return false; }
+		try {
+			const MX_LINE & lLine = m_vLines[_sLine];
+			_ltText.wsAddress = AddressText( lLine.ui64Address, false );
+			const CSecureWString swsUser = UserComment( lLine.ui64Address );
+			switch ( lLine.ui8Kind ) {
+				case MX_LK_GAP : {
+					_ltText.wsComment = m_swsCommentText[2];
+					_ltText.wsComment.push_back( L':' );
+					_ltText.wsComment.push_back( L' ' );
+					_ltText.wsComment += AddressText( lLine.ui64Address, true );
+					_ltText.wsComment.push_back( wchar_t( 0x2013 ) );
+					_ltText.wsComment += AddressText( lLine.ui64Address + lLine.ui64Size - 1, true );
+					break;
+				}
+				case MX_LK_SEPARATOR : {
+					_ltText.wsAddress.clear();
+					break;
+				}
+				case MX_LK_LABEL : {
+					CSecureWString swsName;
+					int64_t i64Off = 0;
+					if ( AddressToSymbol( lLine.ui64Address, swsName, i64Off ) && !i64Off ) { _ltText.wsMnemonic = swsName; }
+					else { _ltText.wsMnemonic = AddressText( lLine.ui64Address, false ); }
+					_ltText.wsMnemonic.push_back( L':' );
+					const auto pRange = m_daAnalysis.XrefsTo( lLine.ui64Address );
+					const size_t sCount = pRange.second - pRange.first;
+					if ( sCount ) {
+						const CDisasmAnalysis::MX_XREF & xRef = m_daAnalysis.Xrefs()[pRange.first];
+						const uint32_t ui32Func = m_daAnalysis.FunctionAt( xRef.ui64From );
+						if ( ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION && m_daAnalysis.Functions()[ui32Func].ui64Start != xRef.ui64From ) {
+							_ltText.wsComment = FunctionName( ui32Func );
+							_ltText.wsComment.push_back( L'+' );
+							AppendHex( _ltText.wsComment, xRef.ui64From - m_daAnalysis.Functions()[ui32Func].ui64Start, 1 );
+						}
+						else {
+							_ltText.wsComment = AddressName( xRef.ui64From );
+						}
+						_ltText.wsComment.push_back( xRef.ui64From < lLine.ui64Address ? wchar_t( 0x2191 ) : wchar_t( 0x2193 ) );
+						if ( xRef.ui8Kind < m_vXrefKinds.size() && !m_vXrefKinds[xRef.ui8Kind].empty() ) {
+							_ltText.wsComment.push_back( L' ' );
+							_ltText.wsComment.push_back( wchar_t( std::towlower( m_vXrefKinds[xRef.ui8Kind][0] ) ) );
+						}
+						if ( sCount > 1 ) {
+							_ltText.wsComment.push_back( L' ' );
+							_ltText.wsComment.push_back( L'+' );
+							_ltText.wsComment += std::to_wstring( sCount - 1 );
+							_ltText.wsComment += m_swsCommentText[3];
+						}
+						_ltText.ui64Target = xRef.ui64From;
+						_ltText.bTarget = true;
+					}
+					break;
+				}
+				case MX_LK_CODE : {
+					MX_DIS_INSTRUCTION diInstr;
+					m_daAnalysis.Decode( m_d6Decoder, lLine.ui64Address, MX_DDL_FULL, diInstr );
+					_ltText.wsBytes = BytesText( lLine.ui64Address, diInstr.ui8Size );
+					MX_DIS_TEXT dtText;
+					m_d6fFormatter.Format( diInstr, m_dfoOptions, this, dtText );
+					size_t sOpStart = dtText.wsText.size();
+					if ( !dtText.vTokens.empty() ) {
+						const MX_DIS_TOKEN & dtFirst = dtText.vTokens[0];
+						_ltText.wsMnemonic = dtText.wsText.substr( dtFirst.ui32Start, dtFirst.ui32Length );
+						sOpStart = dtFirst.ui32Start + dtFirst.ui32Length;
+						while ( sOpStart < dtText.wsText.size() && dtText.wsText[sOpStart] == L' ' ) { ++sOpStart; }
+					}
+					if ( sOpStart < dtText.wsText.size() ) {
+						_ltText.wsOperands = dtText.wsText.substr( sOpStart );
+						for ( size_t I = 1; I < dtText.vTokens.size(); ++I ) {
+							MX_DIS_TOKEN dtTok = dtText.vTokens[I];
+							if ( dtTok.ui32Start + dtTok.ui32Length <= sOpStart ) { continue; }
+							if ( dtTok.ui32Start < sOpStart ) {
+								dtTok.ui32Length -= uint32_t( sOpStart - dtTok.ui32Start );
+								dtTok.ui32Start = uint32_t( sOpStart );
+							}
+							dtTok.ui32Start -= uint32_t( sOpStart );
+							_ltText.vTokens.push_back( dtTok );
+						}
+					}
+					_ltText.ui8Highlight = dtText.vTokens.empty() ? uint8_t( MX_DHL_PLAIN ) : dtText.vTokens[0].ui8Highlight;
+					_ltText.ui8Flow = diInstr.ui8Flow;
+					_ltText.bUndocumented = (diInstr.ui64Warnings & (MX_DW_UNDOCUMENTED | MX_DW_UNSTABLE)) != 0;
+					if ( diInstr.ui8TargetCount ) {
+						_ltText.ui64Target = diInstr.ui64Targets[0];
+						_ltText.bTarget = true;
+					}
+					else if ( diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY ) {
+						const MX_DIS_MEMORY & dmMem = diInstr.oOperands[0].mMemory;
+						if ( dmMem.ui32Flags & (MX_DMF_ADDRESS_KNOWN | MX_DMF_DISPLACEMENT) ) {
+							_ltText.ui64Target = (dmMem.ui32Flags & MX_DMF_ADDRESS_KNOWN) ? dmMem.ui64Address : uint64_t( dmMem.i64Displacement );
+							_ltText.bTarget = true;
+						}
+					}
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					else if ( diInstr.ui8Flow == MX_DFL_JUMP && !diInstr.ui8TargetCount ) {
+						std::vector<CDisasmAnalysis::MX_XREF> vFrom;
+						m_daAnalysis.XrefsFrom( lLine.ui64Address, vFrom );
+						for ( const auto & xRef : vFrom ) {
+							if ( xRef.ui8Kind == CDisasmAnalysis::MX_XK_INDIRECT ) {
+								_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
+								_ltText.wsComment.push_back( L' ' );
+								_ltText.wsComment += AddressName( xRef.ui64To );
+								_ltText.ui64Target = xRef.ui64To;
+								_ltText.bTarget = true;
+								break;
+							}
+						}
+					}
+					else if ( _ltText.bUndocumented ) {
+						_ltText.wsComment = m_swsCommentText[1];
+					}
+					break;
+				}
+				case MX_LK_WORD : {
+					uint8_t ui8Lo = 0, ui8Hi = 0;
+					ReadByte( lLine.ui64Address, ui8Lo );
+					ReadByte( lLine.ui64Address + 1, ui8Hi );
+					const uint64_t ui64Value = uint64_t( ui8Lo ) | (uint64_t( ui8Hi ) << 8);
+					_ltText.wsBytes = BytesText( lLine.ui64Address, 2 );
+					_ltText.wsMnemonic = m_swsDirectives[1];
+					_ltText.wsOperands = AddressName( ui64Value );
+					MX_DIS_TOKEN dtTok;
+					dtTok.ui32Start = 0;
+					dtTok.ui32Length = uint32_t( _ltText.wsOperands.size() );
+					dtTok.ui8Kind = (_ltText.wsOperands.size() && _ltText.wsOperands[0] == L'$') ? uint8_t( MX_DTK_ADDRESS ) : uint8_t( MX_DTK_SYMBOL );
+					_ltText.vTokens.push_back( dtTok );
+					_ltText.ui64Target = ui64Value;
+					_ltText.bTarget = true;
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					else {
+						const uint8_t ui8Vector = m_daAnalysis.VectorAt( lLine.ui64Address );
+						if ( ui8Vector != CDisasmAnalysis::MX_EK_NONE ) {
+							_ltText.wsComment = EntryName( ui8Vector );
+							_ltText.wsComment += m_swsCommentText[0];
+						}
+					}
+					break;
+				}
+				case MX_LK_FILL : {
+					uint8_t ui8V = 0;
+					ReadByte( lLine.ui64Address, ui8V );
+					_ltText.wsBytes = BytesText( lLine.ui64Address, 1 );
+					_ltText.wsBytes.push_back( L' ' );
+					_ltText.wsBytes.push_back( wchar_t( 0x00D7 ) );
+					_ltText.wsBytes += std::to_wstring( lLine.ui64Size );
+					_ltText.wsMnemonic = m_swsDirectives[2];
+					_ltText.wsOperands = std::to_wstring( lLine.ui64Size );
+					MX_DIS_TOKEN dtTok;
+					dtTok.ui32Length = uint32_t( _ltText.wsOperands.size() );
+					dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+					_ltText.vTokens.push_back( dtTok );
+					_ltText.wsOperands.push_back( L',' );
+					_ltText.wsOperands.push_back( L' ' );
+					dtTok.ui32Start = uint32_t( _ltText.wsOperands.size() );
+					_ltText.wsOperands.push_back( L'$' );
+					AppendHex( _ltText.wsOperands, ui8V, 2 );
+					dtTok.ui32Length = 3;
+					_ltText.vTokens.push_back( dtTok );
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					break;
+				}
+				default : {
+					_ltText.wsBytes = BytesText( lLine.ui64Address, size_t( std::min<uint64_t>( lLine.ui64Size, 8 ) ) );
+					_ltText.wsMnemonic = m_swsDirectives[0];
+					std::wstring wsAscii;
+					for ( uint64_t I = 0; I < lLine.ui64Size; ++I ) {
+						uint8_t ui8V = 0;
+						ReadByte( lLine.ui64Address + I, ui8V );
+						if ( I ) {
+							_ltText.wsOperands.push_back( L',' );
+							_ltText.wsOperands.push_back( L' ' );
+						}
+						MX_DIS_TOKEN dtTok;
+						dtTok.ui32Start = uint32_t( _ltText.wsOperands.size() );
+						_ltText.wsOperands.push_back( L'$' );
+						AppendHex( _ltText.wsOperands, ui8V, 2 );
+						dtTok.ui32Length = 3;
+						dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+						_ltText.vTokens.push_back( dtTok );
+						wsAscii.push_back( (ui8V >= 0x20 && ui8V < 0x7F) ? wchar_t( ui8V ) : wchar_t( 0x00B7 ) );
+					}
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					else if ( !m_bCode ) {
+						_ltText.wsComment = wsAscii;
+					}
+				}
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_ltText = MX_LINE_TEXT();
+			return false;
+		}
+	}
+
+	/**
+	 * Decodes the instruction at an address (from the snapshot).
+	 *
+	 * \param _ui64Address The address.
+	 * \param _diInstruction Receives the instruction.
+	 * \return Returns true if an instruction was decoded.
+	 **/
+	bool CDisasmDocument::Decode( uint64_t _ui64Address, MX_DIS_INSTRUCTION &_diInstruction ) const {
+		if ( !m_bCode ) {
+			_diInstruction = MX_DIS_INSTRUCTION();
+			return false;
+		}
+		m_daAnalysis.Decode( m_d6Decoder, _ui64Address, MX_DDL_FULL, _diInstruction );
+		return _diInstruction.ui8Size != 0 && !(_diInstruction.ui32Errors & MX_DER_TRUNCATED);
+	}
+
+	/**
+	 * Formats an instruction.
+	 *
+	 * \param _diInstruction The instruction.
+	 * \param _dtText Receives the text.
+	 * \return Returns true if the instruction was formatted.
+	 **/
+	bool CDisasmDocument::Format( const MX_DIS_INSTRUCTION &_diInstruction, MX_DIS_TEXT &_dtText ) const {
+		return m_bCode && m_d6fFormatter.Format( _diInstruction, m_dfoOptions, this, _dtText );
+	}
+
+	/**
+	 * Gets the name of an addressing mode.
+	 *
+	 * \param _ui32Form The addressing mode (CDisasm6502::MX_ADDRESSING_MODES).
+	 * \return Returns the name.
+	 **/
+	CSecureWString CDisasmDocument::ModeName( uint32_t _ui32Form ) const {
+		return _ui32Form < m_vModes.size() ? m_vModes[_ui32Form] : CSecureWString();
+	}
+
+	/**
+	 * Gets the key of user data at an address of the space being viewed.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the key.
+	 **/
+	CDisasmDocument::MX_KEY CDisasmDocument::KeyOf( uint64_t _ui64Address ) const {
+		MX_KEY kKey;
+		kKey.ui32Space = m_sSpaceInfo.ui32Region;
+		kKey.ui32Bank = m_upSource ? m_upSource->BankAt( m_sSpace, _ui64Address ) : uint32_t( CDisasmSource::MX_SV_NO_BANK );
+		kKey.ui64Address = _ui64Address;
+		return kKey;
+	}
+
+	/**
+	 * Gets the user's label at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the label, or an empty string.
+	 **/
+	CSecureWString CDisasmDocument::UserLabel( uint64_t _ui64Address ) const {
+		auto aIt = m_mLabels.find( KeyOf( _ui64Address ) );
+		return aIt == m_mLabels.end() ? CSecureWString() : aIt->second;
+	}
+
+	/**
+	 * Sets or removes (with an empty name) the user's label at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsName The name.
+	 * \return Returns false if the name is not a valid label.
+	 **/
+	bool CDisasmDocument::SetUserLabel( uint64_t _ui64Address, const CSecureWString &_swsName ) {
+		try {
+			if ( _swsName.empty() ) {
+				m_mLabels.erase( KeyOf( _ui64Address ) );
+			}
+			else {
+				if ( !ValidLabel( _swsName ) ) { return false; }
+				uint64_t ui64Other = 0;
+				if ( SymbolToAddress( _swsName, ui64Other ) && ui64Other != _ui64Address ) { return false; }
+				m_mLabels[KeyOf( _ui64Address )] = _swsName;
+			}
+			BuildLines();
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the user's comment at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the comment, or an empty string.
+	 **/
+	CSecureWString CDisasmDocument::UserComment( uint64_t _ui64Address ) const {
+		auto aIt = m_mComments.find( KeyOf( _ui64Address ) );
+		return aIt == m_mComments.end() ? CSecureWString() : aIt->second;
+	}
+
+	/**
+	 * Sets or removes (with empty text) the user's comment at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsText The comment.
+	 **/
+	void CDisasmDocument::SetUserComment( uint64_t _ui64Address, const CSecureWString &_swsText ) {
+		try {
+			if ( _swsText.empty() ) { m_mComments.erase( KeyOf( _ui64Address ) ); }
+			else { m_mComments[KeyOf( _ui64Address )] = _swsText; }
+			++m_ui64Revision;
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Sets or removes (with CDisasmAnalysis::MX_O_NONE) an override at an address and analyzes again.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui8Override CDisasmAnalysis::MX_OVERRIDES.
+	 **/
+	void CDisasmDocument::SetOverride( uint64_t _ui64Address, uint8_t _ui8Override ) {
+		try {
+			if ( _ui8Override == CDisasmAnalysis::MX_O_NONE ) { m_mOverrides.erase( KeyOf( _ui64Address ) ); }
+			else { m_mOverrides[KeyOf( _ui64Address )] = _ui8Override; }
+		}
+		catch ( ... ) {}
+		Reanalyze();
+	}
+
+	/**
+	 * Gets the override at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the CDisasmAnalysis::MX_OVERRIDES value (MX_O_NONE if there is none).
+	 **/
+	uint8_t CDisasmDocument::Override( uint64_t _ui64Address ) const {
+		auto aIt = m_mOverrides.find( KeyOf( _ui64Address ) );
+		return aIt == m_mOverrides.end() ? uint8_t( CDisasmAnalysis::MX_O_NONE ) : aIt->second;
+	}
+
+	/**
+	 * Makes sure an address is decoded as code (for example, the address the CPU is executing), without marking it as a
+	 *	user override.  The space is analyzed again if the address was not code.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns true if the listing changed.
+	 **/
+	bool CDisasmDocument::EnsureCode( uint64_t _ui64Address ) {
+		if ( !m_bCode || !m_sSpaceInfo.Contains( _ui64Address ) ) { return false; }
+		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( (ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_DATA)) || !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) { return false; }
+		if ( m_sKnownCode.count( _ui64Address ) ) { return false; }
+		try {
+			if ( m_sKnownCode.size() >= 4096 ) { m_sKnownCode.erase( m_sKnownCode.begin() ); }
+			m_sKnownCode.insert( _ui64Address );
+		}
+		catch ( ... ) { return false; }
+		Reanalyze();
+		return true;
+	}
+
+	/**
+	 * Gets the user's labels of the space being viewed (and its banks).
+	 *
+	 * \param _vLabels Receives the addresses and names.
+	 **/
+	void CDisasmDocument::UserLabels( std::vector<std::pair<uint64_t, CSecureWString>> &_vLabels ) const {
+		_vLabels.clear();
+		try {
+			for ( const auto & lLabel : m_mLabels ) {
+				if ( lLabel.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }
+				if ( KeyOf( lLabel.first.ui64Address ).ui32Bank != lLabel.first.ui32Bank ) { continue; }
+				_vLabels.emplace_back( lLabel.first.ui64Address, lLabel.second );
+			}
+		}
+		catch ( ... ) { _vLabels.clear(); }
+	}
+
+	/**
+	 * Gets the name of a function.
+	 *
+	 * \param _ui32Function The index of the function.
+	 * \return Returns the name.
+	 **/
+	CSecureWString CDisasmDocument::FunctionName( uint32_t _ui32Function ) const {
+		if ( _ui32Function >= m_daAnalysis.Functions().size() ) { return CSecureWString(); }
+		CSecureWString swsName;
+		int64_t i64Off = 0;
+		const uint64_t ui64Start = m_daAnalysis.Functions()[_ui32Function].ui64Start;
+		if ( AddressToSymbol( ui64Start, swsName, i64Off ) && !i64Off ) { return swsName; }
+		return AddressText( ui64Start, true );
+	}
+
+	/**
+	 * Gets the name of an entry point.
+	 *
+	 * \param _ui8Kind The CDisasmAnalysis::MX_ENTRY_KINDS value.
+	 * \return Returns the name.
+	 **/
+	CSecureWString CDisasmDocument::EntryName( uint8_t _ui8Kind ) const {
+		return _ui8Kind < std::size( m_swsEntries ) ? m_swsEntries[_ui8Kind] : CSecureWString();
+	}
+
+	/**
+	 * Gets the name of a kind of cross reference.
+	 *
+	 * \param _ui8Kind The CDisasmAnalysis::MX_XREF_KINDS value.
+	 * \return Returns the name.
+	 **/
+	CSecureWString CDisasmDocument::XrefKindName( uint8_t _ui8Kind ) const {
+		return _ui8Kind < m_vXrefKinds.size() ? m_vXrefKinds[_ui8Kind] : CSecureWString();
+	}
+
+	/**
+	 * Gets the name of an address (a symbol) or its address as text.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmDocument::AddressName( uint64_t _ui64Address ) const {
+		CSecureWString swsName;
+		int64_t i64Off = 0;
+		if ( AddressToSymbol( _ui64Address, swsName, i64Off ) ) {
+			std::wstring wsRet = swsName;
+			if ( i64Off ) {
+				wsRet.push_back( L'+' );
+				AppendHex( wsRet, uint64_t( i64Off ), 1 );
+			}
+			return wsRet;
+		}
+		return AddressText( _ui64Address, true );
+	}
+
+	/**
+	 * Gets an address as hexadecimal text, padded to the width of the space.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _bDollar If true, a $ is added in front.
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmDocument::AddressText( uint64_t _ui64Address, bool _bDollar ) const {
+		std::wstring wsRet;
+		if ( _bDollar ) { wsRet.push_back( L'$' ); }
+		AppendHex( wsRet, _ui64Address, AddressDigits() );
+		return wsRet;
+	}
+
+	/**
+	 * Gets the number of hexadecimal digits of addresses of the space being viewed.
+	 *
+	 * \return Returns 4, 6, 8, or 16.
+	 **/
+	uint32_t CDisasmDocument::AddressDigits() const {
+		const uint64_t ui64Last = m_sSpaceInfo.Last();
+		if ( ui64Last <= 0xFFFFULL ) { return 4; }
+		if ( ui64Last <= 0xFFFFFFULL ) { return 6; }
+		if ( ui64Last <= 0xFFFFFFFFULL ) { return 8; }
+		return 16;
+	}
+
+	/**
+	 * Converts text to an address: a symbol, or a hexadecimal number ($1234, 0x1234, 1234h, or 1234).
+	 *
+	 * \param _wsText The text.
+	 * \param _ui64Address Receives the address.
+	 * \return Returns true if the text names an address of the space being viewed.
+	 **/
+	bool CDisasmDocument::ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address ) const {
+		try {
+			size_t sStart = 0, sEnd = _wsText.size();
+			while ( sStart < sEnd && std::iswspace( _wsText[sStart] ) ) { ++sStart; }
+			while ( sEnd > sStart && std::iswspace( _wsText[sEnd-1] ) ) { --sEnd; }
+			if ( sStart == sEnd ) { return false; }
+			const std::wstring wsText = _wsText.substr( sStart, sEnd - sStart );
+			if ( SymbolToAddress( CSecureWString( wsText ), _ui64Address ) ) { return true; }
+			size_t sPos = 0, sStop = wsText.size();
+			if ( wsText[0] == L'$' ) { sPos = 1; }
+			else if ( wsText.size() > 2 && wsText[0] == L'0' && (wsText[1] == L'x' || wsText[1] == L'X') ) { sPos = 2; }
+			else if ( wsText.back() == L'h' || wsText.back() == L'H' ) { sStop = wsText.size() - 1; }
+			if ( sPos >= sStop || sStop - sPos > 16 ) { return false; }
+			uint64_t ui64Value = 0;
+			for ( size_t I = sPos; I < sStop; ++I ) {
+				const wchar_t wcC = wsText[I];
+				uint32_t ui32D;
+				if ( wcC >= L'0' && wcC <= L'9' ) { ui32D = uint32_t( wcC - L'0' ); }
+				else if ( wcC >= L'a' && wcC <= L'f' ) { ui32D = uint32_t( wcC - L'a' + 10 ); }
+				else if ( wcC >= L'A' && wcC <= L'F' ) { ui32D = uint32_t( wcC - L'A' + 10 ); }
+				else { return false; }
+				ui64Value = (ui64Value << 4) | ui32D;
+			}
+			if ( !m_sSpaceInfo.Contains( ui64Value ) ) { return false; }
+			_ui64Address = ui64Value;
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Reads the registers of the CPU of the space being viewed.
+	 *
+	 * \param _cCpu Receives the registers.
+	 * \return Returns true if any register was read.
+	 **/
+	bool CDisasmDocument::ReadCpu( MX_CPU &_cCpu ) const {
+		_cCpu = MX_CPU();
+		if ( !m_upSource || !m_bCode ) { return false; }
+		uint32_t ui32Proc = UINT32_MAX;
+		for ( uint32_t I = 0; I < m_upSource->Processors(); ++I ) {
+			if ( m_upSource->ProcessorSpace( I ) == m_sSpace ) {
+				ui32Proc = I;
+				break;
+			}
+		}
+		if ( ui32Proc == UINT32_MAX ) { return false; }
+		bool bAny = false;
+		for ( uint32_t I = 0; I < MX_CR_TOTAL; ++I ) {
+			const std::wstring wsName = CpuRegisterName( I );
+			char szName[4] = {};
+			for ( size_t J = 0; J < wsName.size() && J < 3; ++J ) { szName[J] = char( wsName[J] ); }
+			_cCpu.bValid[I] = m_upSource->ReadRegister( ui32Proc, szName, _cCpu.ui64Values[I] );
+			bAny = bAny || _cCpu.bValid[I];
+		}
+		return bAny;
+	}
+
+	/**
+	 * Gets the name of a register of the CPU.
+	 *
+	 * \param _ui32Register The MX_CPU_REGISTERS value.
+	 * \return Returns the name.
+	 **/
+	std::wstring CDisasmDocument::CpuRegisterName( uint32_t _ui32Register ) {
+		switch ( _ui32Register ) {
+			case MX_CR_A : { return std::wstring( 1, L'A' ); }
+			case MX_CR_X : { return std::wstring( 1, L'X' ); }
+			case MX_CR_Y : { return std::wstring( 1, L'Y' ); }
+			case MX_CR_SP : { return std::wstring( { L'S', L'P' } ); }
+			case MX_CR_P : { return std::wstring( 1, L'P' ); }
+			case MX_CR_PC : { return std::wstring( { L'P', L'C' } ); }
+			default : { return std::wstring(); }
+		}
+	}
+
+	/**
+	 * Gets the name of an address (implements CDisasmSymbols).
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsName Receives the name.
+	 * \param _i64Offset Receives the offset from the named address.
+	 * \return Returns true if the address has a name.
+	 **/
+	bool CDisasmDocument::AddressToSymbol( uint64_t _ui64Address, CSecureWString &_swsName, int64_t &_i64Offset ) const {
+		_i64Offset = 0;
+		try {
+			auto aIt = m_mLabels.find( KeyOf( _ui64Address ) );
+			if ( aIt != m_mLabels.end() ) {
+				_swsName = aIt->second;
+				return true;
+			}
+			if ( AutoName( _ui64Address, _swsName ) ) { return true; }
+			if ( m_bHardware && (m_ui32Options & MX_O_HARDWARE_NAMES) ) {
+				const CSecureWString * pswsHw = HardwareName( _ui64Address );
+				if ( pswsHw ) {
+					_swsName = (*pswsHw);
+					return true;
+				}
+			}
+			if ( _ui64Address ) {
+				const uint64_t ui64Prev = _ui64Address - 1;
+				aIt = m_mLabels.find( KeyOf( ui64Prev ) );
+				const uint8_t ui8Flags = m_daAnalysis.Flags( ui64Prev );
+				if ( aIt != m_mLabels.end() && !(ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE)) ) {
+					_swsName = aIt->second;
+					_i64Offset = 1;
+					return true;
+				}
+			}
+		}
+		catch ( ... ) {}
+		_swsName.clear();
+		return false;
+	}
+
+	/**
+	 * Gets the user's comment at an address (implements CDisasmSymbols).
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsComment Receives the comment.
+	 * \return Returns true if there is a comment.
+	 **/
+	bool CDisasmDocument::AddressComment( uint64_t _ui64Address, CSecureWString &_swsComment ) const {
+		_swsComment = UserComment( _ui64Address );
+		return !_swsComment.empty();
+	}
+
+	/**
+	 * Gets the address of a name (implements CDisasmSymbols).
+	 *
+	 * \param _swsName The name.
+	 * \param _ui64Address Receives the address.
+	 * \return Returns true if the name is known.
+	 **/
+	bool CDisasmDocument::SymbolToAddress( const CSecureWString &_swsName, uint64_t &_ui64Address ) const {
+		if ( _swsName.empty() ) { return false; }
+		try {
+			for ( const auto & lLabel : m_mLabels ) {
+				if ( lLabel.first.ui32Space != m_sSpaceInfo.ui32Region || lLabel.second != _swsName ) { continue; }
+				if ( KeyOf( lLabel.first.ui64Address ).ui32Bank != lLabel.first.ui32Bank ) { continue; }
+				_ui64Address = lLabel.first.ui64Address;
+				return true;
+			}
+			for ( const auto & eEntry : m_daAnalysis.Entries() ) {
+				if ( EntryName( eEntry.ui8Kind ) == _swsName && UserLabel( eEntry.ui64Address ).empty() ) {
+					_ui64Address = eEntry.ui64Address;
+					return true;
+				}
+			}
+			for ( const auto & swsPrefix : m_swsPrefixes ) {
+				if ( _swsName.size() > swsPrefix.size() && _swsName.compare( 0, swsPrefix.size(), swsPrefix ) == 0 ) {
+					uint64_t ui64Value = 0;
+					size_t I = swsPrefix.size();
+					for ( ; I < _swsName.size(); ++I ) {
+						const wchar_t wcC = _swsName[I];
+						uint32_t ui32D;
+						if ( wcC >= L'0' && wcC <= L'9' ) { ui32D = uint32_t( wcC - L'0' ); }
+						else if ( wcC >= L'A' && wcC <= L'F' ) { ui32D = uint32_t( wcC - L'A' + 10 ); }
+						else if ( wcC >= L'a' && wcC <= L'f' ) { ui32D = uint32_t( wcC - L'a' + 10 ); }
+						else { break; }
+						ui64Value = (ui64Value << 4) | ui32D;
+					}
+					CSecureWString swsCheck;
+					if ( I == _swsName.size() && AutoName( ui64Value, swsCheck ) && swsCheck == _swsName ) {
+						_ui64Address = ui64Value;
+						return true;
+					}
+				}
+			}
+			if ( m_bHardware ) {
+				for ( size_t I = 0; I < m_vHardware.size(); ++I ) {
+					if ( m_vHardware[I].empty() || m_vHardware[I] != _swsName ) { continue; }
+					_ui64Address = I < 8 ? (0x2000 + I) : (0x4000 + (I - 8));
+					return true;
+				}
+			}
+		}
+		catch ( ... ) {}
+		return false;
+	}
+
+	/**
+	 * Appends hexadecimal digits.
+	 *
+	 * \param _wsDst The text to which to append.
+	 * \param _ui64Value The value.
+	 * \param _ui32Digits The minimum number of digits.
+	 **/
+	void CDisasmDocument::AppendHex( std::wstring &_wsDst, uint64_t _ui64Value, uint32_t _ui32Digits ) {
+		wchar_t wcBuf[17];
+		uint32_t ui32Len = 0;
+		do {
+			const uint32_t ui32D = uint32_t( _ui64Value & 0xF );
+			wcBuf[ui32Len++] = wchar_t( ui32D < 10 ? (L'0' + ui32D) : (L'A' + ui32D - 10) );
+			_ui64Value >>= 4;
+		} while ( _ui64Value && ui32Len < 16 );
+		for ( uint32_t I = ui32Len; I < _ui32Digits && I < 16; ++I ) { _wsDst.push_back( L'0' ); }
+		while ( ui32Len ) { _wsDst.push_back( wcBuf[--ui32Len] ); }
+	}
+
+	/**
+	 * Determines whether text is a valid label (a letter, _, ., or @ followed by letters, digits, _, ., or @).
+	 *
+	 * \param _wsName The text.
+	 * \return Returns true if the text is a valid label.
+	 **/
+	bool CDisasmDocument::ValidLabel( const std::wstring &_wsName ) {
+		if ( _wsName.empty() || _wsName.size() > 256 ) { return false; }
+		for ( size_t I = 0; I < _wsName.size(); ++I ) {
+			const wchar_t wcC = _wsName[I];
+			const bool bAlpha = (wcC >= L'a' && wcC <= L'z') || (wcC >= L'A' && wcC <= L'Z') || wcC == L'_' || wcC == L'.' || wcC == L'@' || wcC > 0x7F;
+			const bool bDigit = wcC >= L'0' && wcC <= L'9';
+			if ( !bAlpha && !(I && bDigit) ) { return false; }
+		}
+		return true;
+	}
+
+	/**
+	 * Builds the lines of the listing.
+	 **/
+	void CDisasmDocument::BuildLines() {
+		++m_ui64Revision;
+		m_vLines.clear();
+		try {
+			const uint64_t ui64Base = m_daAnalysis.Base();
+			const uint64_t ui64End = ui64Base + m_daAnalysis.Size();
+			const uint64_t ui64PerLine = m_bCode ? 8 : 16;
+			uint64_t ui64Addr = ui64Base;
+			while ( ui64Addr < ui64End && ui64Addr >= ui64Base ) {
+				const uint8_t ui8Flags = m_daAnalysis.Flags( ui64Addr );
+				MX_LINE lLine;
+				lLine.ui64Address = ui64Addr;
+				if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) {
+					lLine.ui8Kind = MX_LK_GAP;
+					lLine.ui64Size = std::max<uint64_t>( m_daAnalysis.UnreadableRun( ui64Addr ), 1 );
+					m_vLines.push_back( lLine );
+					ui64Addr += lLine.ui64Size;
+					continue;
+				}
+				if ( (ui8Flags & CDisasmAnalysis::MX_F_FUNCTION) && !m_vLines.empty() ) {
+					MX_LINE lSep;
+					lSep.ui64Address = ui64Addr;
+					lSep.ui64Size = 0;
+					lSep.ui8Kind = MX_LK_SEPARATOR;
+					m_vLines.push_back( lSep );
+				}
+				CSecureWString swsName;
+				int64_t i64Off = 0;
+				if ( (ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY)) || m_mLabels.count( KeyOf( ui64Addr ) ) ) {
+					if ( AddressToSymbol( ui64Addr, swsName, i64Off ) && !i64Off ) {
+						MX_LINE lLabel;
+						lLabel.ui64Address = ui64Addr;
+						lLabel.ui64Size = 0;
+						lLabel.ui8Kind = MX_LK_LABEL;
+						m_vLines.push_back( lLabel );
+					}
+				}
+				if ( ui8Flags & CDisasmAnalysis::MX_F_CODE_START ) {
+					MX_DIS_INSTRUCTION diInstr;
+					m_daAnalysis.Decode( m_d6Decoder, ui64Addr, MX_DDL_LENGTH, diInstr );
+					lLine.ui8Kind = MX_LK_CODE;
+					lLine.ui64Size = std::max<uint64_t>( diInstr.ui8Size, 1 );
+				}
+				else if ( (ui8Flags & CDisasmAnalysis::MX_F_WORD) && (m_daAnalysis.Flags( ui64Addr + 1 ) & CDisasmAnalysis::MX_F_READABLE) ) {
+					lLine.ui8Kind = MX_LK_WORD;
+					lLine.ui64Size = 2;
+				}
+				else {
+					lLine.ui8Kind = MX_LK_DATA;
+					uint64_t ui64Run = 1;
+					uint8_t ui8First = 0, ui8Next = 0;
+					ReadByte( ui64Addr, ui8First );
+					while ( ui64Addr + ui64Run < ui64End && !BreaksData( ui64Addr + ui64Run ) && ReadByte( ui64Addr + ui64Run, ui8Next ) && ui8Next == ui8First ) { ++ui64Run; }
+					if ( ui64Run >= ui64PerLine * 4 ) {
+						lLine.ui8Kind = MX_LK_FILL;
+						lLine.ui64Size = ui64Run;
+						m_vLines.push_back( lLine );
+						ui64Addr += ui64Run;
+						continue;
+					}
+					uint64_t ui64Size = 1;
+					while ( ui64Size < ui64PerLine && ui64Addr + ui64Size < ui64End && !BreaksData( ui64Addr + ui64Size ) ) { ++ui64Size; }
+					if ( !m_bCode ) {
+						const uint64_t ui64Align = ui64PerLine - ((ui64Addr - ui64Base) % ui64PerLine);
+						ui64Size = std::min( ui64Size, ui64Align );
+					}
+					lLine.ui64Size = ui64Size;
+				}
+				m_vLines.push_back( lLine );
+				ui64Addr += lLine.ui64Size;
+			}
+		}
+		catch ( ... ) { m_vLines.clear(); }
+	}
+
+	/**
+	 * Reads the space being viewed.
+	 *
+	 * \param _vBytes Receives the bytes.
+	 * \param _vReadable Receives the readability of each byte.
+	 **/
+	void CDisasmDocument::Snapshot( std::vector<uint8_t> &_vBytes, std::vector<uint8_t> &_vReadable ) const {
+		_vBytes.clear();
+		_vReadable.clear();
+		if ( !m_upSource || !m_sSpaceInfo.ui64Size ) { return; }
+		try {
+			const size_t sSize = size_t( std::min<uint64_t>( m_sSpaceInfo.ui64Size, CDisasmAnalysis::MX_AV_MAX_SIZE ) );
+			_vBytes.assign( sSize, 0 );
+			_vReadable.assign( sSize, 0 );
+			size_t sPos = 0;
+			while ( sPos < sSize ) {
+				const size_t sChunk = std::min<size_t>( sSize - sPos, 0x4000 );
+				const size_t sGot = std::min( m_upSource->Read( m_sSpace, m_sSpaceInfo.ui64First + sPos, &_vBytes[sPos], sChunk ), sChunk );
+				for ( size_t I = 0; I < sGot; ++I ) { _vReadable[sPos+I] = 1; }
+				if ( sGot == sChunk ) {
+					sPos += sChunk;
+					continue;
+				}
+				sPos += sGot;
+				const size_t sSkip = 0x100 - (sPos & 0xFF);
+				sPos += sSkip;
+			}
+		}
+		catch ( ... ) {
+			_vBytes.clear();
+			_vReadable.clear();
+		}
+	}
+
+	/**
+	 * Analyzes a snapshot of the space being viewed.
+	 *
+	 * \param _vBytes The bytes.
+	 * \param _vReadable The readability of each byte.
+	 **/
+	void CDisasmDocument::Analyze( std::vector<uint8_t> &&_vBytes, std::vector<uint8_t> &&_vReadable ) {
+		try {
+			CDisasmAnalysis::MX_INPUT iInput;
+			iInput.ui64Base = m_sSpaceInfo.ui64First;
+			iInput.vBytes = std::move( _vBytes );
+			iInput.vReadable = std::move( _vReadable );
+			if ( m_bCode ) {
+				iInput.ui32Accept = (m_ui32Options & MX_O_UNDOCUMENTED) ? uint32_t( MX_DAC_ALL ) : uint32_t( MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE) );
+				m_ui64DataNamesFirst = 0;
+				if ( m_sSpaceInfo.ui32Flags & CDisasmSource::MX_SF_CPU_BUS ) {
+					m_ui64DataNamesFirst = 0x8000;
+					iInput.ui64TrustFirst = 0x8000;
+					iInput.ui64TrustEnd = 0x10000;
+					static const struct {
+						uint64_t											ui64Vector;
+						uint8_t												ui8Kind;
+					} vVectors[] = {
+						{ CDisasm6502::MX_V_RESET, CDisasmAnalysis::MX_EK_RESET },
+						{ CDisasm6502::MX_V_NMI, CDisasmAnalysis::MX_EK_NMI },
+						{ CDisasm6502::MX_V_IRQ, CDisasmAnalysis::MX_EK_IRQ },
+					};
+					for ( const auto & vVec : vVectors ) {
+						if ( !m_sSpaceInfo.Contains( vVec.ui64Vector ) || !m_sSpaceInfo.Contains( vVec.ui64Vector + 1 ) ) { continue; }
+						const size_t sOff = size_t( vVec.ui64Vector - iInput.ui64Base );
+						if ( sOff + 1 >= iInput.vBytes.size() || !iInput.vReadable[sOff] || !iInput.vReadable[sOff+1] ) { continue; }
+						CDisasmAnalysis::MX_ENTRY eEntry;
+						eEntry.ui64Vector = vVec.ui64Vector;
+						eEntry.ui64Address = uint64_t( iInput.vBytes[sOff] ) | (uint64_t( iInput.vBytes[sOff+1] ) << 8);
+						eEntry.ui8Kind = vVec.ui8Kind;
+						iInput.vEntries.push_back( eEntry );
+					}
+				}
+				for ( uint64_t ui64Known : m_sKnownCode ) {
+					if ( m_sSpaceInfo.Contains( ui64Known ) ) { iInput.mOverrides[ui64Known] = CDisasmAnalysis::MX_O_CODE; }
+				}
+				for ( const auto & oOver : m_mOverrides ) {
+					if ( oOver.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }
+					if ( KeyOf( oOver.first.ui64Address ).ui32Bank != oOver.first.ui32Bank ) { continue; }
+					iInput.mOverrides[oOver.first.ui64Address] = oOver.second;
+				}
+			}
+			m_daAnalysis.Analyze( m_d6Decoder, std::move( iInput ) );
+		}
+		catch ( ... ) {
+			m_daAnalysis.Analyze( m_d6Decoder, CDisasmAnalysis::MX_INPUT() );
+		}
+		BuildLines();
+	}
+
+	/**
+	 * Gets the automatic name of an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsName Receives the name.
+	 * \return Returns true if the address has an automatic name.
+	 **/
+	bool CDisasmDocument::AutoName( uint64_t _ui64Address, CSecureWString &_swsName ) const {
+		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( !(ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY)) ) { return false; }
+		if ( ui8Flags & CDisasmAnalysis::MX_F_ENTRY ) {
+			const uint8_t ui8Entry = m_daAnalysis.EntryAt( _ui64Address );
+			if ( ui8Entry != CDisasmAnalysis::MX_EK_NONE ) {
+				_swsName = EntryName( ui8Entry );
+				return true;
+			}
+		}
+		if ( ui8Flags & CDisasmAnalysis::MX_F_CODE ) { return false; }
+		if ( m_bHardware && HardwareName( _ui64Address ) ) { return false; }
+		if ( !(ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_FUNCTION)) ) {
+			if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) || _ui64Address < m_ui64DataNamesFirst ) { return false; }
+		}
+		size_t sPrefix;
+		if ( ui8Flags & CDisasmAnalysis::MX_F_FUNCTION ) { sPrefix = 0; }
+		else if ( ui8Flags & CDisasmAnalysis::MX_F_CODE_START ) { sPrefix = 1; }
+		else if ( ui8Flags & CDisasmAnalysis::MX_F_WORD ) { sPrefix = 3; }
+		else { sPrefix = 2; }
+		_swsName = m_swsPrefixes[sPrefix];
+		std::wstring wsHex;
+		AppendHex( wsHex, _ui64Address, AddressDigits() );
+		_swsName += wsHex;
+		return true;
+	}
+
+	/**
+	 * Gets the name of a hardware register.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the name, or nullptr.
+	 **/
+	const CSecureWString * CDisasmDocument::HardwareName( uint64_t _ui64Address ) const {
+		size_t sIdx;
+		if ( _ui64Address >= 0x2000 && _ui64Address <= 0x2007 ) { sIdx = size_t( _ui64Address - 0x2000 ); }
+		else if ( _ui64Address >= 0x4000 && _ui64Address <= 0x4017 ) { sIdx = size_t( _ui64Address - 0x4000 ) + 8; }
+		else { return nullptr; }
+		if ( sIdx >= m_vHardware.size() || m_vHardware[sIdx].empty() ) { return nullptr; }
+		return &m_vHardware[sIdx];
+	}
+
+	/**
+	 * Determines whether a line break is needed before an address in a run of data.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns true if the address starts a new line.
+	 **/
+	bool CDisasmDocument::BreaksData( uint64_t _ui64Address ) const {
+		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) { return true; }
+		if ( ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_WORD | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY) ) { return true; }
+		if ( m_bCode && (ui8Flags & CDisasmAnalysis::MX_F_LABEL) ) {
+			CSecureWString swsName;
+			int64_t i64Off = 0;
+			if ( AddressToSymbol( _ui64Address, swsName, i64Off ) && !i64Off ) { return true; }
+		}
+		if ( !m_mLabels.empty() && m_mLabels.count( KeyOf( _ui64Address ) ) ) { return true; }
+		if ( !m_mComments.empty() && m_mComments.count( KeyOf( _ui64Address ) ) ) { return true; }
+		return false;
+	}
+
+	/**
+	 * Gets the bytes of a range as hexadecimal text.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmDocument::BytesText( uint64_t _ui64Address, size_t _sSize ) const {
+		std::wstring wsRet;
+		for ( size_t I = 0; I < _sSize; ++I ) {
+			uint8_t ui8V = 0;
+			if ( I ) { wsRet.push_back( L' ' ); }
+			if ( ReadByte( _ui64Address + I, ui8V ) ) { AppendHex( wsRet, ui8V, 2 ); }
+			else {
+				wsRet.push_back( L'?' );
+				wsRet.push_back( L'?' );
+			}
+		}
+		return wsRet;
+	}
+
+	/**
+	 * Reads a byte of the space being viewed (from the snapshot).
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui8Value Receives the byte.
+	 * \return Returns true if the byte could be read.
+	 **/
+	bool CDisasmDocument::ReadByte( uint64_t _ui64Address, uint8_t &_ui8Value ) const {
+		_ui8Value = 0;
+		return m_daAnalysis.Read( _ui64Address, &_ui8Value, 1 ) == 1;
+	}
+
+	/**
+	 * Splits a string at | characters.
+	 *
+	 * \param _swsText The text.
+	 * \param _vParts Receives the parts ("-" becomes an empty part).
+	 **/
+	void CDisasmDocument::Split( const CSecureWString &_swsText, std::vector<CSecureWString> &_vParts ) {
+		_vParts.clear();
+		CSecureWString swsCur;
+		for ( size_t I = 0; I <= _swsText.size(); ++I ) {
+			if ( I == _swsText.size() || _swsText[I] == L'|' ) {
+				if ( swsCur.size() == 1 && swsCur[0] == L'-' ) { swsCur.clear(); }
+				_vParts.push_back( swsCur );
+				swsCur.clear();
+			}
+			else { swsCur.push_back( _swsText[I] ); }
+		}
+	}
+
+}	// namespace mx

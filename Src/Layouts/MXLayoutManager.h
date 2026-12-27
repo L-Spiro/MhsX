@@ -64,6 +64,9 @@ namespace mx {
 		MX_SYMBOL_SETTINGS,
 		MX_ENTROPY_EXPORT,
 		MX_VALIDATION_EXPORT,
+		MX_DISASSEMBLER,
+		MX_DISASSEMBLER_DOCK,
+		MX_DISASSEMBLER_LISTING,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

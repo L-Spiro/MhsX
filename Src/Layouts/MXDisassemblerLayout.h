@@ -1,0 +1,147 @@
+#pragma once
+
+#include "../MXMhsX.h"
+#include "../Strings/MXSecureWString.h"
+
+#include <Layout/LSWMenuLayout.h>
+#include <Layout/LSWWidgetLayout.h>
+#include <Widget/LSWWidget.h>
+
+using namespace lsw;
+
+namespace mx {
+
+	class CWindowMemHack;
+
+	/**
+	 * Class CDisassemblerLayout
+	 * \brief The layout of the Disassembler window.
+	 **/
+	class CDisassemblerLayout {
+	public :
+		// == Enumerations.
+		/** Control IDs. */
+		enum MX_WINDOW_IDS {
+			MX_W_NONE,																				/**< No control. */
+			MX_W_MAINWINDOW													= 7700,					/**< The window. */
+			MX_W_STATUSBAR,																			/**< The status bar. */
+			MX_W_TOOLBAR0,																			/**< The toolbar. */
+			MX_W_REBAR0,																				/**< The rebar. */
+			MX_W_MAIN_SPLITTER,																		/**< The splitter that holds the listing and the panes. */
+			MX_W_CONTEXT_BAR,																		/**< The band below the toolbar. */
+			MX_W_LISTING,																			/**< The listing. */
+			MX_W_DOCK_WORKSPACE,																		/**< The Workspace pane. */
+			MX_W_DOCK_INSPECTOR,																		/**< The Instruction Inspector pane. */
+			MX_W_DOCK_REGISTERS,																		/**< The Registers pane. */
+			MX_W_DOCK_XREFS,																			/**< The Cross References pane. */
+			MX_W_PANEL_WORKSPACE,																	/**< The panel of the Workspace pane. */
+			MX_W_PANEL_INSPECTOR,																	/**< The panel of the Instruction Inspector pane. */
+			MX_W_PANEL_REGISTERS,																	/**< The panel of the Registers pane. */
+			MX_W_PANEL_XREFS,																		/**< The panel of the Cross References pane. */
+		};
+
+		/** Menu items. */
+		enum MX_MENU_IDS {
+			MX_M_MENU_BAR													= 7800,					/**< The menu bar. */
+			MX_M_MENU_FILE,																			/**< File. */
+			MX_M_MENU_EDIT,																			/**< Edit. */
+			MX_M_MENU_VIEW,																			/**< View. */
+			MX_M_MENU_NAVIGATE,																		/**< Navigate. */
+			MX_M_MENU_ANALYZE,																		/**< Analyze. */
+
+			MX_M_FILE														= 7820,					/**< The File menu. */
+			MX_M_FILE_OPEN,																			/**< File > Open ROM. */
+			MX_M_FILE_PROCESS,																		/**< File > Disassemble Emulated Process. */
+			MX_M_FILE_CLOSE,																			/**< File > Close. */
+
+			MX_M_EDIT														= 7840,					/**< The Edit menu. */
+			MX_M_EDIT_COPY,																			/**< Edit > Copy Lines. */
+			MX_M_EDIT_COPY_ADDRESS,																	/**< Edit > Copy Address. */
+			MX_M_EDIT_COPY_FUNCTION,																	/**< Edit > Copy Function. */
+			MX_M_EDIT_RENAME,																		/**< Edit > Rename. */
+			MX_M_EDIT_COMMENT,																		/**< Edit > Comment. */
+
+			MX_M_VIEW														= 7860,					/**< The View menu. */
+			MX_M_VIEW_WORKSPACE,																		/**< View > Workspace. */
+			MX_M_VIEW_INSPECTOR,																		/**< View > Instruction Inspector. */
+			MX_M_VIEW_REGISTERS,																		/**< View > Registers. */
+			MX_M_VIEW_XREFS,																			/**< View > Cross References. */
+			MX_M_VIEW_LOWERCASE,																		/**< View > Lowercase Mnemonics. */
+			MX_M_VIEW_HARDWARE_NAMES,																/**< View > Hardware Register Names. */
+			MX_M_VIEW_ARROWS,																		/**< View > Branch Arrows. */
+			MX_M_VIEW_BYTES,																			/**< View > Show Bytes. */
+			MX_M_VIEW_RESET_LAYOUT,																		/**< View > Reset Pane Layout. */
+
+			MX_M_NAVIGATE													= 7880,					/**< The Navigate menu. */
+			MX_M_NAVIGATE_GOTO,																		/**< Navigate > Go To. */
+			MX_M_NAVIGATE_BACK,																		/**< Navigate > Back. */
+			MX_M_NAVIGATE_FORWARD,																	/**< Navigate > Forward. */
+			MX_M_NAVIGATE_FOLLOW,																	/**< Navigate > Follow Reference. */
+			MX_M_NAVIGATE_XREFS,																		/**< Navigate > Show Cross References. */
+			MX_M_NAVIGATE_RESET,																		/**< Navigate > Reset Vector. */
+			MX_M_NAVIGATE_NMI,																		/**< Navigate > NMI Vector. */
+			MX_M_NAVIGATE_IRQ,																		/**< Navigate > IRQ Vector. */
+			MX_M_NAVIGATE_PC,																		/**< Navigate > Program Counter. */
+			MX_M_NAVIGATE_NEXT_FUNCTION,																/**< Navigate > Next Function. */
+			MX_M_NAVIGATE_PREV_FUNCTION,																/**< Navigate > Previous Function. */
+
+			MX_M_ANALYZE													= 7900,					/**< The Analyze menu. */
+			MX_M_ANALYZE_AGAIN,																		/**< Analyze > Analyze Again. */
+			MX_M_ANALYZE_CODE,																		/**< Analyze > Mark as Code. */
+			MX_M_ANALYZE_DATA,																		/**< Analyze > Mark as Data. */
+			MX_M_ANALYZE_FUNCTION,																	/**< Analyze > Create Function. */
+			MX_M_ANALYZE_UNDEFINE,																	/**< Analyze > Undefine. */
+			MX_M_ANALYZE_UNDOCUMENTED,																/**< Analyze > Follow Undocumented Opcodes. */
+			MX_M_ANALYZE_LIVE_SYNC,																	/**< Analyze > Live Sync. */
+			MX_M_ANALYZE_FOLLOW_PC,																	/**< Analyze > Follow Program Counter. */
+
+			MX_M_CONTEXT_BASE												= 7950,					/**< The first ID of context-menu commands. */
+		};
+
+
+		// == Functions.
+		/**
+		 * Creates the Disassembler window.
+		 *
+		 * \param _pwParent The parent.
+		 * \param _pmhMemHack The MemHack object (for disassembling the emulated process).
+		 * \return Returns the window, or nullptr on failure.
+		 **/
+		static CWidget *													CreateDisassemblerWindow( CWidget * _pwParent, CWindowMemHack * _pmhMemHack );
+
+		/**
+		 * Creates a dockable pane of the Disassembler window.
+		 *
+		 * \param _pwParent The dock target the pane is created in.
+		 * \param _wId The ID of the pane.
+		 * \param _swsTitle The title of the pane.
+		 * \param _dwWidth The initial width.
+		 * \param _dwHeight The initial height.
+		 * \return Returns the pane, or nullptr on failure.
+		 **/
+		static CWidget *													CreateDock( CWidget * _pwParent, WORD _wId, const CSecureWString &_swsTitle, DWORD _dwWidth, DWORD _dwHeight );
+
+
+	protected :
+		// == Members.
+		/** The layout of the window. */
+		static LSW_WIDGET_LAYOUT											m_wlMainWindow[];
+		/** The layout of a dockable pane. */
+		static LSW_WIDGET_LAYOUT											m_wlDock[];
+		/** The menu bar. */
+		static LSW_MENU_ITEM												m_miMenuBar[];
+		/** The File menu. */
+		static LSW_MENU_ITEM												m_miFileMenu[];
+		/** The Edit menu. */
+		static LSW_MENU_ITEM												m_miEditMenu[];
+		/** The View menu. */
+		static LSW_MENU_ITEM												m_miViewMenu[];
+		/** The Navigate menu. */
+		static LSW_MENU_ITEM												m_miNavigateMenu[];
+		/** The Analyze menu. */
+		static LSW_MENU_ITEM												m_miAnalyzeMenu[];
+		/** The menus. */
+		static LSW_MENU_LAYOUT												m_miMenus[];
+	};
+
+}	// namespace mx

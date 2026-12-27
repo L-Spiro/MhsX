@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Converter/MXConverterWindow.h"
+#include "../DisassemblerWindow/MXDisassemblerWindow.h"
 #include "../ExpEval/MXExpEvalWindow.h"
 #include "../FloatingPointStudio/MXFloatingPointStudioWindow.h"
 #include "../FoundAddresses/MXFoundAddressesWindow.h"
@@ -264,6 +265,11 @@ namespace mx {
 		// Shows the Deus Hex Machina window.
 		void								ShowDeusHexMachina();
 
+		/**
+		 * Shows the Disassembler window, creating it if needed.
+		 **/
+		void								ShowDisassembler();
+
 		// Shows a new search.
 		uint32_t							ShowNewDataTypeSearch();
 
@@ -441,6 +447,9 @@ namespace mx {
 
 		// The Deus Hex Machina window.
 		CDeusHexMachinaWindow *				m_pdhmwDeusHexMachinaWindow = nullptr;
+
+		/** The Disassembler window. */
+		CDisassemblerWindow *				m_pdwDisassemblerWindow = nullptr;
 		/** Were the positions of the windows stored (when MHS X began to close, while every window still existed)? */
 		bool								m_bUiCaptured = false;
 

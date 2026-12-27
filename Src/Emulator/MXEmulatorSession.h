@@ -63,11 +63,19 @@ namespace mx {
 		enum MX_LIMITS : uint32_t {
 			MX_MAX_REGIONS												= 256,					/**< The most regions accepted from TotalMemoryRegions(). */
 			MX_MAX_NAME													= 256,					/**< The most bytes of a name read from the emulator. */
+			MX_MAX_PROCESSORS											= 64,					/**< The most processors accepted from TotalEmulatedProcessors(). */
 			MX_CALL_TIMEOUT												= 1000,					/**< The longest wait for a call, in milliseconds. */
 		};
 
 
 		// == Types.
+		/** A guest processor. */
+		struct MX_PROCESSOR {
+			CSecureWString												swsType;									/**< The instruction set (GetEmulatedProcessorType(), such as 6502), or empty if unknown. */
+			CSecureWString												swsName;									/**< The display name (GetEmulatedProcessorName(), such as Ricoh 2A03), or empty if unknown. */
+			uint32_t													ui32Region = 0;								/**< The region the processor fetches instructions from. */
+		};
+
 		/** A memory region. */
 		struct MX_REGION {
 			CSecureWString												swsName;									/**< The display name. */
@@ -177,6 +185,25 @@ namespace mx {
 		 * \return Returns true if the range was set.
 		 **/
 		bool															SetUserRange( uint32_t _ui32Region, uint64_t _ui64First, uint64_t _ui64Last );
+
+		/**
+		 * Asks the emulator for its guest processors.  An emulator that does not export TotalEmulatedProcessors() is taken to have one
+		 *	processor of unknown type that fetches from region 0.
+		 *
+		 * \param _vProcessors Receives the processors.
+		 * \return Returns false if a call failed.
+		 **/
+		bool															Processors( std::vector<MX_PROCESSOR> &_vProcessors );
+
+		/**
+		 * Reads a register of a guest processor by name.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _pcName The NUL-terminated name of the register (A, X, Y, SP, P, PC for a 6502).
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if the emulator supplied the register.
+		 **/
+		bool															ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value );
 
 		/**
 		 * Determines whether an export was found.

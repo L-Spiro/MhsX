@@ -1,0 +1,230 @@
+#include "MXDisasmNesSource.h"
+#include "../Strings/MXStringDecoder.h"
+
+#include <algorithm>
+
+
+namespace mx {
+
+	// == Functions.
+	/**
+	 * Loads a ROM from memory.
+	 *
+	 * \param _vFile The bytes of the file.
+	 * \param _swsName The display name (the file name).
+	 * \return Returns an MX_LOAD_RESULTS value.  MX_LR_OK and MX_LR_TRUNCATED leave a usable source.
+	 **/
+	uint32_t CDisasmNesSource::Load( const std::vector<uint8_t> &_vFile, const CSecureWString &_swsName ) {
+		if ( _vFile.size() < 16 ) { return MX_LR_TOO_SMALL; }
+		MX_HEADER hHeader;
+		const uint32_t ui32Parse = ParseHeader( _vFile.data(), hHeader );
+		if ( ui32Parse != MX_LR_OK ) { return ui32Parse; }
+		try {
+			m_vFile = _vFile;
+			m_swsName = _swsName;
+			m_swsCpu = _DEC_WS_5C9AA373_CPU_Bus;
+			m_swsPrg = _DEC_WS_57C0F8B6_PRG_ROM;
+			m_swsChr = _DEC_WS_0BBB47EA_CHR_ROM;
+		}
+		catch ( ... ) { return MX_LR_TOO_SMALL; }
+		m_hHeader = hHeader;
+		m_ui64PrgOffset = 16 + (hHeader.bTrainer ? 512 : 0);
+		switch ( hHeader.ui32Mapper ) {
+			case 7 : {}
+			case 11 : {}
+			case 34 : {}
+			case 38 : {}
+			case 66 : {}
+			case 140 : {}
+			case 241 : { m_ui32BankSize = 0x8000; break; }
+			default : { m_ui32BankSize = 0x4000; }
+		}
+		if ( m_hHeader.ui64PrgSize < m_ui32BankSize ) { m_ui32BankSize = 0x4000; }
+		m_ui32Bank = 0;
+		const uint64_t ui64Needed = m_ui64PrgOffset + hHeader.ui64PrgSize + hHeader.ui64ChrSize;
+		return m_vFile.size() < ui64Needed ? MX_LR_TRUNCATED : MX_LR_OK;
+	}
+
+	/**
+	 * Gets an address space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _sSpaceInfo Receives the space.
+	 * \return Returns false if _sSpace is invalid.
+	 **/
+	bool CDisasmNesSource::Space( size_t _sSpace, MX_SPACE &_sSpaceInfo ) const {
+		_sSpaceInfo = MX_SPACE();
+		switch ( _sSpace ) {
+			case MX_S_CPU : {
+				_sSpaceInfo.swsName = m_swsCpu;
+				_sSpaceInfo.ui64First = 0;
+				_sSpaceInfo.ui64Size = 0x10000;
+				_sSpaceInfo.ui32Architecture = MX_DA_2A03;
+				_sSpaceInfo.ui32Flags = MX_SF_CODE | MX_SF_CPU_BUS | (PrgBanks() > 1 ? uint32_t( MX_SF_BANKED ) : uint32_t( 0 ));
+				_sSpaceInfo.ui32Region = MX_S_CPU;
+				return true;
+			}
+			case MX_S_PRG : {
+				_sSpaceInfo.swsName = m_swsPrg;
+				_sSpaceInfo.ui64Size = m_hHeader.ui64PrgSize;
+				_sSpaceInfo.ui32Region = MX_S_PRG;
+				return true;
+			}
+			case MX_S_CHR : {
+				if ( !m_hHeader.ui64ChrSize ) { return false; }
+				_sSpaceInfo.swsName = m_swsChr;
+				_sSpaceInfo.ui64Size = m_hHeader.ui64ChrSize;
+				_sSpaceInfo.ui32Flags = MX_SF_GRAPHICS;
+				_sSpaceInfo.ui32Region = MX_S_CHR;
+				return true;
+			}
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Reads bytes from an address space (as seen with the selected bank).
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The first address.
+	 * \param _pui8Dst Receives the bytes.
+	 * \param _sSize The number of bytes to read.
+	 * \return Returns the number of bytes read from the start of the request.
+	 **/
+	size_t CDisasmNesSource::Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
+		if ( !_pui8Dst ) { return 0; }
+		size_t sDone = 0;
+		for ( ; sDone < _sSize; ++sDone ) {
+			uint64_t ui64Offset = 0;
+			if ( !FileOffset( _sSpace, _ui64Address + sDone, ui64Offset ) || !FileByte( ui64Offset, _pui8Dst[sDone] ) ) { break; }
+		}
+		return sDone;
+	}
+
+	/**
+	 * Gets the number of banks that can be selected in a space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \return Returns the number of PRG banks for the CPU bus, otherwise 1.
+	 **/
+	uint32_t CDisasmNesSource::Banks( size_t _sSpace ) const {
+		return _sSpace == MX_S_CPU ? PrgBanks() : 1;
+	}
+
+	/**
+	 * Selects a bank of a space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui32Bank The bank.
+	 * \return Returns true if the bank was selected.
+	 **/
+	bool CDisasmNesSource::SetBank( size_t _sSpace, uint32_t _ui32Bank ) {
+		if ( _sSpace != MX_S_CPU ) { return _ui32Bank == 0; }
+		if ( _ui32Bank >= PrgBanks() ) { return false; }
+		m_ui32Bank = _ui32Bank;
+		return true;
+	}
+
+	/**
+	 * Gets the bank whose bytes are seen at an address.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address.
+	 * \return Returns the bank, or MX_SV_NO_BANK if the address is not banked.
+	 **/
+	uint32_t CDisasmNesSource::BankAt( size_t _sSpace, uint64_t _ui64Address ) const {
+		if ( _sSpace != MX_S_CPU || _ui64Address < 0x8000 || _ui64Address > 0xFFFF || !m_hHeader.ui64PrgSize ) { return MX_SV_NO_BANK; }
+		const uint32_t ui32Banks = uint32_t( std::max<uint64_t>( m_hHeader.ui64PrgSize / m_ui32BankSize, 1 ) );
+		if ( m_ui32BankSize == 0x8000 ) { return std::min( m_ui32Bank, ui32Banks - 1 ); }
+		if ( _ui64Address >= 0xC000 ) { return ui32Banks - 1; }
+		return PrgBanks() > 1 ? std::min( m_ui32Bank, ui32Banks - 1 ) : 0;
+	}
+
+	/**
+	 * Gets the offset in the file of the byte seen at an address.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address.
+	 * \param _ui64Offset Receives the offset.
+	 * \return Returns true if the byte comes from the file.
+	 **/
+	bool CDisasmNesSource::FileOffset( size_t _sSpace, uint64_t _ui64Address, uint64_t &_ui64Offset ) const {
+		switch ( _sSpace ) {
+			case MX_S_CPU : {
+				const uint32_t ui32Bank = BankAt( _sSpace, _ui64Address );
+				if ( ui32Bank == MX_SV_NO_BANK ) { return false; }
+				uint64_t ui64InPrg = uint64_t( ui32Bank ) * m_ui32BankSize + (_ui64Address & (m_ui32BankSize - 1));
+				if ( m_hHeader.ui64PrgSize ) { ui64InPrg %= m_hHeader.ui64PrgSize; }
+				_ui64Offset = m_ui64PrgOffset + ui64InPrg;
+				return _ui64Offset < m_vFile.size();
+			}
+			case MX_S_PRG : {
+				if ( _ui64Address >= m_hHeader.ui64PrgSize ) { return false; }
+				_ui64Offset = m_ui64PrgOffset + _ui64Address;
+				return _ui64Offset < m_vFile.size();
+			}
+			case MX_S_CHR : {
+				if ( _ui64Address >= m_hHeader.ui64ChrSize ) { return false; }
+				_ui64Offset = m_ui64PrgOffset + m_hHeader.ui64PrgSize + _ui64Address;
+				return _ui64Offset < m_vFile.size();
+			}
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Parses an iNES or NES 2.0 header.
+	 *
+	 * \param _pui8Header The 16 bytes of the header.
+	 * \param _hHeader Receives the header.
+	 * \return Returns an MX_LOAD_RESULTS value (MX_LR_OK, MX_LR_NOT_NES, or MX_LR_NO_PRG).
+	 **/
+	uint32_t CDisasmNesSource::ParseHeader( const uint8_t * _pui8Header, MX_HEADER &_hHeader ) {
+		_hHeader = MX_HEADER();
+		if ( !_pui8Header ) { return MX_LR_TOO_SMALL; }
+		if ( _pui8Header[0] != 0x4E || _pui8Header[1] != 0x45 || _pui8Header[2] != 0x53 || _pui8Header[3] != 0x1A ) { return MX_LR_NOT_NES; }
+		const uint8_t ui8Flags6 = _pui8Header[6], ui8Flags7 = _pui8Header[7];
+		_hHeader.bNes20 = (ui8Flags7 & 0x0C) == 0x08;
+		_hHeader.bTrainer = (ui8Flags6 & 0x04) != 0;
+		_hHeader.bBattery = (ui8Flags6 & 0x02) != 0;
+		if ( ui8Flags6 & 0x08 ) { _hHeader.ui8Mirroring = MX_M_FOUR_SCREEN; }
+		else { _hHeader.ui8Mirroring = (ui8Flags6 & 0x01) ? uint8_t( MX_M_VERTICAL ) : uint8_t( MX_M_HORIZONTAL ); }
+		_hHeader.ui32Mapper = uint32_t( (ui8Flags6 >> 4) | (ui8Flags7 & 0xF0) );
+		auto fSize = []( uint8_t _ui8Lsb, uint8_t _ui8Msb, uint64_t _ui64Unit ) -> uint64_t {
+			if ( _ui8Msb == 0x0F ) {
+				const uint32_t ui32Exp = _ui8Lsb >> 2;
+				if ( ui32Exp > 40 ) { return 0; }
+				return (1ULL << ui32Exp) * uint64_t( (_ui8Lsb & 3) * 2 + 1 );
+			}
+			return (uint64_t( _ui8Msb ) << 8 | _ui8Lsb) * _ui64Unit;
+		};
+		if ( _hHeader.bNes20 ) {
+			_hHeader.ui32Mapper |= uint32_t( _pui8Header[8] & 0x0F ) << 8;
+			_hHeader.ui8Submapper = uint8_t( _pui8Header[8] >> 4 );
+			_hHeader.ui64PrgSize = fSize( _pui8Header[4], uint8_t( _pui8Header[9] & 0x0F ), 0x4000 );
+			_hHeader.ui64ChrSize = fSize( _pui8Header[5], uint8_t( _pui8Header[9] >> 4 ), 0x2000 );
+			const uint32_t ui32Shift = _pui8Header[10] & 0x0F, ui32NvShift = _pui8Header[10] >> 4;
+			_hHeader.ui64PrgRamSize = (ui32Shift ? (64ULL << ui32Shift) : 0) + (ui32NvShift ? (64ULL << ui32NvShift) : 0);
+			_hHeader.bPal = (_pui8Header[12] & 0x03) == 0x01;
+		}
+		else {
+			_hHeader.ui64PrgSize = uint64_t( _pui8Header[4] ) * 0x4000;
+			_hHeader.ui64ChrSize = uint64_t( _pui8Header[5] ) * 0x2000;
+			_hHeader.ui64PrgRamSize = _hHeader.bBattery ? 0x2000 : 0;
+			_hHeader.bPal = (_pui8Header[9] & 0x01) != 0;
+		}
+		if ( !_hHeader.ui64PrgSize ) { return MX_LR_NO_PRG; }
+		return MX_LR_OK;
+	}
+
+	/**
+	 * Gets the number of PRG banks of the CPU bus.
+	 *
+	 * \return Returns the number of banks (at least 1).
+	 **/
+	uint32_t CDisasmNesSource::PrgBanks() const {
+		if ( m_hHeader.ui32Mapper == 0 || !m_ui32BankSize ) { return 1; }
+		return uint32_t( std::clamp<uint64_t>( m_hHeader.ui64PrgSize / m_ui32BankSize, 1, 0xFFFF ) );
+	}
+
+}	// namespace mx

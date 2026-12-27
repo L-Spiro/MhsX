@@ -4,6 +4,7 @@
 #include "../Layouts/MXAddFoundAddressWindowLayout.h"
 #include "../Layouts/MXConverterLayout.h"
 #include "../Layouts/MXDeuHexMachinaWindowLayout.h"
+#include "../Layouts/MXDisassemblerLayout.h"
 #include "../Layouts/MXExpressionEvaluatorLayout.h"
 #include "../Layouts/MXFloatingPointStudioLayout.h"
 #include "../Layouts/MXFoundAddressEditLayout.h"
@@ -116,6 +117,9 @@ namespace mx {
 
 		delete m_pdhmwDeusHexMachinaWindow;
 		m_pdhmwDeusHexMachinaWindow = nullptr;
+
+		delete m_pdwDisassemblerWindow;
+		m_pdwDisassemblerWindow = nullptr;
 
 		delete m_cwConverter;
 		m_cwConverter = nullptr;
@@ -374,6 +378,10 @@ namespace mx {
 			}
 			case Layout::MX_MWMI_DEUS_HEX_MACHINA : {
 				ShowDeusHexMachina();
+				break;
+			}
+			case Layout::MX_MWMI_DISASSEMBLER : {
+				ShowDisassembler();
 				break;
 			}
 			case Layout::MX_MWMI_EXPRESSION : {
@@ -932,6 +940,20 @@ namespace mx {
 		if ( !m_pdhmwDeusHexMachinaWindow ) {
 			m_pdhmwDeusHexMachinaWindow = static_cast<CDeusHexMachinaWindow *>(CDeusHexMachinaLayout::CreateDeusHexMachinaWindow( nullptr, m_pmhMemHack ));
 			m_pdhmwDeusHexMachinaWindow->SetWidgetParent( this );
+		}
+	}
+
+	/**
+	 * Shows the Disassembler window, creating it if needed.
+	 **/
+	void CMhsMainWindow::ShowDisassembler() {
+		if ( !m_pdwDisassemblerWindow ) {
+			m_pdwDisassemblerWindow = static_cast<CDisassemblerWindow *>(CDisassemblerLayout::CreateDisassemblerWindow( nullptr, m_pmhMemHack ));
+			if ( m_pdwDisassemblerWindow ) { m_pdwDisassemblerWindow->SetWidgetParent( this ); }
+		}
+		else if ( m_pdwDisassemblerWindow->Wnd() ) {
+			if ( ::IsIconic( m_pdwDisassemblerWindow->Wnd() ) ) { ::ShowWindow( m_pdwDisassemblerWindow->Wnd(), SW_RESTORE ); }
+			::SetForegroundWindow( m_pdwDisassemblerWindow->Wnd() );
 		}
 	}
 
@@ -1699,6 +1721,9 @@ namespace mx {
 		}
 		if ( m_pdhmwDeusHexMachinaWindow && static_cast<CWidget *>(m_pdhmwDeusHexMachinaWindow) == _pwChild ) {
 			m_pdhmwDeusHexMachinaWindow = nullptr;
+		}
+		if ( m_pdwDisassemblerWindow && static_cast<CWidget *>(m_pdwDisassemblerWindow) == _pwChild ) {
+			m_pdwDisassemblerWindow = nullptr;
 		}
 		if ( m_pebEmulatorBar && static_cast<CWidget *>(m_pebEmulatorBar) == _pwChild ) {
 			m_pebEmulatorBar = nullptr;

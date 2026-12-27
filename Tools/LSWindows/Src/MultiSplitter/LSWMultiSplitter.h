@@ -68,6 +68,14 @@ namespace lsw {
 		// Detaches a widget given its ID.
 		virtual bool						Detach( WORD _wId );
 
+		/**
+		 * Determines whether a widget is docked here, either in a rectangle of its own or in a group of tabbed dockables.
+		 *
+		 * \param _pwWidget The widget.
+		 * \return Returns true if the widget is docked here.
+		 **/
+		bool								IsAttached( const CWidget * _pwWidget ) const;
+
 		// Root ID.
 		DWORD								RootId() const { return m_meRoot.dwId; }
 

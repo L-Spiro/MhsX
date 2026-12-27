@@ -1,0 +1,363 @@
+#include "MXDisassemblerLayout.h"
+#include "../DisassemblerWindow/MXDisassemblerWindow.h"
+#include "../Strings/MXStringDecoder.h"
+#include "../Strings/MXStringMacros.h"
+#include "MXLayoutMacros.h"
+#include "MXLayoutManager.h"
+
+#include <Base/LSWBase.h>
+#include <Layout/LSWLayoutManager.h>
+
+
+namespace mx {
+
+#define MX_DW_W													1440
+#define MX_DW_H													900
+
+	// == Members.
+	/** The layout of the window. */
+	LSW_WIDGET_LAYOUT CDisassemblerLayout::m_wlMainWindow[] = {
+		{
+			MX_DISASSEMBLER,
+			MX_W_MAINWINDOW,
+			nullptr,
+			TRUE,
+			TRUE,
+			120,
+			80,
+			MX_DW_W,
+			MX_DW_H,
+			WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | DS_3DLOOK | DS_SETFONT,
+			WS_EX_WINDOWEDGE | WS_EX_CONTROLPARENT,
+			MX_MAKE_WCHAR( _T_85E8BACF_Disassembler ), _LEN_85E8BACF,
+			MX_W_NONE,
+		},
+		{
+			LSW_LT_STATUSBAR,
+			MX_W_STATUSBAR,
+			STATUSCLASSNAMEW,
+			TRUE,
+			FALSE,
+			0,
+			0,
+			0,
+			0,
+			WS_VISIBLE | WS_CHILD | SBARS_SIZEGRIP,
+			0,
+			nullptr,
+			0,
+			MX_W_MAINWINDOW,
+
+			nullptr, 0,
+			nullptr, 0,
+			nullptr, 0,
+			nullptr, 0,
+			nullptr, 0,
+			nullptr, 0,
+		},
+		{
+			LSW_LT_REBAR,
+			MX_W_REBAR0,
+			REBARCLASSNAMEW,
+			TRUE,
+			FALSE,
+			0,
+			0,
+			MX_DW_W,
+			150,
+			WS_VISIBLE | WS_BORDER | WS_CHILD | WS_CLIPCHILDREN |
+				WS_CLIPSIBLINGS | CCS_NODIVIDER | CCS_NOPARENTALIGN |
+				RBS_VARHEIGHT | RBS_BANDBORDERS,
+			0,
+			nullptr,
+			0,
+			MX_W_MAINWINDOW,
+
+			MX_PARENT_CLEFT,
+			MX_PARENT_CRIGHT,
+			MX_PARENT_CTOP,
+			nullptr, 0,
+			nullptr, 0,
+			MX_FIXED_HEIGHT,
+		},
+		{
+			LSW_LT_TOOLBAR,
+			MX_W_TOOLBAR0,
+			TOOLBARCLASSNAMEW,
+			TRUE,
+			FALSE,
+			0,
+			0,
+			0,
+			0,
+			WS_CHILD | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS | WS_CLIPCHILDREN |
+				WS_CLIPSIBLINGS | CCS_NODIVIDER | CCS_NORESIZE | WS_VISIBLE | CCS_ADJUSTABLE,
+			0,
+			nullptr,
+			0,
+			MX_W_MAINWINDOW,
+		},
+		{
+			LSW_LT_MULTISPLITTER,
+			MX_W_MAIN_SPLITTER,
+			nullptr,
+			TRUE,
+			FALSE,
+			0,
+			0,
+			MX_DW_W,
+			MX_DW_H,
+			WS_CHILDWINDOW | WS_VISIBLE | WS_CLIPCHILDREN,
+			0,
+			nullptr,
+			0,
+			MX_W_MAINWINDOW,
+
+			MX_PARENT_VCLEFT,
+			MX_PARENT_VCRIGHT,
+			MX_PARENT_VCTOP,
+			MX_PARENT_VCBOTTOM,
+			nullptr, 0,
+			nullptr, 0,
+		},
+		{
+			MX_DISASSEMBLER_LISTING,
+			MX_W_LISTING,
+			nullptr,
+			TRUE,
+			TRUE,
+			0,
+			0,
+			MX_DW_W,
+			MX_DW_H,
+			WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS,
+			0,
+			nullptr,
+			0,
+			MX_W_MAIN_SPLITTER,
+
+			MX_PARENT_VCLEFT,
+			MX_PARENT_VCRIGHT,
+			MX_PARENT_VCTOP,
+			MX_PARENT_VCBOTTOM,
+			nullptr, 0,
+			nullptr, 0,
+		},
+	};
+
+#undef MX_DW_H
+#undef MX_DW_W
+
+	/** The layout of a dockable pane (the ID, size, and title are set when it is created). */
+	LSW_WIDGET_LAYOUT CDisassemblerLayout::m_wlDock[] = {
+		{
+			MX_DISASSEMBLER_DOCK,
+			MX_W_NONE,
+			nullptr,
+			TRUE,
+			TRUE,
+			0,
+			0,
+			300,
+			200,
+			WS_VISIBLE,
+			0,
+			nullptr,
+			0,
+			0,
+
+			MX_PARENT_VCLEFT,
+			MX_PARENT_VCRIGHT,
+			MX_PARENT_VCTOP,
+			MX_PARENT_VCBOTTOM,
+			nullptr, 0,
+			nullptr, 0,
+		},
+	};
+
+	/** The menu bar. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miMenuBar[] = {
+		{ FALSE,		MX_M_MENU_FILE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_854A6B8B__File, _LEN_854A6B8B ) },
+		{ FALSE,		MX_M_MENU_EDIT,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_88E08381__Edit, _LEN_88E08381 ) },
+		{ FALSE,		MX_M_MENU_VIEW,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F728F615__View, _LEN_F728F615 ) },
+		{ FALSE,		MX_M_MENU_NAVIGATE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D602C461__Navigate, _LEN_D602C461 ) },
+		{ FALSE,		MX_M_MENU_ANALYZE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EC33E56D__Analyze, _LEN_EC33E56D ) },
+	};
+
+	/** The File menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miFileMenu[] = {
+		{ FALSE,		MX_M_FILE_OPEN,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_349116B5__Open_ROM___, _LEN_349116B5 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'O', MX_M_FILE_OPEN } },
+		{ FALSE,		MX_M_FILE_PROCESS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8A79CD47_Disassemble_Emulated__Process, _LEN_8A79CD47 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'P', MX_M_FILE_PROCESS } },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_FILE_CLOSE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', MX_M_FILE_CLOSE } },
+	};
+
+	/** The Edit menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miEditMenu[] = {
+		{ FALSE,		MX_M_EDIT_COPY,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6917537F__Copy_Lines, _LEN_6917537F ) },
+		{ FALSE,		MX_M_EDIT_COPY_ADDRESS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_43FCD42E_Copy__Address, _LEN_43FCD42E ) },
+		{ FALSE,		MX_M_EDIT_COPY_FUNCTION,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8C891AFF_Copy__Function, _LEN_8C891AFF ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_EDIT_RENAME,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F51FEC4D__Rename___, _LEN_F51FEC4D ) },
+		{ FALSE,		MX_M_EDIT_COMMENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2BC1FD9E_Co_mment___, _LEN_2BC1FD9E ) },
+	};
+
+	/** The View menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miViewMenu[] = {
+		{ FALSE,		MX_M_VIEW_WORKSPACE,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_48A58DF5__Workspace, _LEN_48A58DF5 ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '1', MX_M_VIEW_WORKSPACE } },
+		{ FALSE,		MX_M_VIEW_INSPECTOR,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_55B9AE04_Instruction__Inspector, _LEN_55B9AE04 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '2', MX_M_VIEW_INSPECTOR } },
+		{ FALSE,		MX_M_VIEW_REGISTERS,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_C4BA6FDA__Registers, _LEN_C4BA6FDA ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '3', MX_M_VIEW_REGISTERS } },
+		{ FALSE,		MX_M_VIEW_XREFS,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_5DA2814B_Cross__References, _LEN_5DA2814B ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '4', MX_M_VIEW_XREFS } },
+		{ FALSE,		MX_M_VIEW_RESET_LAYOUT,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_48D4766C_Reset__Pane_Layout, _LEN_48D4766C ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_VIEW_BYTES,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_C596DCD1_Show__Bytes, _LEN_C596DCD1 ) },
+		{ FALSE,		MX_M_VIEW_ARROWS,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_FE38ADE9_Branch__Arrows, _LEN_FE38ADE9 ) },
+		{ FALSE,		MX_M_VIEW_LOWERCASE,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D512DC9__Lowercase_Mnemonics, _LEN_1D512DC9 ) },
+		{ FALSE,		MX_M_VIEW_HARDWARE_NAMES,	TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_5227F1E4__Hardware_Register_Names, _LEN_5227F1E4 ) },
+	};
+
+	/** The Navigate menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miNavigateMenu[] = {
+		{ FALSE,		MX_M_NAVIGATE_GOTO,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_053CFC1E__Go_To___, _LEN_053CFC1E ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'G', MX_M_NAVIGATE_GOTO } },
+		{ FALSE,		MX_M_NAVIGATE_BACK,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_641B9CAC__Back, _LEN_641B9CAC ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_LEFT, MX_M_NAVIGATE_BACK } },
+		{ FALSE,		MX_M_NAVIGATE_FORWARD,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EF7B7DDC__Forward, _LEN_EF7B7DDC ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_RIGHT, MX_M_NAVIGATE_FORWARD } },
+		{ FALSE,		MX_M_NAVIGATE_FOLLOW,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5B3DA2C0_F_ollow_Reference, _LEN_5B3DA2C0 ) },
+		{ FALSE,		MX_M_NAVIGATE_XREFS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_93131BB3_Show__Cross_References, _LEN_93131BB3 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_NAVIGATE_NEXT_FUNCTION,	FALSE,	FALSE,		TRUE,		MW_MENU_TXT( _T_7CCF735F__Next_Function, _LEN_7CCF735F ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), VK_DOWN, MX_M_NAVIGATE_NEXT_FUNCTION } },
+		{ FALSE,		MX_M_NAVIGATE_PREV_FUNCTION,	FALSE,	FALSE,		TRUE,		MW_MENU_TXT( _T_D04468D4__Previous_Function, _LEN_D04468D4 ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), VK_UP, MX_M_NAVIGATE_PREV_FUNCTION } },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_NAVIGATE_RESET,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AC019C0B__Reset_Vector, _LEN_AC019C0B ) },
+		{ FALSE,		MX_M_NAVIGATE_NMI,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D6481856_N_MI_Vector, _LEN_D6481856 ) },
+		{ FALSE,		MX_M_NAVIGATE_IRQ,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_C09497E8__IRQ_Vector, _LEN_C09497E8 ) },
+		{ FALSE,		MX_M_NAVIGATE_PC,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_70D84D6E_Program__Counter, _LEN_70D84D6E ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'J', MX_M_NAVIGATE_PC } },
+	};
+
+	/** The Analyze menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miAnalyzeMenu[] = {
+		{ FALSE,		MX_M_ANALYZE_AGAIN,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_34140DD0__Analyze_Again, _LEN_34140DD0 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY), VK_F5, MX_M_ANALYZE_AGAIN } },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_ANALYZE_CODE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3515F49D_Mark_as__Code, _LEN_3515F49D ) },
+		{ FALSE,		MX_M_ANALYZE_DATA,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EFF33766_Mark_as__Data, _LEN_EFF33766 ) },
+		{ FALSE,		MX_M_ANALYZE_FUNCTION,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_704F53F5_Create__Function, _LEN_704F53F5 ) },
+		{ FALSE,		MX_M_ANALYZE_UNDEFINE,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8CF71B62__Undefine, _LEN_8CF71B62 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_ANALYZE_UNDOCUMENTED,	TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6499ACAE_Follow_Undocumented__Opcodes, _LEN_6499ACAE ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_ANALYZE_LIVE_SYNC,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EDD681C6__Live_Sync, _LEN_EDD681C6 ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY), VK_F9, MX_M_ANALYZE_LIVE_SYNC } },
+		{ FALSE,		MX_M_ANALYZE_FOLLOW_PC,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_69B01790_Follow__Program_Counter, _LEN_69B01790 ) },
+	};
+
+	/** The menus. */
+	LSW_MENU_LAYOUT CDisassemblerLayout::m_miMenus[] = {
+		{
+			MX_M_MENU_BAR,
+			0,
+			0,
+			std::size( m_miMenuBar ),
+			m_miMenuBar
+		},
+		{
+			MX_M_FILE,
+			MX_M_MENU_BAR,
+			MX_M_MENU_FILE,
+			std::size( m_miFileMenu ),
+			m_miFileMenu
+		},
+		{
+			MX_M_EDIT,
+			MX_M_MENU_BAR,
+			MX_M_MENU_EDIT,
+			std::size( m_miEditMenu ),
+			m_miEditMenu
+		},
+		{
+			MX_M_VIEW,
+			MX_M_MENU_BAR,
+			MX_M_MENU_VIEW,
+			std::size( m_miViewMenu ),
+			m_miViewMenu
+		},
+		{
+			MX_M_NAVIGATE,
+			MX_M_MENU_BAR,
+			MX_M_MENU_NAVIGATE,
+			std::size( m_miNavigateMenu ),
+			m_miNavigateMenu
+		},
+		{
+			MX_M_ANALYZE,
+			MX_M_MENU_BAR,
+			MX_M_MENU_ANALYZE,
+			std::size( m_miAnalyzeMenu ),
+			m_miAnalyzeMenu
+		},
+	};
+
+	// == Functions.
+	/**
+	 * Creates the Disassembler window.
+	 *
+	 * \param _pwParent The parent.
+	 * \param _pmhMemHack The MemHack object (for disassembling the emulated process).
+	 * \return Returns the window, or nullptr on failure.
+	 **/
+	CWidget * CDisassemblerLayout::CreateDisassemblerWindow( CWidget * _pwParent, CWindowMemHack * _pmhMemHack ) {
+		std::vector<LSW_WIDGET_LAYOUT> vLayouts;
+		std::vector<CSecureString> sStrings;
+		std::vector<CSecureWString> sStringsW;
+		CLayoutManager::UnencryptLayouts( m_wlMainWindow, std::size( m_wlMainWindow ),
+			vLayouts,
+			sStringsW,
+			sStrings );
+
+		std::vector<LSW_MENU_LAYOUT> vMenus;
+		std::vector<std::vector<LSW_MENU_ITEM> *> vMenuItems;
+		std::vector<std::vector<CSecureWString> *> vMenuStrings;
+		CLayoutManager::UnencryptMenu( m_miMenus, std::size( m_miMenus ),
+			vMenus,
+			vMenuItems,
+			vMenuStrings );
+
+		mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
+		CDisassemblerWindow::PrepareWindow();
+		CWidget * pwThis = plmLayout->CreateWindowX( &vLayouts[0], std::size( m_wlMainWindow ),
+			vMenus.size() ? &vMenus[0] : nullptr, vMenus.size(),
+			_pwParent, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(_pmhMemHack)) );
+		CLayoutManager::CleanEncryptedStrings( sStringsW, sStrings );
+		CLayoutManager::CleanEncryptedMenu( vMenuItems, vMenuStrings );
+
+		return pwThis;
+	}
+
+	/**
+	 * Creates a dockable pane of the Disassembler window.
+	 *
+	 * \param _pwParent The dock target the pane is created in.
+	 * \param _wId The ID of the pane.
+	 * \param _swsTitle The title of the pane.
+	 * \param _dwWidth The initial width.
+	 * \param _dwHeight The initial height.
+	 * \return Returns the pane, or nullptr on failure.
+	 **/
+	CWidget * CDisassemblerLayout::CreateDock( CWidget * _pwParent, WORD _wId, const CSecureWString &_swsTitle, DWORD _dwWidth, DWORD _dwHeight ) {
+		std::vector<LSW_WIDGET_LAYOUT> vLayouts;
+		std::vector<CSecureString> sStrings;
+		std::vector<CSecureWString> sStringsW;
+		CLayoutManager::UnencryptLayouts( m_wlDock, std::size( m_wlDock ),
+			vLayouts,
+			sStringsW,
+			sStrings );
+		if ( vLayouts.empty() ) { return nullptr; }
+		vLayouts[0].wId = _wId;
+		vLayouts[0].dwWidth = _dwWidth;
+		vLayouts[0].dwHeight = _dwHeight;
+		vLayouts[0].pwcText = _swsTitle.c_str();
+		vLayouts[0].sTextLen = _swsTitle.size();
+		mx::CLayoutManager * plmLayout = static_cast<mx::CLayoutManager *>(lsw::CBase::LayoutManager());
+		CWidget * pwThis = plmLayout ? plmLayout->CreateWindowX( &vLayouts[0], vLayouts.size(), nullptr, 0, _pwParent ) : nullptr;
+		CLayoutManager::CleanEncryptedStrings( sStringsW, sStrings );
+		return pwThis;
+	}
+
+}

@@ -419,6 +419,24 @@ namespace mx {
 										EmulatedRegions() const { return std::vector<CEmulatorSession::MX_REGION>(); }
 
 		/**
+		 * Gets the guest processors of the emulator (their instruction sets, names, and the regions they fetch from).
+		 *
+		 * \return Returns the processors, or an empty vector for an ordinary process.
+		 **/
+		virtual std::vector<CEmulatorSession::MX_PROCESSOR>
+										EmulatedProcessors() const { return std::vector<CEmulatorSession::MX_PROCESSOR>(); }
+
+		/**
+		 * Reads a register of a guest processor by name.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _pcName The NUL-terminated name of the register.
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if the emulator supplied the register (never for an ordinary process).
+		 **/
+		virtual bool					ReadEmulatedRegister( uint32_t /*_ui32Processor*/, const char * /*_pcName*/, uint64_t &_ui64Value ) const { _ui64Value = 0; return false; }
+
+		/**
 		 * Sets the range of a region whose range the emulator does not supply.
 		 *
 		 * \param _ui32Region The region.

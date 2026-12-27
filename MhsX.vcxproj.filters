@@ -182,6 +182,12 @@
     <Filter Include="Source Files\Disassembler">
       <UniqueIdentifier>{201e7920-8acf-43e5-8dc1-b2642a7b875e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\DisassemblerWindow">
+      <UniqueIdentifier>{a80b3afa-663c-4add-a637-967dca0aa49e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\DisassemblerWindow">
+      <UniqueIdentifier>{98520c01-8118-45ca-ad9f-640a4b771285}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Disassembler x86_x64">
       <UniqueIdentifier>{b45960bb-e130-42e5-94c2-b5aa8456f0d4}</UniqueIdentifier>
     </Filter>
@@ -804,6 +810,36 @@
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmIsa.cpp">
       <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasm6502.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasm6502Formatter.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmAnalysis.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmDocument.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmListingView.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmPanels.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisassemblerWindow.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXDisassemblerLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp">
       <Filter>Source Files\Disassembler</Filter>
@@ -1471,6 +1507,39 @@
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmTypes.h">
       <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasm6502.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasm6502Formatter.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmAnalysis.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmDocument.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmProcessSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmListingView.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmPanels.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisassemblerWindow.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXDisassemblerLayout.h">
+      <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h">
       <Filter>Header Files\Disassembler</Filter>

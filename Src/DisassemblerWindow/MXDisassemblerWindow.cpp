@@ -1,0 +1,1304 @@
+#include "MXDisassemblerWindow.h"
+#include "../Disassembler/MXDisasmNesSource.h"
+#include "../Disassembler/MXDisasmProcessSource.h"
+#include "../Layouts/MXDisassemblerLayout.h"
+#include "../Layouts/MXLayoutManager.h"
+#include "../MemHack/MXWindowMemHack.h"
+#include "../PE/MXPeWorksWindow.h"
+#include "../Strings/MXStringDecoder.h"
+#include "../Utilities/MXUtilities.h"
+
+#include <Base/LSWBase.h>
+#include <Base/LSWWndClassEx.h>
+#include <Helpers/LSWHelpers.h>
+#include <Rebar/LSWRebar.h>
+#include <ToolBar/LSWToolBar.h>
+
+#include <algorithm>
+#include <commdlg.h>
+#include <cwctype>
+#include <filesystem>
+#include <fstream>
+
+
+namespace mx {
+
+	// == Members.
+	/** The window class. */
+	ATOM CDisassemblerWindow::m_aAtom = 0;
+
+	CDisassemblerWindow::CDisassemblerWindow( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent, bool _bCreateWidget, HMENU _hMenu, uint64_t _ui64Data ) :
+		lsw::CMainWindow( _wlLayout.ChangeClass( reinterpret_cast<LPCWSTR>(m_aAtom) ), _pwParent, _bCreateWidget, _hMenu, _ui64Data ),
+		m_pmhMemHack( reinterpret_cast<CWindowMemHack *>(_ui64Data) ) {
+		struct MX_ICON {
+			wchar_t															wcGlyph;
+			wchar_t															wcFallback;
+			COLORREF														crColor;
+		};
+		const MX_ICON iIcons[MX_I_TOTAL] = {
+			{ wchar_t( 0xE8E5 ), wchar_t( 0x2197 ), RGB( 0xC8, 0x82, 0x00 ) },
+			{ wchar_t( 0xE977 ), wchar_t( 0x25A3 ), RGB( 0x00, 0x78, 0xD4 ) },
+			{ wchar_t( 0xE72B ), wchar_t( 0x2190 ), RGB( 0x2B, 0x57, 0x9A ) },
+			{ wchar_t( 0xE72A ), wchar_t( 0x2192 ), RGB( 0x2B, 0x57, 0x9A ) },
+			{ wchar_t( 0xE721 ), wchar_t( 0x2315 ), RGB( 0x00, 0x83, 0x7A ) },
+			{ wchar_t( 0xE9D9 ), wchar_t( 0x2699 ), RGB( 0x6B, 0x4F, 0xBB ) },
+			{ wchar_t( 0xE8C8 ), wchar_t( 0x29C9 ), RGB( 0x44, 0x44, 0x44 ) },
+			{ wchar_t( 0xE8A0 ), wchar_t( 0x25A4 ), RGB( 0x10, 0x7C, 0x10 ) },
+			{ wchar_t( 0xE946 ), wchar_t( 0x24D8 ), RGB( 0x00, 0x63, 0xB1 ) },
+			{ wchar_t( 0xE950 ), wchar_t( 0x25A6 ), RGB( 0xCA, 0x50, 0x10 ) },
+			{ wchar_t( 0xE71B ), wchar_t( 0x21C4 ), RGB( 0xC2, 0x39, 0xB3 ) },
+			{ wchar_t( 0xE895 ), wchar_t( 0x21BB ), RGB( 0xC4, 0x2B, 0x1C ) },
+		};
+		int iSize = 24;
+		HDC hScreen = ::GetDC( NULL );
+		if ( hScreen ) {
+			iSize = std::clamp( ::MulDiv( 24, ::GetDeviceCaps( hScreen, LOGPIXELSY ), 96 ), 16, 96 );
+			::ReleaseDC( NULL, hScreen );
+		}
+		m_iImages.Create( iSize, iSize, ILC_COLOR32, MX_I_TOTAL, MX_I_TOTAL );
+		for ( size_t I = 0; I < MX_I_TOTAL; ++I ) {
+			HBITMAP hBitmap = CPeWorksWindow::GlyphBitmap( iIcons[I].wcGlyph, iIcons[I].wcFallback, std::wstring(), iIcons[I].crColor, iSize );
+			m_iImageMap[I] = hBitmap ? m_iImages.Add( hBitmap ) : -1;
+			if ( hBitmap ) { ::DeleteObject( hBitmap ); }
+		}
+	}
+	CDisassemblerWindow::~CDisassemblerWindow() {
+		if ( Wnd() ) { ::KillTimer( Wnd(), MX_T_LIVE ); }
+		m_bLive = false;
+		if ( m_pdlvListing ) { m_pdlvListing->SetHost( nullptr ); }
+		if ( m_pdcbContext ) { m_pdcbContext->SetHost( nullptr ); }
+		if ( m_pdwpWorkspace ) { m_pdwpWorkspace->SetHost( nullptr ); }
+		if ( m_pdipInspector ) { m_pdipInspector->SetHost( nullptr ); }
+		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetHost( nullptr ); }
+		if ( m_pdxpXrefs ) { m_pdxpXrefs->SetHost( nullptr ); }
+	}
+
+	// == Functions.
+	/**
+	 * Opens a NES ROM.
+	 *
+	 * \param _wsPath The path of the file.
+	 * \return Returns true if the ROM was opened.
+	 **/
+	bool CDisassemblerWindow::OpenRom( const std::wstring &_wsPath ) {
+		try {
+			const std::filesystem::path pPath( _wsPath );
+			std::error_code ecError;
+			const uintmax_t uiSize = std::filesystem::file_size( pPath, ecError );
+			if ( ecError || uiSize > 64ULL * 1024ULL * 1024ULL ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_BD9B96E7_The_file_could_not_be_read__or_it_is_larger_than_64_MiB_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				return false;
+			}
+			std::vector<uint8_t> vFile( static_cast<size_t>(uiSize) );
+			std::ifstream ifFile( pPath, std::ios::binary );
+			if ( !ifFile || (uiSize && !ifFile.read( reinterpret_cast<char *>(vFile.data()), std::streamsize( uiSize ) )) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				return false;
+			}
+			std::unique_ptr<CDisasmNesSource> upSource = std::make_unique<CDisasmNesSource>();
+			const uint32_t ui32Result = upSource->Load( vFile, CSecureWString( pPath.filename().wstring() ) );
+			if ( ui32Result != CDisasmNesSource::MX_LR_OK && ui32Result != CDisasmNesSource::MX_LR_TRUNCATED ) {
+				CSecureWString swsError;
+				switch ( ui32Result ) {
+					case CDisasmNesSource::MX_LR_NOT_NES : { swsError = _DEC_WS_15820DB1_This_is_not_an_iNES_or_NES_2_0_ROM__it_does_not_start_with_NES_and__1A__; break; }
+					case CDisasmNesSource::MX_LR_NO_PRG : { swsError = _DEC_WS_F0186381_The_header_of_this_ROM_gives_no_PRG_ROM_; break; }
+					default : { swsError = _DEC_WS_2930FD25_The_file_is_too_small_to_be_a_NES_ROM_; }
+				}
+				lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				return false;
+			}
+			SetLive( false );
+			m_bHaveCpu = false;
+			m_cCpu = CDisasmDocument::MX_CPU();
+			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
+			m_vBack.clear();
+			m_vForward.clear();
+			DescribeSource();
+			DocumentChanged();
+			GoToEntry( CDisasmAnalysis::MX_EK_RESET );
+			m_vBack.clear();
+			if ( ui32Result == CDisasmNesSource::MX_LR_TRUNCATED ) { ViewStatus( _DEC_WS_B963EAFE_The_file_is_shorter_than_its_header_says__the_missing_bytes_are_shown_as_unreadable_, true ); }
+			UpdateToolbar();
+			return true;
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+			return false;
+		}
+	}
+
+	/**
+	 * Disassembles the emulated memory of the process MHS X is attached to.
+	 *
+	 * \return Returns true if the process is in emulation mode.
+	 **/
+	bool CDisassemblerWindow::OpenProcess() {
+		try {
+			if ( !m_pmhMemHack || !m_pmhMemHack->Process().IsEmulated() ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_839E9D84_MHS_X_is_not_viewing_the_memory_of_an_emulator___Open_an_emulator_such_as_BeesNES__then_turn_on_Emulation_View__Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				return false;
+			}
+			std::unique_ptr<CDisasmProcessSource> upSource = std::make_unique<CDisasmProcessSource>( &m_pmhMemHack->Process() );
+			if ( !upSource->Spaces() ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_8C54ED65_The_emulator_does_not_describe_any_memory_that_can_be_disassembled_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				return false;
+			}
+			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
+			m_vBack.clear();
+			m_vForward.clear();
+			DescribeSource();
+			ReadCpu();
+			uint64_t ui64Pc = 0;
+			if ( ProgramCounter( ui64Pc ) ) { m_ddDoc.EnsureCode( ui64Pc ); }
+			DocumentChanged();
+			if ( ProgramCounter( ui64Pc ) && m_ddDoc.LineOf( ui64Pc ) != SIZE_MAX ) { GoTo( ui64Pc, false ); }
+			else { GoToEntry( CDisasmAnalysis::MX_EK_RESET ); }
+			m_vBack.clear();
+			SetLive( true );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Handles WM_INITDIALOG.
+	 *
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::InitDialog() {
+		CToolBar * ptbToolBar = static_cast<CToolBar *>(FindChild( CDisassemblerLayout::MX_W_TOOLBAR0 ));
+		CRebar * prRebar = static_cast<CRebar *>(FindChild( CDisassemblerLayout::MX_W_REBAR0 ));
+		if ( ptbToolBar && prRebar ) {
+			ptbToolBar->SetImageList( 0, m_iImages );
+			const TBBUTTON bButtons[] = {
+				{ m_iImageMap[MX_I_OPEN],			CDisassemblerLayout::MX_M_FILE_OPEN,				TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_PROCESS],		CDisassemblerLayout::MX_M_FILE_PROCESS,				TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ -1,								0,													TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_BACK],			CDisassemblerLayout::MX_M_NAVIGATE_BACK,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_FORWARD],		CDisassemblerLayout::MX_M_NAVIGATE_FORWARD,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_GOTO],			CDisassemblerLayout::MX_M_NAVIGATE_GOTO,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ -1,								0,													TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_ANALYZE],		CDisassemblerLayout::MX_M_ANALYZE_AGAIN,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_LIVE],			CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC,		0,					BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_COPY],			CDisassemblerLayout::MX_M_EDIT_COPY,				0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ -1,								0,													TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_WORKSPACE],		CDisassemblerLayout::MX_M_VIEW_WORKSPACE,			TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_INSPECTOR],		CDisassemblerLayout::MX_M_VIEW_INSPECTOR,			TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_REGISTERS],		CDisassemblerLayout::MX_M_VIEW_REGISTERS,			TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_XREFS],			CDisassemblerLayout::MX_M_VIEW_XREFS,				TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+			};
+			ptbToolBar->AddButtons( bButtons, std::size( bButtons ) );
+			prRebar->SetImageList( m_iImages );
+			LSW_REBARBANDINFO riRebarInfo;
+			riRebarInfo.SetColors( ::GetSysColor( COLOR_BTNTEXT ), ::GetSysColor( COLOR_BTNFACE ) );
+			riRebarInfo.SetStyle( RBBS_CHILDEDGE | RBBS_FIXEDBMP );
+			riRebarInfo.SetChild( ptbToolBar->Wnd() );
+			riRebarInfo.SetChildSize( ptbToolBar->GetMinBoundingRect().Width(), ptbToolBar->GetMinBoundingRect().Height() );
+			riRebarInfo.SetId( CDisassemblerLayout::MX_W_TOOLBAR0 );
+			prRebar->InsertBand( -1, riRebarInfo );
+			const LSW_RECT rRebarRect = ClientRect( this );
+			::MoveWindow( prRebar->Wnd(), 0, 0, rRebarRect.Width(), prRebar->WindowRect( this ).Height(), FALSE );
+			prRebar->UpdateRects();
+		}
+
+		m_pdcbContext = new( std::nothrow ) CDisasmContextBar( CPeControl::ChildLayout( CDisassemblerLayout::MX_W_CONTEXT_BAR, WS_CLIPCHILDREN ), this );
+		if ( m_pdcbContext ) { m_pdcbContext->SetHost( this ); }
+
+		CMultiSplitter * pmsSplitter = MultiSplitter();
+		if ( pmsSplitter ) {
+			m_pdlvListing = static_cast<CDisasmListingView *>(FindChild( CDisassemblerLayout::MX_W_LISTING ));
+			if ( m_pdlvListing ) {
+				m_pdlvListing->SetHost( this );
+				CMultiSplitter::LSW_DT_ATTACH aAttach;
+				aAttach.atAttachTo = CMultiSplitter::LSW_AT_RIGHT;
+				aAttach.dwId = pmsSplitter->RootId();
+				aAttach.pwWidget = m_pdlvListing;
+				pmsSplitter->Attach( aAttach );
+			}
+			pmsSplitter->ShowCursor( true );
+		}
+		PlaceContextBar();
+		ForceSizeUpdate();
+		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) { ShowDock( I ); }
+		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
+
+		HMENU hMenu = ::GetMenu( Wnd() );
+		if ( hMenu ) {
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_EDIT_COPY, FCONTROL, 'C' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_EDIT_RENAME, 0, 'N' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_EDIT_COMMENT, 0, VK_OEM_1 );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW, 0, VK_RETURN );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_NAVIGATE_XREFS, 0, 'X' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_CODE, 0, 'C' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_DATA, 0, 'D' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, 0, 'P' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, 0, 'U' );
+		}
+
+		UpdateStatusParts();
+		DescribeSource();
+		DocumentChanged();
+		if ( m_pmhMemHack && m_pmhMemHack->Process().IsEmulated() ) { OpenProcess(); }
+		FocusListing();
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * Handles WM_COMMAND.
+	 *
+	 * \param _wCtrlCode The notification code.
+	 * \param _wId The command.
+	 * \param _pwSrc The control.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::Command( WORD /*_wCtrlCode*/, WORD _wId, CWidget * /*_pwSrc*/ ) {
+		try {
+			const bool bSource = m_ddDoc.Source() != nullptr;
+			switch ( _wId ) {
+				case CDisassemblerLayout::MX_M_FILE_OPEN : {
+					OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
+					CSecureWString swsFileName;
+					swsFileName.resize( 0xFFFF + 2 );
+					CSecureWString swsFilter = _DEC_WS_651F3374_NES_ROMs____nes____nes_All_Files____________;
+					for ( auto & wcC : swsFilter ) {
+						if ( wcC == L'|' ) { wcC = L'\0'; }
+					}
+					ofnOpenFile.hwndOwner = Wnd();
+					ofnOpenFile.lpstrFilter = swsFilter.c_str();
+					ofnOpenFile.lpstrFile = &swsFileName[0];
+					ofnOpenFile.nMaxFile = DWORD( swsFileName.size() );
+					ofnOpenFile.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+					if ( ::GetOpenFileNameW( &ofnOpenFile ) ) { OpenRom( ofnOpenFile.lpstrFile ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_FILE_PROCESS : {
+					OpenProcess();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_FILE_CLOSE : {
+					if ( !bSource ) {
+						::DestroyWindow( Wnd() );
+						return LSW_H_HANDLED;
+					}
+					SetLive( false );
+					m_ddDoc.Close();
+					m_bHaveCpu = false;
+					m_cCpu = CDisasmDocument::MX_CPU();
+					m_vBack.clear();
+					m_vForward.clear();
+					DescribeSource();
+					DocumentChanged();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_EDIT_COPY : {
+					if ( m_pdlvListing ) { CopyText( m_pdlvListing->SelectedText() ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_EDIT_COPY_ADDRESS : {
+					if ( m_pdlvListing && m_pdlvListing->HasCaret() ) { CopyText( m_ddDoc.AddressText( m_pdlvListing->CaretAddress(), true ) ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_EDIT_COPY_FUNCTION : {
+					if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { break; }
+					const uint32_t ui32Func = m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() );
+					if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { break; }
+					const CDisasmAnalysis::MX_FUNCTION & fFunc = m_ddDoc.Analysis().Functions()[ui32Func];
+					const size_t sFirst = m_ddDoc.FirstLineOf( fFunc.ui64Start ), sLast = m_ddDoc.LineOf( fFunc.ui64End - 1 );
+					if ( sFirst != SIZE_MAX && sLast != SIZE_MAX ) { CopyText( m_pdlvListing->LinesText( sFirst, sLast ) ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_EDIT_RENAME : {
+					if ( !bSource ) { break; }
+					ShowDock( MX_D_INSPECTOR );
+					if ( m_pdipInspector ) { m_pdipInspector->FocusLabel(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_EDIT_COMMENT : {
+					if ( !bSource ) { break; }
+					ShowDock( MX_D_INSPECTOR );
+					if ( m_pdipInspector ) { m_pdipInspector->FocusComment(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_WORKSPACE : { ToggleDock( MX_D_WORKSPACE ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_INSPECTOR : { ToggleDock( MX_D_INSPECTOR ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_REGISTERS : { ToggleDock( MX_D_REGISTERS ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_XREFS : { ToggleDock( MX_D_XREFS ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_RESET_LAYOUT : {
+					ResetLayout();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_LOWERCASE : {
+					m_ddDoc.SetOptions( m_ddDoc.Options() ^ CDisasmDocument::MX_O_LOWERCASE );
+					DocumentChanged();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_HARDWARE_NAMES : {
+					m_ddDoc.SetOptions( m_ddDoc.Options() ^ CDisasmDocument::MX_O_HARDWARE_NAMES );
+					DocumentChanged();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_ARROWS : {
+					m_bArrows = !m_bArrows;
+					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_BYTES : {
+					m_bShowBytes = !m_bShowBytes;
+					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : {
+					if ( m_pdcbContext && bSource ) { m_pdcbContext->FocusGoTo(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : {
+					if ( m_vBack.empty() ) { break; }
+					const MX_PLACE pPlace = m_vBack.back();
+					m_vBack.pop_back();
+					m_vForward.push_back( CurrentPlace() );
+					GoToPlace( pPlace );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : {
+					if ( m_vForward.empty() ) { break; }
+					const MX_PLACE pPlace = m_vForward.back();
+					m_vForward.pop_back();
+					m_vBack.push_back( CurrentPlace() );
+					GoToPlace( pPlace );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW : {
+					uint64_t ui64Target = 0;
+					if ( m_pdlvListing && m_pdlvListing->CaretTarget( ui64Target ) ) { GoTo( ui64Target, true ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_XREFS : {
+					ShowDock( MX_D_XREFS );
+					if ( m_pdxpXrefs && m_pdxpXrefs->Wnd() && m_pdxpXrefs->Count() ) { ::SetFocus( m_pdxpXrefs->Wnd() ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_RESET : { GoToEntry( CDisasmAnalysis::MX_EK_RESET ); break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_NMI : { GoToEntry( CDisasmAnalysis::MX_EK_NMI ); break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_IRQ : { GoToEntry( CDisasmAnalysis::MX_EK_IRQ ); break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_PC : {
+					ReadCpu();
+					uint64_t ui64Pc = 0;
+					if ( !ProgramCounter( ui64Pc ) ) {
+						ViewStatus( _DEC_WS_6B7857FB_The_program_counter_is_known_only_while_disassembling_a_running_emulator_, true );
+						break;
+					}
+					if ( m_ddDoc.EnsureCode( ui64Pc ) ) { DocumentChanged(); }
+					GoTo( ui64Pc, true );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_NEXT_FUNCTION : { StepFunction( true ); break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_PREV_FUNCTION : { StepFunction( false ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_AGAIN : {
+					if ( !bSource ) { break; }
+					if ( m_ddDoc.Source()->Live() ) { m_ddDoc.RefreshLive(); }
+					m_ddDoc.Reanalyze();
+					ReadCpu();
+					DocumentChanged();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_ANALYZE_CODE : { OverrideCaret( CDisasmAnalysis::MX_O_CODE ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_DATA : { OverrideCaret( CDisasmAnalysis::MX_O_DATA ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_FUNCTION : { OverrideCaret( CDisasmAnalysis::MX_O_FUNCTION ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE : { OverrideCaret( CDisasmAnalysis::MX_O_NONE ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_UNDOCUMENTED : {
+					m_ddDoc.SetOptions( m_ddDoc.Options() ^ CDisasmDocument::MX_O_UNDOCUMENTED );
+					DocumentChanged();
+					break;
+				}
+				case CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC : {
+					SetLive( !m_bLive );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC : {
+					m_bFollowPc = !m_bFollowPc;
+					if ( m_bFollowPc && !m_bLive ) { SetLive( true ); }
+					if ( m_pdcbContext ) { m_pdcbContext->Update( m_bLive, m_bFollowPc ); }
+					break;
+				}
+				default : { return LSW_H_CONTINUE; }
+			}
+		}
+		catch ( ... ) {}
+		UpdateToolbar();
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_CLOSE.
+	 *
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::Close() {
+		::KillTimer( Wnd(), MX_T_LIVE );
+		::DestroyWindow( Wnd() );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_ERASEBKGND.
+	 *
+	 * \param _hDc The device context.
+	 * \return Returns LSW_H_HANDLED.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::EraseBkgnd( HDC /*_hDc*/ ) {
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_SIZE.
+	 *
+	 * \param _wParam The type of resizing.
+	 * \param _lWidth The new width.
+	 * \param _lHeight The new height.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) {
+		PlaceContextBar();
+		UpdateStatusParts();
+		return lsw::CMainWindow::Size( _wParam, _lWidth, _lHeight );
+	}
+
+	/**
+	 * Handles WM_TIMER.
+	 *
+	 * \param _uiptrId The timer.
+	 * \param _tpProc The callback.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::Timer( UINT_PTR _uiptrId, TIMERPROC /*_tpProc*/ ) {
+		if ( _uiptrId != MX_T_LIVE ) { return LSW_H_CONTINUE; }
+		try {
+			if ( !m_bLive || !m_ddDoc.Source() || !m_ddDoc.Source()->Live() ) {
+				SetLive( false );
+				return LSW_H_HANDLED;
+			}
+			const uint32_t ui32Refresh = m_ddDoc.RefreshLive();
+			bool bChanged = ui32Refresh == CDisasmDocument::MX_R_ANALYSIS;
+			ReadCpu();
+			uint64_t ui64Pc = 0;
+			const bool bPc = ProgramCounter( ui64Pc );
+			if ( bPc ) { bChanged = m_ddDoc.EnsureCode( ui64Pc ) || bChanged; }
+			if ( bChanged ) { DocumentChanged(); }
+			else if ( ui32Refresh == CDisasmDocument::MX_R_BYTES ) {
+				if ( m_pdlvListing ) { m_pdlvListing->Refresh(); }
+				UpdateCaretPanes();
+			}
+			if ( m_bFollowPc && bPc && m_pdlvListing && m_ddDoc.LineOf( ui64Pc ) != SIZE_MAX ) {
+				if ( m_ddDoc.LineOf( m_pdlvListing->CaretAddress() ) != m_ddDoc.LineOf( ui64Pc ) ) {
+					m_pdlvListing->SetCaretAddress( ui64Pc, false );
+					UpdateCaretPanes();
+				}
+			}
+			if ( m_pdlvListing && m_pdlvListing->Wnd() ) { ::InvalidateRect( m_pdlvListing->Wnd(), NULL, FALSE ); }
+		}
+		catch ( ... ) {}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_INITMENUPOPUP.
+	 *
+	 * \param _hMenu The menu.
+	 * \param _wPos The position of the menu.
+	 * \param _bIsWindowMenu TRUE for the window menu.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::InitMenuPopup( HMENU _hMenu, WORD /*_wPos*/, BOOL _bIsWindowMenu ) {
+		if ( _bIsWindowMenu ) { return LSW_H_CONTINUE; }
+		const bool bSource = m_ddDoc.Source() != nullptr;
+		const bool bCode = bSource && m_ddDoc.IsCodeSpace();
+		const bool bLiveSource = bSource && m_ddDoc.Source()->Live();
+		const bool bCaret = m_pdlvListing && m_pdlvListing->HasCaret();
+		uint64_t ui64Target = 0;
+		auto fCheck = [&]( UINT _uiId, bool _bCheck ) { ::CheckMenuItem( _hMenu, _uiId, MF_BYCOMMAND | (_bCheck ? MF_CHECKED : MF_UNCHECKED) ); };
+		auto fEnable = [&]( UINT _uiId, bool _bEnable ) { ::EnableMenuItem( _hMenu, _uiId, MF_BYCOMMAND | (_bEnable ? MF_ENABLED : MF_GRAYED) ); };
+		fCheck( CDisassemblerLayout::MX_M_VIEW_WORKSPACE, m_pddDocks[MX_D_WORKSPACE] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_INSPECTOR, m_pddDocks[MX_D_INSPECTOR] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_REGISTERS, m_pddDocks[MX_D_REGISTERS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_XREFS, m_pddDocks[MX_D_XREFS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_LOWERCASE, (m_ddDoc.Options() & CDisasmDocument::MX_O_LOWERCASE) != 0 );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_HARDWARE_NAMES, (m_ddDoc.Options() & CDisasmDocument::MX_O_HARDWARE_NAMES) != 0 );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_ARROWS, m_bArrows );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_BYTES, m_bShowBytes );
+		fCheck( CDisassemblerLayout::MX_M_ANALYZE_UNDOCUMENTED, (m_ddDoc.Options() & CDisasmDocument::MX_O_UNDOCUMENTED) != 0 );
+		fCheck( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, m_bLive );
+		fCheck( CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC, m_bFollowPc );
+		fEnable( CDisassemblerLayout::MX_M_FILE_CLOSE, true );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY, bCaret );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_ADDRESS, bCaret );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_FUNCTION, bCaret && m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() ) != CDisasmAnalysis::MX_AV_NO_FUNCTION );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_RENAME, bCaret );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COMMENT, bCaret );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_GOTO, bSource );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_BACK, !m_vBack.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_FORWARD, !m_vForward.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW, bCaret && m_pdlvListing->CaretTarget( ui64Target ) );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_XREFS, bCaret );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_NEXT_FUNCTION, bCode );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_PREV_FUNCTION, bCode );
+		bool bEntries[3] = {};
+		for ( const auto & eEntry : m_ddDoc.Analysis().Entries() ) {
+			if ( eEntry.ui8Kind < 3 ) { bEntries[eEntry.ui8Kind] = true; }
+		}
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_RESET, bCode && bEntries[CDisasmAnalysis::MX_EK_RESET] );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_NMI, bCode && bEntries[CDisasmAnalysis::MX_EK_NMI] );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_IRQ, bCode && bEntries[CDisasmAnalysis::MX_EK_IRQ] );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_PC, bLiveSource );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_AGAIN, bSource );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_CODE, bCode && bCaret );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_DATA, bCode && bCaret );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, bCode && bCaret );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, bCode && bCaret );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, bLiveSource );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC, bLiveSource );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles TBN_GETINFOTIPW: supplies the tooltips of the toolbar buttons.
+	 *
+	 * \param _pgitTip The notification data.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) {
+		if ( !_pgitTip || !_pgitTip->pszText || _pgitTip->cchTextMax <= 0 ) { return LSW_H_CONTINUE; }
+		try {
+			CSecureWString swsTip;
+			switch ( _pgitTip->iItem ) {
+				case CDisassemblerLayout::MX_M_FILE_OPEN : { swsTip = _DEC_WS_48E399DB_Open_ROM__Ctrl_O_; break; }
+				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_9D655A90_Disassemble_the_Emulated_Process__Ctrl_Shift_P_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_38572A2E_Back__Esc_or_Alt_Left_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : { swsTip = _DEC_WS_70981313_Go_To_Address_or_Symbol__G_or_Ctrl_G_; break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_AGAIN : { swsTip = _DEC_WS_2B20D09A_Analyze_Again__F5_; break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC : { swsTip = _DEC_WS_618D7AF1_Live_Sync_with_the_Emulator__F9_; break; }
+				case CDisassemblerLayout::MX_M_EDIT_COPY : { swsTip = _DEC_WS_C61482AD_Copy_Lines__Ctrl_C_; break; }
+				case CDisassemblerLayout::MX_M_VIEW_WORKSPACE : { swsTip = _DEC_WS_0DA21B25_Workspace__Ctrl_1_; break; }
+				case CDisassemblerLayout::MX_M_VIEW_INSPECTOR : { swsTip = _DEC_WS_45F321C1_Instruction_Inspector__Ctrl_2_; break; }
+				case CDisassemblerLayout::MX_M_VIEW_REGISTERS : { swsTip = _DEC_WS_5BCD2E4D_Registers__Ctrl_3_; break; }
+				case CDisassemblerLayout::MX_M_VIEW_XREFS : { swsTip = _DEC_WS_0EDD6850_Cross_References__Ctrl_4_; break; }
+				default : { return LSW_H_CONTINUE; }
+			}
+			::wcsncpy_s( _pgitTip->pszText, static_cast<size_t>(_pgitTip->cchTextMax), swsTip.c_str(), _TRUNCATE );
+			return LSW_H_HANDLED;
+		}
+		catch ( ... ) { return LSW_H_CONTINUE; }
+	}
+
+	/**
+	 * Gets the part of the client area left for the splitter.
+	 *
+	 * \param _pwChild The child asking.
+	 * \return Returns the rectangle.
+	 **/
+	const LSW_RECT CDisassemblerWindow::VirtualClientRect( const CWidget * _pwChild ) const {
+		LSW_RECT rTemp = ClientRect( this );
+		const CRebar * prRebar = static_cast<const CRebar *>(FindChild( CDisassemblerLayout::MX_W_REBAR0 ));
+		if ( prRebar ) { rTemp.top += prRebar->ClientRect( this ).Height(); }
+		const CStatusBar * psbStatus = StatusBar();
+		if ( psbStatus ) { rTemp.bottom -= psbStatus->ClientRect( this ).Height(); }
+		if ( m_pdcbContext && _pwChild != m_pdcbContext ) { rTemp.top += CDisasmContextBar::PreferredHeight(); }
+		if ( rTemp.bottom < rTemp.top ) { rTemp.bottom = rTemp.top; }
+		return rTemp;
+	}
+
+	/**
+	 * Informs the window that a child was removed.
+	 *
+	 * \param _pwChild The child.
+	 **/
+	void CDisassemblerWindow::ChildWasRemoved( const CWidget * _pwChild ) {
+		if ( m_pdcbContext && static_cast<const CWidget *>(m_pdcbContext) == _pwChild ) { m_pdcbContext = nullptr; }
+		if ( m_pdlvListing && static_cast<const CWidget *>(m_pdlvListing) == _pwChild ) { m_pdlvListing = nullptr; }
+		if ( m_pdwpWorkspace && static_cast<const CWidget *>(m_pdwpWorkspace) == _pwChild ) { m_pdwpWorkspace = nullptr; }
+		if ( m_pdipInspector && static_cast<const CWidget *>(m_pdipInspector) == _pwChild ) { m_pdipInspector = nullptr; }
+		if ( m_pdrpRegisters && static_cast<const CWidget *>(m_pdrpRegisters) == _pwChild ) { m_pdrpRegisters = nullptr; }
+		if ( m_pdxpXrefs && static_cast<const CWidget *>(m_pdxpXrefs) == _pwChild ) { m_pdxpXrefs = nullptr; }
+		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) {
+			if ( m_pddDocks[I] && static_cast<const CWidget *>(m_pddDocks[I]) == _pwChild ) {
+				m_pddDocks[I] = nullptr;
+				switch ( I ) {
+					case MX_D_WORKSPACE : { m_pdwpWorkspace = nullptr; break; }
+					case MX_D_INSPECTOR : { m_pdipInspector = nullptr; break; }
+					case MX_D_REGISTERS : { m_pdrpRegisters = nullptr; break; }
+					case MX_D_XREFS : { m_pdxpXrefs = nullptr; break; }
+					default : {}
+				}
+				UpdateToolbar();
+			}
+		}
+		lsw::CMainWindow::ChildWasRemoved( _pwChild );
+	}
+
+	/**
+	 * Shows an address in the listing.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _bRecord If true, the address is added to the navigation history.
+	 **/
+	void CDisassemblerWindow::GoTo( uint64_t _ui64Address, bool _bRecord ) {
+		if ( !m_pdlvListing || !m_ddDoc.Source() ) { return; }
+		try {
+			if ( m_ddDoc.LineOf( _ui64Address ) == SIZE_MAX ) {
+				CSecureWString swsMsg = m_ddDoc.AddressText( _ui64Address, true );
+				swsMsg += CSecureWString( _DEC_WS_054B9A75__is_not_in_this_address_space_ );
+				ViewStatus( swsMsg, true );
+				return;
+			}
+			if ( _bRecord && m_pdlvListing->HasCaret() ) {
+				if ( m_vBack.size() >= 512 ) { m_vBack.erase( m_vBack.begin() ); }
+				m_vBack.push_back( CurrentPlace() );
+				m_vForward.clear();
+			}
+		}
+		catch ( ... ) {}
+		m_pdlvListing->SetCaretAddress( _ui64Address, true );
+		m_swsMessage.clear();
+		UpdateCaretPanes();
+		UpdateToolbar();
+		FocusListing();
+	}
+
+	/**
+	 * Informs the window that the caret of the listing moved.
+	 *
+	 * \param _ui64Address The address of the caret.
+	 **/
+	void CDisassemblerWindow::CaretMoved( uint64_t /*_ui64Address*/ ) {
+		m_swsMessage.clear();
+		UpdateCaretPanes();
+		UpdateToolbar();
+	}
+
+	/**
+	 * Shows text in the status bar.
+	 *
+	 * \param _swsText The text.
+	 * \param _bWarning If true, the text is a warning.
+	 **/
+	void CDisassemblerWindow::ViewStatus( const CSecureWString &_swsText, bool _bWarning ) {
+		m_swsMessage = _swsText;
+		m_bMessageWarning = _bWarning;
+		if ( _bWarning ) { ::MessageBeep( MB_ICONWARNING ); }
+		UpdateStatus();
+	}
+
+	/**
+	 * Gets the program counter of the CPU of the space being viewed.
+	 *
+	 * \param _ui64Pc Receives the program counter.
+	 * \return Returns true if the program counter is known.
+	 **/
+	bool CDisassemblerWindow::ProgramCounter( uint64_t &_ui64Pc ) const {
+		if ( !m_bHaveCpu || !m_cCpu.bValid[CDisasmDocument::MX_CR_PC] ) { return false; }
+		_ui64Pc = m_cCpu.ui64Values[CDisasmDocument::MX_CR_PC];
+		return true;
+	}
+
+	/**
+	 * Views another space.
+	 *
+	 * \param _sSpace The index of the space.
+	 **/
+	void CDisassemblerWindow::SpaceChosen( size_t _sSpace ) {
+		if ( !m_ddDoc.Source() || _sSpace == m_ddDoc.SpaceIndex() ) { return; }
+		if ( m_pdlvListing && m_pdlvListing->HasCaret() ) {
+			m_vBack.push_back( CurrentPlace() );
+			m_vForward.clear();
+		}
+		m_ddDoc.SetSpace( _sSpace );
+		ReadCpu();
+		DocumentChanged();
+		FocusListing();
+	}
+
+	/**
+	 * Selects a bank.
+	 *
+	 * \param _ui32Bank The bank.
+	 **/
+	void CDisassemblerWindow::BankChosen( uint32_t _ui32Bank ) {
+		if ( !m_ddDoc.Source() ) { return; }
+		m_ddDoc.SetBank( _ui32Bank );
+		DocumentChanged();
+	}
+
+	/**
+	 * Goes to an address or symbol typed by the user.
+	 *
+	 * \param _wsText The text.
+	 * \return Returns true if the text named an address.
+	 **/
+	bool CDisassemblerWindow::GoToText( const std::wstring &_wsText ) {
+		uint64_t ui64Address = 0;
+		std::wstring wsTrimmed;
+		for ( wchar_t wcC : _wsText ) {
+			if ( wcC != L' ' && wcC != L'\t' ) { wsTrimmed.push_back( wchar_t( ::towupper( wcC ) ) ); }
+		}
+		if ( wsTrimmed.size() == 2 && wsTrimmed[0] == L'P' && wsTrimmed[1] == L'C' ) {
+			ReadCpu();
+			if ( !ProgramCounter( ui64Address ) ) {
+				ViewStatus( _DEC_WS_6B7857FB_The_program_counter_is_known_only_while_disassembling_a_running_emulator_, true );
+				return false;
+			}
+			if ( m_ddDoc.EnsureCode( ui64Address ) ) { DocumentChanged(); }
+			GoTo( ui64Address, true );
+			return true;
+		}
+		if ( !m_ddDoc.ParseAddress( _wsText, ui64Address ) ) {
+			try {
+				CSecureWString swsMsg = _DEC_WS_E99CF2AD_Not_an_address_or_symbol_of_this_space__;
+				swsMsg += _wsText;
+				ViewStatus( swsMsg, true );
+			}
+			catch ( ... ) {}
+			return false;
+		}
+		GoTo( ui64Address, true );
+		return true;
+	}
+
+	/**
+	 * Sets the label at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsName The label (empty to remove).
+	 **/
+	void CDisassemblerWindow::LabelEdited( uint64_t _ui64Address, const CSecureWString &_swsName ) {
+		if ( !m_ddDoc.SetUserLabel( _ui64Address, _swsName ) ) {
+			ViewStatus( _DEC_WS_054BA7A6_Labels_start_with_a_letter________or____contain_only_letters__digits________and____and_must_be_unique_, true );
+			return;
+		}
+		DocumentChanged();
+	}
+
+	/**
+	 * Sets the comment at an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _swsText The comment (empty to remove).
+	 **/
+	void CDisassemblerWindow::CommentEdited( uint64_t _ui64Address, const CSecureWString &_swsText ) {
+		m_ddDoc.SetUserComment( _ui64Address, _swsText );
+		DocumentChanged();
+	}
+
+	/**
+	 * Gives the keyboard focus to the listing.
+	 **/
+	void CDisassemblerWindow::FocusListing() {
+		if ( m_pdlvListing && m_pdlvListing->Wnd() ) { ::SetFocus( m_pdlvListing->Wnd() ); }
+	}
+
+	/**
+	 * Prepares to create the window.  Creates the window class if needed.
+	 **/
+	void CDisassemblerWindow::PrepareWindow() {
+		if ( !m_aAtom ) {
+			lsw::CWndClassEx wceEx;
+			wceEx.SetInstance( lsw::CBase::GetThisHandle() );
+			WCHAR szStr[23];
+			mx::CUtilities::RandomString( szStr, std::size( szStr ) );
+			wceEx.SetClassName( szStr );
+			wceEx.SetBackgroundBrush( reinterpret_cast<HBRUSH>(CTLCOLOR_DLG + 1) );
+			wceEx.SetWindPro( CWidget::WindowProc );
+			m_aAtom = lsw::CBase::RegisterClassExW( wceEx.Obj() );
+		}
+	}
+
+	/**
+	 * Gets the splitter.
+	 *
+	 * \return Returns the splitter.
+	 **/
+	CMultiSplitter * CDisassemblerWindow::MultiSplitter() {
+		return static_cast<CMultiSplitter *>(FindChild( CDisassemblerLayout::MX_W_MAIN_SPLITTER ));
+	}
+
+	/**
+	 * Gets the status bar.
+	 *
+	 * \return Returns the status bar.
+	 **/
+	CStatusBar * CDisassemblerWindow::StatusBar() {
+		return static_cast<CStatusBar *>(FindChild( CDisassemblerLayout::MX_W_STATUSBAR ));
+	}
+
+	/**
+	 * Gets the status bar.
+	 *
+	 * \return Returns the status bar.
+	 **/
+	const CStatusBar * CDisassemblerWindow::StatusBar() const {
+		return static_cast<const CStatusBar *>(FindChild( CDisassemblerLayout::MX_W_STATUSBAR ));
+	}
+
+	/**
+	 * Shows a dock, creating it if needed.
+	 *
+	 * \param _sDock The MX_DOCKS value.
+	 **/
+	void CDisassemblerWindow::ShowDock( size_t _sDock ) {
+		if ( _sDock >= MX_D_TOTAL ) { return; }
+		CMultiSplitter * pmsSplitter = MultiSplitter();
+		if ( !pmsSplitter ) { return; }
+		if ( m_pddDocks[_sDock] ) {
+			CDisasmDock * pddDock = m_pddDocks[_sDock];
+			if ( pmsSplitter->IsAttached( pddDock ) ) {
+				pmsSplitter->SelectDocked( pddDock );
+				pmsSplitter->ForceSizeUpdate();
+			}
+			else if ( pddDock->DockedInto() || !pddDock->Wnd() || !::IsWindowVisible( pddDock->Wnd() ) ) {
+				if ( !pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ) ) { pddDock->Float( nullptr ); }
+			}
+			pddDock->SetVisible( TRUE );
+			pddDock->PlaceContent();
+			return;
+		}
+		try {
+			CSecureWString swsTitle;
+			int iW = 300, iH = 220;
+			WORD wDockId = 0, wPanelId = 0;
+			switch ( _sDock ) {
+				case MX_D_WORKSPACE : { swsTitle = _DEC_WS_0F6582BA_Workspace; iW = 270; iH = 400; wDockId = CDisassemblerLayout::MX_W_DOCK_WORKSPACE; wPanelId = CDisassemblerLayout::MX_W_PANEL_WORKSPACE; break; }
+				case MX_D_INSPECTOR : { swsTitle = _DEC_WS_1D24A4E1_Instruction_Inspector; iW = 320; iH = 420; wDockId = CDisassemblerLayout::MX_W_DOCK_INSPECTOR; wPanelId = CDisassemblerLayout::MX_W_PANEL_INSPECTOR; break; }
+				case MX_D_REGISTERS : { swsTitle = _DEC_WS_837A6095_Registers; iW = 320; iH = 210; wDockId = CDisassemblerLayout::MX_W_DOCK_REGISTERS; wPanelId = CDisassemblerLayout::MX_W_PANEL_REGISTERS; break; }
+				default : { swsTitle = _DEC_WS_7E21D31C_Cross_References; iW = 640; iH = 200; wDockId = CDisassemblerLayout::MX_W_DOCK_XREFS; wPanelId = CDisassemblerLayout::MX_W_PANEL_XREFS; break; }
+			}
+			CDisasmDock * pddDock = static_cast<CDisasmDock *>(CDisassemblerLayout::CreateDock( pmsSplitter, wDockId, swsTitle, DWORD( CPeControl::Scale( iW ) ), DWORD( CPeControl::Scale( iH ) ) ));
+			if ( !pddDock ) { return; }
+			m_pddDocks[_sDock] = pddDock;
+			pddDock->SetPreferredSize( CPeControl::Scale( iW ), CPeControl::Scale( iH ) );
+			CDisasmPanel * pdpPanel = nullptr;
+			switch ( _sDock ) {
+				case MX_D_WORKSPACE : { pdpPanel = m_pdwpWorkspace = new( std::nothrow ) CDisasmWorkspacePanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN | WS_TABSTOP ), pddDock ); break; }
+				case MX_D_INSPECTOR : { pdpPanel = m_pdipInspector = new( std::nothrow ) CDisasmInspectorPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN ), pddDock ); break; }
+				case MX_D_REGISTERS : { pdpPanel = m_pdrpRegisters = new( std::nothrow ) CDisasmRegistersPanel( CPeControl::ChildLayout( wPanelId, 0 ), pddDock ); break; }
+				default : { pdpPanel = m_pdxpXrefs = new( std::nothrow ) CDisasmXrefPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
+			}
+			if ( pdpPanel ) {
+				pdpPanel->SetHost( this );
+				pddDock->SetContent( pdpPanel );
+			}
+			pddDock->AddDockTarget( pmsSplitter );
+			DWORD dwCell = 0;
+			bool bDocked = false;
+			switch ( _sDock ) {
+				case MX_D_WORKSPACE : { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_LEFT, pmsSplitter->RootId() ); break; }
+				case MX_D_INSPECTOR : { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); break; }
+				case MX_D_REGISTERS : {
+					if ( m_pddDocks[MX_D_INSPECTOR] && pmsSplitter->CellIdOf( m_pddDocks[MX_D_INSPECTOR], dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
+					}
+					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); }
+					break;
+				}
+				default : {
+					if ( m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
+					}
+					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
+					break;
+				}
+			}
+			pddDock->PlaceContent();
+			if ( m_pdwpWorkspace && _sDock == MX_D_WORKSPACE ) {
+				m_pdwpWorkspace->SetSourceInfo( m_swsSourceTitle, m_swsSourceDetails );
+				m_pdwpWorkspace->Update( true );
+			}
+			if ( m_pdrpRegisters && _sDock == MX_D_REGISTERS ) { m_pdrpRegisters->SetCpu( m_cCpu, m_ddDoc.Source() && m_ddDoc.Source()->Processors() ); }
+			UpdateCaretPanes();
+		}
+		catch ( ... ) {}
+		UpdateToolbar();
+	}
+
+	/**
+	 * Hides a dock (destroys it) or shows it.
+	 *
+	 * \param _sDock The MX_DOCKS value.
+	 **/
+	void CDisassemblerWindow::ToggleDock( size_t _sDock ) {
+		if ( _sDock >= MX_D_TOTAL ) { return; }
+		if ( m_pddDocks[_sDock] ) {
+			CDisasmDock * pddDock = m_pddDocks[_sDock];
+			if ( pddDock->Wnd() ) { ::DestroyWindow( pddDock->Wnd() ); }
+			FocusListing();
+		}
+		else { ShowDock( _sDock ); }
+		UpdateToolbar();
+	}
+
+	/**
+	 * Puts every pane back where it starts (closing and recreating them).
+	 **/
+	void CDisassemblerWindow::ResetLayout() {
+		for ( size_t I = MX_D_TOTAL; I--; ) {
+			if ( m_pddDocks[I] && m_pddDocks[I]->Wnd() ) { ::DestroyWindow( m_pddDocks[I]->Wnd() ); }
+		}
+		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) { ShowDock( I ); }
+		CMultiSplitter * pmsSplitter = MultiSplitter();
+		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
+		DocumentChanged();
+		FocusListing();
+	}
+
+	/**
+	 * Updates everything after the document changed.
+	 **/
+	void CDisassemblerWindow::DocumentChanged() {
+		if ( m_pdlvListing ) {
+			m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows );
+			m_pdlvListing->Refresh();
+		}
+		if ( m_pdcbContext ) { m_pdcbContext->Update( m_bLive, m_bFollowPc ); }
+		if ( m_pdwpWorkspace ) {
+			m_pdwpWorkspace->SetSourceInfo( m_swsSourceTitle, m_swsSourceDetails );
+			m_pdwpWorkspace->Update( false );
+		}
+		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetCpu( m_cCpu, m_ddDoc.Source() && m_ddDoc.Source()->Processors() ); }
+		UpdateCaretPanes();
+		UpdateToolbar();
+	}
+
+	/**
+	 * Updates the panes that follow the caret.
+	 **/
+	void CDisassemblerWindow::UpdateCaretPanes() {
+		const bool bCaret = m_pdlvListing && m_pdlvListing->HasCaret() && m_ddDoc.Source();
+		const uint64_t ui64Caret = bCaret ? m_pdlvListing->CaretAddress() : 0;
+		if ( m_pdipInspector ) { m_pdipInspector->Inspect( ui64Caret, bCaret ); }
+		if ( m_pdxpXrefs ) { m_pdxpXrefs->ShowReferencesTo( ui64Caret, bCaret ); }
+		if ( m_pdwpWorkspace && bCaret ) { m_pdwpWorkspace->SetCaret( ui64Caret ); }
+		UpdateStatus();
+	}
+
+	/**
+	 * Updates the status bar.
+	 **/
+	void CDisassemblerWindow::UpdateStatus() {
+		CStatusBar * psbStatus = StatusBar();
+		if ( !psbStatus ) { return; }
+		try {
+			const CDisasmSource * pdsSource = m_ddDoc.Source();
+			CSecureWString swsParts[MX_SB_TOTAL];
+			if ( !m_swsMessage.empty() ) { swsParts[MX_SB_MESSAGE] = m_swsMessage; }
+			else if ( pdsSource ) {
+				const CDisasmAnalysis & daAnalysis = m_ddDoc.Analysis();
+				if ( m_ddDoc.IsCodeSpace() ) {
+					swsParts[MX_SB_MESSAGE] = std::to_wstring( daAnalysis.Functions().size() );
+					swsParts[MX_SB_MESSAGE] += CSecureWString( _DEC_WS_09725204__functions );
+					swsParts[MX_SB_MESSAGE] += std::wstring( { L' ', wchar_t( 0x00B7 ), L' ' } );
+					swsParts[MX_SB_MESSAGE] += std::to_wstring( daAnalysis.Stats().ui64Instructions );
+					swsParts[MX_SB_MESSAGE] += CSecureWString( _DEC_WS_5EA24A33__instructions );
+					swsParts[MX_SB_MESSAGE] += std::wstring( { L' ', wchar_t( 0x00B7 ), L' ' } );
+					const uint64_t ui64Readable = std::max<uint64_t>( daAnalysis.Stats().ui64Readable, 1 );
+					swsParts[MX_SB_MESSAGE] += std::to_wstring( (daAnalysis.Stats().ui64Code * 100 + ui64Readable / 2) / ui64Readable );
+					swsParts[MX_SB_MESSAGE] += CSecureWString( _DEC_WS_2E49F5D6___of_the_readable_bytes_are_code );
+				}
+				else {
+					swsParts[MX_SB_MESSAGE] = std::to_wstring( daAnalysis.Stats().ui64Readable );
+					swsParts[MX_SB_MESSAGE] += CSecureWString( _DEC_WS_C1D51046__bytes );
+				}
+				if ( m_bLive ) {
+					CSecureWString swsLive = _DEC_WS_F33D8391_Live;
+					swsLive += std::wstring( { L' ', wchar_t( 0x00B7 ), L' ' } );
+					swsParts[MX_SB_MESSAGE] = swsLive + swsParts[MX_SB_MESSAGE];
+				}
+			}
+			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_E048FA86_Open_a_NES_ROM_or_disassemble_the_emulated_process_; }
+			if ( pdsSource && m_pdlvListing && m_pdlvListing->HasCaret() ) {
+				const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+				swsParts[MX_SB_ADDRESS] = _DEC_WS_8AA850CA_Address_;
+				swsParts[MX_SB_ADDRESS] += m_ddDoc.AddressText( ui64Caret, true );
+				uint64_t ui64Offset = 0;
+				if ( pdsSource->FileOffset( m_ddDoc.SpaceIndex(), ui64Caret, ui64Offset ) ) {
+					swsParts[MX_SB_OFFSET] = _DEC_WS_5EF4AA07_File_offset_0x;
+					std::wstring wsOff;
+					CDisasmDocument::AppendHex( wsOff, ui64Offset, 6 );
+					swsParts[MX_SB_OFFSET] += wsOff;
+				}
+				const uint32_t ui32Bank = pdsSource->BankAt( m_ddDoc.SpaceIndex(), ui64Caret );
+				if ( ui32Bank != CDisasmSource::MX_SV_NO_BANK ) {
+					swsParts[MX_SB_BANK] = _DEC_WS_98A518DC_Bank_;
+					std::wstring wsBank;
+					CDisasmDocument::AppendHex( wsBank, ui32Bank, 2 );
+					swsParts[MX_SB_BANK] += wsBank;
+				}
+				MX_DIS_INSTRUCTION diInstr;
+				const size_t sLine = m_ddDoc.LineOf( ui64Caret );
+				if ( sLine != SIZE_MAX && m_ddDoc.Lines()[sLine].ui8Kind == CDisasmDocument::MX_LK_CODE && m_ddDoc.Decode( ui64Caret, diInstr ) ) {
+					swsParts[MX_SB_CYCLES] = _DEC_WS_1AA0AA83_Cycles_;
+					swsParts[MX_SB_CYCLES] += std::to_wstring( diInstr.tTiming.ui16Cycles );
+					if ( diInstr.tTiming.ui16CyclesMax > diInstr.tTiming.ui16Cycles ) {
+						swsParts[MX_SB_CYCLES].push_back( wchar_t( 0x2013 ) );
+						swsParts[MX_SB_CYCLES] += std::to_wstring( diInstr.tTiming.ui16CyclesMax );
+					}
+				}
+			}
+			for ( size_t I = 0; I < MX_SB_TOTAL; ++I ) { psbStatus->SetTextW( INT( I ), 0, swsParts[I].c_str() ); }
+			psbStatus->SetItemTextColors( (m_bMessageWarning && !m_swsMessage.empty()) ? CPeControl::Colors().crBad : ::GetSysColor( COLOR_BTNTEXT ), ::GetSysColor( COLOR_GRAYTEXT ), MX_SB_MESSAGE );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Sets the widths of the parts of the status bar.
+	 **/
+	void CDisassemblerWindow::UpdateStatusParts() {
+		CStatusBar * psbStatus = StatusBar();
+		if ( !psbStatus ) { return; }
+		const LSW_RECT rClient = ClientRect( this );
+		const INT iRight = INT( rClient.Width() ) - INT( psbStatus->ClientRect( this ).Height() );
+		const INT iCycles = CPeControl::Scale( 100 );
+		const INT iBank = CPeControl::Scale( 80 );
+		const INT iOffset = CPeControl::Scale( 150 );
+		const INT iAddress = CPeControl::Scale( 130 );
+		const CStatusBar::LSW_STATUS_PART spParts[] = {
+			{ iRight - iCycles - iBank - iOffset - iAddress, TRUE },
+			{ iRight - iCycles - iBank - iOffset, TRUE },
+			{ iRight - iCycles - iBank, TRUE },
+			{ iRight - iCycles, TRUE },
+			{ iRight, TRUE },
+		};
+		psbStatus->SetParts( spParts, std::size( spParts ) );
+		UpdateStatus();
+	}
+
+	/**
+	 * Updates the toolbar.
+	 **/
+	void CDisassemblerWindow::UpdateToolbar() {
+		CToolBar * ptbToolBar = static_cast<CToolBar *>(FindChild( CDisassemblerLayout::MX_W_TOOLBAR0 ));
+		if ( !ptbToolBar || !ptbToolBar->Wnd() ) { return; }
+		const bool bSource = m_ddDoc.Source() != nullptr;
+		const bool bLiveSource = bSource && m_ddDoc.Source()->Live();
+		auto fEnable = [&]( WORD _wId, bool _bEnable ) { ::SendMessageW( ptbToolBar->Wnd(), TB_ENABLEBUTTON, _wId, MAKELPARAM( _bEnable ? TRUE : FALSE, 0 ) ); };
+		auto fCheck = [&]( WORD _wId, bool _bCheck ) { ::SendMessageW( ptbToolBar->Wnd(), TB_CHECKBUTTON, _wId, MAKELPARAM( _bCheck ? TRUE : FALSE, 0 ) ); };
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_BACK, !m_vBack.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_FORWARD, !m_vForward.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_GOTO, bSource );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_AGAIN, bSource );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, bLiveSource );
+		fCheck( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, m_bLive );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY, bSource && m_pdlvListing && m_pdlvListing->HasCaret() );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_WORKSPACE, m_pddDocks[MX_D_WORKSPACE] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_INSPECTOR, m_pddDocks[MX_D_INSPECTOR] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_REGISTERS, m_pddDocks[MX_D_REGISTERS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_XREFS, m_pddDocks[MX_D_XREFS] != nullptr );
+	}
+
+	/**
+	 * Places the context band.
+	 **/
+	void CDisassemblerWindow::PlaceContextBar() {
+		if ( !m_pdcbContext || !m_pdcbContext->Wnd() ) { return; }
+		const LSW_RECT rClient = ClientRect( this );
+		const CRebar * prRebar = static_cast<const CRebar *>(FindChild( CDisassemblerLayout::MX_W_REBAR0 ));
+		const int iTop = prRebar ? int( prRebar->ClientRect( this ).Height() ) : 0;
+		::SetWindowPos( m_pdcbContext->Wnd(), NULL, 0, iTop, int( rClient.Width() ), CDisasmContextBar::PreferredHeight(), SWP_NOZORDER | SWP_NOACTIVATE );
+	}
+
+	/**
+	 * Describes the source in the Workspace pane and the title bar.
+	 **/
+	void CDisassemblerWindow::DescribeSource() {
+		try {
+			m_swsSourceTitle.clear();
+			m_swsSourceDetails.clear();
+			CSecureWString swsWindow = _DEC_WS_85E8BACF_Disassembler;
+			const CDisasmSource * pdsSource = m_ddDoc.Source();
+			const std::wstring wsDot( { L' ', wchar_t( 0x00B7 ), L' ' } );
+			if ( pdsSource ) {
+				m_swsSourceTitle = pdsSource->Name();
+				const CDisasmNesSource * pdnsNes = dynamic_cast<const CDisasmNesSource *>(pdsSource);
+				if ( pdnsNes ) {
+					const CDisasmNesSource::MX_HEADER & hHeader = pdnsNes->Header();
+					m_swsSourceDetails = hHeader.bNes20 ? CSecureWString( _DEC_WS_037D58DE_NES_2_0 ) : CSecureWString( _DEC_WS_62027C51_iNES );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += CSecureWString( _DEC_WS_818E651C_Mapper_ );
+					m_swsSourceDetails += std::to_wstring( hHeader.ui32Mapper );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += std::to_wstring( hHeader.ui64PrgSize / 1024 );
+					m_swsSourceDetails += CSecureWString( _DEC_WS_7B2BA36C__KiB_PRG );
+					m_swsSourceDetails += wsDot;
+					if ( hHeader.ui64ChrSize ) {
+						m_swsSourceDetails += std::to_wstring( hHeader.ui64ChrSize / 1024 );
+						m_swsSourceDetails += CSecureWString( _DEC_WS_B8BBA075__KiB_CHR );
+					}
+					else { m_swsSourceDetails += CSecureWString( _DEC_WS_95386A64_CHR_RAM ); }
+					if ( hHeader.bBattery ) {
+						m_swsSourceDetails += wsDot;
+						m_swsSourceDetails += CSecureWString( _DEC_WS_1F93CD32_Battery );
+					}
+				}
+				else {
+					m_swsSourceDetails = _DEC_WS_DA120A69_Running_emulator;
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += std::to_wstring( pdsSource->Spaces() );
+					m_swsSourceDetails += CSecureWString( _DEC_WS_6AFD40AE__memory_regions );
+				}
+				swsWindow += std::wstring( { L' ', wchar_t( 0x2014 ), L' ' } );
+				swsWindow += m_swsSourceTitle;
+			}
+			::SetWindowTextW( Wnd(), swsWindow.c_str() );
+			if ( m_pdwpWorkspace ) { m_pdwpWorkspace->SetSourceInfo( m_swsSourceTitle, m_swsSourceDetails ); }
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Reads the registers of the CPU (live sources).
+	 **/
+	void CDisassemblerWindow::ReadCpu() {
+		m_bHaveCpu = m_ddDoc.ReadCpu( m_cCpu );
+		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetCpu( m_cCpu, m_ddDoc.Source() && m_ddDoc.Source()->Processors() ); }
+	}
+
+	/**
+	 * Gets the current place.
+	 *
+	 * \return Returns the current place.
+	 **/
+	CDisassemblerWindow::MX_PLACE CDisassemblerWindow::CurrentPlace() const {
+		MX_PLACE pPlace;
+		pPlace.sSpace = m_ddDoc.SpaceIndex();
+		pPlace.ui32Bank = m_ddDoc.Source() ? m_ddDoc.Source()->Bank( pPlace.sSpace ) : 0;
+		pPlace.ui64Address = m_pdlvListing ? m_pdlvListing->CaretAddress() : 0;
+		return pPlace;
+	}
+
+	/**
+	 * Goes to a place.
+	 *
+	 * \param _pPlace The place.
+	 **/
+	void CDisassemblerWindow::GoToPlace( const MX_PLACE &_pPlace ) {
+		if ( !m_ddDoc.Source() ) { return; }
+		bool bChanged = false;
+		if ( _pPlace.sSpace != m_ddDoc.SpaceIndex() && m_ddDoc.SetSpace( _pPlace.sSpace ) ) { bChanged = true; }
+		if ( m_ddDoc.Source()->Bank( m_ddDoc.SpaceIndex() ) != _pPlace.ui32Bank && m_ddDoc.SetBank( _pPlace.ui32Bank ) ) { bChanged = true; }
+		if ( bChanged ) { DocumentChanged(); }
+		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( _pPlace.ui64Address, true ); }
+		m_swsMessage.clear();
+		UpdateCaretPanes();
+		FocusListing();
+	}
+
+	/**
+	 * Copies text to the clipboard.
+	 *
+	 * \param _swsText The text.
+	 **/
+	void CDisassemblerWindow::CopyText( const CSecureWString &_swsText ) {
+		if ( _swsText.empty() ) { return; }
+		CPeControl::CopyText( Wnd(), _swsText );
+	}
+
+	/**
+	 * Goes to the next or previous function.
+	 *
+	 * \param _bNext True for the next function.
+	 **/
+	void CDisassemblerWindow::StepFunction( bool _bNext ) {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { return; }
+		const auto & vFuncs = m_ddDoc.Analysis().Functions();
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( _bNext ) {
+			for ( const auto & fFunc : vFuncs ) {
+				if ( fFunc.ui64Start > ui64Caret ) {
+					GoTo( fFunc.ui64Start, true );
+					return;
+				}
+			}
+		}
+		else {
+			for ( size_t I = vFuncs.size(); I--; ) {
+				if ( vFuncs[I].ui64Start < ui64Caret ) {
+					GoTo( vFuncs[I].ui64Start, true );
+					return;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Goes to the target of a vector.
+	 *
+	 * \param _ui8Kind The CDisasmAnalysis::MX_ENTRY_KINDS value.
+	 **/
+	void CDisassemblerWindow::GoToEntry( uint8_t _ui8Kind ) {
+		for ( const auto & eEntry : m_ddDoc.Analysis().Entries() ) {
+			if ( eEntry.ui8Kind == _ui8Kind ) {
+				GoTo( eEntry.ui64Address, true );
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Sets an override at the caret and analyzes again.
+	 *
+	 * \param _ui8Override The CDisasmAnalysis::MX_OVERRIDES value.
+	 **/
+	void CDisassemblerWindow::OverrideCaret( uint8_t _ui8Override ) {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.IsCodeSpace() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( _ui8Override == CDisasmAnalysis::MX_O_NONE ) {
+			if ( m_ddDoc.Override( ui64Caret ) != CDisasmAnalysis::MX_O_NONE ) { m_ddDoc.SetOverride( ui64Caret, CDisasmAnalysis::MX_O_NONE ); }
+			else { m_ddDoc.SetOverride( ui64Caret, CDisasmAnalysis::MX_O_DATA ); }
+		}
+		else { m_ddDoc.SetOverride( ui64Caret, _ui8Override ); }
+		DocumentChanged();
+		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( ui64Caret, false ); }
+		UpdateCaretPanes();
+	}
+
+	/**
+	 * Turns Live Sync on or off.
+	 *
+	 * \param _bOn True to turn it on.
+	 **/
+	void CDisassemblerWindow::SetLive( bool _bOn ) {
+		if ( _bOn && (!m_ddDoc.Source() || !m_ddDoc.Source()->Live()) ) { _bOn = false; }
+		m_bLive = _bOn;
+		if ( Wnd() ) {
+			if ( m_bLive ) { ::SetTimer( Wnd(), MX_T_LIVE, 300, NULL ); }
+			else { ::KillTimer( Wnd(), MX_T_LIVE ); }
+		}
+		if ( m_pdcbContext ) { m_pdcbContext->Update( m_bLive, m_bFollowPc ); }
+		UpdateToolbar();
+		UpdateStatus();
+	}
+
+	/**
+	 * Appends a shortcut to the text of a menu item.
+	 *
+	 * \param _hMenu The menu.
+	 * \param _uiId The ID of the item.
+	 * \param _bMods FCONTROL, FSHIFT, FALT.
+	 * \param _wKey The virtual key.
+	 **/
+	void CDisassemblerWindow::AddShortcutText( HMENU _hMenu, UINT _uiId, BYTE _bMods, WORD _wKey ) {
+		try {
+			wchar_t wszText[256] = {};
+			const int iLen = ::GetMenuStringW( _hMenu, _uiId, wszText, int( std::size( wszText ) ), MF_BYCOMMAND );
+			if ( iLen <= 0 ) { return; }
+			std::wstring wsText( wszText, size_t( iLen ) );
+			ACCEL aAccel = { BYTE( FVIRTKEY | _bMods ), _wKey, 0 };
+			wsText.push_back( L'\t' );
+			wsText += CHelpers::AccelToPrintable( aAccel, true );
+			MENUITEMINFOW miiInfo = { sizeof( miiInfo ) };
+			miiInfo.fMask = MIIM_STRING;
+			miiInfo.dwTypeData = &wsText[0];
+			::SetMenuItemInfoW( _hMenu, _uiId, FALSE, &miiInfo );
+		}
+		catch ( ... ) {}
+	}
+
+}	// namespace mx

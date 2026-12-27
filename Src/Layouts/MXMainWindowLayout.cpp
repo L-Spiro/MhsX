@@ -222,6 +222,7 @@ namespace mx {
 		{ FALSE,		MX_MWMI_FLOATINGPOINTSTUDIO,FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_904CFF9B__Floating_Point_Studio, _LEN_904CFF9B ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_MWMI_DEUS_HEX_MACHINA,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EAEFED39_Deus__Hex_Machina, _LEN_EAEFED39 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'H', MX_MWMI_DEUS_HEX_MACHINA } },
+		{ FALSE,		MX_MWMI_DISASSEMBLER,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_4F53F620_Di_sassembler, _LEN_4F53F620 ),							false,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'D', MX_MWMI_DISASSEMBLER } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr },
 		{ FALSE,		MX_MWMI_OPTIONS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D8DFA8DD__Options, _LEN_D8DFA8DD ) },
 	};

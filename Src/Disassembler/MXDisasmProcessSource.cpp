@@ -1,0 +1,168 @@
+#include "MXDisasmProcessSource.h"
+#include "../MemHack/MXProcess.h"
+#include "../Strings/MXStringDecoder.h"
+
+#include <algorithm>
+
+
+namespace mx {
+
+	CDisasmProcessSource::CDisasmProcessSource( CProcess * _ppProcess ) :
+		m_ppProcess( _ppProcess ) {
+		Refresh();
+	}
+
+	// == Functions.
+	/**
+	 * Gets an address space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _sSpaceInfo Receives the space.
+	 * \return Returns false if _sSpace is invalid.
+	 **/
+	bool CDisasmProcessSource::Space( size_t _sSpace, MX_SPACE &_sSpaceInfo ) const {
+		if ( _sSpace >= m_vSpaces.size() ) {
+			_sSpaceInfo = MX_SPACE();
+			return false;
+		}
+		_sSpaceInfo = m_vSpaces[_sSpace];
+		return true;
+	}
+
+	/**
+	 * Reads bytes from an address space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The first address.
+	 * \param _pui8Dst Receives the bytes.
+	 * \param _sSize The number of bytes to read.
+	 * \return Returns the number of bytes read from the start of the request.
+	 **/
+	size_t CDisasmProcessSource::Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
+		if ( !_pui8Dst || !_sSize || _sSpace >= m_vSpaces.size() || !Attached() ) { return 0; }
+		const MX_SPACE & sSpace = m_vSpaces[_sSpace];
+		if ( !sSpace.Contains( _ui64Address ) ) { return 0; }
+		const uint64_t ui64Max = sSpace.Last() - _ui64Address + 1;
+		const uint64_t ui64Size = (ui64Max == 0) ? uint64_t( _sSize ) : std::min<uint64_t>( _sSize, ui64Max );
+		try {
+			return size_t( m_ppProcess->ReadEmulatedMemory( sSpace.ui32Region, _ui64Address, ui64Size, _pui8Dst ) );
+		}
+		catch ( ... ) { return 0; }
+	}
+
+	/**
+	 * Updates the spaces if the emulator's memory layout changed.
+	 *
+	 * \return Returns true if the spaces changed.
+	 **/
+	bool CDisasmProcessSource::Refresh() {
+		try {
+			if ( !Attached() ) {
+				const bool bChanged = !m_vSpaces.empty();
+				m_vSpaces.clear();
+				m_vProcessors.clear();
+				m_bHaveLayout = false;
+				return bChanged;
+			}
+			const uint64_t ui64Layout = m_ppProcess->EmulatorLayout();
+			if ( m_bHaveLayout && ui64Layout == m_ui64Layout ) { return false; }
+			m_ui64Layout = ui64Layout;
+			m_bHaveLayout = true;
+			const std::vector<CEmulatorSession::MX_REGION> vRegions = m_ppProcess->EmulatedRegions();
+			m_vProcessors = m_ppProcess->EmulatedProcessors();
+			m_vSpaces.clear();
+			for ( uint32_t I = 0; I < uint32_t( vRegions.size() ); ++I ) {
+				const CEmulatorSession::MX_REGION & rRegion = vRegions[I];
+				if ( !rRegion.Viewable() ) { continue; }
+				MX_SPACE sSpace;
+				sSpace.swsName = rRegion.swsName;
+				sSpace.ui64First = rRegion.ui64First;
+				sSpace.ui64Size = rRegion.Size();
+				sSpace.ui32Region = I;
+				sSpace.ui32Flags = MX_SF_LIVE | (rRegion.DescribedReadOnly() ? 0 : MX_SF_WRITABLE);
+				for ( const auto & pProc : m_vProcessors ) {
+					const uint32_t ui32Arch = ArchitectureOf( pProc );
+					if ( pProc.ui32Region == I && ui32Arch != MX_DA_UNKNOWN ) {
+						sSpace.ui32Architecture = ui32Arch;
+						sSpace.ui32Flags |= MX_SF_CODE | MX_SF_CPU_BUS;
+						break;
+					}
+				}
+				m_vSpaces.push_back( sSpace );
+			}
+			m_swsName = _DEC_WS_1ADE6B73_Emulated_Process;
+			for ( const auto & pProc : m_vProcessors ) {
+				if ( ArchitectureOf( pProc ) != MX_DA_UNKNOWN && !pProc.swsName.empty() ) {
+					m_swsName = pProc.swsName;
+					break;
+				}
+			}
+			return true;
+		}
+		catch ( ... ) {
+			m_vSpaces.clear();
+			m_vProcessors.clear();
+			m_bHaveLayout = false;
+			return true;
+		}
+	}
+
+	/**
+	 * Gets the space a processor sees.
+	 *
+	 * \param _ui32Processor The processor.
+	 * \return Returns the index of the space, or SIZE_MAX if it is not known.
+	 **/
+	size_t CDisasmProcessSource::ProcessorSpace( uint32_t _ui32Processor ) const {
+		if ( _ui32Processor >= m_vProcessors.size() ) { return SIZE_MAX; }
+		for ( size_t I = 0; I < m_vSpaces.size(); ++I ) {
+			if ( m_vSpaces[I].ui32Region == m_vProcessors[_ui32Processor].ui32Region ) { return I; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Reads a register of a processor.
+	 *
+	 * \param _ui32Processor The processor.
+	 * \param _pcName The name of the register.
+	 * \param _ui64Value Receives the value.
+	 * \return Returns true if the register was read.
+	 **/
+	bool CDisasmProcessSource::ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value ) const {
+		_ui64Value = 0;
+		if ( !Attached() || _ui32Processor >= m_vProcessors.size() ) { return false; }
+		try {
+			return m_ppProcess->ReadEmulatedRegister( _ui32Processor, _pcName, _ui64Value );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Determines whether the process is still in emulation mode.
+	 *
+	 * \return Returns true if emulated memory can be read.
+	 **/
+	bool CDisasmProcessSource::Attached() const {
+		return m_ppProcess && m_ppProcess->IsEmulated();
+	}
+
+	/**
+	 * Determines the instruction set of a processor from its type and name.
+	 *
+	 * \param _pProcessor The processor.
+	 * \return Returns an MX_DIS_ARCHITECTURE value, or MX_DA_UNKNOWN.
+	 **/
+	uint32_t CDisasmProcessSource::ArchitectureOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor ) {
+		try {
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_C1353869_6502 ) ) {
+				if ( _pProcessor.swsName.find( CSecureWString( _DEC_WS_1715A604_2A0 ) ) != std::wstring::npos ) { return MX_DA_2A03; }
+				return MX_DA_6502;
+			}
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_6AA85F24_2A03 ) ) { return MX_DA_2A03; }
+		}
+		catch ( ... ) {}
+		return MX_DA_UNKNOWN;
+	}
+
+}	// namespace mx

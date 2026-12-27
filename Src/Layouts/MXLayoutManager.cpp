@@ -1,5 +1,7 @@
 #include "MXLayoutManager.h"
 #include "../Converter/MXConverterWindow.h"
+#include "../DisassemblerWindow/MXDisasmPanels.h"
+#include "../DisassemblerWindow/MXDisassemblerWindow.h"
 #include "../ExpEval/MXExpEvalWindow.h"
 #include "../FloatingPointStudio/MXFloatingPointStudioWindow.h"
 #include "../FoundAddresses/MXAddFoundAddressWindow.h"
@@ -193,6 +195,15 @@ namespace mx {
 			}
 			case MX_VALIDATION_EXPORT : {
 				return new CPeValidationExportDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_DISASSEMBLER : {
+				return new CDisassemblerWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_DISASSEMBLER_DOCK : {
+				return new CDisasmDock( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_DISASSEMBLER_LISTING : {
+				return new CDisasmListingView( _wlLayout, _pwParent );
 			}
 			case MX_SEARCH_BACKUP_WAIT : {
 				return new CSearchBackupWaitWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );

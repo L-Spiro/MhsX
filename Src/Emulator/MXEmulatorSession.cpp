@@ -225,6 +225,82 @@ namespace mx {
 	}
 
 	/**
+	 * Asks the emulator for its guest processors.  An emulator that does not export TotalEmulatedProcessors() is taken to have one
+	 *	processor of unknown type that fetches from region 0.
+	 *
+	 * \param _vProcessors Receives the processors.
+	 * \return Returns false if a call failed.
+	 **/
+	bool CEmulatorSession::Processors( std::vector<MX_PROCESSOR> &_vProcessors ) {
+		_vProcessors.clear();
+		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
+		try {
+			uint32_t ui32Total = 1;
+			uint64_t ui64Ret = 0;
+			if ( m_ui64Exports[MX_E_TOTAL_PROCESSORS] ) {
+				if ( !CallExport( MX_E_TOTAL_PROCESSORS, nullptr, 0, ui64Ret ) ) { return false; }
+				ui32Total = std::min<uint32_t>( uint32_t( ui64Ret ), MX_MAX_PROCESSORS );
+			}
+			_vProcessors.resize( ui32Total );
+			for ( uint32_t I = 0; I < ui32Total; ++I ) {
+				MX_PROCESSOR & pProc = _vProcessors[I];
+				const CRemoteCall::MX_ARG aIdx = { CRemoteCall::MX_AT_U32, I };
+				if ( m_ui64Exports[MX_E_PROCESSOR_TYPE] ) {
+					if ( !CallExport( MX_E_PROCESSOR_TYPE, &aIdx, 1, ui64Ret ) ) { return false; }
+					if ( m_rcCall.PointerSize() == 4 ) { ui64Ret &= 0xFFFFFFFFULL; }
+					ReadRemoteString( ui64Ret, pProc.swsType );
+				}
+				if ( m_ui64Exports[MX_E_PROCESSOR_NAME] ) {
+					if ( !CallExport( MX_E_PROCESSOR_NAME, &aIdx, 1, ui64Ret ) ) { return false; }
+					if ( m_rcCall.PointerSize() == 4 ) { ui64Ret &= 0xFFFFFFFFULL; }
+					ReadRemoteString( ui64Ret, pProc.swsName );
+				}
+				if ( m_ui64Exports[MX_E_PROCESSOR_REGION] ) {
+					if ( !CallExport( MX_E_PROCESSOR_REGION, &aIdx, 1, ui64Ret ) ) { return false; }
+					pProc.ui32Region = (uint32_t( ui64Ret ) == MHSX_EMU_NO_REGION) ? 0 : uint32_t( ui64Ret );
+				}
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_vProcessors.clear();
+			return false;
+		}
+	}
+
+	/**
+	 * Reads a register of a guest processor by name.
+	 *
+	 * \param _ui32Processor The processor.
+	 * \param _pcName The NUL-terminated name of the register (A, X, Y, SP, P, PC for a 6502).
+	 * \param _ui64Value Receives the value.
+	 * \return Returns true if the emulator supplied the register.
+	 **/
+	bool CEmulatorSession::ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value ) {
+		_ui64Value = 0;
+		if ( !_pcName ) { return false; }
+		size_t sLen = 0;
+		while ( sLen < 64 && _pcName[sLen] ) { ++sLen; }
+		if ( !sLen || sLen >= 64 ) { return false; }
+		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
+		if ( !m_ui64Exports[MX_E_READ_REGISTER] ) { return false; }
+		char szName[64] = {};
+		for ( size_t I = 0; I < sLen; ++I ) { szName[I] = _pcName[I]; }
+		const uint64_t ui64Name = m_rcCall.Transfer();
+		const uint64_t ui64Value = ui64Name + sizeof( szName );
+		const uint64_t ui64Zero = 0;
+		if ( !m_rcCall.Write( ui64Name, szName, sizeof( szName ) ) || !m_rcCall.Write( ui64Value, &ui64Zero, sizeof( ui64Zero ) ) ) { return false; }
+		const CRemoteCall::MX_ARG aArgs[] = {
+			{ CRemoteCall::MX_AT_U32, _ui32Processor },
+			{ CRemoteCall::MX_AT_PTR, ui64Name },
+			{ CRemoteCall::MX_AT_PTR, ui64Value },
+		};
+		uint64_t ui64Ret = 0;
+		if ( !CallExport( MX_E_READ_REGISTER, aArgs, std::size( aArgs ), ui64Ret ) || !uint32_t( ui64Ret ) ) { return false; }
+		return m_rcCall.Read( ui64Value, &_ui64Value, sizeof( _ui64Value ) );
+	}
+
+	/**
 	 * Reads emulated memory.  Reads as much of the contiguous prefix as the emulator supplies, in chunks.
 	 *
 	 * \param _ui32Region The region.
