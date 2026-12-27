@@ -291,6 +291,23 @@ namespace lsw {
 		// Remove a child.
 		virtual void						RemoveChild( const CWidget * _pwChild );
 
+		/**
+		 * Removes every reference to a widget from the layout (its rectangles and its places in groups), whatever its ID.  Used when
+		 *	the widget is going away so that nothing can point to it afterwards.
+		 *
+		 * \param _pwWidget The widget.
+		 **/
+		void								PurgeWidget( const CWidget * _pwWidget );
+
+		/**
+		 * Removes every rectangle that holds a widget from a layer and the layers under it.
+		 *
+		 * \param _pwWidget The widget.
+		 * \param _mlLayer The layer.
+		 * \return Returns true if any rectangle was removed.
+		 **/
+		bool								PurgeWidget( const CWidget * _pwWidget, LSW_MS_LAYER &_mlLayer );
+
 		// Adds a layer under a given rectangle.
 		LSW_MS_LAYER *						AddLayer( LSW_MS_RECT &_mrRect, CWidget * _pwWidget );
 

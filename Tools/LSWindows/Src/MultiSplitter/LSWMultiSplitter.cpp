@@ -59,6 +59,7 @@ namespace lsw {
 		LSW_SETREDRAW srRedraw( this );
 		if ( IsAttached( _maAttach.pwWidget ) ) {
 			for ( size_t I = 0; I < 64 && Detach( WORD( _maAttach.pwWidget->Id() ), m_meRoot ); ++I ) {}
+			if ( IsAttached( _maAttach.pwWidget ) ) { PurgeWidget( _maAttach.pwWidget ); }
 		}
 		return Attach( _maAttach, m_meRoot );
 	}
@@ -370,7 +371,65 @@ namespace lsw {
 			//if ( m_vLayers[I]->vRects.size() 
 		}*/
 		Detach( _pwChild->Id() );
+		PurgeWidget( _pwChild );
 		CWidget::RemoveChild( _pwChild );
+	}
+
+	/**
+	 * Removes every reference to a widget from the layout (its rectangles and its places in groups), whatever its ID.  Used when
+	 *	the widget is going away so that nothing can point to it afterwards.
+	 *
+	 * \param _pwWidget The widget.
+	 **/
+	void CMultiSplitter::PurgeWidget( const CWidget * _pwWidget ) {
+		if ( !_pwWidget ) { return; }
+		for ( auto & mgGroup : m_vGroups ) {
+			for ( size_t I = mgGroup.vMembers.size(); I--; ) {
+				if ( mgGroup.vMembers[I] == _pwWidget ) { mgGroup.vMembers.erase( mgGroup.vMembers.begin() + I ); }
+			}
+		}
+		bool bChanged = false;
+		if ( m_meRoot.bContainsWidget ) {
+			if ( m_meRoot.u.pqWidget == _pwWidget ) {
+				m_meRoot.bContainsWidget = FALSE;
+				m_meRoot.u.pqWidget = nullptr;
+				bChanged = true;
+			}
+		}
+		else if ( m_meRoot.u.pmlLayer ) {
+			bChanged = PurgeWidget( _pwWidget, (*m_meRoot.u.pmlLayer) );
+		}
+		if ( !bChanged ) { return; }
+		NormalizeTree( m_meRoot, m_vLayers );
+		PruneLayers( m_meRoot, m_vLayers );
+		if ( !m_bDestroying && !(Parent() && Parent()->InDestructor()) ) {
+			CalcRects();
+			ForceSizeUpdate();
+		}
+	}
+
+	/**
+	 * Removes every rectangle that holds a widget from a layer and the layers under it.
+	 *
+	 * \param _pwWidget The widget.
+	 * \param _mlLayer The layer.
+	 * \return Returns true if any rectangle was removed.
+	 **/
+	bool CMultiSplitter::PurgeWidget( const CWidget * _pwWidget, LSW_MS_LAYER &_mlLayer ) {
+		bool bRet = false;
+		for ( size_t I = _mlLayer.vRects.size(); I--; ) {
+			LSW_MS_RECT & mrRect = _mlLayer.vRects[I];
+			if ( mrRect.bContainsWidget ) {
+				if ( mrRect.u.pqWidget == _pwWidget ) {
+					_mlLayer.vRects.erase( _mlLayer.vRects.begin() + I );
+					bRet = true;
+				}
+			}
+			else if ( mrRect.u.pmlLayer ) {
+				bRet = PurgeWidget( _pwWidget, (*mrRect.u.pmlLayer) ) || bRet;
+			}
+		}
+		return bRet;
 	}
 
 	// Adds a layer under a given rectangle.
@@ -409,9 +468,11 @@ namespace lsw {
 			}
 			else if ( !_mlSearchLayer.vRects[I].bContainsWidget && _mlSearchLayer.vRects[I].u.pmlLayer ) {
 				GetDetachmentInfo( _wId, _mdDetach, (*_mlSearchLayer.vRects[I].u.pmlLayer) );
-				if ( _mdDetach.pmlLayer && !_mdDetach.pmlParentLayer ) {
-					_mdDetach.pmlParentLayer = &_mlSearchLayer;
-					_mdDetach.sParentIndex = I;
+				if ( _mdDetach.pmlLayer ) {
+					if ( !_mdDetach.pmlParentLayer ) {
+						_mdDetach.pmlParentLayer = &_mlSearchLayer;
+						_mdDetach.sParentIndex = I;
+					}
 					return;
 				}
 			}
