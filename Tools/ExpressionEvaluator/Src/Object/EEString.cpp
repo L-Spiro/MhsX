@@ -1,6 +1,8 @@
 #include "EEString.h"
 #include "EEStringBaseApi.h"
 
+#include <cstring>
+
 
 namespace ee {
 

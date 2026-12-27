@@ -86,7 +86,9 @@ inline void 		SinCosF( float _fAngle, float * _pfSin, float * _pfCos ) {
  * \param _pdCos Receives cos(_dRadians). Must be non-null.
  */
 inline void 		SinCos( double _dRadians, double * _pdSin, double * _pdCos ) {
-#if defined( __APPLE__ ) || defined( __GNUC__ ) || defined( __clang__ )
+#if defined( __linux__ )
+	::sincos( _dRadians, _pdSin, _pdCos );
+#elif defined( __APPLE__ ) || defined( __GNUC__ ) || defined( __clang__ )
 	::__sincos( _dRadians, _pdSin, _pdCos );
 #else
 	(*_pdSin) = std::sin( _dRadians );
@@ -105,7 +107,9 @@ inline void 		SinCos( double _dRadians, double * _pdSin, double * _pdCos ) {
  * \param _pfCos Receives cos(_fAngle). Must be non-null.
  */
 inline void 		SinCosF( float _fAngle, float * _pfSin, float * _pfCos ) {
-#if defined( __APPLE__ ) || defined( __GNUC__ ) || defined( __clang__ )
+#if defined( __linux__ )
+	::sincosf( _fAngle, _pfSin, _pfCos );
+#elif defined( __APPLE__ ) || defined( __GNUC__ ) || defined( __clang__ )
 	::__sincosf( _fAngle, _pfSin, _pfCos );
 #else
 	(*_pfSin) = std::sin( _fAngle );

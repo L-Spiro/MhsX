@@ -412,6 +412,12 @@ namespace lsw {
 
 	// Calculate rectangles.
 	void CMultiSplitter::CalcRects( LSW_MS_LAYER &_mlLayer, const LSW_RECT &_rRect ) {
+		for ( size_t I = 0; I < _mlLayer.vRects.size(); ++I ) {
+			if ( ContainsFixedWidget( _mlLayer.vRects[I] ) ) {
+				CalcRectsAroundFixed( _mlLayer, _rRect, I );
+				return;
+			}
+		}
 		LSW_RECT rCopy = _rRect;
 		_mlLayer.rRect = rCopy;
 		// Sort the rectangles.
@@ -452,6 +458,68 @@ namespace lsw {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Calculates the rectangles of a layer that holds the fixed (non-dockable) widget.  The rectangle holding it takes whatever space is
+	 *	left, so that the rectangles before it stay the same distance from the near edge and the rectangles after it stay the same
+	 *	distance from the far edge when the splitter is resized.
+	 *
+	 * \param _mlLayer The layer.
+	 * \param _rRect The bounds of the layer.
+	 * \param _sFixed The index of the rectangle that holds the fixed widget.
+	 **/
+	void CMultiSplitter::CalcRectsAroundFixed( LSW_MS_LAYER &_mlLayer, const LSW_RECT &_rRect, size_t _sFixed ) {
+		_mlLayer.rRect = _rRect;
+		const bool bVer = _mlLayer.stSplitType == LSW_ST_VER;
+		const LONG lNear = bVer ? _rRect.left : _rRect.top;
+		LONG lLo = lNear;
+		LONG lHi = bVer ? _rRect.right : _rRect.bottom;
+		auto fPlace = [&]( size_t _sIdx, LONG _lStart, LONG _lEnd ) {
+			LSW_MS_RECT & mrThis = _mlLayer.vRects[_sIdx];
+			mrThis.rRect = _rRect;
+			if ( bVer ) {
+				mrThis.rRect.left = _lStart;
+				mrThis.rRect.right = _lEnd;
+			}
+			else {
+				mrThis.rRect.top = _lStart;
+				mrThis.rRect.bottom = _lEnd;
+			}
+			if ( !mrThis.bContainsWidget && mrThis.u.pmlLayer ) {
+				CalcRects( (*mrThis.u.pmlLayer), mrThis.rRect );
+			}
+		};
+		for ( size_t I = _mlLayer.vRects.size(); I-- > _sFixed + 1; ) {
+			const LONG lMin = static_cast<LONG>(lNear + m_iBarWidth * LONG( I ));
+			LONG lStart = std::max( lMin, static_cast<LONG>(lHi - std::max( _mlLayer.vRects[I].iDist, 0 )) );
+			lStart = std::min( lStart, lHi );
+			fPlace( I, lStart, lHi );
+			lHi = lStart - m_iBarWidth;
+		}
+		for ( size_t I = 0; I < _sFixed; ++I ) {
+			const LONG lMax = static_cast<LONG>(lHi - m_iBarWidth * LONG( _sFixed - I ));
+			LONG lEnd = std::min( lMax, static_cast<LONG>(lLo + std::max( _mlLayer.vRects[I].iDist, 0 )) );
+			lEnd = std::max( lEnd, lLo );
+			fPlace( I, lLo, lEnd );
+			lLo = lEnd + m_iBarWidth;
+		}
+		fPlace( _sFixed, lLo, std::max( lLo, lHi ) );
+	}
+
+	/**
+	 * Determines whether a rectangle holds, directly or in its layers, a widget that is not dockable (the main content of the window).
+	 *
+	 * \param _mrRect The rectangle.
+	 * \return Returns true if the rectangle holds a widget that is not dockable.
+	 **/
+	bool CMultiSplitter::ContainsFixedWidget( const LSW_MS_RECT &_mrRect ) {
+		if ( _mrRect.bContainsWidget ) { return _mrRect.u.pqWidget && !_mrRect.u.pqWidget->IsDockable(); }
+		if ( !_mrRect.u.pmlLayer ) { return false; }
+		for ( const auto & mrChild : _mrRect.u.pmlLayer->vRects ) {
+			if ( ContainsFixedWidget( mrChild ) ) { return true; }
+		}
+		return false;
 	}
 
 	// Calculates a single rectangle.

@@ -298,6 +298,25 @@ namespace lsw {
 		// Calculates a single rectangle.
 		LSW_RECT							CalcRect( LSW_MS_RECT &_mrRect, const LSW_RECT &_rRect, LSW_SPLIT_TYPE _stType, size_t _stTotalRectsInLayer, size_t _stRectIndexInLayer );
 
+		/**
+		 * Calculates the rectangles of a layer that holds the fixed (non-dockable) widget.  The rectangle holding it takes whatever space is
+		 *	left, so that the rectangles before it stay the same distance from the near edge and the rectangles after it stay the same
+		 *	distance from the far edge when the splitter is resized.
+		 *
+		 * \param _mlLayer The layer.
+		 * \param _rRect The bounds of the layer.
+		 * \param _sFixed The index of the rectangle that holds the fixed widget.
+		 **/
+		void								CalcRectsAroundFixed( LSW_MS_LAYER &_mlLayer, const LSW_RECT &_rRect, size_t _sFixed );
+
+		/**
+		 * Determines whether a rectangle holds, directly or in its layers, a widget that is not dockable (the main content of the window).
+		 *
+		 * \param _mrRect The rectangle.
+		 * \return Returns true if the rectangle holds a widget that is not dockable.
+		 **/
+		static bool							ContainsFixedWidget( const LSW_MS_RECT &_mrRect );
+
 		// Does the given attachment type work with the split type of a layer?
 		bool								SplitTypeMatchesLayerDirection( LSW_ATTACH_TYPE _atType, LSW_MS_LAYER * _plLayer );
 

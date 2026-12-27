@@ -45,6 +45,7 @@
 #if defined( _MSC_VER )
 	#include <corecrt_math_defines.h>
 #endif
+#include <climits>
 #include <cmath>
 #include <cstdio>
 #include <ctime>

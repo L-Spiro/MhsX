@@ -565,7 +565,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 379,
+                        "Dist" : 415,
                         "Far" : false,
                         "Widgets" : [
                             2000
@@ -574,7 +574,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 421,
+                        "Dist" : 385,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -638,10 +638,10 @@
             "ChecksumMode" : 1
         },
         "HexEditor" : {
-            "Left" : 232,
-            "Top" : 67,
-            "Right" : 1708,
-            "Bottom" : 1066,
+            "Left" : 57,
+            "Top" : 17,
+            "Right" : 1824,
+            "Bottom" : 1016,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
@@ -660,7 +660,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 1130,
+                        "Dist" : 1077,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -677,7 +677,7 @@
                     },
                     {
                         "Layer" : false,
-                        "Dist" : 299,
+                        "Dist" : 352,
                         "Far" : false,
                         "Widgets" : [
                             3000,

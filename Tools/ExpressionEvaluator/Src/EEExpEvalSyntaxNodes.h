@@ -305,9 +305,9 @@ namespace ee {
 	 */
 	typedef unsigned long (__cdecl * Intrins1_Unsigned32_Unsigned32)( unsigned long );							// Because of ::_byteswap_ulong().
 
-#elif defined( __APPLE__ )
+#else
 	/**
-	 * \brief Function pointer type for single-parameter 32-bit unsigned intrinsics on Apple platforms.
+	 * \brief Function pointer type for single-parameter 32-bit unsigned intrinsics on Apple platforms and Linux.
 	 *
 	 * \param Value Input value.
 	 * \return Returns the transformed 32-bit value.

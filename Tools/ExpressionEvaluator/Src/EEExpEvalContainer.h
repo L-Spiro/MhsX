@@ -1108,6 +1108,33 @@ namespace ee {
 		 */
 		void								CreateNumber( double _dVal, YYSTYPE::EE_NODE_DATA &_ndNode );
 
+#ifdef __linux__
+		/**
+		 * \brief Creates a numeric constant from a \c long \c long value (int64_t is \c long on Linux).
+		 *
+		 * \param _llVal The value to store.
+		 * \param _ndNode Receives the resulting node data.
+		 */
+		void								CreateNumber( long long _llVal, YYSTYPE::EE_NODE_DATA &_ndNode ) { CreateNumber( static_cast<int64_t>(_llVal), _ndNode ); }
+
+		/**
+		 * \brief Creates a numeric constant from an \c unsigned \c long \c long value (uint64_t is \c unsigned \c long on Linux).
+		 *
+		 * \param _ullVal The value to store.
+		 * \param _ndNode Receives the resulting node data.
+		 */
+		void								CreateNumber( unsigned long long _ullVal, YYSTYPE::EE_NODE_DATA &_ndNode ) { CreateNumber( static_cast<uint64_t>(_ullVal), _ndNode ); }
+
+		/**
+		 * \brief Creates a numeric constant from a \c long \c double value.
+		 *
+		 * \param _dVal The value to store.
+		 * \param _ndNode Receives the resulting node data.
+		 */
+		void								CreateNumber( long double _dVal, YYSTYPE::EE_NODE_DATA &_ndNode ) { CreateNumber( static_cast<double>(_dVal), _ndNode ); }
+#endif	// #ifdef __linux__
+
+#ifndef __linux__
 		/**
 		 * \brief Creates a numeric constant from a \c long value.
 		 *
@@ -1115,6 +1142,7 @@ namespace ee {
 		 * \param _ndNode Receives the resulting node data.
 		 */
 		void								CreateNumber( long _lVal, YYSTYPE::EE_NODE_DATA &_ndNode );
+#endif	// #ifndef __linux__
 		
 #ifdef __APPLE__
 		/**

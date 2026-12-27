@@ -15,6 +15,7 @@
 #include "EEPreProc.h"
 #include "EEPreProcLexer.h"
 #include <algorithm>
+#include <memory>
 #include <sstream>
 
 
@@ -348,7 +349,7 @@ namespace ee {
 					return EvalNode( ndData.nueNodeDataEx.stNodeIndexEx, _i64Return, _mMacros );
 				}
 				else {
-					return EvalNode( ndData.nueNodeDataEx.stNodeIndexEx, _i64Return, _mMacros );
+					return EvalNode( ndData.nuoOp.stNodeIndex3, _i64Return, _mMacros );
 				}
 			}
 			case EE_PPN_DEFINED : {
