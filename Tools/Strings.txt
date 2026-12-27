@@ -10780,3 +10780,4 @@
 "The emulator does not give this region’s range.  Enter the first and last addresses to show."
 "The export table of the process’s executable could not be read."
 "Emulation View off: searches and views now use the process’s own memory."
+"The memory layout has changed since these results were found (emulation mode was turned on or off, or the emulator’s memory regions changed).  Start a new search."

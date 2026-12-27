@@ -29,10 +29,19 @@ namespace mx {
 					if ( psrbResults ) {
 						psrbResults->Lock();
 						if ( psrbResults->GetResultFast( _plvdiInfo->item.iItem, ui64Address, pui8Data ) ) {
+							CSearcher::MX_RESULT_LOCATION rlLoc;
+							m_pmmwMhsWindow->MemHack()->Searcher().LocateResult( psrbResults, uint64_t( _plvdiInfo->item.iItem ), ui64Address, rlLoc );
+							CProcess * ppSpace = m_pmmwMhsWindow->MemHack()->Searcher().Space();
 							if ( _plvdiInfo->item.iSubItem == 0 ) {
 								auto iTexLen = _plvdiInfo->item.cchTextMax;
 								// Address.
-								if ( m_pmmwMhsWindow->MemHack()->Process().Is32Bit() ) {
+								if ( rlLoc.ui32Region != CSearchResultBase::MX_NO_REGION ) {
+									std::wstring wsTmp;
+									CUtilities::PrintRegionAddress( rlLoc.ui32Region, rlLoc.ui64RegionAddress, wsTmp );
+									::wcsncpy_s( _plvdiInfo->item.pszText, size_t( iTexLen ), wsTmp.c_str(), _TRUNCATE );
+									iTexLen -= int( std::min<size_t>( wsTmp.size(), size_t( iTexLen ) ) );
+								}
+								else if ( m_pmmwMhsWindow->MemHack()->Process().Is32Bit() ) {
 									auto iPrinted = std::swprintf( _plvdiInfo->item.pszText, iTexLen, L"%.8I64X", ui64Address );
 									iTexLen -= iPrinted;
 								}
@@ -87,7 +96,12 @@ namespace mx {
 										break;
 									}
 									case CUtilities::MX_ST_STRING_SEARCH : {
-										GetStringSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, ui64Address, pui8Data );
+										if ( !rlLoc.bLive ) {
+											::wcsncpy_s( _plvdiInfo->item.pszText, size_t( _plvdiInfo->item.cchTextMax ), _DEC_WS_968230B3_N_A.c_str(), _TRUNCATE );
+										}
+										else {
+											GetStringSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, rlLoc.ui64Address, pui8Data );
+										}
 										break;
 									}
 									case CUtilities::MX_ST_EXP_SEARCH : {
@@ -97,8 +111,13 @@ namespace mx {
 											pui8Data );
 										}
 										else if ( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().ui32ExpSearchSize == 0 ) {
-											GetExpressionSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax,
-											ui64Address, pui8Data );
+											if ( !rlLoc.bLive ) {
+												::wcsncpy_s( _plvdiInfo->item.pszText, size_t( _plvdiInfo->item.cchTextMax ), _DEC_WS_968230B3_N_A.c_str(), _TRUNCATE );
+											}
+											else {
+												GetExpressionSearchValue( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax,
+												rlLoc.ui64Address, pui8Data );
+											}
 										}
 										else {
 											GetExpressionSearchValueFixed( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax,
@@ -124,7 +143,7 @@ namespace mx {
 										const CUtilities::MX_DATA_TYPES dtType = m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.dtType;
 										const size_t sSize = (dtType == CUtilities::MX_DT_UINT32) ? sizeof( uint32_t ) : sizeof( uint64_t );
 										size_t sOffset = 0;
-										if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Address,
+										if ( !rlLoc.bLive || !ppSpace->ReadProcessMemory_PreProcessed( rlLoc.ui64Address,
 											ui8CurVal, sSize, sOffset, CUtilities::MX_BS_NONE ) || sOffset + sSize > sizeof( ui8CurVal ) ) {
 											if ( _plvdiInfo->item.cchTextMax > 0 ) {
 												_plvdiInfo->item.pszText[0] = L'-';
@@ -141,7 +160,7 @@ namespace mx {
 										uint8_t ui8CurVal[64];
 										DWORD dwSize = CUtilities::DataTypeSize( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.dtType );
 										size_t sOffset;
-										if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Address,
+										if ( !rlLoc.bLive || !ppSpace->ReadProcessMemory_PreProcessed( rlLoc.ui64Address,
 											ui8CurVal, size_t( dwSize ), sOffset, m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().bsByteSwapping ) ) {
 											std::swprintf( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, L"%s", L"N/A" );
 										}
@@ -158,7 +177,7 @@ namespace mx {
 											uint8_t ui8CurVal[64];
 											DWORD dwSize = CUtilities::DataTypeSize( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().dtLVal.dtType );
 											size_t sOffset;
-											if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Address,
+											if ( !rlLoc.bLive || !ppSpace->ReadProcessMemory_PreProcessed( rlLoc.ui64Address,
 												ui8CurVal, size_t( dwSize ), sOffset, m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().bsByteSwapping ) ) {
 												std::swprintf( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, L"%s", L"N/A" );
 											}
@@ -172,13 +191,13 @@ namespace mx {
 											std::vector<uint8_t> vData;
 
 											size_t sOffset;
-											if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Address,
+											if ( !rlLoc.bLive || !ppSpace->ReadProcessMemory_PreProcessed( rlLoc.ui64Address,
 												vData, size_t( m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().ui32ExpSearchSize ), sOffset, m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().bsByteSwapping ) ) {
 												std::swprintf( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax, L"%s", L"N/A" );
 											}
 											else {
 												GetExpressionSearchValueFixed( _plvdiInfo->item.pszText, _plvdiInfo->item.cchTextMax,
-													ui64Address,
+													rlLoc.ui64Address,
 													&vData[sOffset] );
 											}
 										}
@@ -343,7 +362,7 @@ namespace mx {
 		std::vector<uint8_t> vData;
 
 		size_t sOffset;
-		if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( _uiAddress,
+		if ( !m_pmmwMhsWindow->MemHack()->Searcher().Space()->ReadProcessMemory_PreProcessed( _uiAddress,
 			vData, size_t( arRef.uiSize ), sOffset, m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().bsByteSwapping ) ) {
 			std::swprintf( _pwStr, _iMaxLen, L"%s", L"N/A" );
 			return false;
@@ -550,7 +569,7 @@ namespace mx {
 		std::vector<uint8_t> vData;
 
 		size_t sOffset;
-		if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( _uiAddress,
+		if ( !m_pmmwMhsWindow->MemHack()->Searcher().Space()->ReadProcessMemory_PreProcessed( _uiAddress,
 			vData, size_t( uiSize ), sOffset, m_pmmwMhsWindow->MemHack()->Searcher().LastSearchParms().bsByteSwapping ) ) {
 			std::swprintf( _pwStr, _iMaxLen, L"%s", L"N/A" );
 			return false;

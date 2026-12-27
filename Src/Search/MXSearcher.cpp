@@ -97,8 +97,17 @@ namespace mx {
 			if ( _spParms.bPtrStaticOnly ) { dwRegions = MEM_IMAGE; }
 		}
 
+		MX_SPACE_SCOPE ssScope( this );
 		CAddressChunkList aclChunks;
-		if ( !GenerateChunks( aclChunks, dwRegions, _spParms.ui64MaxChunkLen, spParmsCopy.ui64AddressFrom, spParmsCopy.ui64AddressTo ) ) {
+		std::vector<CProcess::MX_ADDRESS_RANGE> vRanges;
+		if ( m_ppOwner->SearchSpaceRanges( spParmsCopy.ui64AddressFrom, spParmsCopy.ui64AddressTo, vRanges ) ) {
+			for ( const auto & arRange : vRanges ) {
+				if ( !GenerateChunks( aclChunks, dwRegions, _spParms.ui64MaxChunkLen, arRange.ui64Start, arRange.ui64Start + arRange.ui64Size ) ) {
+					return false;
+				}
+			}
+		}
+		else if ( !GenerateChunks( aclChunks, dwRegions, _spParms.ui64MaxChunkLen, spParmsCopy.ui64AddressFrom, spParmsCopy.ui64AddressTo ) ) {
 			return false;
 		}
 
@@ -373,6 +382,7 @@ namespace mx {
 		if ( bRet ) {
 			// Keep the new search results only if there are more than 0 returns.
 			m_psrbCurTmpSearchResults->Finalize();
+			AssignRegions( m_psrbCurTmpSearchResults );
 			if ( _pui64TotalFound ) {
 				(*_pui64TotalFound) = m_psrbCurTmpSearchResults->TotalResults();
 			}
@@ -413,6 +423,8 @@ namespace mx {
 		uint64_t ui64SearchTimeStart = CUtilities::CurTimeInMicros();
 
 		MX_SUBSEARCH_PARMS spParmsCopy = _spParms;
+		MX_SPACE_SCOPE ssScope( this );
+		if ( !ResultsMatchSpace() ) { return false; }
 
 		const size_t sPrevRecord = CurrentSearchRecord();
 		const size_t sBaseRecord = sPrevRecord;
@@ -597,6 +609,7 @@ namespace mx {
 		bool bKept = false;
 		if ( bRet && m_psrbCurTmpSearchResults ) {
 			m_psrbCurTmpSearchResults->Finalize();
+			AssignRegions( m_psrbCurTmpSearchResults );
 			if ( _pui64TotalFound ) {
 				(*_pui64TotalFound) = m_psrbCurTmpSearchResults->TotalResults();
 			}
@@ -866,7 +879,7 @@ namespace mx {
 		m_lFlushResult = 0;
 		m_lFlushHurry = 0;
 		m_i64FlushWritten = 0;
-		m_i64FlushTotal = static_cast<LONG64>(std::min<uint64_t>( m_psrbFlushSource->SaveSize(), INT64_MAX ));
+		m_i64FlushTotal = static_cast<LONG64>(std::min<uint64_t>( m_psrbFlushSource->SaveSize() + m_psrbFlushSource->RegionsSaveSize(), INT64_MAX ));
 		DWORD dwId = 0;
 		m_hFlushThread = ::CreateThread( NULL, 0, FlushThreadProc, this, CREATE_SUSPENDED, &dwId );
 		if ( !m_hFlushThread ) {
@@ -892,7 +905,7 @@ namespace mx {
 #pragma pack( pop )
 
 	/** The version of search-results backup files. */
-	static constexpr uint32_t				MX_BACKUP_FILE_VERSION = 2;
+	static constexpr uint32_t				MX_BACKUP_FILE_VERSION = 3;
 
 	/**
 	 * The backup thread: writes the results to the backup file of a record.
@@ -916,6 +929,7 @@ namespace mx {
 					bOk = bfhHeader.ui32Type != CSearchResultBase::MX_RT_NONE &&
 						srsStream.WriteValue( bfhHeader ) &&
 						psThis->m_psrbFlushSource->SaveToFile( srsStream ) &&
+						psThis->m_psrbFlushSource->SaveRegions( srsStream ) &&
 						srsStream.Finish();
 					srsStream.Close();
 				}
@@ -1007,6 +1021,7 @@ namespace mx {
 				default : { return false; }
 			}
 			if ( !psrbLoaded->LoadFromFile( srsStream ) || psrbLoaded->TotalResults() != srRecord.ui64Total ) { return false; }
+			if ( !psrbLoaded->LoadRegions( srsStream ) ) { return false; }
 			_psrbLoaded = std::move( psrbLoaded );
 			return true;
 		}
@@ -1109,7 +1124,7 @@ namespace mx {
 
 		try {
 			std::unique_ptr<CSearchResultBase> psrbCompare;
-			if ( !ReadSearchRecordFile( _sCompare, psrbCompare ) || !psrbCompare->StoresValues() ) {
+			if ( !ReadSearchRecordFile( _sCompare, psrbCompare ) || !psrbCompare->StoresValues() || psrbCompare->SpaceKey() != m_ppOwner->SearchSpaceKey() ) {
 				Restore();
 				return false;
 			}
@@ -1129,6 +1144,10 @@ namespace mx {
 				}
 			}
 			psrbMerged->Finalize();
+			{
+				MX_SPACE_SCOPE ssScope( this );
+				AssignRegions( psrbMerged.get() );
+			}
 			psrbCompare.reset();
 			std::vector<uint64_t>().swap( vAddresses );
 
@@ -1144,6 +1163,95 @@ namespace mx {
 			Restore();
 			return false;
 		}
+	}
+
+	/**
+	 * Determines whether the current results were made in the current layout of the search space, so that they can be searched again.
+	 *
+	 * \return Returns true if the results can be searched again.
+	 **/
+	bool CSearcher::ResultsMatchSpace() const {
+		LSW_ENT_CRIT( m_csCrit );
+		return m_psrbSearchResults && m_ppOwner && m_psrbSearchResults->SpaceKey() == m_ppOwner->SearchSpaceKey();
+	}
+
+	/**
+	 * Finds where a result is now: its region and address in the region (in emulation mode), and its address in the current layout
+	 *	of Space().  Results made under another layout are found by their regions.
+	 *
+	 * \param _psrbResults The results.
+	 * \param _ui64Index The index of the result.
+	 * \param _ui64Address The address of the result as stored.
+	 * \param _rlLocation Receives the location.
+	 * \return Returns true if the result can be read now (_rlLocation.bLive).
+	 **/
+	bool CSearcher::LocateResult( const CSearchResultBase * _psrbResults, uint64_t _ui64Index, uint64_t _ui64Address, MX_RESULT_LOCATION &_rlLocation ) const {
+		_rlLocation = MX_RESULT_LOCATION();
+		_rlLocation.ui64Address = _ui64Address;
+		_rlLocation.ui64RegionAddress = _ui64Address;
+		if ( !_psrbResults || !m_ppOwner ) { return false; }
+		const uint64_t ui64Key = m_ppOwner->SearchSpaceKey();
+		if ( !_psrbResults->HasRegions() ) {
+			_rlLocation.bLive = _psrbResults->SpaceKey() == ui64Key;
+			return _rlLocation.bLive;
+		}
+		_psrbResults->RegionOf( _ui64Index, _ui64Address, _rlLocation.ui32Region, _rlLocation.ui64RegionAddress );
+		if ( _psrbResults->SpaceKey() == ui64Key ) {
+			_rlLocation.bLive = true;
+			return true;
+		}
+		if ( _rlLocation.ui32Region != CSearchResultBase::MX_NO_REGION &&
+			m_ppOwner->SearchSpaceAddressOf( _rlLocation.ui32Region, _rlLocation.ui64RegionAddress, _rlLocation.ui64Address ) ) {
+			_rlLocation.bLive = true;
+		}
+		return _rlLocation.bLive;
+	}
+
+	/**
+	 * Gives results their regions (in emulation mode): for each run of results in the same region, the region and how to get their
+	 *	addresses in it.  Call during a search, while m_ppProcess is the search space.
+	 *
+	 * \param _psrbResults The finalized results.
+	 **/
+	void CSearcher::AssignRegions( CSearchResultBase * _psrbResults ) const {
+		if ( !_psrbResults ) { return; }
+		const uint64_t ui64Key = m_ppProcess->SearchSpaceKey();
+		std::vector<CSearchResultBase::MX_REGION_RUN> vRuns;
+		const uint64_t ui64Total = _psrbResults->TotalResults();
+		if ( ui64Key && ui64Total && ui64Total <= SIZE_MAX ) {
+			_psrbResults->Lock();
+			try {
+				size_t stSearchIdx = 0;
+				uint64_t ui64Accum = 0;
+				CProcess::MX_SPACE_SEGMENT ssSeg;
+				bool bSeg = false;
+				for ( uint64_t I = 0; I < ui64Total; ++I ) {
+					uint64_t ui64Addr = 0;
+					if ( !_psrbResults->GetResultFast_Locked( static_cast<size_t>(I), ui64Addr, stSearchIdx, ui64Accum ) ) {
+						vRuns.clear();
+						break;
+					}
+					if ( !bSeg || ui64Addr - ssSeg.ui64Offset >= ssSeg.ui64Size ) {
+						bSeg = m_ppProcess->SearchSpaceSegment( ui64Addr, ssSeg );
+					}
+					const uint32_t ui32Region = bSeg ? ssSeg.ui32Region : CSearchResultBase::MX_NO_REGION;
+					const uint64_t ui64Base = bSeg ? (ssSeg.ui64Offset - ssSeg.ui64First) : 0;
+					if ( !vRuns.empty() && vRuns.back().ui32Region == ui32Region && vRuns.back().ui64Base == ui64Base ) {
+						++vRuns.back().ui64Count;
+					}
+					else {
+						CSearchResultBase::MX_REGION_RUN rrRun;
+						rrRun.ui64Count = 1;
+						rrRun.ui64Base = ui64Base;
+						rrRun.ui32Region = ui32Region;
+						vRuns.push_back( rrRun );
+					}
+				}
+			}
+			catch ( ... ) { vRuns.clear(); }
+			_psrbResults->Unlock();
+		}
+		_psrbResults->SetRegionRuns( vRuns, ui64Key );
 	}
 
 	// Divides the results into treadable parts.

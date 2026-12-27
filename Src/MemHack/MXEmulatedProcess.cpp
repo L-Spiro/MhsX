@@ -54,7 +54,8 @@ namespace mx {
 
 	}	// namespace
 
-	CEmulatedProcess::CEmulatedProcess() {
+	CEmulatedProcess::CEmulatedProcess() :
+		m_upSearchSpace( std::make_unique<CEmulatedSearchSpace>( this ) ) {
 	}
 	CEmulatedProcess::~CEmulatedProcess() {
 		LSW_ENT_CRIT( m_csCrit );
@@ -106,12 +107,40 @@ namespace mx {
 	 **/
 	bool CEmulatedProcess::ReadProcessMemory( uint64_t _ui64BaseAddress, LPVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesRead ) const {
 		if ( !IsEmulated() ) { return CProcess::ReadProcessMemory( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesRead ); }
+		return ReadSegments( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesRead, false );
+	}
+
+	/**
+	 * Writes memory.  The entire area must be writable or the operation fails.
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer The bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written from the start.
+	 * \return Returns true if every byte was written.
+	 **/
+	bool CEmulatedProcess::WriteProcessMemory( uint64_t _ui64BaseAddress, LPCVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesWritten ) {
+		if ( !IsEmulated() ) { return CProcess::WriteProcessMemory( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesWritten ); }
+		return WriteSegments( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesWritten, false );
+	}
+
+	/**
+	 * Reads memory of the address space or of SearchSpace().
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer Receives the bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesRead If not nullptr, receives the number of bytes read from the start.
+	 * \param _bSearch True to read SearchSpace().
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CEmulatedProcess::ReadSegments( uint64_t _ui64BaseAddress, LPVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesRead, bool _bSearch ) const {
 		if ( _lpNumberOfBytesRead ) { (*_lpNumberOfBytesRead) = 0; }
 		if ( !_nSize ) { return true; }
 		if ( !_lpBuffer ) { return false; }
 		try {
 			std::vector<MX_SEGMENT> vSegs;
-			std::shared_ptr<CEmulatorSession> spSession = SegmentsIn( _ui64BaseAddress, _nSize, vSegs );
+			std::shared_ptr<CEmulatorSession> spSession = SegmentsIn( _ui64BaseAddress, _nSize, vSegs, _bSearch );
 			if ( !spSession ) { return false; }
 			uint8_t * pui8Dst = static_cast<uint8_t *>(_lpBuffer);
 			uint64_t ui64Cur = _ui64BaseAddress;
@@ -136,22 +165,22 @@ namespace mx {
 	}
 
 	/**
-	 * Writes memory.  The entire area must be writable or the operation fails.
+	 * Writes memory of the address space or of SearchSpace().
 	 *
 	 * \param _ui64BaseAddress The address of the first byte.
 	 * \param _lpBuffer The bytes.
 	 * \param _nSize The number of bytes.
 	 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written from the start.
+	 * \param _bSearch True to write SearchSpace().
 	 * \return Returns true if every byte was written.
 	 **/
-	bool CEmulatedProcess::WriteProcessMemory( uint64_t _ui64BaseAddress, LPCVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesWritten ) {
-		if ( !IsEmulated() ) { return CProcess::WriteProcessMemory( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesWritten ); }
+	bool CEmulatedProcess::WriteSegments( uint64_t _ui64BaseAddress, LPCVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesWritten, bool _bSearch ) {
 		if ( _lpNumberOfBytesWritten ) { (*_lpNumberOfBytesWritten) = 0; }
 		if ( !_nSize ) { return true; }
 		if ( !_lpBuffer ) { return false; }
 		try {
 			std::vector<MX_SEGMENT> vSegs;
-			std::shared_ptr<CEmulatorSession> spSession = SegmentsIn( _ui64BaseAddress, _nSize, vSegs );
+			std::shared_ptr<CEmulatorSession> spSession = SegmentsIn( _ui64BaseAddress, _nSize, vSegs, _bSearch );
 			if ( !spSession || !spSession->CanWrite() ) { return false; }
 			{
 				LSW_ENT_CRIT( m_csCrit );
@@ -239,12 +268,27 @@ namespace mx {
 	 **/
 	bool CEmulatedProcess::VirtualQueryEx( uint64_t _ui64Address, PMEMORY_BASIC_INFORMATION64 _lpBuffer ) const {
 		if ( !IsEmulated() ) { return CProcess::VirtualQueryEx( _ui64Address, _lpBuffer ); }
+		return QuerySegments( _ui64Address, _lpBuffer, false );
+	}
+
+	/**
+	 * Describes the memory at an address of the address space or of SearchSpace().
+	 *
+	 * \param _ui64Address The address.
+	 * \param _lpBuffer Receives the description.
+	 * \param _bSearch True to describe SearchSpace().
+	 * \return Returns false if the address is beyond the space.
+	 **/
+	bool CEmulatedProcess::QuerySegments( uint64_t _ui64Address, PMEMORY_BASIC_INFORMATION64 _lpBuffer, bool _bSearch ) const {
 		if ( !_lpBuffer ) { return false; }
 		LSW_ENT_CRIT( m_csCrit );
-		if ( _ui64Address >= m_ui64Size ) { return false; }
+		if ( !m_bEmulated ) { return false; }
+		const std::vector<MX_SEGMENT> & vSegments = _bSearch ? m_vSearchSegments : m_vSegments;
+		const uint64_t ui64Size = _bSearch ? m_ui64SearchSize : m_ui64Size;
+		if ( _ui64Address >= ui64Size ) { return false; }
 		std::memset( _lpBuffer, 0, sizeof( (*_lpBuffer) ) );
-		auto aIt = std::upper_bound( m_vSegments.begin(), m_vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
-		if ( aIt != m_vSegments.begin() ) {
+		auto aIt = std::upper_bound( vSegments.begin(), vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
+		if ( aIt != vSegments.begin() ) {
 			const MX_SEGMENT & sSeg = (*(aIt - 1));
 			if ( _ui64Address - sSeg.ui64Offset < sSeg.ui64Size ) {
 				(*_lpBuffer).BaseAddress = sSeg.ui64Offset;
@@ -257,8 +301,8 @@ namespace mx {
 				return true;
 			}
 		}
-		const uint64_t ui64Base = (aIt == m_vSegments.begin()) ? 0 : ((aIt - 1)->ui64Offset + (aIt - 1)->ui64Size);
-		const uint64_t ui64Next = (aIt == m_vSegments.end()) ? m_ui64Size : aIt->ui64Offset;
+		const uint64_t ui64Base = (aIt == vSegments.begin()) ? 0 : ((aIt - 1)->ui64Offset + (aIt - 1)->ui64Size);
+		const uint64_t ui64Next = (aIt == vSegments.end()) ? ui64Size : aIt->ui64Offset;
 		if ( ui64Next <= _ui64Address ) { return false; }
 		(*_lpBuffer).BaseAddress = ui64Base;
 		(*_lpBuffer).RegionSize = ui64Next - ui64Base;
@@ -815,6 +859,175 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the address space searches use: in emulation mode, every region the emulator shows, one after the other in region order,
+	 *	whichever region is active.
+	 *
+	 * \return Returns the search space in emulation mode, otherwise this object.
+	 **/
+	CProcess * CEmulatedProcess::SearchSpace() {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated || !m_upSearchSpace ) { return this; }
+		return m_upSearchSpace.get();
+	}
+
+	/**
+	 * Gets the address space searches use (see SearchSpace()).
+	 *
+	 * \return Returns the search space in emulation mode, otherwise this object.
+	 **/
+	const CProcess * CEmulatedProcess::SearchSpace() const {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated || !m_upSearchSpace ) { return this; }
+		return m_upSearchSpace.get();
+	}
+
+	/**
+	 * Gets a value that changes whenever the layout of SearchSpace() changes.
+	 *
+	 * \return Returns a nonzero value in emulation mode, otherwise 0.
+	 **/
+	uint64_t CEmulatedProcess::SearchSpaceKey() const {
+		LSW_ENT_CRIT( m_csCrit );
+		return m_bEmulated ? m_ui64SearchKey : 0;
+	}
+
+	/**
+	 * Finds the region that holds an address of SearchSpace().
+	 *
+	 * \param _ui64Address The address in SearchSpace().
+	 * \param _ssSegment Receives the region's place in SearchSpace().
+	 * \return Returns true if the address is in a region.
+	 **/
+	bool CEmulatedProcess::SearchSpaceSegment( uint64_t _ui64Address, MX_SPACE_SEGMENT &_ssSegment ) const {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated ) { return false; }
+		const size_t sSeg = FindSegment( _ui64Address, true );
+		if ( sSeg == SIZE_MAX ) { return false; }
+		const MX_SEGMENT & sThis = m_vSearchSegments[sSeg];
+		_ssSegment.ui32Region = sThis.ui32Region;
+		_ssSegment.ui64Offset = sThis.ui64Offset;
+		_ssSegment.ui64Size = sThis.ui64Size;
+		_ssSegment.ui64First = sThis.ui64First;
+		return true;
+	}
+
+	/**
+	 * Gets the address in SearchSpace() of an address of a region.
+	 *
+	 * \param _ui32Region The region.
+	 * \param _ui64RegionAddress The address in the region.
+	 * \param _ui64Address Receives the address in SearchSpace().
+	 * \return Returns true if the region is in SearchSpace() and holds the address.
+	 **/
+	bool CEmulatedProcess::SearchSpaceAddressOf( uint32_t _ui32Region, uint64_t _ui64RegionAddress, uint64_t &_ui64Address ) const {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated ) { return false; }
+		for ( const auto & sSeg : m_vSearchSegments ) {
+			if ( sSeg.ui32Region != _ui32Region ) { continue; }
+			if ( _ui64RegionAddress < sSeg.ui64First || _ui64RegionAddress - sSeg.ui64First >= sSeg.ui64Size ) { return false; }
+			_ui64Address = sSeg.ui64Offset + (_ui64RegionAddress - sSeg.ui64First);
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Gets the parts of SearchSpace() a new search covers: the addresses from _ui64From up to (not including) _ui64To of the active
+	 *	region, or of every region when every region is active.
+	 *
+	 * \param _ui64From The first region address.
+	 * \param _ui64To The region address after the last.
+	 * \param _vRanges Receives the ranges of SearchSpace(), in order.
+	 * \return Returns true in emulation mode.
+	 **/
+	bool CEmulatedProcess::SearchSpaceRanges( uint64_t _ui64From, uint64_t _ui64To, std::vector<MX_ADDRESS_RANGE> &_vRanges ) const {
+		_vRanges.clear();
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated ) { return false; }
+		try {
+			for ( const auto & sSeg : m_vSearchSegments ) {
+				if ( m_i32Region != MX_ALL_REGIONS && sSeg.ui32Region != uint32_t( m_i32Region ) ) { continue; }
+				const uint64_t ui64SegEnd = RangeEnd( sSeg.ui64First, sSeg.ui64Size );
+				const uint64_t ui64Lo = std::max( _ui64From, sSeg.ui64First );
+				const uint64_t ui64Hi = std::min( _ui64To, ui64SegEnd );
+				if ( ui64Hi <= ui64Lo ) { continue; }
+				MX_ADDRESS_RANGE arRange;
+				arRange.ui64Start = sSeg.ui64Offset + (ui64Lo - sSeg.ui64First);
+				arRange.ui64Size = ui64Hi - ui64Lo;
+				_vRanges.push_back( arRange );
+			}
+		}
+		catch ( ... ) {
+			_vRanges.clear();
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Gets the default range of a new search.  In emulation mode this is from the lowest first address to just past the highest last
+	 *	address of the active region, or of every region when every region is active.
+	 *
+	 * \param _ui64From Receives the first address.
+	 * \param _ui64To Receives the address after the last.
+	 **/
+	void CEmulatedProcess::DefaultSearchRange( uint64_t &_ui64From, uint64_t &_ui64To ) const {
+		LSW_ENT_CRIT( m_csCrit );
+		if ( !m_bEmulated ) {
+			CProcess::DefaultSearchRange( _ui64From, _ui64To );
+			return;
+		}
+		_ui64From = UINT64_MAX;
+		_ui64To = 0;
+		for ( const auto & sSeg : m_vSearchSegments ) {
+			if ( m_i32Region != MX_ALL_REGIONS && sSeg.ui32Region != uint32_t( m_i32Region ) ) { continue; }
+			_ui64From = std::min( _ui64From, sSeg.ui64First );
+			_ui64To = std::max( _ui64To, RangeEnd( sSeg.ui64First, sSeg.ui64Size ) );
+		}
+		if ( _ui64From > _ui64To ) {
+			_ui64From = 0;
+			_ui64To = 0;
+		}
+	}
+
+	/**
+	 * Reads memory of SearchSpace().  The entire area must be readable or the operation fails.
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer Receives the bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesRead If not nullptr, receives the number of bytes read from the start.
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CEmulatedProcess::ReadSearchSpace( uint64_t _ui64BaseAddress, LPVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesRead ) const {
+		return ReadSegments( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesRead, true );
+	}
+
+	/**
+	 * Writes memory of SearchSpace().  The entire area must be writable or the operation fails.
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer The bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written from the start.
+	 * \return Returns true if every byte was written.
+	 **/
+	bool CEmulatedProcess::WriteSearchSpace( uint64_t _ui64BaseAddress, LPCVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesWritten ) {
+		return WriteSegments( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesWritten, true );
+	}
+
+	/**
+	 * Describes the memory at an address of SearchSpace().
+	 *
+	 * \param _ui64Address The address.
+	 * \param _lpBuffer Receives the description.
+	 * \return Returns false if the address is beyond SearchSpace() or outside of emulation mode.
+	 **/
+	bool CEmulatedProcess::QuerySearchSpace( uint64_t _ui64Address, PMEMORY_BASIC_INFORMATION64 _lpBuffer ) const {
+		return QuerySegments( _ui64Address, _lpBuffer, true );
+	}
+
+	/**
 	 * Determines whether emulation mode should be turned back on but has not been yet: emulation mode was on when the previous process
 	 *	closed, and the process opened since (within MX_L_RETRY_MS) has not yet been found to be an emulator.  A process that was just
 	 *	started may not show its exports until it has finished loading.
@@ -866,6 +1079,9 @@ namespace mx {
 	void CEmulatedProcess::BuildLayout() {
 		m_vSegments.clear();
 		m_ui64Size = 0;
+		m_vSearchSegments.clear();
+		m_ui64SearchSize = 0;
+		m_ui64SearchKey = 0;
 		m_bCacheValid = false;
 		++m_ui64Layout;
 		if ( !m_spSession ) {
@@ -878,9 +1094,15 @@ namespace mx {
 			if ( m_i32Region != MX_ALL_REGIONS && (uint32_t( m_i32Region ) >= vRegions.size() || !vRegions[size_t( m_i32Region )].Viewable()) ) {
 				m_i32Region = MX_ALL_REGIONS;
 			}
+			uint64_t ui64Key = 0xCBF29CE484222325ULL;
+			auto Hash = [&ui64Key]( uint64_t _ui64Value ) {
+				for ( uint32_t J = 0; J < 8; ++J ) {
+					ui64Key ^= (_ui64Value >> (J * 8)) & 0xFF;
+					ui64Key *= 0x00000100000001B3ULL;
+				}
+			};
 			for ( uint32_t I = 0; I < uint32_t( vRegions.size() ); ++I ) {
 				const CEmulatorSession::MX_REGION & rRegion = vRegions[I];
-				if ( m_i32Region != MX_ALL_REGIONS && uint32_t( m_i32Region ) != I ) { continue; }
 				if ( !rRegion.Viewable() ) { continue; }
 				MX_SEGMENT sSeg;
 				sSeg.ui32Region = I;
@@ -888,26 +1110,43 @@ namespace mx {
 				sSeg.ui32Flags = rRegion.ui32Flags;
 				sSeg.bReadOnly = rRegion.DescribedReadOnly();
 				sSeg.swsName = rRegion.swsName;
-				if ( m_i32Region == MX_ALL_REGIONS ) {
-					const uint64_t ui64Start = (m_ui64Size + (MX_L_STACK_ALIGN - 1)) / MX_L_STACK_ALIGN * MX_L_STACK_ALIGN;
-					if ( ui64Start < m_ui64Size ) { break; }
-					const uint64_t ui64Size = std::min<uint64_t>( rRegion.Size(), MX_L_STACK_MAX_REGION );
-					if ( UINT64_MAX - ui64Start < ui64Size ) { break; }
-					sSeg.ui64Offset = ui64Start;
-					sSeg.ui64Size = ui64Size;
+
+				const uint64_t ui64Start = (m_ui64SearchSize + (MX_L_STACK_ALIGN - 1)) / MX_L_STACK_ALIGN * MX_L_STACK_ALIGN;
+				const uint64_t ui64StackSize = std::min<uint64_t>( rRegion.Size(), MX_L_STACK_MAX_REGION );
+				const bool bStacks = ui64Start >= m_ui64SearchSize && UINT64_MAX - ui64Start >= ui64StackSize;
+				if ( bStacks ) {
+					MX_SEGMENT sStacked = sSeg;
+					sStacked.ui64Offset = ui64Start;
+					sStacked.ui64Size = ui64StackSize;
+					m_ui64SearchSize = sStacked.ui64Offset + sStacked.ui64Size;
+					Hash( sStacked.ui32Region );
+					Hash( sStacked.ui64Offset );
+					Hash( sStacked.ui64Size );
+					Hash( sStacked.ui64First );
+					m_vSearchSegments.push_back( sStacked );
 				}
-				else {
+
+				if ( m_i32Region == MX_ALL_REGIONS ) {
+					if ( !bStacks ) { continue; }
+					m_vSegments.push_back( m_vSearchSegments.back() );
+					m_ui64Size = m_ui64SearchSize;
+				}
+				else if ( uint32_t( m_i32Region ) == I ) {
 					sSeg.ui64Offset = rRegion.ui64First;
 					sSeg.ui64Size = std::min<uint64_t>( rRegion.Size(), UINT64_MAX - rRegion.ui64First );
 					if ( !sSeg.ui64Size ) { continue; }
+					m_ui64Size = sSeg.ui64Offset + sSeg.ui64Size;
+					m_vSegments.push_back( sSeg );
 				}
-				m_ui64Size = sSeg.ui64Offset + sSeg.ui64Size;
-				m_vSegments.push_back( sSeg );
 			}
+			m_ui64SearchKey = ui64Key ? ui64Key : 1;
 		}
 		catch ( ... ) {
 			m_vSegments.clear();
 			m_ui64Size = 0;
+			m_vSearchSegments.clear();
+			m_ui64SearchSize = 0;
+			m_ui64SearchKey = 0;
 		}
 	}
 
@@ -953,6 +1192,9 @@ namespace mx {
 		m_bLastReadFailed = false;
 		m_vSegments.clear();
 		m_ui64Size = 0;
+		m_vSearchSegments.clear();
+		m_ui64SearchSize = 0;
+		m_ui64SearchKey = 0;
 		m_ui64SessionLayout = UINT64_MAX;
 		m_bCacheValid = false;
 		if ( bWas ) {
@@ -967,12 +1209,13 @@ namespace mx {
 	 * \param _ui64Address The address.
 	 * \return Returns the index of the segment, or SIZE_MAX if the address is not mapped.
 	 **/
-	size_t CEmulatedProcess::FindSegment( uint64_t _ui64Address ) const {
-		auto aIt = std::upper_bound( m_vSegments.begin(), m_vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
-		if ( aIt == m_vSegments.begin() ) { return SIZE_MAX; }
+	size_t CEmulatedProcess::FindSegment( uint64_t _ui64Address, bool _bSearch ) const {
+		const std::vector<MX_SEGMENT> & vSegments = _bSearch ? m_vSearchSegments : m_vSegments;
+		auto aIt = std::upper_bound( vSegments.begin(), vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
+		if ( aIt == vSegments.begin() ) { return SIZE_MAX; }
 		--aIt;
 		if ( _ui64Address - aIt->ui64Offset >= aIt->ui64Size ) { return SIZE_MAX; }
-		return size_t( aIt - m_vSegments.begin() );
+		return size_t( aIt - vSegments.begin() );
 	}
 
 	/**
@@ -981,16 +1224,18 @@ namespace mx {
 	 * \param _ui64Address The start of the range.
 	 * \param _ui64Size The size of the range.
 	 * \param _vSegments Receives the segments, in order.
+	 * \param _bSearch True to look in SearchSpace() instead of the address space.
 	 * \return Returns the session, or nullptr outside of emulation mode.
 	 **/
-	std::shared_ptr<CEmulatorSession> CEmulatedProcess::SegmentsIn( uint64_t _ui64Address, uint64_t _ui64Size, std::vector<MX_SEGMENT> &_vSegments ) const {
+	std::shared_ptr<CEmulatorSession> CEmulatedProcess::SegmentsIn( uint64_t _ui64Address, uint64_t _ui64Size, std::vector<MX_SEGMENT> &_vSegments, bool _bSearch ) const {
 		_vSegments.clear();
 		LSW_ENT_CRIT( m_csCrit );
 		if ( !m_bEmulated || !m_spSession ) { return nullptr; }
+		const std::vector<MX_SEGMENT> & vSegments = _bSearch ? m_vSearchSegments : m_vSegments;
 		const uint64_t ui64End = RangeEnd( _ui64Address, _ui64Size );
-		auto aIt = std::upper_bound( m_vSegments.begin(), m_vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
-		if ( aIt != m_vSegments.begin() ) { --aIt; }
-		for ( ; aIt != m_vSegments.end(); ++aIt ) {
+		auto aIt = std::upper_bound( vSegments.begin(), vSegments.end(), _ui64Address, []( uint64_t _ui64V, const MX_SEGMENT &_sSeg ) { return _ui64V < _sSeg.ui64Offset; } );
+		if ( aIt != vSegments.begin() ) { --aIt; }
+		for ( ; aIt != vSegments.end(); ++aIt ) {
 			if ( aIt->ui64Offset >= ui64End ) { break; }
 			if ( aIt->ui64Offset + aIt->ui64Size <= _ui64Address ) { continue; }
 			_vSegments.push_back( (*aIt) );
@@ -1063,6 +1308,171 @@ namespace mx {
 		const bool bExec = (_sSegment.ui32Flags & MHSX_EMF_EXECUTE) != 0;
 		if ( _sSegment.bReadOnly ) { return bExec ? PAGE_EXECUTE_READ : PAGE_READONLY; }
 		return bExec ? PAGE_EXECUTE_READWRITE : PAGE_READWRITE;
+	}
+
+
+	// == CEmulatedSearchSpace.
+	CEmulatedSearchSpace::CEmulatedSearchSpace( CEmulatedProcess * _pepOwner ) :
+		m_pepOwner( _pepOwner ) {
+	}
+	CEmulatedSearchSpace::~CEmulatedSearchSpace() {
+	}
+
+	// == Functions.
+	/**
+	 * Reads memory.  The entire area must be readable or the operation fails.
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer Receives the bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesRead If not nullptr, receives the number of bytes read from the start.
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CEmulatedSearchSpace::ReadProcessMemory( uint64_t _ui64BaseAddress, LPVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesRead ) const {
+		if ( _lpNumberOfBytesRead ) { (*_lpNumberOfBytesRead) = 0; }
+		return m_pepOwner && m_pepOwner->ReadSearchSpace( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesRead );
+	}
+
+	/**
+	 * Writes memory.  The entire area must be writable or the operation fails.
+	 *
+	 * \param _ui64BaseAddress The address of the first byte.
+	 * \param _lpBuffer The bytes.
+	 * \param _nSize The number of bytes.
+	 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written from the start.
+	 * \return Returns true if every byte was written.
+	 **/
+	bool CEmulatedSearchSpace::WriteProcessMemory( uint64_t _ui64BaseAddress, LPCVOID _lpBuffer, SIZE_T _nSize, SIZE_T * _lpNumberOfBytesWritten ) {
+		if ( _lpNumberOfBytesWritten ) { (*_lpNumberOfBytesWritten) = 0; }
+		return m_pepOwner && m_pepOwner->WriteSearchSpace( _ui64BaseAddress, _lpBuffer, _nSize, _lpNumberOfBytesWritten );
+	}
+
+	/**
+	 * Changes the protection of pages.  Emulated memory has no protection to change.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _dwSize The number of bytes.
+	 * \param _flNewProtect The new protection.
+	 * \param _lpflOldProtect If not nullptr, receives the protection reported by VirtualQueryEx().
+	 * \return Returns true if the address is mapped.
+	 **/
+	bool CEmulatedSearchSpace::VirtualProtectEx( uint64_t _ui64Address, SIZE_T /*_dwSize*/, DWORD /*_flNewProtect*/, PDWORD _lpflOldProtect ) {
+		MEMORY_BASIC_INFORMATION64 mbiInfo;
+		if ( !VirtualQueryEx( _ui64Address, &mbiInfo ) || mbiInfo.State != MEM_COMMIT ) { return false; }
+		if ( _lpflOldProtect ) { (*_lpflOldProtect) = mbiInfo.Protect; }
+		return true;
+	}
+
+	/**
+	 * Makes a range readable.  Nothing is changed.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _dwSize The number of bytes.
+	 * \param _lpflOldProtect If not nullptr, receives the protection reported by VirtualQueryEx().
+	 * \return Returns true if the address is mapped.
+	 **/
+	bool CEmulatedSearchSpace::SetReadable( uint64_t _ui64Address, SIZE_T _dwSize, PDWORD _lpflOldProtect ) {
+		return VirtualProtectEx( _ui64Address, _dwSize, PAGE_READONLY, _lpflOldProtect );
+	}
+
+	/**
+	 * Makes a range writable.  Nothing is changed and nothing needs to be restored.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _stSize The number of bytes.
+	 * \param _vOldProtects Receives the protections to restore (none).
+	 * \return Returns true if the address is mapped.
+	 **/
+	bool CEmulatedSearchSpace::SetWriteableRanges( uint64_t _ui64Address, SIZE_T _stSize, std::vector<MX_PROT_RANGE> &_vOldProtects ) {
+		_vOldProtects.clear();
+		return VirtualProtectEx( _ui64Address, _stSize, PAGE_READWRITE, nullptr );
+	}
+
+	/**
+	 * Describes the memory at an address.  Each region is reported as committed private memory and the space between regions as free.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _lpBuffer Receives the description.
+	 * \return Returns false if the address is beyond the address space.
+	 **/
+	bool CEmulatedSearchSpace::VirtualQueryEx( uint64_t _ui64Address, PMEMORY_BASIC_INFORMATION64 _lpBuffer ) const {
+		return m_pepOwner && m_pepOwner->QuerySearchSpace( _ui64Address, _lpBuffer );
+	}
+
+	/**
+	 * Determines whether the emulator process is running under WOW64.
+	 *
+	 * \return Returns the answer of the owner.
+	 **/
+	bool CEmulatedSearchSpace::IsWow64Process() const {
+		return m_pepOwner && m_pepOwner->IsWow64Process();
+	}
+
+	/**
+	 * Determines whether the emulator process uses a 32-bit address space.
+	 *
+	 * \return Returns the answer of the owner.
+	 **/
+	bool CEmulatedSearchSpace::Is32Bit() const {
+		return m_pepOwner && m_pepOwner->Is32Bit();
+	}
+
+	/**
+	 * Determines whether this is emulated memory.
+	 *
+	 * \return Returns true while the owner is in emulation mode.
+	 **/
+	bool CEmulatedSearchSpace::IsEmulated() const {
+		return m_pepOwner && m_pepOwner->IsEmulated();
+	}
+
+	/**
+	 * Gets the size of the address space.
+	 *
+	 * \return Returns the end of the last region.
+	 **/
+	uint64_t CEmulatedSearchSpace::AddressSpaceSize() const {
+		uint64_t ui64Size = 0;
+		MEMORY_BASIC_INFORMATION64 mbiInfo;
+		uint64_t ui64Addr = 0;
+		while ( VirtualQueryEx( ui64Addr, &mbiInfo ) && mbiInfo.RegionSize ) {
+			ui64Size = mbiInfo.BaseAddress + mbiInfo.RegionSize;
+			if ( ui64Size <= ui64Addr ) { break; }
+			ui64Addr = ui64Size;
+		}
+		return ui64Size;
+	}
+
+	/**
+	 * Gets a value that changes whenever the layout of the address space changes.
+	 *
+	 * \return Returns the owner's SearchSpaceKey().
+	 **/
+	uint64_t CEmulatedSearchSpace::SearchSpaceKey() const {
+		return m_pepOwner ? m_pepOwner->SearchSpaceKey() : 0;
+	}
+
+	/**
+	 * Finds the region that holds an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ssSegment Receives the region's place in the address space.
+	 * \return Returns true if the address is in a region.
+	 **/
+	bool CEmulatedSearchSpace::SearchSpaceSegment( uint64_t _ui64Address, MX_SPACE_SEGMENT &_ssSegment ) const {
+		return m_pepOwner && m_pepOwner->SearchSpaceSegment( _ui64Address, _ssSegment );
+	}
+
+	/**
+	 * Gets the address of an address of a region.
+	 *
+	 * \param _ui32Region The region.
+	 * \param _ui64RegionAddress The address in the region.
+	 * \param _ui64Address Receives the address.
+	 * \return Returns true if the region holds the address.
+	 **/
+	bool CEmulatedSearchSpace::SearchSpaceAddressOf( uint32_t _ui32Region, uint64_t _ui64RegionAddress, uint64_t &_ui64Address ) const {
+		return m_pepOwner && m_pepOwner->SearchSpaceAddressOf( _ui32Region, _ui64RegionAddress, _ui64Address );
 	}
 
 }	// namespace mx

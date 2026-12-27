@@ -166,4 +166,36 @@ namespace mx {
 		return true;
 	}
 
+	/**
+	 * Writes to memory (optionally byte-swapping) through a given address space.
+	 *
+	 * \param _ppProcess The address space.
+	 * \param _ui64BaseAddress The address of the first value.
+	 * \param _vBuffer The values (one entry when _bContiguous is true).
+	 * \param _bContiguous True if the values are written as one block.
+	 * \param _ui32Stride The distance between values when _bContiguous is false.
+	 * \param _bsSwap The byte-swapping.
+	 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written.
+	 * \return Returns true if every value was written.
+	 **/
+	bool CFoundAddressBase::WriteProcessMemory_PreProcessed( CProcess * _ppProcess,
+		uint64_t _ui64BaseAddress, const std::vector<std::vector<uint8_t>> &_vBuffer, bool _bContiguous, uint32_t _ui32Stride, CUtilities::MX_BYTESWAP _bsSwap, SIZE_T * _lpNumberOfBytesWritten ) {
+		if ( _lpNumberOfBytesWritten ) { (*_lpNumberOfBytesWritten) = 0; }
+		if MX_UNLIKELY( !_vBuffer.size() ) { return true; }
+		if MX_UNLIKELY( !_ppProcess ) { return false; }
+
+		const size_t sTotal = _bContiguous ? 1 : _vBuffer.size();
+		SIZE_T sSize = 0;
+		for ( size_t I = 0; I < sTotal; ++I ) {
+			if ( !_ppProcess->WriteProcessMemory_PreProcessed( _ui64BaseAddress, _vBuffer[I].data(), _vBuffer[I].size(), _bsSwap, &sSize ) ) {
+				if ( _lpNumberOfBytesWritten ) { (*_lpNumberOfBytesWritten) += sSize; }
+				return false;
+			}
+			if ( _lpNumberOfBytesWritten ) { (*_lpNumberOfBytesWritten) += sSize; }
+			sSize = 0;
+			_ui64BaseAddress += _ui32Stride;
+		}
+		return true;
+	}
+
 }	// namespace mx

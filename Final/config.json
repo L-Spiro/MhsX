@@ -69,6 +69,8 @@
     },
     "EditSettings" : {
         "EditDescrHistory" : [
+            "Address: 0x00000009",
+            "Address: 0x00010791",
             "Address: 0x7FF6A57B3BF5",
             "Address: 0x7FF6A57B3BF6",
             "Address: 0x7FF624011EA6",
@@ -166,11 +168,12 @@
             "Ys: Paused?",
             "Ys; Paused?",
             "Address: 7FF6951C6120h",
-            "Title Mode",
-            "Address: 7FF6951C610Eh",
-            "Address: 7D4D1800h"
+            "Title Mode"
         ],
         "EditCurValHistory" : [
+            "78",
+            "45",
+            "44",
             "3",
             "2",
             "48",
@@ -199,7 +202,6 @@
             "21",
             "4",
             "127",
-            "78",
             "9",
             "91",
             "128",
@@ -268,9 +270,7 @@
             "198",
             "197",
             "196",
-            "195",
-            "194",
-            "193"
+            "195"
         ],
         "EditArrayLenHistory" : [
             "1",
@@ -292,13 +292,14 @@
             "0"
         ],
         "EditLockedLeftHistory" : [
+            "0",
+            "45",
             "5",
             "4",
             "48",
             "3",
             "1",
             "1 2 3",
-            "0",
             "81",
             "50",
             "34",
@@ -552,10 +553,10 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 94,
-            "Top" : 51,
-            "Right" : 1290,
-            "Bottom" : 960,
+            "Left" : 4,
+            "Top" : 288,
+            "Right" : 1200,
+            "Bottom" : 1197,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
@@ -565,7 +566,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 415,
+                        "Dist" : 434,
                         "Far" : false,
                         "Widgets" : [
                             2000
@@ -574,7 +575,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 385,
+                        "Dist" : 366,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -638,10 +639,10 @@
             "ChecksumMode" : 1
         },
         "HexEditor" : {
-            "Left" : 57,
-            "Top" : 17,
-            "Right" : 1824,
-            "Bottom" : 1016,
+            "Left" : 186,
+            "Top" : 11,
+            "Right" : 1833,
+            "Bottom" : 1010,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
@@ -862,7 +863,7 @@
             "Settings" : {
                 "FixedRowFont" : {
                     "Face" : "Droid Sans Mono",
-                    "PointSize" : 10,
+                    "PointSize" : 13,
                     "Weight" : 400,
                     "Italic" : false,
                     "Underline" : false,
@@ -1259,7 +1260,7 @@
                         "RulerFormat" : 0,
                         "RulerDecimal" : 0,
                         "RulerNumbers" : 1,
-                        "MiniMapWidth" : 65,
+                        "MiniMapWidth" : 129,
                         "MiniMapColors" : 0,
                         "MiniMapBrightness" : 0,
                         "MiniMapContrast" : 50,

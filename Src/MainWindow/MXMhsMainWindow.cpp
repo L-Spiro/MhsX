@@ -1033,6 +1033,10 @@ namespace mx {
 				}
 			}
 		}
+		if ( !m_pmhMemHack->Searcher().ResultsMatchSpace() ) {
+			lsw::CBase::MessageBoxError( Wnd(), _DEC_WS_1665FE85_The_memory_layout_has_changed_since_these_results_were_found__emulation_mode_was_turned_on_or_off__or_the_emulator___s_memory_regions_changed____Start_a_new_search_.c_str(), _DEC_WS_507DD121_Subsearch.c_str() );
+			return 0;
+		}
 		m_sstLastSubsearchType = MX_SST_STANDARD;
 
 		switch ( m_pmhMemHack->Searcher().LastSearchParms().stType ) {
@@ -1241,6 +1245,31 @@ namespace mx {
 		}
 	}
 
+	/**
+	 * Gets the address the Hex Editor shows for an address of an emulated region.  If the active region does not show it, the region
+	 *	is made active.
+	 *
+	 * \param _ui32Region The region.
+	 * \param _ui64RegionAddress The address in the region.
+	 * \param _ui64Address Receives the address in the current layout.
+	 * \return Returns true if the address is shown.
+	 **/
+	bool CMhsMainWindow::HexEditorAddressOf( uint32_t _ui32Region, uint64_t _ui64RegionAddress, uint64_t &_ui64Address ) {
+		if ( !m_pmhMemHack ) { return false; }
+		CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+		if ( !epProcess.IsEmulated() || _ui32Region > uint32_t( INT32_MAX ) ) { return false; }
+		uint64_t ui64Address = 0;
+		if ( epProcess.AddressOf( _ui32Region, _ui64RegionAddress, ui64Address ) ) {
+			_ui64Address = ui64Address;
+			return true;
+		}
+		if ( !epProcess.SetActiveRegion( int32_t( _ui32Region ) ) ) { return false; }
+		UpdateEmulationView( true );
+		if ( !epProcess.AddressOf( _ui32Region, _ui64RegionAddress, ui64Address ) ) { return false; }
+		_ui64Address = ui64Address;
+		return true;
+	}
+
 	// Show selected in the Hex Editor.
 	void CMhsMainWindow::ShowSelectedInHexEditor() {
 		try {
@@ -1256,8 +1285,12 @@ namespace mx {
 						for ( size_t I = 0; I < vSelected.size(); ++I ) {
 							auto pfabThis = famMan->GetById( size_t( vSelected[I] ) );
 							if ( pfabThis && pfabThis->Type() == MX_FAT_FOUND_ADDRESS ) {
-								auto ui64Addr = reinterpret_cast<CFoundAddress *>(pfabThis)->FinalAddress();
-								if ( !m_pdhmwDeusHexMachinaWindow->OpenCurProcess( ui64Addr ) ) {
+								const CFoundAddress * pfaThis = reinterpret_cast<CFoundAddress *>(pfabThis);
+								auto ui64Addr = pfaThis->FinalAddress();
+								if ( pfaThis->Region() != CFoundAddress::MX_NO_REGION ) {
+									if ( !HexEditorAddressOf( pfaThis->Region(), ui64Addr, ui64Addr ) ) { continue; }
+								}
+								if ( !m_pdhmwDeusHexMachinaWindow || !m_pdhmwDeusHexMachinaWindow->OpenCurProcess( ui64Addr ) ) {
 								}
 							}
 						}
@@ -1448,6 +1481,10 @@ namespace mx {
 
 	// Starts a subsearch on the current thread (when activated via script or plug-in) or on a new thread (normal).
 	bool CMhsMainWindow::Subsearch( CSearcher::MX_SUBSEARCH_PARMS * _pspParms, CWidget * _pwParent, bool _bUseSepThread, CWidget * _pwProgress ) {
+		if ( !m_pmhMemHack->Searcher().ResultsMatchSpace() ) {
+			lsw::CBase::MessageBoxError( _pwParent ? _pwParent->Wnd() : Wnd(), _DEC_WS_1665FE85_The_memory_layout_has_changed_since_these_results_were_found__emulation_mode_was_turned_on_or_off__or_the_emulator___s_memory_regions_changed____Start_a_new_search_.c_str(), _DEC_WS_507DD121_Subsearch.c_str() );
+			return false;
+		}
 		_pspParms->ui64MaxChunkLen = m_pmhMemHack->Options().ui64BufferSize;
 		_pspParms->bUseEpsilon = m_pmhMemHack->Options().bUseEpsilon;
 		_pspParms->bUseSmartEpsilon = m_pmhMemHack->Options().bSmartEpsilon;

@@ -922,6 +922,16 @@ namespace mx {
 		// Prints a data type given the options.
 		static const WCHAR *									PrintDataType( std::wstring &_sString, CUtilities::MX_DATA_TYPES _dtType, DWORD _dwOptions = DWINVALID, bool _bClearStr = false );
 
+		/**
+		 * Appends the address of an emulated region as the region's index, a colon, and the address in hexadecimal (at least 4 digits).
+		 *
+		 * \param _ui32Region The index of the region.
+		 * \param _ui64Address The address in the region.
+		 * \param _wsString The string to which to append.
+		 * \return Returns _wsString.c_str().
+		 **/
+		static const WCHAR *									PrintRegionAddress( uint32_t _ui32Region, uint64_t _ui64Address, std::wstring &_wsString );
+
 		// Prints an address.
 		template <typename _tType>
 		static inline const _tType::value_type	*				PrintAddress( uint64_t _ui64Address, _tType &_tString, bool _bIncludeFormatIndicator = true ) {
@@ -1744,8 +1754,28 @@ namespace mx {
 			}
 		}
 
-		// The From and To address ranges.
-		static void												FillAddressRangeComboBoxes( lsw::CComboBox * _pcbFrom, lsw::CComboBox * _pcbTo, const void * _poOptions );
+		/**
+		 * Fills the From and To address-range combo boxes.
+		 *
+		 * \param _pcbFrom The From combo box.
+		 * \param _pcbTo The To combo box.
+		 * \param _poOptions The options (an MX_OPTIONS object).
+		 * \param _ppProcess If not nullptr, the process whose default search range is used when the options have no range.
+		 **/
+		static void												FillAddressRangeComboBoxes( lsw::CComboBox * _pcbFrom, lsw::CComboBox * _pcbTo, const void * _poOptions, const class CProcess * _ppProcess = nullptr );
+
+		/**
+		 * Gets the From or To text a new search starts with: the text of the last search, or the default range of the process
+		 *	(CProcess::DefaultSearchRange()) when there is no last range or, in emulation mode, when the last range is the default range of an
+		 *	ordinary process.
+		 *
+		 * \param _ppProcess The process, or nullptr to use the range of an ordinary process.
+		 * \param _wsFrom The From text of the last search.
+		 * \param _wsTo The To text of the last search.
+		 * \param _bFrom True to get the From text, false to get the To text.
+		 * \return Returns the text.
+		 **/
+		static std::wstring										SearchRangeText( const class CProcess * _ppProcess, const std::wstring &_wsFrom, const std::wstring &_wsTo, bool _bFrom );
 
 		// Verifies the address-range combo boxes.  A return of 0 indicates success, a return of 1 indicates the From box had errors, and 2 indicates the To box had errors.
 		static uint8_t											VerifyAddressRangeComboBoxes( lsw::CComboBox * _pcbFrom, lsw::CComboBox * _pcbTo );

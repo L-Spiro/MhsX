@@ -586,6 +586,19 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the default range of a new search: the range of the application address space for an ordinary process, or, in emulation mode,
+	 *	from the lowest first address to just past the highest last address of the active region (or of every region when every region
+	 *	is active).
+	 *
+	 * \param _ui64From Receives the first address.
+	 * \param _ui64To Receives the address after the last.
+	 **/
+	void CProcess::DefaultSearchRange( uint64_t &_ui64From, uint64_t &_ui64To ) const {
+		_ui64From = reinterpret_cast<uintptr_t>(CSystem::GetSystemInfo().lpMinimumApplicationAddress);
+		_ui64To = uint64_t( reinterpret_cast<uintptr_t>(CSystem::GetSystemInfo().lpMaximumApplicationAddress) ) + 1ULL;
+	}
+
+	/**
 	 * Reads bytes for display, page by page, noting which bytes could be read.  Bytes that cannot be read are 0xFF.
 	 *
 	 * \param _ui64Address The first address.

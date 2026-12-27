@@ -342,16 +342,25 @@ namespace mx {
 								uint64_t ui64Addr;
 								const uint8_t * pui8Data;
 								if ( psrbResults->GetResultFast( vSelections[I], ui64Addr, pui8Data ) ) {
+									CSearcher::MX_RESULT_LOCATION rlLoc;
+									m_pmmwMhsWindow->MemHack()->Searcher().LocateResult( psrbResults, uint64_t( vSelections[I] ), ui64Addr, rlLoc );
+									const uint64_t ui64ItemAddr = rlLoc.ui64RegionAddress;
 									auto famMan = m_pmmwMhsWindow->MemHack()->FoundAddressManager();
 									auto faAddress = famMan->AddFoundAddress( m_pmmwMhsWindow->MemHack() );
 									if ( faAddress ) {
+										faAddress->SetRegion( rlLoc.ui32Region );
 										if ( spSearchParms.stType == CUtilities::MX_ST_DATATYPE_SEARCH || spSearchParms.stType == CUtilities::MX_ST_POINTER_SEARCH ) {
-											if ( faAddress->InitWithAddressAndDataType( ui64Addr, spSearchParms.dtLVal.dtType, pui8Data ) ) {
+											if ( faAddress->InitWithAddressAndDataType( ui64ItemAddr, spSearchParms.dtLVal.dtType, pui8Data ) ) {
 												
 												CSecureWString wsTmp = _DEC_WS_77CAA9B0_Address_;
 												wsTmp += L' ';
 
-												CUtilities::PrintAddress( ui64Addr, wsTmp );
+												if ( rlLoc.ui32Region != CSearchResultBase::MX_NO_REGION ) {
+													CUtilities::PrintRegionAddress( rlLoc.ui32Region, ui64ItemAddr, wsTmp );
+												}
+												else {
+													CUtilities::PrintAddress( ui64Addr, wsTmp );
+												}
 												if ( CUtilities::AddFoundAddressToTreeListView( ptlvTree, faAddress, &wsTmp ) ) {
 													faAddress->SetPreProcessing( spSearchParms.bsByteSwapping );
 													vAdded.push_back( faAddress->Id() );
@@ -369,43 +378,43 @@ namespace mx {
 											std::vector<uint8_t> vData;
 
 											size_t sOffset;
-											if ( !m_pmmwMhsWindow->MemHack()->Process().ReadProcessMemory_PreProcessed( ui64Addr,
+											if ( !rlLoc.bLive || !m_pmmwMhsWindow->MemHack()->Searcher().Space()->ReadProcessMemory_PreProcessed( rlLoc.ui64Address,
 												vData, size_t( arRef.uiSize ), sOffset, spSearchParms.bsByteSwapping ) ) {
 												return false;
 											}
 											switch ( spSearchParms.sstSearchType ) {
 												case CUtilities::MX_SST_ASCII : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::GetSystemDefaultAnsiCodePage(), vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::GetSystemDefaultAnsiCodePage(), vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
 												}
 												case CUtilities::MX_SST_UTF8 : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_8, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_8, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
 												}
 												case CUtilities::MX_SST_UTF16_BE : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_16BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_16BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
 												}
 												case CUtilities::MX_SST_UTF16 : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_16, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_16, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
 												}
 												case CUtilities::MX_SST_UTF32_BE : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_32BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_32BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
 												}
 												case CUtilities::MX_SST_UTF32 : {
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_32, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_32, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
@@ -413,31 +422,31 @@ namespace mx {
 												case CUtilities::MX_SST_UTFALL : {
 													switch ( arRef.uiData ) {
 														case CUtilities::MX_SST_UTF8 : {
-															if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_8, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_8, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
 														}
 														case CUtilities::MX_SST_UTF16 : {
-															if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_16, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_16, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
 														}
 														case CUtilities::MX_SST_UTF32 : {
-															if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_32, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_32, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
 														}
 														case CUtilities::MX_SST_UTF16_BE : {
-															if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_16BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_16BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
 														}
 														case CUtilities::MX_SST_UTF32_BE : {
-															if ( !faAddress->InitWithAddressandStringType( ui64Addr, CCodePages::MX_utf_32BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CCodePages::MX_utf_32BE, vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
@@ -459,13 +468,13 @@ namespace mx {
 														case CUtilities::MX_DT_FLOAT16 : {}		MX_FALLTHROUGH
 														case CUtilities::MX_DT_FLOAT : {}		MX_FALLTHROUGH
 														case CUtilities::MX_DT_DOUBLE : {
-															if ( !faAddress->InitWithAddressAndDataType( ui64Addr, dtDataType, vData.data(), size_t( arRef.uiSize ) / CUtilities::DataTypeSize( dtDataType ) ) ) {
+															if ( !faAddress->InitWithAddressAndDataType( ui64ItemAddr, dtDataType, vData.data(), size_t( arRef.uiSize ) / CUtilities::DataTypeSize( dtDataType ) ) ) {
 																return false;
 															}
 															break;
 														}
 														case CUtilities::MX_DT_VOID : {
-															if ( !faAddress->InitWithAddressAndDataType( ui64Addr, CUtilities::MX_DT_UINT8, vData.data(), size_t( arRef.uiSize ) ) ) {
+															if ( !faAddress->InitWithAddressAndDataType( ui64ItemAddr, CUtilities::MX_DT_UINT8, vData.data(), size_t( arRef.uiSize ) ) ) {
 																return false;
 															}
 															break;
@@ -476,7 +485,7 @@ namespace mx {
 												}
 												case CUtilities::MX_SST_REGEX : {
 													CUtilities::MX_REGEX_ENCODING reEncoding = static_cast<CUtilities::MX_REGEX_ENCODING>((arRef.uiData >> 8) & 0xFF);
-													if ( !faAddress->InitWithAddressandStringType( ui64Addr, CUtilities::RegexCodePageToCodePage( reEncoding ), vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
+													if ( !faAddress->InitWithAddressandStringType( ui64ItemAddr, CUtilities::RegexCodePageToCodePage( reEncoding ), vData.data() + sOffset, size_t( arRef.uiSize ) ) ) {
 														return false;
 													}
 													break;
@@ -486,7 +495,12 @@ namespace mx {
 											CSecureWString wsTmp = _DEC_WS_77CAA9B0_Address_;
 											wsTmp += L' ';
 
-											CUtilities::PrintAddress( ui64Addr, wsTmp );
+											if ( rlLoc.ui32Region != CSearchResultBase::MX_NO_REGION ) {
+												CUtilities::PrintRegionAddress( rlLoc.ui32Region, ui64ItemAddr, wsTmp );
+											}
+											else {
+												CUtilities::PrintAddress( ui64Addr, wsTmp );
+											}
 											if ( CUtilities::AddFoundAddressToTreeListView( ptlvTree, faAddress, &wsTmp ) ) {
 												faAddress->SetPreProcessing( spSearchParms.bsByteSwapping );
 												vAdded.push_back( faAddress->Id() );
@@ -621,10 +635,29 @@ namespace mx {
 					}
 					
 					if ( m_pmmwMhsWindow->HexEditor() ) {
-						CSecureWString swsString;
-						plvAddressList->GetAddressText( swsString, vSelections[I] );
-						CSecureString swTmp = ee::CExpEval::ToUtf8( swsString );
-						m_pmmwMhsWindow->HexEditor()->OpenCurProcess( ee::CExpEval::StoULL( swTmp.c_str(), 16 ) );
+						bool bFound = false;
+						CSearcher::MX_RESULT_LOCATION rlLoc;
+						{
+							CSearcher::MX_SEARCH_LOCK slSearchLock( &m_pmmwMhsWindow->MemHack()->Searcher() );
+							const CSearchResultBase * psrbResults = m_pmmwMhsWindow->MemHack()->Searcher().SearchResults();
+							if ( psrbResults && vSelections[I] >= 0 ) {
+								uint64_t ui64Addr = 0;
+								const uint8_t * pui8Data = nullptr;
+								psrbResults->Lock();
+								if ( psrbResults->GetResultFast( size_t( vSelections[I] ), ui64Addr, pui8Data ) ) {
+									m_pmmwMhsWindow->MemHack()->Searcher().LocateResult( psrbResults, uint64_t( vSelections[I] ), ui64Addr, rlLoc );
+									bFound = true;
+								}
+								psrbResults->Unlock();
+							}
+						}
+						if ( !bFound ) { continue; }
+						uint64_t ui64Show = rlLoc.ui64Address;
+						if ( rlLoc.ui32Region != CSearchResultBase::MX_NO_REGION ) {
+							if ( !m_pmmwMhsWindow->HexEditorAddressOf( rlLoc.ui32Region, rlLoc.ui64RegionAddress, ui64Show ) ) { continue; }
+						}
+						else if ( !rlLoc.bLive ) { continue; }
+						m_pmmwMhsWindow->HexEditor()->OpenCurProcess( ui64Show );
 					}
 					
 				}

@@ -92,9 +92,55 @@ namespace mx {
 		Dirty();
 	}
 
+	/**
+	 * Sets the emulated region of the address.  Call before InitWithAddressAndDataType() or InitWithAddressandStringType(), which take
+	 *	an address of the region.
+	 *
+	 * \param _ui32Region The region, or MX_NO_REGION for an address of the process.
+	 **/
+	void CFoundAddress::SetRegion( uint32_t _ui32Region ) {
+		m_ui32Region = _ui32Region;
+		if ( m_ui32Region != MX_NO_REGION ) {
+			m_wsModuleName.clear();
+			m_ui64ModuleAddress = 0;
+			m_ui64ModuleOffset = 0;
+		}
+		Dirty();
+	}
+
+	/**
+	 * Writes values at an address of this item (in its region when it has one), byte-swapping as the item does.
+	 *
+	 * \param _ui64Address The address (FinalAddress() or FinalTargetAddress()).
+	 * \param _vBuffer The values (one entry when _bContiguous is true).
+	 * \param _bContiguous True if the values are written as one block.
+	 * \param _ui32Stride The distance between values when _bContiguous is false.
+	 * \return Returns true if every value was written.
+	 **/
+	bool CFoundAddress::WriteValues( uint64_t _ui64Address, const std::vector<std::vector<uint8_t>> &_vBuffer, bool _bContiguous, uint32_t _ui32Stride ) const {
+		if MX_UNLIKELY( !m_pmhMemHack ) { return false; }
+		if ( _vBuffer.empty() ) { return true; }
+		if ( m_ui32Region == MX_NO_REGION ) {
+			return CFoundAddressBase::WriteProcessMemory_PreProcessed( m_pmhMemHack, _ui64Address, _vBuffer, _bContiguous, _ui32Stride, PreProcessing() );
+		}
+		uint64_t ui64Span = _vBuffer[0].size();
+		if ( !_bContiguous && _vBuffer.size() > 1 ) {
+			ui64Span = uint64_t( _vBuffer.size() - 1 ) * _ui32Stride + _vBuffer.back().size();
+		}
+		uint64_t ui64Space = 0;
+		CProcess * ppSpace = SpaceFor( _ui64Address, ui64Span, ui64Space );
+		if ( !ppSpace ) { return false; }
+		return CFoundAddressBase::WriteProcessMemory_PreProcessed( ppSpace, ui64Space, _vBuffer, _bContiguous, _ui32Stride, PreProcessing() );
+	}
+
 	// Gets the Address text.
 	std::wstring CFoundAddress::AddressText() const {
 		auto aAddr = FinalAddress();
+		if ( m_bBasicAddress && m_ui32Region != MX_NO_REGION ) {
+			std::wstring wTmp;
+			CUtilities::PrintRegionAddress( m_ui32Region, aAddr, wTmp );
+			return wTmp;
+		}
 		if ( m_bBasicAddress ) {
 			std::wstring wTmp;
 			//CUtilities::ToHex( aAddr, wTmp, aAddr > UINT_MAX ? 12 : 8, false );
@@ -216,17 +262,25 @@ namespace mx {
 
 
 		if MX_LIKELY( m_vtValueType == CUtilities::MX_VT_DATA_TYPE ) {
-			return WriteProcessMemory_PreProcessed( m_pmhMemHack, ui64Addr, m_vLockedData, m_bContiguous, m_ui16ActuaArrayStride, PreProcessing() );
+			return WriteValues( ui64Addr, m_vLockedData, m_bContiguous, m_ui16ActuaArrayStride );
 		}
 		if ( m_vtValueType == CUtilities::MX_VT_STRING ) {
-			return m_pmhMemHack->WriteProcessMemory_PreProcessed( ui64Addr, m_vLockedData[0] );
+			if ( m_ui32Region == MX_NO_REGION ) {
+				return m_pmhMemHack->WriteProcessMemory_PreProcessed( ui64Addr, m_vLockedData[0] );
+			}
+			if ( m_vLockedData.empty() ) { return false; }
+			uint64_t ui64Space = 0;
+			CProcess * ppSpace = SpaceFor( ui64Addr, m_vLockedData[0].size(), ui64Space );
+			if ( !ppSpace ) { return false; }
+			return ppSpace->WriteProcessMemory_PreProcessed( ui64Space, m_vLockedData[0].data(), m_vLockedData[0].size(),
+				static_cast<CUtilities::MX_BYTESWAP>(m_pmhMemHack->Options().bsByteswap), nullptr );
 		}
 		return false;
 	}
 
 	// Called when a process is opened, used to update module/offset addresses.
 	void CFoundAddress::ProcessOpened() {
-		if ( m_wsModuleName.size() ) {
+		if ( m_wsModuleName.size() && m_ui32Region == MX_NO_REGION ) {
 			auto meEntry = m_pmhMemHack->Process().FindModuleByName( ee::CExpEval::ToUtf8( m_wsModuleName ) );
 			if ( meEntry.meEntry.dwSize != 0 ) {
 				m_ui64ModuleAddress = reinterpret_cast<uintptr_t>(meEntry.meEntry.modBaseAddr);
@@ -294,6 +348,7 @@ namespace mx {
 
 				MX_JSON_BOOL( _DEC_S_DA9281A7_BasicAddress, m_bBasicAddress, _peJson );
 				MX_JSON_BOOL( _DEC_S_ED7ECDA7_Locked, m_bLocked, _peJson );
+				MX_JSON_NUMBER( _DEC_S_08CEF440_Region, m_ui32Region, _peJson );
 			}
 			else {
 				if ( !_psBinary->WriteString( m_sAddressTxt ) ) { return false; }
@@ -331,6 +386,7 @@ namespace mx {
 
 				if ( !_psBinary->Write( m_bBasicAddress ) ) { return false; }
 				if ( !_psBinary->Write( m_bLocked ) ) { return false; }
+				if ( !_psBinary->Write( m_ui32Region ) ) { return false; }
 			}
 		}
 		catch ( ... ) { return false; }
@@ -345,6 +401,7 @@ namespace mx {
 		m_wsModuleName.clear();
 		m_ui64ModuleAddress = 0;
 		m_ui64ModuleOffset = 0;
+		m_ui32Region = MX_NO_REGION;
 		try {
 			if ( _pjJson ) {
 				const lson::CJsonContainer::LSON_JSON_VALUE * pjvVal;
@@ -414,6 +471,7 @@ namespace mx {
 
 				MX_JSON_GET_BOOL( _DEC_S_DA9281A7_BasicAddress, m_bBasicAddress, pjvVal, _pjJson );
 				MX_JSON_GET_BOOL( _DEC_S_ED7ECDA7_Locked, m_bLocked, pjvVal, _pjJson );
+				MX_JSON_GET_NUMBER( _DEC_S_08CEF440_Region, m_ui32Region, uint32_t, pjvVal, _pjJson );
 			}
 			else {
 				CSecureString * pwsStr = reinterpret_cast<CSecureString *>(&m_sAddressTxt);
@@ -468,11 +526,19 @@ namespace mx {
 
 				if ( !_psBinary->Read( m_bBasicAddress ) ) { return false; }
 				if ( !_psBinary->Read( m_bLocked ) ) { return false; }
+				if ( _ui32Version >= 6 ) {
+					if ( !_psBinary->Read( m_ui32Region ) ) { return false; }
+				}
 			}
 		}
 		catch ( ... ) { return false; }
 
-		if ( m_wsModuleName.size() ) {
+		if ( m_ui32Region != MX_NO_REGION ) {
+			m_wsModuleName.clear();
+			m_ui64ModuleAddress = 0;
+			m_ui64ModuleOffset = 0;
+		}
+		else if ( m_wsModuleName.size() ) {
 			auto meModule = m_pmhMemHack->Process().FindModuleByName( ee::CExpEval::ToUtf8( m_wsModuleName ) );
 			if ( meModule.meEntry.dwSize ) {
 				m_ui64ModuleAddress = reinterpret_cast<uintptr_t>(meModule.meEntry.modBaseAddr);
@@ -505,9 +571,16 @@ namespace mx {
 
 	// Undirty the current value.
 	bool CFoundAddress::UndirtyCurValue() const {
-		auto ui64Addr = FinalTargetAddress();
+		bool bTarget = false;
+		auto ui64Addr = FinalTargetAddress( &bTarget );
 		if MX_LIKELY( m_pmhMemHack ) {
+			if MX_UNLIKELY( !bTarget ) { return false; }
 			auto ui32Elements = std::max<uint32_t>( m_ui32ArrayLen, 1 );
+			const uint64_t ui64Span = m_bContiguous ? (uint64_t( m_ui32DataTypeSize ) * ui32Elements) :
+				(uint64_t( ui32Elements - 1 ) * m_ui16ActuaArrayStride + m_ui32DataTypeSize);
+			uint64_t ui64Space = 0;
+			CProcess * ppSpace = SpaceFor( ui64Addr, ui64Span, ui64Space );
+			if MX_UNLIKELY( !ppSpace ) { return false; }
 			if MX_LIKELY( m_bContiguous ) {
 				if MX_UNLIKELY( m_vCurData.vValue.size() != 1 ) {
 					m_vCurData.vValue.resize( 1 );
@@ -515,7 +588,7 @@ namespace mx {
 				if MX_UNLIKELY( m_vCurData.vOffsets.size() != 1 ) {
 					m_vCurData.vOffsets.resize( 1 );
 				}
-				return m_pmhMemHack->Process().ReadProcessMemory_PreProcessed( ui64Addr, m_vCurData.vValue[0], m_ui32DataTypeSize * ui32Elements, m_vCurData.vOffsets[0], m_bsByteSwap );
+				return ppSpace->ReadProcessMemory_PreProcessed( ui64Space, m_vCurData.vValue[0], m_ui32DataTypeSize * ui32Elements, m_vCurData.vOffsets[0], m_bsByteSwap );
 			}
 
 			if MX_UNLIKELY( m_vCurData.vValue.size() != ui32Elements ) {
@@ -525,12 +598,37 @@ namespace mx {
 				m_vCurData.vOffsets.resize( ui32Elements );
 			}
 			for ( uint32_t I = 0; I < ui32Elements; ++I ) {
-				if ( !m_pmhMemHack->Process().ReadProcessMemory_PreProcessed( ui64Addr, m_vCurData.vValue[I], m_ui32DataTypeSize, m_vCurData.vOffsets[I], m_bsByteSwap ) ) { return false; }
-				ui64Addr += m_ui16ActuaArrayStride;
+				if ( !ppSpace->ReadProcessMemory_PreProcessed( ui64Space, m_vCurData.vValue[I], m_ui32DataTypeSize, m_vCurData.vOffsets[I], m_bsByteSwap ) ) { return false; }
+				ui64Space += m_ui16ActuaArrayStride;
 			}
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Gets the address space that holds bytes at an address of this item, and their address in it.  For an item with a region, the
+	 *	bytes must all lie in the region.
+	 *
+	 * \param _ui64Address The address of this item (an address of its region if it has one).
+	 * \param _ui64Size The number of bytes.
+	 * \param _ui64SpaceAddress Receives the address in the returned address space.
+	 * \return Returns the address space, or nullptr if the bytes cannot be reached.
+	 **/
+	CProcess * CFoundAddress::SpaceFor( uint64_t _ui64Address, uint64_t _ui64Size, uint64_t &_ui64SpaceAddress ) const {
+		_ui64SpaceAddress = _ui64Address;
+		if MX_UNLIKELY( !m_pmhMemHack ) { return nullptr; }
+		CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+		if ( m_ui32Region == MX_NO_REGION ) { return &epProcess; }
+		if ( !epProcess.SearchSpaceAddressOf( m_ui32Region, _ui64Address, _ui64SpaceAddress ) ) { return nullptr; }
+		if ( _ui64Size > 1 ) {
+			const uint64_t ui64Last = _ui64Size - 1;
+			uint64_t ui64LastSpace = 0;
+			if ( UINT64_MAX - _ui64Address < ui64Last ||
+				!epProcess.SearchSpaceAddressOf( m_ui32Region, _ui64Address + ui64Last, ui64LastSpace ) ||
+				ui64LastSpace - _ui64SpaceAddress != ui64Last ) { return nullptr; }
+		}
+		return epProcess.SearchSpace();
 	}
 
 	// Prepares the MX_VALUE structures based on the value type, array length/stride.  Call within a try/catch block.
@@ -551,18 +649,21 @@ namespace mx {
 
 	// Gets the final target address via derefencing pointers.
 	uint64_t CFoundAddress::FinalTargetAddress( bool * _pbSuccess ) const {
-#define MX_FAIL			if ( _pbSuccess ) { (*_pbSuccess) = false; return 0ULL; }
+#define MX_FAIL			{ if ( _pbSuccess ) { (*_pbSuccess) = false; } return 0ULL; }
 		if MX_UNLIKELY( m_pmhMemHack == nullptr ) { MX_FAIL; }
 		auto ui64Addr = FinalAddress();
 
-		uint8_t ui8Cach[16];
+		uint8_t ui8Cach[32] = {};
 		size_t sOffset;
 		size_t sSize = m_pmhMemHack->Process().Is32Bit() ? 4 : 8;
 		for ( size_t I = 0; I < m_vPointers.size(); ++I ) {
-			if ( !m_pmhMemHack->Process().ReadProcessMemory_PreProcessed( ui64Addr, ui8Cach, sSize, sOffset, m_bsByteSwap ) ) {
+			uint64_t ui64Space = 0;
+			CProcess * ppSpace = SpaceFor( ui64Addr, sSize, ui64Space );
+			if ( !ppSpace || !ppSpace->ReadProcessMemory_PreProcessed( ui64Space, ui8Cach, sSize, sOffset, m_bsByteSwap ) || sOffset + sSize > sizeof( ui8Cach ) ) {
 				MX_FAIL;
 			}
-			ui64Addr = (*reinterpret_cast<uint64_t *>(&ui8Cach[sOffset]));
+			ui64Addr = 0;
+			std::memcpy( &ui64Addr, &ui8Cach[sOffset], sSize );
 
 			ui64Addr += uint64_t( int64_t( m_vPointers[I].i32Offset ) );
 		}
@@ -585,8 +686,14 @@ namespace mx {
 
 	// Adjusts the addess to be relative to a module.
 	void CFoundAddress::AdjustAddressToModule( uint64_t _ui64Address ) {
-		auto meEntry = m_pmhMemHack->Process().FindModuleForAddress( _ui64Address );
 		m_ui64Address = _ui64Address;
+		if ( m_ui32Region != MX_NO_REGION ) {
+			m_ui64ModuleAddress = 0;
+			m_ui64ModuleOffset = 0;
+			m_wsModuleName.clear();
+			return;
+		}
+		auto meEntry = m_pmhMemHack->Process().FindModuleForAddress( _ui64Address );
 		if ( meEntry.dwSize == 0 ) {
 			m_ui64ModuleAddress = 0;
 			m_ui64ModuleOffset = 0;

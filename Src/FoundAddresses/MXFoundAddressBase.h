@@ -11,12 +11,13 @@
 #include <vector>
 
 
-#define MX_FOUND_ADDRESS_VERSION							5
+#define MX_FOUND_ADDRESS_VERSION							6
 
 
 namespace mx {
 
 	class CMemHack;
+	class CProcess;
 
 	// == Enumerations.
 	// Types of items that can go into the Found Addresses list.
@@ -144,6 +145,21 @@ namespace mx {
 
 		// Writes to memory (optionally byte-swapping).
 		static bool											WriteProcessMemory_PreProcessed( CMemHack * _pmhMemHack,
+			uint64_t _ui64BaseAddress, const std::vector<std::vector<uint8_t>> &_vBuffer, bool _bContiguous, uint32_t _ui32Stride, CUtilities::MX_BYTESWAP _bsSwap, SIZE_T * _lpNumberOfBytesWritten = nullptr );
+
+		/**
+		 * Writes to memory (optionally byte-swapping) through a given address space.
+		 *
+		 * \param _ppProcess The address space.
+		 * \param _ui64BaseAddress The address of the first value.
+		 * \param _vBuffer The values (one entry when _bContiguous is true).
+		 * \param _bContiguous True if the values are written as one block.
+		 * \param _ui32Stride The distance between values when _bContiguous is false.
+		 * \param _bsSwap The byte-swapping.
+		 * \param _lpNumberOfBytesWritten If not nullptr, receives the number of bytes written.
+		 * \return Returns true if every value was written.
+		 **/
+		static bool											WriteProcessMemory_PreProcessed( CProcess * _ppProcess,
 			uint64_t _ui64BaseAddress, const std::vector<std::vector<uint8_t>> &_vBuffer, bool _bContiguous, uint32_t _ui32Stride, CUtilities::MX_BYTESWAP _bsSwap, SIZE_T * _lpNumberOfBytesWritten = nullptr );
 			
 

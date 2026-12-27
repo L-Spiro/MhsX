@@ -107,6 +107,16 @@ namespace mx {
 		};
 
 		/**
+		 * One region's place in the address space searches use (see SearchSpace()).
+		 */
+		struct MX_SPACE_SEGMENT {
+			uint32_t					ui32Region = 0;							/**< The region. */
+			uint64_t					ui64Offset = 0;							/**< The address of the region's first address in the search space. */
+			uint64_t					ui64Size = 0;							/**< The number of bytes of the region in the search space. */
+			uint64_t					ui64First = 0;							/**< The region's first address. */
+		};
+
+		/**
 		 * \brief Wrapper around MODULEENTRY32W with UTF-8 name/path and set-friendly operators.
 		 *
 		 * Blank line after the \brief.
@@ -574,6 +584,69 @@ namespace mx {
 		 * \return Returns false for an ordinary process.
 		 **/
 		virtual bool					SegmentStarts( uint64_t /*_ui64Start*/, uint64_t /*_ui64End*/, std::vector<uint64_t> &/*_vStarts*/ ) const { return false; }
+
+		/**
+		 * Gets the address space searches use.  In emulation mode it holds every region the emulator shows, one after the other in region
+		 *	order, whichever region is active, so that search results do not depend on the active region.
+		 *
+		 * \return Returns this object for an ordinary process.
+		 **/
+		virtual CProcess *				SearchSpace() { return this; }
+
+		/**
+		 * Gets the address space searches use (see SearchSpace()).
+		 *
+		 * \return Returns this object for an ordinary process.
+		 **/
+		virtual const CProcess *		SearchSpace() const { return this; }
+
+		/**
+		 * Gets a value that changes whenever the layout of SearchSpace() changes.  Search results made under a different value cannot be
+		 *	searched again.
+		 *
+		 * \return Returns 0 for an ordinary process.
+		 **/
+		virtual uint64_t				SearchSpaceKey() const { return 0; }
+
+		/**
+		 * Finds the region that holds an address of SearchSpace().
+		 *
+		 * \param _ui64Address The address in SearchSpace().
+		 * \param _ssSegment Receives the region's place in SearchSpace().
+		 * \return Returns false for an ordinary process or if the address is not in a region.
+		 **/
+		virtual bool					SearchSpaceSegment( uint64_t /*_ui64Address*/, MX_SPACE_SEGMENT &/*_ssSegment*/ ) const { return false; }
+
+		/**
+		 * Gets the address in SearchSpace() of an address of a region.
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64RegionAddress The address in the region.
+		 * \param _ui64Address Receives the address in SearchSpace().
+		 * \return Returns false for an ordinary process or if the region does not hold the address.
+		 **/
+		virtual bool					SearchSpaceAddressOf( uint32_t /*_ui32Region*/, uint64_t /*_ui64RegionAddress*/, uint64_t &/*_ui64Address*/ ) const { return false; }
+
+		/**
+		 * Gets the parts of SearchSpace() a new search covers: the addresses from _ui64From up to (not including) _ui64To of the active
+		 *	region, or of every region when every region is active.
+		 *
+		 * \param _ui64From The first region address.
+		 * \param _ui64To The region address after the last.
+		 * \param _vRanges Receives the ranges of SearchSpace(), in order.
+		 * \return Returns false for an ordinary process, which searches [_ui64From, _ui64To) as it is.
+		 **/
+		virtual bool					SearchSpaceRanges( uint64_t /*_ui64From*/, uint64_t /*_ui64To*/, std::vector<MX_ADDRESS_RANGE> &/*_vRanges*/ ) const { return false; }
+
+		/**
+		 * Gets the default range of a new search: the range of the application address space for an ordinary process, or, in emulation mode,
+		 *	from the lowest first address to just past the highest last address of the active region (or of every region when every region
+		 *	is active).
+		 *
+		 * \param _ui64From Receives the first address.
+		 * \param _ui64To Receives the address after the last.
+		 **/
+		virtual void					DefaultSearchRange( uint64_t &_ui64From, uint64_t &_ui64To ) const;
 
 		// Resets all assocations with the current process.
 		virtual void					Reset();

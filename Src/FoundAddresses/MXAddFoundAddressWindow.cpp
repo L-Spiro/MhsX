@@ -91,7 +91,14 @@ namespace mx {
 								size_t sOffset = 0;
 								std::vector<uint8_t> vData( CUtilities::DataTypeSize( dtType ) );
 								m_pmhMemHack->ReadProcessMemory_PreProcessed( ui64Address, vData, CUtilities::DataTypeSize( dtType ), sOffset );
-								if ( !faAddress->InitWithAddressAndDataType( ui64Address, dtType, vData.data() ) ) {
+								uint32_t ui32Region = CFoundAddress::MX_NO_REGION;
+								uint64_t ui64ItemAddress = ui64Address;
+								if ( !m_pmhMemHack->Process().LocateAddress( ui64Address, ui32Region, ui64ItemAddress ) ) {
+									ui32Region = CFoundAddress::MX_NO_REGION;
+									ui64ItemAddress = ui64Address;
+								}
+								faAddress->SetRegion( ui32Region );
+								if ( !faAddress->InitWithAddressAndDataType( ui64ItemAddress, dtType, vData.data() + sOffset ) ) {
 									famMan->Delete( faAddress->Id() );
 									lsw::CBase::MessageBoxError( Wnd(), _DEC_WS_55A026BA_Invalid_Address.c_str() );
 									return LSW_H_HANDLED;

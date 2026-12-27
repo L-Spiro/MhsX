@@ -176,6 +176,12 @@
     <Filter Include="Source Files\Programs">
       <UniqueIdentifier>{879f87be-0f98-424a-aadd-8ce677838eb7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Disassembler">
+      <UniqueIdentifier>{d24f51d4-3619-440a-a615-30a66cedb029}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Disassembler">
+      <UniqueIdentifier>{201e7920-8acf-43e5-8dc1-b2642a7b875e}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Header Files\Disassembler x86_x64">
       <UniqueIdentifier>{b45960bb-e130-42e5-94c2-b5aa8456f0d4}</UniqueIdentifier>
     </Filter>
@@ -789,6 +795,18 @@
     </ClCompile>
     <ClCompile Include="Src\Options\MXOptionsPagePrograms.cpp">
       <Filter>Source Files\Options</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXAssemblerBase.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmFormatterBase.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmIsa.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp">
+      <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler x86_x64\MXDisassemGen.cpp">
       <Filter>Source Files\Disassembler x86_x64</Filter>
@@ -1438,6 +1456,24 @@
     </ClInclude>
     <ClInclude Include="Src\Programs\MXPrograms.h">
       <Filter>Header Files\Programs</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXAssemblerBase.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmFormatterBase.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmInterfaces.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmIsa.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmTypes.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h">
+      <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler x86_x64\MXDisassemGen.h">
       <Filter>Header Files\Disassembler x86_x64</Filter>

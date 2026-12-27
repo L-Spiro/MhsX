@@ -26,6 +26,13 @@ namespace mx {
 		static constexpr uint16_t							MaxArrayStride() { return UINT16_MAX; }
 
 
+		// == Enumerations.
+		/** Region values. */
+		enum MX_REGION_VALUES : uint32_t {
+			MX_NO_REGION									= UINT32_MAX,						/**< The address is an address of the process (not of an emulated region). */
+		};
+
+
 		// == Types.
 		// A value (data/pointer target/string).
 		struct MX_VALUE {
@@ -60,6 +67,33 @@ namespace mx {
 
 		// Sets the public ID.
 		inline void											SetPublicId( uint32_t _ui32Id ) { m_ui32PublicId = _ui32Id; }
+
+		/**
+		 * Gets the emulated region of the address.  When set, the address (and the targets of pointers) are addresses of that region, so
+		 *	the item keeps referring to the same memory whichever region is active.
+		 *
+		 * \return Returns the region, or MX_NO_REGION for an address of the process.
+		 **/
+		inline uint32_t										Region() const { return m_ui32Region; }
+
+		/**
+		 * Sets the emulated region of the address.  Call before InitWithAddressAndDataType() or InitWithAddressandStringType(), which take
+		 *	an address of the region.
+		 *
+		 * \param _ui32Region The region, or MX_NO_REGION for an address of the process.
+		 **/
+		void												SetRegion( uint32_t _ui32Region );
+
+		/**
+		 * Writes values at an address of this item (in its region when it has one), byte-swapping as the item does.
+		 *
+		 * \param _ui64Address The address (FinalAddress() or FinalTargetAddress()).
+		 * \param _vBuffer The values (one entry when _bContiguous is true).
+		 * \param _bContiguous True if the values are written as one block.
+		 * \param _ui32Stride The distance between values when _bContiguous is false.
+		 * \return Returns true if every value was written.
+		 **/
+		bool												WriteValues( uint64_t _ui64Address, const std::vector<std::vector<uint8_t>> &_vBuffer, bool _bContiguous, uint32_t _ui32Stride ) const;
 
 		// Gets the Address text.
 		virtual std::wstring								AddressText() const;
@@ -198,6 +232,8 @@ namespace mx {
 
 		// The address buffered (if not 0).
 		uint64_t											m_ui64Address = 0;
+		/** The emulated region of the address, or MX_NO_REGION. */
+		uint32_t											m_ui32Region = MX_NO_REGION;
 		// Module name, if any.
 		std::wstring										m_wsModuleName;
 		// Module address.
@@ -276,6 +312,17 @@ namespace mx {
 
 		// Undirty the current value.
 		bool												UndirtyCurValue() const;
+
+		/**
+		 * Gets the address space that holds bytes at an address of this item, and their address in it.  For an item with a region, the
+		 *	bytes must all lie in the region.
+		 *
+		 * \param _ui64Address The address of this item (an address of its region if it has one).
+		 * \param _ui64Size The number of bytes.
+		 * \param _ui64SpaceAddress Receives the address in the returned address space.
+		 * \return Returns the address space, or nullptr if the bytes cannot be reached.
+		 **/
+		CProcess *											SpaceFor( uint64_t _ui64Address, uint64_t _ui64Size, uint64_t &_ui64SpaceAddress ) const;
 
 		// Prepares the MX_VALUE structures based on the value type, array length/stride.  Call within a try/catch block.
 		void												PrepareValueStructures() const;

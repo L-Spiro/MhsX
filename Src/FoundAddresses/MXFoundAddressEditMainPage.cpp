@@ -609,7 +609,9 @@ namespace mx {
 								if ( dwError == ERROR_SUCCESS ) {
 									if ( !bLocked && swsValue.size() ) {
 										// Write the current value to RAM.
-										m_pParms.pmhMemHack->Process().WriteProcessMemory_PreProcessed( ui64Address, sCodePaged.data(), sCodePaged.size(), pfaThis->PreProcessing() );
+										std::vector<std::vector<uint8_t>> vBytes( 1 );
+										vBytes[0].assign( reinterpret_cast<const uint8_t *>(sCodePaged.data()), reinterpret_cast<const uint8_t *>(sCodePaged.data()) + sCodePaged.size() );
+										pfaThis->WriteValues( ui64Address, vBytes, true, 0 );
 									}
 									
 									swsCopy = swsLeft;
@@ -652,8 +654,7 @@ namespace mx {
 
 								if ( !bLocked && swsValue.size() ) {
 									// Write the current value to RAM.
-									CFoundAddressBase::WriteProcessMemory_PreProcessed( m_pParms.pmhMemHack,
-										ui64Address, vRawValues, bContiguous, ui32ActualStride, pfaThis->PreProcessing() );
+									pfaThis->WriteValues( ui64Address, vRawValues, bContiguous, ui32ActualStride );
 								}
 
 

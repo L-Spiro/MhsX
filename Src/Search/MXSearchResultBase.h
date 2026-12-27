@@ -1,9 +1,10 @@
 #pragma once
-#include "../MXMhsX.h"
 #include "../Files/MXFile.h"
+#include "../MXMhsX.h"
 #include "MXSearchResultStream.h"
 
 #include <cstring>
+#include <vector>
 
 namespace mx {
 
@@ -11,6 +12,24 @@ namespace mx {
 	public :
 		CSearchResultBase();
 		virtual ~CSearchResultBase();
+
+
+		// == Enumerations.
+		/** Region values. */
+		enum MX_REGION_VALUES : uint32_t {
+			MX_NO_REGION													= UINT32_MAX,			/**< The results are not in an emulated region (process memory). */
+		};
+
+
+		// == Types.
+		/**
+		 * A run of results that lie in the same emulated region: the region applies to the next ui64Count results, in result order.
+		 **/
+		struct MX_REGION_RUN {
+			uint64_t														ui64Count = 0;			/**< The number of results the run covers. */
+			uint64_t														ui64Base = 0;			/**< Subtracted from the address of a result to get its address in the region. */
+			uint32_t														ui32Region = MX_NO_REGION;	/**< The region, or MX_NO_REGION. */
+		};
 
 
 		// == Functions.
@@ -105,9 +124,88 @@ namespace mx {
 		 **/
 		virtual bool						LoadFromFile( CSearchResultStream &_srsStream ) { return false; }
 
+		/**
+		 * Sets the regions of the results (in emulation mode) and the layout of the address space they were made in.
+		 *
+		 * \param _vRuns The runs, in result order, which are moved into this object.  Their counts must add up to TotalResults(), or the
+		 *	results are left without regions.
+		 * \param _ui64SpaceKey The CProcess::SearchSpaceKey() of the address space the results were made in.
+		 **/
+		void								SetRegionRuns( std::vector<MX_REGION_RUN> &_vRuns, uint64_t _ui64SpaceKey );
+
+		/**
+		 * Copies the regions and layout key of other results with the same addresses in the same order.
+		 *
+		 * \param _srbOther The results to copy.
+		 * \return Returns true if the regions were copied.
+		 **/
+		bool								CopyRegionRuns( const CSearchResultBase &_srbOther );
+
+		/**
+		 * Determines whether the results have regions (they were made in emulation mode).
+		 *
+		 * \return Returns true if the results have regions.
+		 **/
+		inline bool							HasRegions() const { return !m_vRegionRuns.empty(); }
+
+		/**
+		 * Gets the CProcess::SearchSpaceKey() of the address space the results were made in.
+		 *
+		 * \return Returns the key (0 for process memory).
+		 **/
+		inline uint64_t						SpaceKey() const { return m_ui64SpaceKey; }
+
+		/**
+		 * Gets the runs of regions.
+		 *
+		 * \return Returns the runs, in result order.
+		 **/
+		inline const std::vector<MX_REGION_RUN> &
+											RegionRuns() const { return m_vRegionRuns; }
+
+		/**
+		 * Gets the region of a result and its address in that region.
+		 *
+		 * \param _ui64Index The index of the result.
+		 * \param _ui64Address The address of the result.
+		 * \param _ui32Region Receives the region, or MX_NO_REGION.
+		 * \param _ui64RegionAddress Receives the address in the region (_ui64Address when there is no region).
+		 * \return Returns true if the result is in a region.
+		 **/
+		bool								RegionOf( uint64_t _ui64Index, uint64_t _ui64Address, uint32_t &_ui32Region, uint64_t &_ui64RegionAddress ) const;
+
+		/**
+		 * Gets the number of bytes SaveRegions() writes.
+		 *
+		 * \return Returns the number of bytes SaveRegions() writes.
+		 **/
+		uint64_t							RegionsSaveSize() const;
+
+		/**
+		 * Writes the regions and layout key to a backup stream.
+		 *
+		 * \param _srsStream The stream, opened for writing.
+		 * \return Returns true if the regions were written.
+		 **/
+		bool								SaveRegions( CSearchResultStream &_srsStream ) const;
+
+		/**
+		 * Reads regions written by SaveRegions().  Call after LoadFromFile(), since the runs are checked against TotalResults().
+		 *
+		 * \param _srsStream The stream, opened for reading and positioned at the regions.
+		 * \return Returns true if the regions were read.
+		 **/
+		bool								LoadRegions( CSearchResultStream &_srsStream );
+
 
 	protected :
-
+		// == Members.
+		/** The runs of regions, in result order (empty for process memory). */
+		std::vector<MX_REGION_RUN>			m_vRegionRuns;
+		/** The index of the first result of each run. */
+		std::vector<uint64_t>				m_vRunStarts;
+		/** The CProcess::SearchSpaceKey() of the address space the results were made in. */
+		uint64_t							m_ui64SpaceKey = 0;
 	};
 
 }	// namespace mx

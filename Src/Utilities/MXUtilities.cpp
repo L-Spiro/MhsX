@@ -891,6 +891,27 @@ namespace mx {
 		return _sString.c_str();
 	}
 
+	/**
+	 * Appends the address of an emulated region as the region's index, a colon, and the address in hexadecimal (at least 4 digits).
+	 *
+	 * \param _ui32Region The index of the region.
+	 * \param _ui64Address The address in the region.
+	 * \param _wsString The string to which to append.
+	 * \return Returns _wsString.c_str().
+	 **/
+	const WCHAR * CUtilities::PrintRegionAddress( uint32_t _ui32Region, uint64_t _ui64Address, std::wstring &_wsString ) {
+		_wsString += std::to_wstring( _ui32Region );
+		_wsString.push_back( L':' );
+		uint32_t ui32Digits = 1;
+		for ( uint64_t ui64Tmp = _ui64Address; ui64Tmp >>= 4; ) { ++ui32Digits; }
+		ui32Digits = std::max( ui32Digits, 4U );
+		for ( uint32_t I = ui32Digits; I--; ) {
+			const uint32_t ui32Nibble = uint32_t( (_ui64Address >> (I * 4)) & 0xF );
+			_wsString.push_back( wchar_t( ui32Nibble < 10 ? (L'0' + ui32Nibble) : (L'A' + ui32Nibble - 10) ) );
+		}
+		return _wsString.c_str();
+	}
+
 	// Creates a binary (0bxxxx) string from an integer value.
 	const CHAR * CUtilities::ToBinary( uint64_t _uiValue, std::string &_sString, uint32_t _uiNumDigits ) {
 		_uiNumDigits = EE_MAX_( _uiNumDigits, 1 );
@@ -4489,22 +4510,53 @@ namespace mx {
 		::OutputDebugStringA( szBuffer );*/
 	}
 
-	// The From and To address ranges.
-	void CUtilities::FillAddressRangeComboBoxes( lsw::CComboBox * _pcbFrom, lsw::CComboBox * _pcbTo, const void * _poOptions ) {
+	/**
+	 * Gets the From or To text a new search starts with: the text of the last search, or the default range of the process
+	 *	(CProcess::DefaultSearchRange()) when there is no last range or, in emulation mode, when the last range is the default range of an
+	 *	ordinary process.
+	 *
+	 * \param _ppProcess The process, or nullptr to use the range of an ordinary process.
+	 * \param _wsFrom The From text of the last search.
+	 * \param _wsTo The To text of the last search.
+	 * \param _bFrom True to get the From text, false to get the To text.
+	 * \return Returns the text.
+	 **/
+	std::wstring CUtilities::SearchRangeText( const CProcess * _ppProcess, const std::wstring &_wsFrom, const std::wstring &_wsTo, bool _bFrom ) {
+		try {
+			const uint64_t ui64SysFrom = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
+			const uint64_t ui64SysTo = uint64_t( reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress) ) + 1ULL;
+			uint64_t ui64From = ui64SysFrom, ui64To = ui64SysTo;
+			if ( _ppProcess ) { _ppProcess->DefaultSearchRange( ui64From, ui64To ); }
+			std::wstring wsSysFrom, wsSysTo;
+			ToHex( ui64SysFrom, wsSysFrom, 4 );
+			ToHex( ui64SysTo, wsSysTo, 4 );
+			const bool bEmulated = _ppProcess && _ppProcess->IsEmulated();
+			const bool bDefault = bEmulated && _wsFrom == wsSysFrom && _wsTo == wsSysTo;
+			const std::wstring & wsLast = _bFrom ? _wsFrom : _wsTo;
+			if ( wsLast.size() && !bDefault ) { return wsLast; }
+			std::wstring wsRet;
+			ToHex( _bFrom ? ui64From : ui64To, wsRet, 4 );
+			return wsRet;
+		}
+		catch ( ... ) { return std::wstring(); }
+	}
+
+	/**
+	 * Fills the From and To address-range combo boxes.
+	 *
+	 * \param _pcbFrom The From combo box.
+	 * \param _pcbTo The To combo box.
+	 * \param _poOptions The options (an MX_OPTIONS object).
+	 * \param _ppProcess If not nullptr, the process whose default search range is used when the options have no range.
+	 **/
+	void CUtilities::FillAddressRangeComboBoxes( lsw::CComboBox * _pcbFrom, lsw::CComboBox * _pcbTo, const void * _poOptions, const CProcess * _ppProcess ) {
 		const MX_OPTIONS & oOptions = (*reinterpret_cast<const MX_OPTIONS *>(_poOptions));
 		lsw::CComboBox * pcbCombo = _pcbFrom;
 		if ( pcbCombo ) {
 			for ( size_t I = 0; I < oOptions.vFromHistory.size(); ++I ) {
 				pcbCombo->AddString( oOptions.vFromHistory[I].c_str() );
 			}
-			if ( oOptions.wsFromText.size() == 0 ) {
-				uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
-				std::string sTemp = CUtilities::ToHex( uiptrTemp, 4 );
-				pcbCombo->SetTextA( sTemp.c_str() );
-			}
-			else {
-				pcbCombo->SetTextW( oOptions.wsFromText.c_str() );
-			}
+			pcbCombo->SetTextW( CUtilities::SearchRangeText( _ppProcess, oOptions.wsFromText, oOptions.wsToText, true ).c_str() );
 			pcbCombo->SetTreatAsHex( TRUE );
 			pcbCombo->SetFocus();
 
@@ -4516,14 +4568,7 @@ namespace mx {
 			for ( size_t I = 0; I < oOptions.vToHistory.size(); ++I ) {
 				pcbCombo->AddString( oOptions.vToHistory[I].c_str() );
 			}
-			if ( oOptions.wsToText.size() == 0 ) {
-				uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
-				std::string sTemp = CUtilities::ToHex( uiptrTemp + 1ULL, 4 );
-				pcbCombo->SetTextA( sTemp.c_str() );
-			}
-			else {
-				pcbCombo->SetTextW( oOptions.wsToText.c_str() );
-			}
+			pcbCombo->SetTextW( CUtilities::SearchRangeText( _ppProcess, oOptions.wsFromText, oOptions.wsToText, false ).c_str() );
 			pcbCombo->SetTreatAsHex( TRUE );
 			pcbCombo->SetFocus();
 

@@ -71,14 +71,7 @@ namespace mx {
 				pcbCombo = static_cast<CComboBox *>(FindChild( CNewPointerSearchLayout::MX_NPSI_FROM_COMBO ));
 				if ( pcbCombo ) {
 					CUtilities::FillComboWithStrings( pcbCombo, m_pmhMemHack->Options().vFromHistory, 0 );
-					if ( m_pmhMemHack->Options().wsFromText.size() == 0 ) {
-						uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
-						std::string sTemp = CUtilities::ToHex( uiptrTemp, 4 );
-						pcbCombo->SetTextA( sTemp.c_str() );
-					}
-					else {
-						pcbCombo->SetTextW( m_pmhMemHack->Options().wsFromText.c_str() );
-					}
+					pcbCombo->SetTextW( CUtilities::SearchRangeText( &m_pmhMemHack->Process(), m_pmhMemHack->Options().wsFromText, m_pmhMemHack->Options().wsToText, true ).c_str() );
 					pcbCombo->SetTreatAsHex( TRUE );
 					pcbCombo->AutoSetMinListWidth();
 				}
@@ -88,14 +81,7 @@ namespace mx {
 					for ( size_t I = 0; I < m_pmhMemHack->Options().vToHistory.size(); ++I ) {
 						pcbCombo->AddString( m_pmhMemHack->Options().vToHistory[I].c_str() );
 					}
-					if ( m_pmhMemHack->Options().wsToText.size() == 0 ) {
-						uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
-						std::string sTemp = CUtilities::ToHex( uiptrTemp + 1ULL, 4 );
-						pcbCombo->SetTextA( sTemp.c_str() );
-					}
-					else {
-						pcbCombo->SetTextW( m_pmhMemHack->Options().wsToText.c_str() );
-					}
+					pcbCombo->SetTextW( CUtilities::SearchRangeText( &m_pmhMemHack->Process(), m_pmhMemHack->Options().wsFromText, m_pmhMemHack->Options().wsToText, false ).c_str() );
 					pcbCombo->SetTreatAsHex( TRUE );
 					pcbCombo->AutoSetMinListWidth();
 				}

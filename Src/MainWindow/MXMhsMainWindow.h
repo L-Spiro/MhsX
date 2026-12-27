@@ -330,6 +330,17 @@ namespace mx {
 		// Show selected in the Hex Editor.
 		void								ShowSelectedInHexEditor();
 
+		/**
+		 * Gets the address the Hex Editor shows for an address of an emulated region.  If the active region does not show it, the region
+		 *	is made active.
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64RegionAddress The address in the region.
+		 * \param _ui64Address Receives the address in the current layout.
+		 * \return Returns true if the address is shown.
+		 **/
+		bool								HexEditorAddressOf( uint32_t _ui32Region, uint64_t _ui64RegionAddress, uint64_t &_ui64Address );
+
 		// Handles opening a process via the Open Process dialog (returns true if a process was actually opened).
 		bool								OpenProcess();
 

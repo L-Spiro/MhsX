@@ -1,5 +1,6 @@
 #include "MXOptionsPageSearchEx.h"
 #include "../Layouts/MXOptionsLayout.h"
+#include "../MemHack/MXMemHack.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
 #include <CheckButton/LSWCheckButton.h>
@@ -49,7 +50,7 @@ namespace mx {
 
 		CUtilities::FillAddressRangeComboBoxes( static_cast<CComboBox *>(FindChild( COptionsLayout::MX_OI_SEARCH_EX_SEARCH_RANGE_LOW_COMBO )),
 			static_cast<CComboBox *>(FindChild( COptionsLayout::MX_OI_SEARCH_EX_SEARCH_RANGE_HIGH_COMBO )),
-			m_poOptions );
+			m_poOptions, m_poOptions->pmhMemHackObj ? &m_poOptions->pmhMemHackObj->Process() : nullptr );
 		ApplySettings();
 		
 		return LSW_H_CONTINUE;
@@ -60,15 +61,22 @@ namespace mx {
 		if ( !m_poOptions ) { return LSW_H_CONTINUE; }
 		switch ( _Id ) {
 			case COptionsLayout::MX_OI_SEARCH_EX_SEARCH_RANGE_SET_BUTTON : {
+				uint64_t ui64From = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
+				uint64_t ui64To = uint64_t( reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress) ) + 1ULL;
+				if ( m_poOptions->pmhMemHackObj ) {
+					m_poOptions->pmhMemHackObj->Process().DefaultSearchRange( ui64From, ui64To );
+				}
 				lsw::CComboBox * pcbCombo = static_cast<CComboBox *>(FindChild( COptionsLayout::MX_OI_SEARCH_EX_SEARCH_RANGE_LOW_COMBO ));
-				uintptr_t uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMinimumApplicationAddress);
-				std::string sTemp = CUtilities::ToHex( uiptrTemp, 4 );
-				pcbCombo->SetTextA( sTemp.c_str() );
+				if ( pcbCombo ) {
+					std::string sTemp = CUtilities::ToHex( ui64From, 4 );
+					pcbCombo->SetTextA( sTemp.c_str() );
+				}
 
 				pcbCombo = static_cast<CComboBox *>(FindChild( COptionsLayout::MX_OI_SEARCH_EX_SEARCH_RANGE_HIGH_COMBO ));
-				uiptrTemp = reinterpret_cast<uintptr_t>(mx::CSystem::GetSystemInfo().lpMaximumApplicationAddress);
-				sTemp = CUtilities::ToHex( uiptrTemp + 1ULL, 4 );
-				pcbCombo->SetTextA( sTemp.c_str() );
+				if ( pcbCombo ) {
+					std::string sTemp = CUtilities::ToHex( ui64To, 4 );
+					pcbCombo->SetTextA( sTemp.c_str() );
+				}
 				break;
 			}
 		}

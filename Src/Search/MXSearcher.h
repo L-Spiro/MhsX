@@ -17,6 +17,7 @@ namespace mx {
 	public :
 		CSearcher( CProcess * _ppProcess ) :
 			m_ppProcess( _ppProcess ),
+			m_ppOwner( _ppProcess ),
 			m_psrbSearchResults( nullptr ),
 			m_psrbCurTmpSearchResults( nullptr ),
 			m_i32LockCount( 0 ),
@@ -28,6 +29,7 @@ namespace mx {
 		~CSearcher() {
 			ShutDownBackups();
 			m_ppProcess = nullptr;
+			m_ppOwner = nullptr;
 
 			{
 				LSW_ENT_CRIT( m_csCrit );
@@ -251,9 +253,67 @@ namespace mx {
 		 **/
 		void								WaitForFlush();
 
+		/**
+		 * Gets the address space searches use (CProcess::SearchSpace() of the process).  In emulation mode the addresses of results are
+		 *	addresses of this space.
+		 *
+		 * \return Returns the address space searches use.
+		 **/
+		CProcess *							Space() const { return m_ppOwner->SearchSpace(); }
+
+		/**
+		 * Determines whether the current results were made in the current layout of the search space, so that they can be searched again.
+		 *
+		 * \return Returns true if the results can be searched again.
+		 **/
+		bool								ResultsMatchSpace() const;
+
+		/**
+		 * Where a result is now.
+		 **/
+		struct MX_RESULT_LOCATION {
+			uint64_t						ui64Address = 0;							/**< The address of the result in Space() now (valid if bLive). */
+			uint64_t						ui64RegionAddress = 0;						/**< The address in its region, or the stored address if there is no region. */
+			uint32_t						ui32Region = CSearchResultBase::MX_NO_REGION;	/**< The emulated region, or CSearchResultBase::MX_NO_REGION. */
+			bool							bLive = false;								/**< True if ui64Address can be read now. */
+		};
+
+		/**
+		 * Finds where a result is now: its region and address in the region (in emulation mode), and its address in the current layout
+		 *	of Space().  Results made under another layout are found by their regions.
+		 *
+		 * \param _psrbResults The results.
+		 * \param _ui64Index The index of the result.
+		 * \param _ui64Address The address of the result as stored.
+		 * \param _rlLocation Receives the location.
+		 * \return Returns true if the result can be read now (_rlLocation.bLive).
+		 **/
+		bool								LocateResult( const CSearchResultBase * _psrbResults, uint64_t _ui64Index, uint64_t _ui64Address, MX_RESULT_LOCATION &_rlLocation ) const;
+
 
 	protected :
 		// == Types.
+		/**
+		 * Searches the search space (CProcess::SearchSpace()) of the process while in scope.
+		 **/
+		struct MX_SPACE_SCOPE {
+			MX_SPACE_SCOPE( CSearcher * _psSearcher ) :
+				psSearcher( _psSearcher ),
+				ppPrevious( _psSearcher->m_ppProcess ) {
+				psSearcher->m_ppProcess = psSearcher->m_ppOwner->SearchSpace();
+			}
+			~MX_SPACE_SCOPE() {
+				psSearcher->m_ppProcess = ppPrevious;
+			}
+
+
+			// == Members.
+			/** The searcher. */
+			CSearcher *						psSearcher;
+			/** The process searched before. */
+			CProcess *						ppPrevious;
+		};
+
 		typedef bool (__stdcall *			MX_EXACT_VAL_COMP)( const CUtilities::MX_DATA_TYPE &_patLeft, const CUtilities::MX_DATA_TYPE &_patRight, const MX_SEARCH_PARMS &_spParms );
 		typedef bool (__stdcall *			MX_REL_COMP)( const CUtilities::MX_DATA_TYPE &_patLeft, const CUtilities::MX_DATA_TYPE &_patRight );
 		typedef bool (__stdcall *			MX_RANGE_COMP)( const CUtilities::MX_DATA_TYPE &_patLow, const CUtilities::MX_DATA_TYPE &_patHigh, const CUtilities::MX_DATA_TYPE &_patVal );
@@ -373,6 +433,8 @@ namespace mx {
 		// == Members.
 		// The process.
 		CProcess *							m_ppProcess;
+		/** The process given to the constructor (m_ppProcess is its search space during a search). */
+		CProcess *							m_ppOwner;
 		// The results.
 		CSearchResultBase *					m_psrbSearchResults;
 		// Results during a search (can be discarded if there are no search results).
@@ -427,6 +489,14 @@ namespace mx {
 		 * Waits for the backup thread and removes this process's backups.
 		 **/
 		void								ShutDownBackups();
+
+		/**
+		 * Gives results their regions (in emulation mode): for each run of results in the same region, the region and how to get their
+		 *	addresses in it.  Call during a search, while m_ppProcess is the search space.
+		 *
+		 * \param _psrbResults The finalized results.
+		 **/
+		void								AssignRegions( CSearchResultBase * _psrbResults ) const;
 
 		/**
 		 * Removes every backup file of this process and forgets the search records.
