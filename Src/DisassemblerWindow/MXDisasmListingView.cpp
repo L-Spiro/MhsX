@@ -624,7 +624,8 @@ namespace mx {
 
 		uint64_t ui64Pc = 0;
 		size_t sPcLine = SIZE_MAX;
-		if ( m_pdvhHost->ProgramCounter( ui64Pc ) ) { sPcLine = ddDoc.LineOf( ui64Pc ); }
+		bool bExact = false;
+		if ( m_pdvhHost->CurrentInstruction( ui64Pc, bExact ) ) { sPcLine = ddDoc.LineOf( ui64Pc ); }
 		const size_t sSelLo = std::min( m_sCaret, m_sAnchor ), sSelHi = std::max( m_sCaret, m_sAnchor );
 		const COLORREF crBytes = Blend( cColors.crText, cColors.crBack, 0.5 );
 		const COLORREF crHighlight = RGB( 0xFF, 0xEC, 0x8C );

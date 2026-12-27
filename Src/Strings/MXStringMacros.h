@@ -98398,3 +98398,84 @@
 #define _DEC_S_48D4766C_Reset__Pane_Layout mx::CStringDecoder::DecodeToString( _T_48D4766C_Reset__Pane_Layout, _LEN_48D4766C )
 #define _DEC_WS_48D4766C_Reset__Pane_Layout mx::CStringDecoder::DecodeToWString( _T_48D4766C_Reset__Pane_Layout, _LEN_48D4766C )
 
+// QueryEmulatedInstruction
+
+#define _T_DBBA2007_QueryEmulatedInstruction "\xD9\x43\x35\x0D\x0B\x0E\xFB\x3C\x3C\x29\x3D\x33\xF6\xE4\x35\xFB\x42\x42\x10\xF5\x3D\xF7\x36\x3E"
+#define _LEN_DBBA2007 24
+#define _T_LEN_DBBA2007_QueryEmulatedInstruction _T_DBBA2007_QueryEmulatedInstruction, _LEN_DBBA2007
+#define _DEC_DBBA2007_QueryEmulatedInstruction( STR ) mx::CStringDecoder::Decode( _T_DBBA2007_QueryEmulatedInstruction, _LEN_DBBA2007, STR )
+#define _DEC_S_DBBA2007_QueryEmulatedInstruction mx::CStringDecoder::DecodeToString( _T_DBBA2007_QueryEmulatedInstruction, _LEN_DBBA2007 )
+#define _DEC_WS_DBBA2007_QueryEmulatedInstruction mx::CStringDecoder::DecodeToWString( _T_DBBA2007_QueryEmulatedInstruction, _LEN_DBBA2007 )
+
+// Current instruction
+
+#define _T_B534221E_Current_instruction "\xCB\x43\x42\x0D\xF7\x37\x02\xE7\x39\x36\x3C\x42\x04\x10\x2A\xFC\x37\x3F\x09"
+#define _LEN_B534221E 19
+#define _T_LEN_B534221E_Current_instruction _T_B534221E_Current_instruction, _LEN_B534221E
+#define _DEC_B534221E_Current_instruction( STR ) mx::CStringDecoder::Decode( _T_B534221E_Current_instruction, _LEN_B534221E, STR )
+#define _DEC_S_B534221E_Current_instruction mx::CStringDecoder::DecodeToString( _T_B534221E_Current_instruction, _LEN_B534221E )
+#define _DEC_WS_B534221E_Current_instruction mx::CStringDecoder::DecodeToWString( _T_B534221E_Current_instruction, _LEN_B534221E )
+
+// Starts at
+
+#define _T_88FCFDB2_Starts_at "\xDB\x42\x31\x0D\x06\x3C\xAE\x28\x44"
+#define _LEN_88FCFDB2 9
+#define _T_LEN_88FCFDB2_Starts_at _T_88FCFDB2_Starts_at, _LEN_88FCFDB2
+#define _DEC_88FCFDB2_Starts_at( STR ) mx::CStringDecoder::Decode( _T_88FCFDB2_Starts_at, _LEN_88FCFDB2, STR )
+#define _DEC_S_88FCFDB2_Starts_at mx::CStringDecoder::DecodeToString( _T_88FCFDB2_Starts_at, _LEN_88FCFDB2 )
+#define _DEC_WS_88FCFDB2_Starts_at mx::CStringDecoder::DecodeToWString( _T_88FCFDB2_Starts_at, _LEN_88FCFDB2 )
+
+// Cycle
+
+#define _T_7147FE97_Cycle "\xCB\x47\x33\x07\xF7"
+#define _LEN_7147FE97 5
+#define _T_LEN_7147FE97_Cycle _T_7147FE97_Cycle, _LEN_7147FE97
+#define _DEC_7147FE97_Cycle( STR ) mx::CStringDecoder::Decode( _T_7147FE97_Cycle, _LEN_7147FE97, STR )
+#define _DEC_S_7147FE97_Cycle mx::CStringDecoder::DecodeToString( _T_7147FE97_Cycle, _LEN_7147FE97 )
+#define _DEC_WS_7147FE97_Cycle mx::CStringDecoder::DecodeToWString( _T_7147FE97_Cycle, _LEN_7147FE97 )
+
+// The emulator does not report where the current instruction starts, so PC (which can point into the middle of an instruction) is used instead.
+
+#define _T_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_ "\xDC\x36\x35\xBB\xF7\x36\x03\x33\x31\x3C\x38\x40\xB2\xFF\x36\xED\x41\xF0\x09\x01\x3D\xAE\x39\x35\x38\x38\x40\x06\xBB\x3E\xF0\x33\x42\x00\xB2\x3D\xF6\x2C\xF0\x2B\x3E\x40\x04\x00\x35\xFC\xEE\x39\x09\x05\x3D\x00\x3C\x33\x3C\x32\x3D\x00\xBB\x3A\xFC\x2F\x42\x0F\x05\xF5\xAE\x3A\x3F\xE8\x19\x11\xB2\xC3\x3E\xF0\x37\x33\x03\xB2\x2C\xEF\x35\xF0\x38\x38\x37\x00\x0F\xE7\xF1\x3C\x44\x0A\xB2\x3D\xF6\x2C\xF0\x35\x32\x32\xF6\x07\x2C\xA8\x3D\x36\xBB\xF3\x37\xAE\x30\x3E\x3B\x3D\x40\x07\xFE\x3B\xF1\x3D\x3E\xC4\xB2\x32\x01\xE7\x45\x3B\x2E\x32\xB2\x04\x35\xFB\x42\x35\xFC\xF6\xF7"
+#define _LEN_F9276D6A 141
+#define _T_LEN_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_ _T_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_, _LEN_F9276D6A
+#define _DEC_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_( STR ) mx::CStringDecoder::Decode( _T_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_, _LEN_F9276D6A, STR )
+#define _DEC_S_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_ mx::CStringDecoder::DecodeToString( _T_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_, _LEN_F9276D6A )
+#define _DEC_WS_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_ mx::CStringDecoder::DecodeToWString( _T_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_, _LEN_F9276D6A )
+
+// Mid-instruction
+
+#define _T_9B44409B_Mid_instruction "\xD5\x37\x34\xC8\xFB\x37\x01\x3B\x42\x3D\x2C\x42\xFB\x0A\x35"
+#define _LEN_9B44409B 15
+#define _T_LEN_9B44409B_Mid_instruction _T_9B44409B_Mid_instruction, _LEN_9B44409B
+#define _DEC_9B44409B_Mid_instruction( STR ) mx::CStringDecoder::Decode( _T_9B44409B_Mid_instruction, _LEN_9B44409B, STR )
+#define _DEC_S_9B44409B_Mid_instruction mx::CStringDecoder::DecodeToString( _T_9B44409B_Mid_instruction, _LEN_9B44409B )
+#define _DEC_WS_9B44409B_Mid_instruction mx::CStringDecoder::DecodeToWString( _T_9B44409B_Mid_instruction, _LEN_9B44409B )
+
+// Interrupt
+
+#define _T_790EC47A_Interrupt "\xD1\x3C\x44\x00\x04\x3B\x03\x37\x44"
+#define _LEN_790EC47A 9
+#define _T_LEN_790EC47A_Interrupt _T_790EC47A_Interrupt, _LEN_790EC47A
+#define _DEC_790EC47A_Interrupt( STR ) mx::CStringDecoder::Decode( _T_790EC47A_Interrupt, _LEN_790EC47A, STR )
+#define _DEC_S_790EC47A_Interrupt mx::CStringDecoder::DecodeToString( _T_790EC47A_Interrupt, _LEN_790EC47A )
+#define _DEC_WS_790EC47A_Interrupt mx::CStringDecoder::DecodeToWString( _T_790EC47A_Interrupt, _LEN_790EC47A )
+
+// Halted
+
+#define _T_86C6C5CB_Halted "\xD0\x2F\x3C\x0F\xF7\x2D"
+#define _LEN_86C6C5CB 6
+#define _T_LEN_86C6C5CB_Halted _T_86C6C5CB_Halted, _LEN_86C6C5CB
+#define _DEC_86C6C5CB_Halted( STR ) mx::CStringDecoder::Decode( _T_86C6C5CB_Halted, _LEN_86C6C5CB, STR )
+#define _DEC_S_86C6C5CB_Halted mx::CStringDecoder::DecodeToString( _T_86C6C5CB_Halted, _LEN_86C6C5CB )
+#define _DEC_WS_86C6C5CB_Halted mx::CStringDecoder::DecodeToWString( _T_86C6C5CB_Halted, _LEN_86C6C5CB )
+
+// Stalled
+
+#define _T_D9D87D22_Stalled "\xDB\x42\x31\x07\xFE\x2E\xF2"
+#define _LEN_D9D87D22 7
+#define _T_LEN_D9D87D22_Stalled _T_D9D87D22_Stalled, _LEN_D9D87D22
+#define _DEC_D9D87D22_Stalled( STR ) mx::CStringDecoder::Decode( _T_D9D87D22_Stalled, _LEN_D9D87D22, STR )
+#define _DEC_S_D9D87D22_Stalled mx::CStringDecoder::DecodeToString( _T_D9D87D22_Stalled, _LEN_D9D87D22 )
+#define _DEC_WS_D9D87D22_Stalled mx::CStringDecoder::DecodeToWString( _T_D9D87D22_Stalled, _LEN_D9D87D22 )
+

@@ -63,6 +63,7 @@ namespace mx {
 		m_mComments.clear();
 		m_mOverrides.clear();
 		m_sKnownCode.clear();
+		m_sHintCode.clear();
 		++m_ui64Revision;
 	}
 
@@ -76,7 +77,10 @@ namespace mx {
 		if ( !m_upSource ) { return false; }
 		CDisasmSource::MX_SPACE sSpace;
 		if ( !m_upSource->Space( _sSpace, sSpace ) ) { return false; }
-		if ( _sSpace != m_sSpace ) { m_sKnownCode.clear(); }
+		if ( _sSpace != m_sSpace ) {
+			m_sKnownCode.clear();
+			m_sHintCode.clear();
+		}
 		m_sSpace = _sSpace;
 		m_sSpaceInfo = sSpace;
 		m_bCode = (sSpace.ui32Flags & CDisasmSource::MX_SF_CODE) && (sSpace.ui32Architecture == MX_DA_6502 || sSpace.ui32Architecture == MX_DA_2A03);
@@ -547,16 +551,21 @@ namespace mx {
 	 *	user override.  The space is analyzed again if the address was not code.
 	 *
 	 * \param _ui64Address The address.
+	 * \param _bExecuted True if the address is known to be the start of an instruction the CPU executed (the instructions from it are
+	 *	then decoded whatever they are), false if it is only a hint (such as a PC that may be in the middle of an instruction), which
+	 *	is decoded only as far as ordinary instructions go.
 	 * \return Returns true if the listing changed.
 	 **/
-	bool CDisasmDocument::EnsureCode( uint64_t _ui64Address ) {
+	bool CDisasmDocument::EnsureCode( uint64_t _ui64Address, bool _bExecuted ) {
 		if ( !m_bCode || !m_sSpaceInfo.Contains( _ui64Address ) ) { return false; }
 		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
 		if ( (ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_DATA)) || !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) { return false; }
-		if ( m_sKnownCode.count( _ui64Address ) ) { return false; }
+		const MX_KEY kKey = KeyOf( _ui64Address );
+		std::set<MX_KEY> & sSet = _bExecuted ? m_sKnownCode : m_sHintCode;
+		if ( sSet.count( kKey ) || m_sKnownCode.count( kKey ) ) { return false; }
 		try {
-			if ( m_sKnownCode.size() >= 4096 ) { m_sKnownCode.erase( m_sKnownCode.begin() ); }
-			m_sKnownCode.insert( _ui64Address );
+			if ( sSet.size() >= 4096 ) { sSet.erase( sSet.begin() ); }
+			sSet.insert( kKey );
 		}
 		catch ( ... ) { return false; }
 		Reanalyze();
@@ -724,7 +733,8 @@ namespace mx {
 			_cCpu.bValid[I] = m_upSource->ReadRegister( ui32Proc, szName, _cCpu.ui64Values[I] );
 			bAny = bAny || _cCpu.bValid[I];
 		}
-		return bAny;
+		_cCpu.bInstruction = m_upSource->QueryInstruction( ui32Proc, _cCpu.iInstruction );
+		return bAny || _cCpu.bInstruction;
 	}
 
 	/**
@@ -1037,8 +1047,13 @@ namespace mx {
 						iInput.vEntries.push_back( eEntry );
 					}
 				}
-				for ( uint64_t ui64Known : m_sKnownCode ) {
-					if ( m_sSpaceInfo.Contains( ui64Known ) ) { iInput.vExecuted.push_back( ui64Known ); }
+				for ( const auto & kHint : m_sHintCode ) {
+					if ( !m_sSpaceInfo.Contains( kHint.ui64Address ) || KeyOf( kHint.ui64Address ).ui32Bank != kHint.ui32Bank ) { continue; }
+					iInput.mOverrides[kHint.ui64Address] = CDisasmAnalysis::MX_O_CODE;
+				}
+				for ( const auto & kKnown : m_sKnownCode ) {
+					if ( !m_sSpaceInfo.Contains( kKnown.ui64Address ) || KeyOf( kKnown.ui64Address ).ui32Bank != kKnown.ui32Bank ) { continue; }
+					iInput.vExecuted.push_back( kKnown.ui64Address );
 				}
 				for ( const auto & oOver : m_mOverrides ) {
 					if ( oOver.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }

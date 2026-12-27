@@ -33,6 +33,15 @@ namespace mx {
 			MX_SF_GRAPHICS													= (1U << 5),			/**< The space holds graphics (tiles). */
 		};
 
+		/** What a processor is doing with the instruction it is executing (MX_INSTRUCTION::ui32Flags). */
+		enum MX_INSTRUCTION_FLAGS : uint32_t {
+			MX_IF_MID_INSTRUCTION											= (1U << 0),			/**< The instruction has begun but not finished, so PC can point into or past it. */
+			MX_IF_INTERRUPT													= (1U << 1),			/**< The processor is performing an interrupt sequence; the address is the instruction that runs when it returns. */
+			MX_IF_RESET														= (1U << 2),			/**< The sequence is a reset; the address has no meaning. */
+			MX_IF_HALTED													= (1U << 3),			/**< The processor is stopped by the instruction (JAM, KIL, STP, and so on). */
+			MX_IF_STALLED													= (1U << 4),			/**< The processor is held off the bus (DMA and so on). */
+		};
+
 		/** Special values. */
 		enum MX_SOURCE_VALUES : uint32_t {
 			MX_SV_NO_BANK													= 0xFFFFFFFFU,			/**< An address that is not banked. */
@@ -40,6 +49,13 @@ namespace mx {
 
 
 		// == Types.
+		/** The instruction a processor is executing (see QueryInstruction()). */
+		struct MX_INSTRUCTION {
+			uint64_t														ui64Address = 0;										/**< The address of the instruction: PC as it was when the processor began it. */
+			uint64_t														ui64Cycles = 0;											/**< The number of the instruction's cycles that have been performed (0 if unknown). */
+			uint32_t														ui32Flags = 0;											/**< MX_INSTRUCTION_FLAGS values. */
+		};
+
 		/** An address space. */
 		struct MX_SPACE {
 			CSecureWString													swsName;												/**< The display name. */
@@ -185,6 +201,16 @@ namespace mx {
 		 * \return Returns true if the register was read.
 		 **/
 		virtual bool														ReadRegister( uint32_t /*_ui32Processor*/, const char * /*_pcName*/, uint64_t &/*_ui64Value*/ ) const { return false; }
+
+		/**
+		 * Gets the instruction a processor is executing.  PC (see ReadRegister()) is what the processor holds on the current cycle, which
+		 *	can be in the middle of an instruction; this gives the address of the instruction.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _iInstruction Receives the description.
+		 * \return Returns true if the source knows the instruction.
+		 **/
+		virtual bool														QueryInstruction( uint32_t /*_ui32Processor*/, MX_INSTRUCTION &/*_iInstruction*/ ) const { return false; }
 
 		/**
 		 * Finds the first space that holds code.

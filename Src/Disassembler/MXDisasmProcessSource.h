@@ -100,6 +100,15 @@ namespace mx {
 		virtual bool														ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value ) const override;
 
 		/**
+		 * Gets the instruction a processor is executing (QueryEmulatedInstruction()).
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _iInstruction Receives the description.
+		 * \return Returns true if the emulator described the instruction.
+		 **/
+		virtual bool														QueryInstruction( uint32_t _ui32Processor, MX_INSTRUCTION &_iInstruction ) const override;
+
+		/**
 		 * Determines whether the process is still in emulation mode.
 		 *
 		 * \return Returns true if emulated memory can be read.

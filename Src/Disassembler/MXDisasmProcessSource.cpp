@@ -1,4 +1,5 @@
 #include "MXDisasmProcessSource.h"
+#include "../Emulator/MhsXEmulatorApi.h"
 #include "../MemHack/MXProcess.h"
 #include "../Strings/MXStringDecoder.h"
 
@@ -134,6 +135,31 @@ namespace mx {
 		if ( !Attached() || _ui32Processor >= m_vProcessors.size() ) { return false; }
 		try {
 			return m_ppProcess->ReadEmulatedRegister( _ui32Processor, _pcName, _ui64Value );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the instruction a processor is executing (QueryEmulatedInstruction()).
+	 *
+	 * \param _ui32Processor The processor.
+	 * \param _iInstruction Receives the description.
+	 * \return Returns true if the emulator described the instruction.
+	 **/
+	bool CDisasmProcessSource::QueryInstruction( uint32_t _ui32Processor, MX_INSTRUCTION &_iInstruction ) const {
+		_iInstruction = MX_INSTRUCTION();
+		if ( !Attached() || _ui32Processor >= m_vProcessors.size() ) { return false; }
+		try {
+			CEmulatorSession::MX_INSTRUCTION iEmu;
+			if ( !m_ppProcess->QueryEmulatedInstruction( _ui32Processor, iEmu ) ) { return false; }
+			_iInstruction.ui64Address = iEmu.ui64Address;
+			_iInstruction.ui64Cycles = iEmu.ui64Cycles;
+			if ( iEmu.ui32Flags & MHSX_EIF_MID_INSTRUCTION ) { _iInstruction.ui32Flags |= MX_IF_MID_INSTRUCTION; }
+			if ( iEmu.ui32Flags & MHSX_EIF_INTERRUPT ) { _iInstruction.ui32Flags |= MX_IF_INTERRUPT; }
+			if ( iEmu.ui32Flags & MHSX_EIF_RESET ) { _iInstruction.ui32Flags |= MX_IF_RESET; }
+			if ( iEmu.ui32Flags & MHSX_EIF_HALTED ) { _iInstruction.ui32Flags |= MX_IF_HALTED; }
+			if ( iEmu.ui32Flags & MHSX_EIF_STALLED ) { _iInstruction.ui32Flags |= MX_IF_STALLED; }
+			return true;
 		}
 		catch ( ... ) { return false; }
 	}

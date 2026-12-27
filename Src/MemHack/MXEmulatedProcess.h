@@ -235,6 +235,16 @@ namespace mx {
 		virtual bool													ReadEmulatedRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value ) const override;
 
 		/**
+		 * Asks the emulator which instruction a guest processor is executing.  PC is reported as it is on the current cycle, which can
+		 *	be in the middle of an instruction; this gives the address of the instruction.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _iInstruction Receives the description.
+		 * \return Returns true if the emulator described the instruction.
+		 **/
+		virtual bool													QueryEmulatedInstruction( uint32_t _ui32Processor, CEmulatorSession::MX_INSTRUCTION &_iInstruction ) const override;
+
+		/**
 		 * Sets the range of a region whose range the emulator does not supply.
 		 *
 		 * \param _ui32Region The region.

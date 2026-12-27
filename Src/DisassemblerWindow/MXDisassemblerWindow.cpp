@@ -149,9 +149,11 @@ namespace mx {
 			DescribeSource();
 			ReadCpu();
 			uint64_t ui64Pc = 0;
-			if ( ProgramCounter( ui64Pc ) ) { m_ddDoc.EnsureCode( ui64Pc ); }
+			bool bExact = false;
+			const bool bPc = CurrentInstruction( ui64Pc, bExact );
+			if ( bPc ) { m_ddDoc.EnsureCode( ui64Pc, bExact ); }
 			DocumentChanged();
-			if ( ProgramCounter( ui64Pc ) && m_ddDoc.LineOf( ui64Pc ) != SIZE_MAX ) { GoTo( ui64Pc, false ); }
+			if ( bPc && m_ddDoc.LineOf( ui64Pc ) != SIZE_MAX ) { GoTo( ui64Pc, false ); }
 			else { GoToEntry( CDisasmAnalysis::MX_EK_RESET ); }
 			m_vBack.clear();
 			SetLive( true );
@@ -383,11 +385,12 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_NAVIGATE_PC : {
 					ReadCpu();
 					uint64_t ui64Pc = 0;
-					if ( !ProgramCounter( ui64Pc ) ) {
+					bool bExact = false;
+					if ( !CurrentInstruction( ui64Pc, bExact ) ) {
 						ViewStatus( _DEC_WS_6B7857FB_The_program_counter_is_known_only_while_disassembling_a_running_emulator_, true );
 						break;
 					}
-					if ( m_ddDoc.EnsureCode( ui64Pc ) ) { DocumentChanged(); }
+					if ( m_ddDoc.EnsureCode( ui64Pc, bExact ) ) { DocumentChanged(); }
 					GoTo( ui64Pc, true );
 					break;
 				}
@@ -481,8 +484,9 @@ namespace mx {
 			bool bChanged = ui32Refresh == CDisasmDocument::MX_R_ANALYSIS;
 			ReadCpu();
 			uint64_t ui64Pc = 0;
-			const bool bPc = ProgramCounter( ui64Pc );
-			if ( bPc ) { bChanged = m_ddDoc.EnsureCode( ui64Pc ) || bChanged; }
+			bool bExact = false;
+			const bool bPc = CurrentInstruction( ui64Pc, bExact );
+			if ( bPc ) { bChanged = m_ddDoc.EnsureCode( ui64Pc, bExact ) || bChanged; }
 			if ( bChanged ) { DocumentChanged(); }
 			else if ( ui32Refresh == CDisasmDocument::MX_R_BYTES ) {
 				if ( m_pdlvListing ) { m_pdlvListing->Refresh(); }
@@ -689,15 +693,17 @@ namespace mx {
 	}
 
 	/**
-	 * Gets the program counter of the CPU of the space being viewed.
+	 * Gets the address of the instruction the CPU of the space being viewed is executing (when live): where the instruction starts
+	 *	if the emulator says so, otherwise PC (which can be in the middle of an instruction).
 	 *
-	 * \param _ui64Pc Receives the program counter.
-	 * \return Returns true if the program counter is known.
+	 * \param _ui64Address Receives the address.
+	 * \param _bExact Receives true if the address is known to be the start of the instruction.
+	 * \return Returns true if the address is known.
 	 **/
-	bool CDisassemblerWindow::ProgramCounter( uint64_t &_ui64Pc ) const {
-		if ( !m_bHaveCpu || !m_cCpu.bValid[CDisasmDocument::MX_CR_PC] ) { return false; }
-		_ui64Pc = m_cCpu.ui64Values[CDisasmDocument::MX_CR_PC];
-		return true;
+	bool CDisassemblerWindow::CurrentInstruction( uint64_t &_ui64Address, bool &_bExact ) const {
+		_bExact = false;
+		if ( !m_bHaveCpu ) { return false; }
+		return m_cCpu.CurrentInstruction( _ui64Address, _bExact );
 	}
 
 	/**
@@ -742,11 +748,12 @@ namespace mx {
 		}
 		if ( wsTrimmed.size() == 2 && wsTrimmed[0] == L'P' && wsTrimmed[1] == L'C' ) {
 			ReadCpu();
-			if ( !ProgramCounter( ui64Address ) ) {
+			bool bExact = false;
+			if ( !CurrentInstruction( ui64Address, bExact ) ) {
 				ViewStatus( _DEC_WS_6B7857FB_The_program_counter_is_known_only_while_disassembling_a_running_emulator_, true );
 				return false;
 			}
-			if ( m_ddDoc.EnsureCode( ui64Address ) ) { DocumentChanged(); }
+			if ( m_ddDoc.EnsureCode( ui64Address, bExact ) ) { DocumentChanged(); }
 			GoTo( ui64Address, true );
 			return true;
 		}

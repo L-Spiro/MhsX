@@ -301,6 +301,35 @@ namespace mx {
 	}
 
 	/**
+	 * Asks the emulator which instruction a guest processor is executing (QueryEmulatedInstruction()).  PC (from ReadRegister()) is
+	 *	reported as it is on the current cycle, which can be in the middle of an instruction; this gives the address of the instruction.
+	 *
+	 * \param _ui32Processor The processor.
+	 * \param _iInstruction Receives the description.
+	 * \return Returns true if the emulator exports QueryEmulatedInstruction() and described the instruction.
+	 **/
+	bool CEmulatorSession::QueryInstruction( uint32_t _ui32Processor, MX_INSTRUCTION &_iInstruction ) {
+		_iInstruction = MX_INSTRUCTION();
+		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
+		if ( !m_ui64Exports[MX_E_QUERY_INSTRUCTION] ) { return false; }
+		MHSX_EMU_INSTRUCTION_STATE isState = {};
+		isState.ui32StructSize = sizeof( isState );
+		const uint64_t ui64State = m_rcCall.Transfer();
+		if ( !m_rcCall.Write( ui64State, &isState, sizeof( isState ) ) ) { return false; }
+		const CRemoteCall::MX_ARG aArgs[] = {
+			{ CRemoteCall::MX_AT_U32, _ui32Processor },
+			{ CRemoteCall::MX_AT_PTR, ui64State },
+		};
+		uint64_t ui64Ret = 0;
+		if ( !CallExport( MX_E_QUERY_INSTRUCTION, aArgs, std::size( aArgs ), ui64Ret ) || !uint32_t( ui64Ret ) ) { return false; }
+		if ( !m_rcCall.Read( ui64State, &isState, sizeof( isState ) ) ) { return false; }
+		_iInstruction.ui64Address = isState.ui64InstructionAddress;
+		_iInstruction.ui64Cycles = isState.ui64Cycles;
+		_iInstruction.ui32Flags = isState.ui32Flags;
+		return true;
+	}
+
+	/**
 	 * Reads emulated memory.  Reads as much of the contiguous prefix as the emulator supplies, in chunks.
 	 *
 	 * \param _ui32Region The region.
@@ -434,6 +463,7 @@ namespace mx {
 			case MX_E_WRITE_REGISTER : { return _DEC_S_7ADC8F78_WriteEmulatedRegister; }
 			case MX_E_READ_REGISTER_BYTES : { return _DEC_S_2BBB8EB7_ReadEmulatedRegisterBytes; }
 			case MX_E_INSTRUCTION_HOOK : { return _DEC_S_0F11719C_SetEmulatedInstructionHook; }
+			case MX_E_QUERY_INSTRUCTION : { return _DEC_S_DBBA2007_QueryEmulatedInstruction; }
 			default : { return CSecureString(); }
 		}
 	}

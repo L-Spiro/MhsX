@@ -222,12 +222,14 @@ namespace mx {
 		virtual void														ViewStatus( const CSecureWString &_swsText, bool _bWarning ) override;
 
 		/**
-		 * Gets the program counter of the CPU of the space being viewed.
+		 * Gets the address of the instruction the CPU of the space being viewed is executing (when live): where the instruction starts
+		 *	if the emulator says so, otherwise PC (which can be in the middle of an instruction).
 		 *
-		 * \param _ui64Pc Receives the program counter.
-		 * \return Returns true if the program counter is known.
+		 * \param _ui64Address Receives the address.
+		 * \param _bExact Receives true if the address is known to be the start of the instruction.
+		 * \return Returns true if the address is known.
 		 **/
-		virtual bool														ProgramCounter( uint64_t &_ui64Pc ) const override;
+		virtual bool														CurrentInstruction( uint64_t &_ui64Address, bool &_bExact ) const override;
 
 		/**
 		 * Views another space.

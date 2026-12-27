@@ -1491,6 +1491,15 @@ namespace mx {
 		try {
 			m_swsEmpty = _DEC_WS_F639517F_Registers_appear_while_disassembling_a_running_emulator_with_Live_Sync_on_;
 			m_swsFlags = _DEC_WS_1E1A74A6_Status_flags;
+			m_swsInstruction = _DEC_WS_B534221E_Current_instruction;
+			m_swsStartsAt = _DEC_WS_88FCFDB2_Starts_at;
+			m_swsCycle = _DEC_WS_7147FE97_Cycle;
+			m_swsNoInstruction = _DEC_WS_F9276D6A_The_emulator_does_not_report_where_the_current_instruction_starts__so_PC__which_can_point_into_the_middle_of_an_instruction__is_used_instead_;
+			m_swsStates[0] = _DEC_WS_9B44409B_Mid_instruction;
+			m_swsStates[1] = _DEC_WS_790EC47A_Interrupt;
+			m_swsStates[2] = _DEC_WS_915C9049_Reset;
+			m_swsStates[3] = _DEC_WS_86C6C5CB_Halted;
+			m_swsStates[4] = _DEC_WS_D9D87D22_Stalled;
 		}
 		catch ( ... ) {}
 	}
@@ -1587,6 +1596,62 @@ namespace mx {
 			const wchar_t wcF[2] = { wcFlags[I], 0 };
 			Text( _hDc, wcF, rChip, MX_F_BOLD, bSet ? RGB( 0xFF, 0xFF, 0xFF ) : cColors.crDisabled, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 		}
+
+		iY += iChip + Scale( 14 );
+		LSW_RECT rInstrHead = _rClient;
+		rInstrHead.left = Scale( 12 );
+		rInstrHead.top = iY;
+		rInstrHead.bottom = iY + FontHeight( MX_F_BOLD ) + Scale( 4 );
+		Text( _hDc, m_swsInstruction.c_str(), rInstrHead, MX_F_BOLD, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+		iY = rInstrHead.bottom + Scale( 6 );
+		if ( !m_cCpu.bInstruction ) {
+			LSW_RECT rNote = _rClient;
+			rNote.left = Scale( 12 );
+			rNote.right = iW - Scale( 12 );
+			rNote.top = iY;
+			LSW_SELECTOBJECT soFont( _hDc, Font( MX_F_SMALL ) );
+			::SetTextColor( _hDc, cColors.crSubtle );
+			::SetBkMode( _hDc, TRANSPARENT );
+			::DrawTextW( _hDc, m_swsNoInstruction.c_str(), -1, &rNote, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX );
+			return;
+		}
+		const CDisasmSource::MX_INSTRUCTION & iInstr = m_cCpu.iInstruction;
+		const int iRowH = FontHeight( MX_F_HEADING ) + Scale( 4 );
+		LSW_RECT rLabel = _rClient;
+		rLabel.left = Scale( 12 );
+		rLabel.right = rLabel.left + std::min( Scale( 80 ), iW / 3 );
+		rLabel.top = iY;
+		rLabel.bottom = iY + iRowH;
+		Text( _hDc, m_swsStartsAt.c_str(), rLabel, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+		LSW_RECT rAddr = rLabel;
+		rAddr.left = rLabel.right;
+		rAddr.right = iW - Scale( 12 );
+		std::wstring wsAddr;
+		if ( iInstr.ui32Flags & CDisasmSource::MX_IF_RESET ) { wsAddr.push_back( wchar_t( 0x2014 ) ); }
+		else { wsAddr = Hex( iInstr.ui64Address, 4 ); }
+		Text( _hDc, wsAddr.c_str(), rAddr, MX_F_HEADING, cColors.crAccent, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+		if ( iInstr.ui64Cycles ) {
+			std::wstring wsCycle = m_swsCycle.c_str();
+			wsCycle.push_back( L' ' );
+			wsCycle += std::to_wstring( iInstr.ui64Cycles );
+			Text( _hDc, wsCycle.c_str(), rAddr, MX_F_SMALL, cColors.crSubtle, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+		}
+		iY = rLabel.bottom + Scale( 6 );
+		int iX = Scale( 12 );
+		const COLORREF crStates[5] = { cColors.crWarning, RGB( 0x0B, 0x5C, 0x9E ), cColors.crBad, cColors.crBad, RGB( 0xB2, 0x5E, 0x00 ) };
+		for ( uint32_t I = 0; I < 5; ++I ) {
+			if ( !(iInstr.ui32Flags & (1U << I)) ) { continue; }
+			const int iTw = TextWidth( _hDc, m_swsStates[I].c_str(), MX_F_SMALL );
+			LSW_RECT rState;
+			rState.left = iX;
+			rState.right = iX + iTw + Scale( 14 );
+			rState.top = iY;
+			rState.bottom = iY + FontHeight( MX_F_SMALL ) + Scale( 6 );
+			if ( rState.right > iW - Scale( 8 ) ) { break; }
+			FillRoundRect( _hDc, rState, Scale( 9 ), Blend( cColors.crBack, crStates[I], 0.14 ), Blend( cColors.crBack, crStates[I], 0.5 ), true );
+			Text( _hDc, m_swsStates[I].c_str(), rState, MX_F_SMALL, crStates[I], DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+			iX = rState.right + Scale( 6 );
+		}
 	}
 
 	/**
@@ -1597,7 +1662,9 @@ namespace mx {
 	 * \return Returns a LSW_HANDLED code.
 	 **/
 	CWidget::LSW_HANDLED CDisasmRegistersPanel::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &/*_pCursorPos*/ ) {
-		if ( m_pdvhHost && m_cCpu.bValid[CDisasmDocument::MX_CR_PC] ) { m_pdvhHost->GoTo( m_cCpu.ui64Values[CDisasmDocument::MX_CR_PC], true ); }
+		uint64_t ui64Address = 0;
+		bool bExact = false;
+		if ( m_pdvhHost && m_cCpu.CurrentInstruction( ui64Address, bExact ) ) { m_pdvhHost->GoTo( ui64Address, true ); }
 		return LSW_H_HANDLED;
 	}
 

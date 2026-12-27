@@ -534,6 +534,21 @@ namespace mx {
 	}
 
 	/**
+	 * Asks the emulator which instruction a guest processor is executing.  PC is reported as it is on the current cycle, which can be
+	 *	in the middle of an instruction; this gives the address of the instruction.
+	 *
+	 * \param _ui32Processor The processor.
+	 * \param _iInstruction Receives the description.
+	 * \return Returns true if the emulator described the instruction.
+	 **/
+	bool CEmulatedProcess::QueryEmulatedInstruction( uint32_t _ui32Processor, CEmulatorSession::MX_INSTRUCTION &_iInstruction ) const {
+		_iInstruction = CEmulatorSession::MX_INSTRUCTION();
+		std::shared_ptr<CEmulatorSession> spSession = Session();
+		if ( !spSession ) { return false; }
+		return spSession->QueryInstruction( _ui32Processor, _iInstruction );
+	}
+
+	/**
 	 * Sets the range of a region whose range the emulator does not supply.
 	 *
 	 * \param _ui32Region The region.

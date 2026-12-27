@@ -47,6 +47,7 @@ namespace mx {
 			MX_E_WRITE_REGISTER,
 			MX_E_READ_REGISTER_BYTES,
 			MX_E_INSTRUCTION_HOOK,
+			MX_E_QUERY_INSTRUCTION,
 			MX_E_TOTAL
 		};
 
@@ -74,6 +75,13 @@ namespace mx {
 			CSecureWString												swsType;									/**< The instruction set (GetEmulatedProcessorType(), such as 6502), or empty if unknown. */
 			CSecureWString												swsName;									/**< The display name (GetEmulatedProcessorName(), such as Ricoh 2A03), or empty if unknown. */
 			uint32_t													ui32Region = 0;								/**< The region the processor fetches instructions from. */
+		};
+
+		/** The instruction a guest processor is executing (see QueryInstruction()). */
+		struct MX_INSTRUCTION {
+			uint64_t													ui64Address = 0;							/**< The address of the instruction: PC as it was when the processor began it. */
+			uint64_t													ui64Cycles = 0;								/**< The number of the instruction's cycles that have been performed (0 if unknown). */
+			uint32_t													ui32Flags = 0;								/**< MHSX_EMU_INSTRUCTION_FLAGS values. */
 		};
 
 		/** A memory region. */
@@ -204,6 +212,16 @@ namespace mx {
 		 * \return Returns true if the emulator supplied the register.
 		 **/
 		bool															ReadRegister( uint32_t _ui32Processor, const char * _pcName, uint64_t &_ui64Value );
+
+		/**
+		 * Asks the emulator which instruction a guest processor is executing (QueryEmulatedInstruction()).  PC (from ReadRegister()) is
+		 *	reported as it is on the current cycle, which can be in the middle of an instruction; this gives the address of the instruction.
+		 *
+		 * \param _ui32Processor The processor.
+		 * \param _iInstruction Receives the description.
+		 * \return Returns true if the emulator exports QueryEmulatedInstruction() and described the instruction.
+		 **/
+		bool															QueryInstruction( uint32_t _ui32Processor, MX_INSTRUCTION &_iInstruction );
 
 		/**
 		 * Determines whether an export was found.

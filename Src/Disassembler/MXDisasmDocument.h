@@ -118,6 +118,30 @@ namespace mx {
 		struct MX_CPU {
 			uint64_t														ui64Values[MX_CR_TOTAL] = {};							/**< The values. */
 			bool															bValid[MX_CR_TOTAL] = {};								/**< True for the registers that were read. */
+			CDisasmSource::MX_INSTRUCTION									iInstruction;											/**< The instruction being executed (valid if bInstruction). */
+			bool															bInstruction = false;									/**< True if the source told where the instruction being executed starts. */
+
+
+			// == Functions.
+			/**
+			 * Gets the address of the instruction being executed: where it starts if the source knows it, otherwise PC (which can be in the
+			 *	middle of an instruction).
+			 *
+			 * \param _ui64Address Receives the address.
+			 * \param _bExact Receives true if the address is known to be the start of the instruction.
+			 * \return Returns true if the address is known.
+			 **/
+			bool															CurrentInstruction( uint64_t &_ui64Address, bool &_bExact ) const {
+				_bExact = false;
+				if ( bInstruction && !(iInstruction.ui32Flags & CDisasmSource::MX_IF_RESET) ) {
+					_ui64Address = iInstruction.ui64Address;
+					_bExact = true;
+					return true;
+				}
+				if ( !bValid[MX_CR_PC] ) { return false; }
+				_ui64Address = ui64Values[MX_CR_PC];
+				return true;
+			}
 		};
 
 
@@ -338,9 +362,12 @@ namespace mx {
 		 *	user override.  The space is analyzed again if the address was not code.
 		 *
 		 * \param _ui64Address The address.
+		 * \param _bExecuted True if the address is known to be the start of an instruction the CPU executed (the instructions from it are
+		 *	then decoded whatever they are), false if it is only a hint (such as a PC that may be in the middle of an instruction), which
+		 *	is decoded only as far as ordinary instructions go.
 		 * \return Returns true if the listing changed.
 		 **/
-		bool																EnsureCode( uint64_t _ui64Address );
+		bool																EnsureCode( uint64_t _ui64Address, bool _bExecuted = true );
 
 		/**
 		 * Gets the user's labels of the space being viewed (and its banks).
@@ -502,8 +529,10 @@ namespace mx {
 		std::map<MX_KEY, CSecureWString>									m_mComments;
 		/** The user's overrides. */
 		std::map<MX_KEY, uint8_t>											m_mOverrides;
-		/** Addresses known to be code from watching the CPU (cleared when the space changes). */
-		std::set<uint64_t>													m_sKnownCode;
+		/** Instructions the CPU was seen executing, with the banks they were in (cleared when the space changes). */
+		std::set<MX_KEY>													m_sKnownCode;
+		/** Addresses that are probably code from watching the CPU, with the banks they were in (cleared when the space changes). */
+		std::set<MX_KEY>													m_sHintCode;
 		/** The prefixes of automatic names (sub_, loc_, byte_, word_). */
 		CSecureWString														m_swsPrefixes[4];
 		/** The names of the entry points (Reset, NMI, IRQ, Entry). */

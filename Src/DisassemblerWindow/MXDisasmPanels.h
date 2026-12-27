@@ -64,12 +64,14 @@ namespace mx {
 		virtual void														ViewStatus( const CSecureWString &_swsText, bool _bWarning ) = 0;
 
 		/**
-		 * Gets the program counter of the CPU of the space being viewed (when live).
+		 * Gets the address of the instruction the CPU of the space being viewed is executing (when live): where the instruction starts
+		 *	if the emulator says so, otherwise PC (which can be in the middle of an instruction).
 		 *
-		 * \param _ui64Pc Receives the program counter.
-		 * \return Returns true if the program counter is known.
+		 * \param _ui64Address Receives the address.
+		 * \param _bExact Receives true if the address is known to be the start of the instruction.
+		 * \return Returns true if the address is known.
 		 **/
-		virtual bool														ProgramCounter( uint64_t &_ui64Pc ) const = 0;
+		virtual bool														CurrentInstruction( uint64_t &_ui64Address, bool &_bExact ) const = 0;
 
 		/**
 		 * Views another space.
@@ -893,6 +895,16 @@ namespace mx {
 		CSecureWString														m_swsEmpty;
 		/** The heading of the flags. */
 		CSecureWString														m_swsFlags;
+		/** The heading of the current instruction. */
+		CSecureWString														m_swsInstruction;
+		/** The label of the address of the current instruction. */
+		CSecureWString														m_swsStartsAt;
+		/** The word before the cycle number. */
+		CSecureWString														m_swsCycle;
+		/** The text shown when the emulator does not say where the current instruction starts. */
+		CSecureWString														m_swsNoInstruction;
+		/** The names of the CDisasmSource::MX_INSTRUCTION_FLAGS bits, in bit order. */
+		CSecureWString														m_swsStates[5];
 
 
 		// == Functions.

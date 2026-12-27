@@ -3,7 +3,7 @@
  *
  * Written by: Shawn (L. Spiro) Wilcoxen
  *
- * Description: The MHS X emulator interface (version 2).  An emulator that exports these functions from its executable lets MHS X
+ * Description: The MHS X emulator interface (version 3).  An emulator that exports these functions from its executable lets MHS X
  *	attach to it and act as a memory searcher, hex editor, disassembler, assembler, and debugger for the games it emulates.
  *
  * Only ReadEmulatedMemory() is required.  Every other export is optional; MHS X finds each exported name independently and
@@ -53,7 +53,7 @@
 #define MHSX_EMU_API										MHSX_EMU_EXTERN MHSX_EMU_VISIBILITY
 
 /** The version of the interface described by this header. */
-#define MHSX_EMU_INTERFACE_VERSION							2
+#define MHSX_EMU_INTERFACE_VERSION							3
 
 /** The value of MHSX_EMU_MEMORY_SPAN::ui32BackingRegion (and the return of GetEmulatedProcessorMemoryRegion()) meaning "none" or "unknown". */
 #define MHSX_EMU_NO_REGION									0xFFFFFFFFU
@@ -80,6 +80,18 @@ typedef enum MHSX_EMU_MEMORY_FLAGS {
 	MHSX_EMF_VOLATILE								= (1U << 9),						/**< Values change while the guest runs. */
 } MHSX_EMU_MEMORY_FLAGS;
 
+/**
+ * \brief Describes what a processor is doing with the instruction it is executing.  See QueryEmulatedInstruction().  Unknown bits must
+ *	be ignored.
+ */
+typedef enum MHSX_EMU_INSTRUCTION_FLAGS {
+	MHSX_EIF_MID_INSTRUCTION						= (1U << 0),						/**< The processor has begun the instruction but has not finished it, so PC (as read by ReadEmulatedRegister()) can point into or past it. */
+	MHSX_EIF_INTERRUPT								= (1U << 1),						/**< The processor is performing an interrupt or exception sequence rather than an instruction.  ui64InstructionAddress is the instruction that runs when the sequence returns. */
+	MHSX_EIF_RESET									= (1U << 2),						/**< The sequence is a reset.  ui64InstructionAddress has no meaning. */
+	MHSX_EIF_HALTED									= (1U << 3),						/**< The processor is stopped by the instruction (JAM, KIL, STP, HALT, and so on) until a reset or interrupt. */
+	MHSX_EIF_STALLED								= (1U << 4),						/**< The processor is held off the bus (DMA, wait states, and so on). */
+} MHSX_EMU_INSTRUCTION_FLAGS;
+
 
 // == Types.
 /**
@@ -101,6 +113,24 @@ typedef struct MHSX_EMU_MEMORY_SPAN {
 #ifdef __cplusplus
 static_assert( sizeof( MHSX_EMU_MEMORY_SPAN ) == 40, "MHSX_EMU_MEMORY_SPAN must be 40 bytes." );
 static_assert( offsetof( MHSX_EMU_MEMORY_SPAN, ui64BackingAddress ) == 32, "MHSX_EMU_MEMORY_SPAN::ui64BackingAddress must be at offset 32." );
+#endif	// #ifdef __cplusplus
+
+/**
+ * \brief Describes the instruction a processor is executing.  See QueryEmulatedInstruction().
+ *
+ * The caller zeroes the structure and sets ui32StructSize to sizeof( MHSX_EMU_INSTRUCTION_STATE ) before the call.  The structure is 24
+ *	bytes, and ui64Cycles is at offset 16.
+ */
+typedef struct MHSX_EMU_INSTRUCTION_STATE {
+	uint32_t										ui32StructSize;						/**< The size of the structure, set by the caller. */
+	uint32_t										ui32Flags;							/**< MHSX_EMU_INSTRUCTION_FLAGS values. */
+	uint64_t										ui64InstructionAddress;				/**< The address of the first unit of the instruction: PC as it was when the processor began the instruction (fetched its opcode), in the processor's code region. */
+	uint64_t										ui64Cycles;							/**< The number of the instruction's cycles that have been performed, counting the one that fetched its opcode (0 if unknown). */
+} MHSX_EMU_INSTRUCTION_STATE;
+
+#ifdef __cplusplus
+static_assert( sizeof( MHSX_EMU_INSTRUCTION_STATE ) == 24, "MHSX_EMU_INSTRUCTION_STATE must be 24 bytes." );
+static_assert( offsetof( MHSX_EMU_INSTRUCTION_STATE, ui64Cycles ) == 16, "MHSX_EMU_INSTRUCTION_STATE::ui64Cycles must be at offset 16." );
 #endif	// #ifdef __cplusplus
 
 /**
@@ -289,6 +319,10 @@ MHSX_EMU_API uint32_t MHSX_EMU_CALL					GetEmulatedProcessorMemoryRegion( uint32
  * MHS X chooses the names from its own architecture descriptions (for a 6502: "A", "X", "Y", "SP", "P", "PC").  The value is the
  *	register's raw bit pattern, zero-extended to 64 bits.
  *
+ * Registers are reported exactly as they are at the moment of the call.  An emulator that can stop between cycles reports PC as it is
+ *	on the current cycle, which can be in the middle of (or past) the instruction being executed; QueryEmulatedInstruction() gives the
+ *	address of that instruction.
+ *
  * \param _ui32ProcessorIdx The processor.
  * \param _pcRegisterName The NUL-terminated UTF-8 register name.
  * \param _pui64Value Receives the value.
@@ -305,6 +339,19 @@ MHSX_EMU_API uint32_t MHSX_EMU_CALL					ReadEmulatedRegister( uint32_t _ui32Proc
  * \return Returns nonzero if the write took effect.
  */
 MHSX_EMU_API uint32_t MHSX_EMU_CALL					WriteEmulatedRegister( uint32_t _ui32ProcessorIdx, const char * _pcRegisterName, uint64_t _ui64Value );
+
+/**
+ * \brief Describes the instruction a processor is executing, most importantly its address (PC as it was when the instruction began).
+ *
+ * An emulator that only stops between instructions can report PC with no flags.  A cycle-accurate emulator stopped in the middle of an
+ *	instruction reports the address of that instruction (with MHSX_EIF_MID_INSTRUCTION), even though PC has already moved.  MHS X uses
+ *	PC from ReadEmulatedRegister() when this is not exported.
+ *
+ * \param _ui32ProcessorIdx The processor.
+ * \param _pisState Receives the description (see MHSX_EMU_INSTRUCTION_STATE for what the caller must set first).
+ * \return Returns nonzero if _pisState was filled; 0 for an invalid processor, unavailable state, or a structure that is too small.
+ */
+MHSX_EMU_API uint32_t MHSX_EMU_CALL					QueryEmulatedInstruction( uint32_t _ui32ProcessorIdx, MHSX_EMU_INSTRUCTION_STATE * _pisState );
 
 /**
  * \brief Reads a register wider than 64 bits (or one that is naturally an array of bytes), least-significant byte first.
