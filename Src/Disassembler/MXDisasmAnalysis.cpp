@@ -272,11 +272,19 @@ namespace mx {
 			}
 		}
 
-		const uint32_t ui32Accept = m_iInput.ui32Accept;
+		std::deque<uint64_t> dExecuted;
+		for ( uint64_t ui64Exec : m_iInput.vExecuted ) {
+			if ( !Readable( ui64Exec ) ) { continue; }
+			AddFlag( ui64Exec, MX_F_LABEL );
+			dExecuted.push_back( ui64Exec );
+		}
+
+		bool bTrusted = false;
 		auto fAccepted = [&]( const MX_DIS_INSTRUCTION &_diI ) {
 			if ( !_diI.Valid() ) {
 				if ( _diI.ui32Errors != MX_DER_NOT_ACCEPTED ) { return false; }
 			}
+			const uint32_t ui32Accept = bTrusted ? (m_iInput.ui32Accept | MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE) : m_iInput.ui32Accept;
 			if ( (_diI.ui64Warnings & MX_DW_UNDOCUMENTED) && !(ui32Accept & MX_DAC_UNDOCUMENTED) ) { return false; }
 			if ( (_diI.ui64Warnings & MX_DW_UNSTABLE) && !(ui32Accept & MX_DAC_UNSTABLE) ) { return false; }
 			return true;
@@ -292,9 +300,18 @@ namespace mx {
 		};
 
 		MX_DIS_INSTRUCTION diInstr;
-		while ( !dQueue.empty() ) {
-			uint64_t ui64Addr = dQueue.front();
-			dQueue.pop_front();
+		while ( !dQueue.empty() || !dExecuted.empty() ) {
+			uint64_t ui64Addr;
+			if ( !dQueue.empty() ) {
+				ui64Addr = dQueue.front();
+				dQueue.pop_front();
+				bTrusted = false;
+			}
+			else {
+				ui64Addr = dExecuted.front();
+				dExecuted.pop_front();
+				bTrusted = true;
+			}
 			while ( true ) {
 				if ( !Readable( ui64Addr ) ) { break; }
 				const uint8_t ui8Flags = Flags( ui64Addr );
@@ -344,6 +361,7 @@ namespace mx {
 						break;
 					}
 					case MX_DFL_JUMP_COND : {
+						bTrusted = false;
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_BRANCH, false );
 							dQueue.push_back( diInstr.ui64Targets[I] );
@@ -372,6 +390,7 @@ namespace mx {
 						break;
 					}
 					case MX_DFL_CALL : {
+						bTrusted = false;
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_CALL, false );
 							AddFlag( diInstr.ui64Targets[I], MX_F_FUNCTION );

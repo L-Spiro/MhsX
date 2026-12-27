@@ -75,6 +75,18 @@ namespace mx {
 	}
 
 	/**
+	 * Handles WM_WINDOWPOSCHANGED.  Keeps the panel filling the pane even when the pane is docked or floated without a WM_SIZE.
+	 *
+	 * \param _pwpPos The new position.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmDock::WindowPosChanged( const WINDOWPOS * _pwpPos ) {
+		const LSW_HANDLED hRet = lsw::CDockable::WindowPosChanged( _pwpPos );
+		PlaceContent();
+		return hRet;
+	}
+
+	/**
 	 * Informs the pane that a child was removed.
 	 *
 	 * \param _pwChild The child.
@@ -90,7 +102,14 @@ namespace mx {
 	void CDisasmDock::PlaceContent() {
 		if ( !m_pwContent || !m_pwContent->Wnd() || !Wnd() ) { return; }
 		const LSW_RECT rClient = ClientRect( this );
-		::SetWindowPos( m_pwContent->Wnd(), NULL, rClient.left, rClient.top, std::max<int>( int( rClient.Width() ), 0 ), std::max<int>( int( rClient.Height() ), 0 ), SWP_NOZORDER | SWP_NOACTIVATE );
+		const int iW = std::max<int>( int( rClient.Width() ), 0 ), iH = std::max<int>( int( rClient.Height() ), 0 );
+		LSW_RECT rNow;
+		::GetWindowRect( m_pwContent->Wnd(), &rNow );
+		POINT pTopLeft = { rNow.left, rNow.top };
+		::ScreenToClient( Wnd(), &pTopLeft );
+		if ( pTopLeft.x == rClient.left && pTopLeft.y == rClient.top && int( rNow.Width() ) == iW && int( rNow.Height() ) == iH ) { return; }
+		::SetWindowPos( m_pwContent->Wnd(), NULL, rClient.left, rClient.top, iW, iH, SWP_NOZORDER | SWP_NOACTIVATE );
+		::InvalidateRect( m_pwContent->Wnd(), NULL, FALSE );
 	}
 
 

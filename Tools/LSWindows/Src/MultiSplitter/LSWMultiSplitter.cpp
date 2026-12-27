@@ -6,6 +6,8 @@
 #include "../Layout/LSWLayoutManager.h"
 #include "../Tab/LSWTab.h"
 
+#include <algorithm>
+
 namespace lsw {
 
 	// == Members.
@@ -97,12 +99,9 @@ namespace lsw {
 				}
 			}
 		}
-		for ( size_t I = 0; I < m_vLayers.size(); ++I ) {
-			for ( size_t J = 0; J < m_vLayers[I]->vRects.size(); ++J ) {
-				if ( m_vLayers[I]->vRects[J].bContainsWidget && m_vLayers[I]->vRects[J].u.pqWidget == pwChild ) {
-					return m_vLayers[I]->vRects[J].rRect;
-				}
-			}
+		if ( pwChild ) {
+			const LSW_MS_RECT * pmrCell = FindCellByWidget( pwChild, const_cast<LSW_MS_RECT &>(m_meRoot) );
+			if ( pmrCell ) { return pmrCell->rRect; }
 		}
 		return m_meRoot.rRect;
 	}
@@ -440,6 +439,7 @@ namespace lsw {
 		}
 		LSW_RECT rCopy = _rRect;
 		_mlLayer.rRect = rCopy;
+		const size_t sTotal = _mlLayer.vRects.size();
 		// Sort the rectangles.
 		std::vector<size_t> vRects;
 		vRects.reserve( _mlLayer.vRects.size() );
@@ -454,9 +454,18 @@ namespace lsw {
 			//vRects.push_back( I );
 		}
 
+		int64_t i64Avail = 0, i64Req = 0;
+		if ( sTotal ) {
+			const LONG lExtent = (_mlLayer.stSplitType == LSW_ST_VER) ? _rRect.Width() : _rRect.Height();
+			i64Avail = std::max<int64_t>( int64_t( lExtent ) - int64_t( m_iBarWidth ) * int64_t( sTotal - 1 ), 0 );
+			for ( size_t I = 0; I + 1 < sTotal; ++I ) { i64Req += std::max( _mlLayer.vRects[vRects[I]].iDist, 0 ); }
+		}
+		const int64_t i64Allow = sTotal ? (i64Avail - std::min<int64_t>( i64Avail / int64_t( sTotal ), int64_t( m_iBarWidth ) * 8 )) : 0;
 		for ( size_t I = 0; I < _mlLayer.vRects.size(); ++I ) {
 			size_t sIdx = vRects[I];
-			_mlLayer.vRects[sIdx].rRect = CalcRect( _mlLayer.vRects[sIdx], rCopy, _mlLayer.stSplitType, _mlLayer.vRects.size(), I );
+			INT iDist = std::max( _mlLayer.vRects[sIdx].iDist, 0 );
+			if ( i64Req > i64Allow && i64Req > 0 ) { iDist = INT( int64_t( iDist ) * i64Allow / i64Req ); }
+			_mlLayer.vRects[sIdx].rRect = CalcRect( _mlLayer.vRects[sIdx], rCopy, _mlLayer.stSplitType, _mlLayer.vRects.size(), I, iDist );
 			if ( !_mlLayer.vRects[sIdx].bContainsWidget && _mlLayer.vRects[sIdx].u.pmlLayer ) {
 				CalcRects( (*_mlLayer.vRects[sIdx].u.pmlLayer), _mlLayer.vRects[sIdx].rRect );
 			}
@@ -495,6 +504,21 @@ namespace lsw {
 		const LONG lNear = bVer ? _rRect.left : _rRect.top;
 		LONG lLo = lNear;
 		LONG lHi = bVer ? _rRect.right : _rRect.bottom;
+		const size_t sTotal = _mlLayer.vRects.size();
+		LSW_RECT rClient;
+		::GetClientRect( Wnd(), &rClient );
+		const LONG lFixedMin = (bVer ? rClient.Width() : rClient.Height()) / 4;
+		const int64_t i64Avail = std::max<int64_t>( int64_t( lHi - lLo ) - int64_t( m_iBarWidth ) * int64_t( sTotal ? sTotal - 1 : 0 ), 0 );
+		const int64_t i64Allow = std::max<int64_t>( i64Avail - std::min<int64_t>( i64Avail, FixedMinExtent( _mlLayer.vRects[_sFixed], bVer, lFixedMin ) ), 0 );
+		int64_t i64Req = 0;
+		for ( size_t I = 0; I < sTotal; ++I ) {
+			if ( I != _sFixed ) { i64Req += std::max( _mlLayer.vRects[I].iDist, 0 ); }
+		}
+		auto fDist = [&]( size_t _sIdx ) {
+			int64_t i64Dist = std::max( _mlLayer.vRects[_sIdx].iDist, 0 );
+			if ( i64Req > i64Allow && i64Req > 0 ) { i64Dist = i64Dist * i64Allow / i64Req; }
+			return LONG( i64Dist );
+		};
 		auto fPlace = [&]( size_t _sIdx, LONG _lStart, LONG _lEnd ) {
 			LSW_MS_RECT & mrThis = _mlLayer.vRects[_sIdx];
 			mrThis.rRect = _rRect;
@@ -512,19 +536,47 @@ namespace lsw {
 		};
 		for ( size_t I = _mlLayer.vRects.size(); I-- > _sFixed + 1; ) {
 			const LONG lMin = static_cast<LONG>(lNear + m_iBarWidth * LONG( I ));
-			LONG lStart = std::max( lMin, static_cast<LONG>(lHi - std::max( _mlLayer.vRects[I].iDist, 0 )) );
+			LONG lStart = std::max( lMin, static_cast<LONG>(lHi - fDist( I )) );
 			lStart = std::min( lStart, lHi );
 			fPlace( I, lStart, lHi );
 			lHi = lStart - m_iBarWidth;
 		}
 		for ( size_t I = 0; I < _sFixed; ++I ) {
 			const LONG lMax = static_cast<LONG>(lHi - m_iBarWidth * LONG( _sFixed - I ));
-			LONG lEnd = std::min( lMax, static_cast<LONG>(lLo + std::max( _mlLayer.vRects[I].iDist, 0 )) );
+			LONG lEnd = std::min( lMax, static_cast<LONG>(lLo + fDist( I )) );
 			lEnd = std::max( lEnd, lLo );
 			fPlace( I, lLo, lEnd );
 			lLo = lEnd + m_iBarWidth;
 		}
 		fPlace( _sFixed, lLo, std::max( lLo, lHi ) );
+	}
+
+	/**
+	 * Gets the smallest size, in the direction of a layer's split, that a rectangle holding the fixed (non-dockable) widget is
+	 *	allowed to be given, so that docked widgets can never squeeze the fixed widget out of view.
+	 *
+	 * \param _mrRect The rectangle holding the fixed widget (directly or in its layers).
+	 * \param _bVer True for the horizontal size (a LSW_ST_VER split), false for the vertical size.
+	 * \param _lFixedMin The smallest size of the fixed widget itself.
+	 * \return Returns the smallest size of the rectangle.
+	 **/
+	LONG CMultiSplitter::FixedMinExtent( const LSW_MS_RECT &_mrRect, bool _bVer, LONG _lFixedMin ) const {
+		if ( _mrRect.bContainsWidget ) { return _lFixedMin; }
+		if ( !_mrRect.u.pmlLayer ) { return 0; }
+		const LSW_MS_LAYER & mlLayer = (*_mrRect.u.pmlLayer);
+		for ( const auto & mrChild : mlLayer.vRects ) {
+			if ( ContainsFixedWidget( mrChild ) ) {
+				LONG lRet = FixedMinExtent( mrChild, _bVer, _lFixedMin );
+				if ( (mlLayer.stSplitType == LSW_ST_VER) == _bVer && !mlLayer.vRects.empty() ) {
+					lRet += LONG( m_iBarWidth ) * LONG( mlLayer.vRects.size() - 1 );
+					for ( const auto & mrOther : mlLayer.vRects ) {
+						if ( &mrOther != &mrChild ) { lRet += std::min<LONG>( std::max<LONG>( mrOther.iDist, 0 ), _lFixedMin / 4 ); }
+					}
+				}
+				return lRet;
+			}
+		}
+		return 0;
 	}
 
 	/**
@@ -543,10 +595,13 @@ namespace lsw {
 	}
 
 	// Calculates a single rectangle.
-	LSW_RECT CMultiSplitter::CalcRect( LSW_MS_RECT &_mrRect, const LSW_RECT &_rRect, LSW_SPLIT_TYPE _stType, size_t _stTotalRectsInLayer, size_t _stRectIndexInLayer ) {
+	LSW_RECT CMultiSplitter::CalcRect( LSW_MS_RECT &_mrRect, const LSW_RECT &_rRect, LSW_SPLIT_TYPE _stType, size_t _stTotalRectsInLayer, size_t _stRectIndexInLayer, INT _iDist ) {
 		// If only 1 rectangle in the layer, the rectangle is the full size of the layer.
 		if ( _stTotalRectsInLayer == 1 || _stRectIndexInLayer == _stTotalRectsInLayer - 1 ) {
-			return _rRect;
+			LSW_RECT rFull = _rRect;
+			rFull.right = std::max( rFull.right, rFull.left );
+			rFull.bottom = std::max( rFull.bottom, rFull.top );
+			return rFull;
 		}
 		LSW_RECT rCopy = _rRect;
 		
@@ -557,12 +612,12 @@ namespace lsw {
 			
 			if ( _mrRect.bLockToFar ) {
 				LONG lMaxRight = static_cast<LONG>(_rRect.left + m_iBarWidth * ((_stTotalRectsInLayer - 1) - _stRectIndexInLayer));
-				rCopy.left = std::max( lMaxRight, (rCopy.right - _mrRect.iDist) );
+				rCopy.left = std::max( lMaxRight, (rCopy.right - _iDist) );
 				rCopy.left = std::min( rCopy.left, rCopy.right );
 			}
 			else {
 				LONG lMaxRight = static_cast<LONG>(_rRect.right - m_iBarWidth * ((_stTotalRectsInLayer - 1) - _stRectIndexInLayer));
-				rCopy.right = std::min( lMaxRight, (rCopy.left + _mrRect.iDist) );
+				rCopy.right = std::min( lMaxRight, (rCopy.left + _iDist) );
 				rCopy.right = std::max( rCopy.left, rCopy.right );
 			}
 		}
@@ -570,12 +625,12 @@ namespace lsw {
 			// Same but going down.			
 			if ( _mrRect.bLockToFar ) {
 				LONG lMaxBottom = static_cast<LONG>(_rRect.top + m_iBarWidth * ((_stTotalRectsInLayer - 1) - _stRectIndexInLayer));
-				rCopy.top = std::max( lMaxBottom, (rCopy.bottom - _mrRect.iDist) );
+				rCopy.top = std::max( lMaxBottom, (rCopy.bottom - _iDist) );
 				rCopy.top = std::min( rCopy.top, rCopy.bottom );
 			}
 			else {
 				LONG lMaxBottom = static_cast<LONG>(_rRect.bottom - m_iBarWidth * ((_stTotalRectsInLayer - 1) - _stRectIndexInLayer));
-				rCopy.bottom = std::min( lMaxBottom, (rCopy.top + _mrRect.iDist) );
+				rCopy.bottom = std::min( lMaxBottom, (rCopy.top + _iDist) );
 				rCopy.bottom = std::max( rCopy.top, rCopy.bottom );
 			}
 		}
@@ -656,6 +711,9 @@ namespace lsw {
 		if ( GetLayerAndBarBeingClicked( pCurPos,
 			m_pmlDragLayer, m_sDragBarIndex ) ) {
 			m_pDragStart = pCurPos;
+			for ( auto & mrRect : (*m_pmlDragLayer).vRects ) {
+				mrRect.iDist = std::max<INT>( INT( (m_pmlDragLayer->stSplitType == LSW_ST_VER) ? mrRect.rRect.Width() : mrRect.rRect.Height() ), 0 );
+			}
 
 			DrawBar( pCurPos );
 			::SetCapture( Wnd() );
@@ -1029,50 +1087,123 @@ namespace lsw {
 			if ( mdDetachInfo.pmlLayer ) {
 				// Something was found.
 				mdDetachInfo.pmlLayer->vRects.erase( mdDetachInfo.pmlLayer->vRects.begin() + mdDetachInfo.sIndex );
-				
-				if ( mdDetachInfo.pmlLayer->vRects.empty() ) {
-					// The layer is now empty.  Collapse it down if possible.
-					LSW_MS_LAYER * pEmpty = mdDetachInfo.pmlLayer;
-
-					// If this was the root layer, sever the root link.
-					if ( !_mrRoot.bContainsWidget && _mrRoot.u.pmlLayer == pEmpty ) {
-						_mrRoot.u.pmlLayer = nullptr;
-					}
-
-					for ( size_t I = _vLayers.size(); I--; ) {
-						if ( _vLayers[I] == pEmpty ) {
-							LSW_MS_LAYER * pmlTemp = _vLayers[I];
-							_vLayers[I] = nullptr;
-							delete pmlTemp;
-							_vLayers.erase( _vLayers.begin() + I );
-						}
-					}
-					
-					if ( mdDetachInfo.pmlParentLayer ) {
-						mdDetachInfo.pmlParentLayer->vRects.erase( mdDetachInfo.pmlParentLayer->vRects.begin() + mdDetachInfo.sParentIndex );
-					}
-				}
-				else if ( /*mdDetachInfo.pmlParentLayer && */mdDetachInfo.pmlLayer->vRects.size() == 1 && !mdDetachInfo.pmlLayer->vRects[0].bContainsWidget ) {
-					LSW_MS_LAYER * pmlPrev = mdDetachInfo.pmlLayer->vRects[0].u.pmlLayer;
-					(*mdDetachInfo.pmlLayer) = (*mdDetachInfo.pmlLayer->vRects[0].u.pmlLayer);
-					for ( size_t I = _vLayers.size(); I--; ) {
-						if ( _vLayers[I] == pmlPrev ) {
-							LSW_MS_LAYER * pmlTemp = _vLayers[I];
-							_vLayers[I] = nullptr;
-							delete pmlTemp;
-							_vLayers.erase( _vLayers.begin() + I );
-						}
-					}
-					// This layer is a sub-layer and contains only a reference to another layer.  This layer is not needed.
-					//mdDetachInfo.pmlParentLayer->vRects[mdDetachInfo.sParentIndex].
-
-				}
-
+				NormalizeTree( _mrRoot, _vLayers );
+				PruneLayers( _mrRoot, _vLayers );
 				return true;
 			}
 		}
 		
 		return false;
+	}
+
+	/**
+	 * Removes empty layers from a layout tree and replaces each layer that holds only one rectangle with what that rectangle
+	 *	holds, so that no part of the splitter is ever left showing nothing.  Layers taken out of the tree are deleted.
+	 *
+	 * \param _mrRoot The root of the tree.
+	 * \param _vLayers All of the layers in the tree.
+	 **/
+	void CMultiSplitter::NormalizeTree( LSW_MS_RECT &_mrRoot, std::vector<LSW_MS_LAYER *> &_vLayers ) {
+		if ( _mrRoot.bContainsWidget || !_mrRoot.u.pmlLayer ) { return; }
+		LSW_MS_LAYER * pmlRoot = _mrRoot.u.pmlLayer;
+		for ( size_t I = pmlRoot->vRects.size(); I--; ) {
+			if ( !NormalizeRect( pmlRoot->vRects[I], _vLayers ) ) {
+				pmlRoot->vRects.erase( pmlRoot->vRects.begin() + I );
+			}
+		}
+		if ( pmlRoot->vRects.empty() ) {
+			_mrRoot.u.pmlLayer = nullptr;
+			DeleteLayer( pmlRoot, _vLayers );
+		}
+		else if ( pmlRoot->vRects.size() == 1 && !pmlRoot->vRects[0].bContainsWidget && pmlRoot->vRects[0].u.pmlLayer ) {
+			_mrRoot.u.pmlLayer = pmlRoot->vRects[0].u.pmlLayer;
+			pmlRoot->vRects.clear();
+			DeleteLayer( pmlRoot, _vLayers );
+		}
+	}
+
+	/**
+	 * Normalizes a rectangle that is not the root (see NormalizeTree()).
+	 *
+	 * \param _mrRect The rectangle.
+	 * \param _vLayers All of the layers in the tree.
+	 * \return Returns false if the rectangle is left holding nothing and must be removed from its layer.
+	 **/
+	bool CMultiSplitter::NormalizeRect( LSW_MS_RECT &_mrRect, std::vector<LSW_MS_LAYER *> &_vLayers ) {
+		if ( _mrRect.bContainsWidget ) { return _mrRect.u.pqWidget != nullptr; }
+		LSW_MS_LAYER * pmlLayer = _mrRect.u.pmlLayer;
+		if ( !pmlLayer ) { return false; }
+		for ( size_t I = pmlLayer->vRects.size(); I--; ) {
+			if ( !NormalizeRect( pmlLayer->vRects[I], _vLayers ) ) {
+				pmlLayer->vRects.erase( pmlLayer->vRects.begin() + I );
+			}
+		}
+		if ( pmlLayer->vRects.empty() ) {
+			_mrRect.u.pmlLayer = nullptr;
+			DeleteLayer( pmlLayer, _vLayers );
+			return false;
+		}
+		if ( pmlLayer->vRects.size() == 1 ) {
+			const LSW_MS_RECT mrOnly = pmlLayer->vRects[0];
+			_mrRect.bContainsWidget = mrOnly.bContainsWidget;
+			if ( mrOnly.bContainsWidget ) { _mrRect.u.pqWidget = mrOnly.u.pqWidget; }
+			else { _mrRect.u.pmlLayer = mrOnly.u.pmlLayer; }
+			pmlLayer->vRects.clear();
+			DeleteLayer( pmlLayer, _vLayers );
+		}
+		return true;
+	}
+
+	/**
+	 * Removes a layer from a list of layers and deletes it.
+	 *
+	 * \param _pmlLayer The layer.
+	 * \param _vLayers The list of layers.
+	 **/
+	void CMultiSplitter::DeleteLayer( LSW_MS_LAYER * _pmlLayer, std::vector<LSW_MS_LAYER *> &_vLayers ) {
+		if ( !_pmlLayer ) { return; }
+		for ( size_t I = _vLayers.size(); I--; ) {
+			if ( _vLayers[I] == _pmlLayer ) {
+				_vLayers.erase( _vLayers.begin() + I );
+			}
+		}
+		delete _pmlLayer;
+	}
+
+	/**
+	 * Deletes every layer in a list of layers that cannot be reached from the root of its tree.
+	 *
+	 * \param _mrRoot The root of the tree.
+	 * \param _vLayers The list of layers.
+	 **/
+	void CMultiSplitter::PruneLayers( const LSW_MS_RECT &_mrRoot, std::vector<LSW_MS_LAYER *> &_vLayers ) {
+		std::vector<const LSW_MS_LAYER *> vReached;
+		try {
+			if ( !_mrRoot.bContainsWidget && _mrRoot.u.pmlLayer ) { GatherLayers( _mrRoot.u.pmlLayer, vReached ); }
+		}
+		catch ( ... ) { return; }
+		for ( size_t I = _vLayers.size(); I--; ) {
+			if ( std::find( vReached.begin(), vReached.end(), _vLayers[I] ) == vReached.end() ) {
+				LSW_MS_LAYER * pmlTemp = _vLayers[I];
+				_vLayers.erase( _vLayers.begin() + I );
+				delete pmlTemp;
+			}
+		}
+	}
+
+	/**
+	 * Adds a layer and every layer under it to a list.
+	 *
+	 * \param _pmlLayer The layer.
+	 * \param _vReached The list.
+	 **/
+	void CMultiSplitter::GatherLayers( const LSW_MS_LAYER * _pmlLayer, std::vector<const LSW_MS_LAYER *> &_vReached ) {
+		if ( !_pmlLayer ) { return; }
+		if ( std::find( _vReached.begin(), _vReached.end(), _pmlLayer ) != _vReached.end() ) { return; }
+		_vReached.push_back( _pmlLayer );
+		for ( const auto & mrRect : _pmlLayer->vRects ) {
+			if ( !mrRect.bContainsWidget && mrRect.u.pmlLayer ) { GatherLayers( mrRect.u.pmlLayer, _vReached ); }
+		}
 	}
 
 	/**

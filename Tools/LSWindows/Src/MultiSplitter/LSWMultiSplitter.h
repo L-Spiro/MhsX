@@ -304,7 +304,60 @@ namespace lsw {
 		void								CalcRects( LSW_MS_LAYER &_mlLayer, const LSW_RECT &_rRect );
 
 		// Calculates a single rectangle.
-		LSW_RECT							CalcRect( LSW_MS_RECT &_mrRect, const LSW_RECT &_rRect, LSW_SPLIT_TYPE _stType, size_t _stTotalRectsInLayer, size_t _stRectIndexInLayer );
+		LSW_RECT							CalcRect( LSW_MS_RECT &_mrRect, const LSW_RECT &_rRect, LSW_SPLIT_TYPE _stType, size_t _stTotalRectsInLayer, size_t _stRectIndexInLayer, INT _iDist );
+
+		/**
+		 * Gets the smallest size, in the direction of a layer's split, that a rectangle holding the fixed (non-dockable) widget is
+		 *	allowed to be given, so that docked widgets can never squeeze the fixed widget out of view.
+		 *
+		 * \param _mrRect The rectangle holding the fixed widget (directly or in its layers).
+		 * \param _bVer True for the horizontal size (a LSW_ST_VER split), false for the vertical size.
+		 * \param _lFixedMin The smallest size of the fixed widget itself.
+		 * \return Returns the smallest size of the rectangle.
+		 **/
+		LONG								FixedMinExtent( const LSW_MS_RECT &_mrRect, bool _bVer, LONG _lFixedMin ) const;
+
+		/**
+		 * Removes empty layers from a layout tree and replaces each layer that holds only one rectangle with what that rectangle
+		 *	holds, so that no part of the splitter is ever left showing nothing.  Layers taken out of the tree are deleted.
+		 *
+		 * \param _mrRoot The root of the tree.
+		 * \param _vLayers All of the layers in the tree.
+		 **/
+		void								NormalizeTree( LSW_MS_RECT &_mrRoot, std::vector<LSW_MS_LAYER *> &_vLayers );
+
+		/**
+		 * Normalizes a rectangle that is not the root (see NormalizeTree()).
+		 *
+		 * \param _mrRect The rectangle.
+		 * \param _vLayers All of the layers in the tree.
+		 * \return Returns false if the rectangle is left holding nothing and must be removed from its layer.
+		 **/
+		bool								NormalizeRect( LSW_MS_RECT &_mrRect, std::vector<LSW_MS_LAYER *> &_vLayers );
+
+		/**
+		 * Removes a layer from a list of layers and deletes it.
+		 *
+		 * \param _pmlLayer The layer.
+		 * \param _vLayers The list of layers.
+		 **/
+		static void							DeleteLayer( LSW_MS_LAYER * _pmlLayer, std::vector<LSW_MS_LAYER *> &_vLayers );
+
+		/**
+		 * Deletes every layer in a list of layers that cannot be reached from the root of its tree.
+		 *
+		 * \param _mrRoot The root of the tree.
+		 * \param _vLayers The list of layers.
+		 **/
+		static void							PruneLayers( const LSW_MS_RECT &_mrRoot, std::vector<LSW_MS_LAYER *> &_vLayers );
+
+		/**
+		 * Adds a layer and every layer under it to a list.
+		 *
+		 * \param _pmlLayer The layer.
+		 * \param _vReached The list.
+		 **/
+		static void							GatherLayers( const LSW_MS_LAYER * _pmlLayer, std::vector<const LSW_MS_LAYER *> &_vReached );
 
 		/**
 		 * Calculates the rectangles of a layer that holds the fixed (non-dockable) widget.  The rectangle holding it takes whatever space is

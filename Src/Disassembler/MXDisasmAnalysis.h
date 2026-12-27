@@ -105,6 +105,7 @@ namespace mx {
 			std::vector<uint8_t>											vReadable;												/**< Nonzero for each byte of vBytes that could be read. */
 			std::vector<MX_ENTRY>											vEntries;												/**< The entry points. */
 			std::map<uint64_t, uint8_t>										mOverrides;												/**< MX_OVERRIDES by address. */
+			std::vector<uint64_t>											vExecuted;												/**< Addresses known to have been executed (such as the program counter of a running CPU).  Every instruction from each of them up to the first change of flow is decoded whatever it is, but only where nothing else has been decoded. */
 			uint64_t														ui64TrustFirst = 0;										/**< The first address whose pointers are trusted (ROM). */
 			uint64_t														ui64TrustEnd = 0;										/**< One past the last address whose pointers are trusted. */
 			uint32_t														ui32Accept = MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE);	/**< MX_DIS_ACCEPT of instructions followed. */

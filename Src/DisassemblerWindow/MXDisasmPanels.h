@@ -176,6 +176,14 @@ namespace mx {
 		virtual LSW_HANDLED													Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) override;
 
 		/**
+		 * Handles WM_WINDOWPOSCHANGED.  Keeps the panel filling the pane even when the pane is docked or floated without a WM_SIZE.
+		 *
+		 * \param _pwpPos The new position.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													WindowPosChanged( const WINDOWPOS * _pwpPos ) override;
+
+		/**
 		 * Informs the pane that a child was removed.
 		 *
 		 * \param _pwChild The child.

@@ -1038,7 +1038,7 @@ namespace mx {
 					}
 				}
 				for ( uint64_t ui64Known : m_sKnownCode ) {
-					if ( m_sSpaceInfo.Contains( ui64Known ) ) { iInput.mOverrides[ui64Known] = CDisasmAnalysis::MX_O_CODE; }
+					if ( m_sSpaceInfo.Contains( ui64Known ) ) { iInput.vExecuted.push_back( ui64Known ); }
 				}
 				for ( const auto & oOver : m_mOverrides ) {
 					if ( oOver.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }
