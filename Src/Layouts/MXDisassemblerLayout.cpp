@@ -209,6 +209,7 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_INSPECTOR,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_55B9AE04_Instruction__Inspector, _LEN_55B9AE04 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '2', MX_M_VIEW_INSPECTOR } },
 		{ FALSE,		MX_M_VIEW_REGISTERS,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_C4BA6FDA__Registers, _LEN_C4BA6FDA ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '3', MX_M_VIEW_REGISTERS } },
 		{ FALSE,		MX_M_VIEW_XREFS,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_5DA2814B_Cross__References, _LEN_5DA2814B ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '4', MX_M_VIEW_XREFS } },
+		{ FALSE,		MX_M_VIEW_FLOW,				TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_A9E6D657_Control__Flow, _LEN_A9E6D657 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '5', MX_M_VIEW_FLOW } },
 		{ FALSE,		MX_M_VIEW_RESET_LAYOUT,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_48D4766C_Reset__Pane_Layout, _LEN_48D4766C ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_VIEW_BYTES,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_C596DCD1_Show__Bytes, _LEN_C596DCD1 ) },

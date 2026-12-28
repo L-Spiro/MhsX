@@ -51,6 +51,7 @@ namespace mx {
 			{ wchar_t( 0xE946 ), wchar_t( 0x24D8 ), RGB( 0x00, 0x63, 0xB1 ) },
 			{ wchar_t( 0xE950 ), wchar_t( 0x25A6 ), RGB( 0xCA, 0x50, 0x10 ) },
 			{ wchar_t( 0xE71B ), wchar_t( 0x21C4 ), RGB( 0xC2, 0x39, 0xB3 ) },
+			{ wchar_t( 0xE968 ), wchar_t( 0x2387 ), RGB( 0x10, 0x8A, 0x3E ) },
 			{ wchar_t( 0xE895 ), wchar_t( 0x21BB ), RGB( 0xC4, 0x2B, 0x1C ) },
 		};
 		int iSize = 24;
@@ -75,6 +76,7 @@ namespace mx {
 		if ( m_pdipInspector ) { m_pdipInspector->SetHost( nullptr ); }
 		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetHost( nullptr ); }
 		if ( m_pdxpXrefs ) { m_pdxpXrefs->SetHost( nullptr ); }
+		if ( m_pdfpFlow ) { m_pdfpFlow->SetHost( nullptr ); }
 	}
 
 	// == Functions.
@@ -305,6 +307,7 @@ namespace mx {
 				{ m_iImageMap[MX_I_INSPECTOR],		CDisassemblerLayout::MX_M_VIEW_INSPECTOR,			TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_REGISTERS],		CDisassemblerLayout::MX_M_VIEW_REGISTERS,			TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_XREFS],			CDisassemblerLayout::MX_M_VIEW_XREFS,				TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_FLOW],			CDisassemblerLayout::MX_M_VIEW_FLOW,				TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
 			};
 			ptbToolBar->AddButtons( bButtons, std::size( bButtons ) );
 			prRebar->SetImageList( m_iImages );
@@ -458,6 +461,7 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_VIEW_INSPECTOR : { ToggleDock( MX_D_INSPECTOR ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_REGISTERS : { ToggleDock( MX_D_REGISTERS ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_XREFS : { ToggleDock( MX_D_XREFS ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_FLOW : { ToggleDock( MX_D_FLOW ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_RESET_LAYOUT : {
 					ResetLayout();
 					break;
@@ -658,6 +662,7 @@ namespace mx {
 		fCheck( CDisassemblerLayout::MX_M_VIEW_INSPECTOR, m_pddDocks[MX_D_INSPECTOR] != nullptr );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_REGISTERS, m_pddDocks[MX_D_REGISTERS] != nullptr );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_XREFS, m_pddDocks[MX_D_XREFS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_FLOW, m_pddDocks[MX_D_FLOW] != nullptr );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_LOWERCASE, (m_ddDoc.Options() & CDisasmDocument::MX_O_LOWERCASE) != 0 );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_HARDWARE_NAMES, (m_ddDoc.Options() & CDisasmDocument::MX_O_HARDWARE_NAMES) != 0 );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_ARROWS, m_bArrows );
@@ -719,6 +724,7 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_VIEW_INSPECTOR : { swsTip = _DEC_WS_45F321C1_Instruction_Inspector__Ctrl_2_; break; }
 				case CDisassemblerLayout::MX_M_VIEW_REGISTERS : { swsTip = _DEC_WS_5BCD2E4D_Registers__Ctrl_3_; break; }
 				case CDisassemblerLayout::MX_M_VIEW_XREFS : { swsTip = _DEC_WS_0EDD6850_Cross_References__Ctrl_4_; break; }
+				case CDisassemblerLayout::MX_M_VIEW_FLOW : { swsTip = _DEC_WS_E11F25CB_Control_Flow__Ctrl_5_; break; }
 				default : { return LSW_H_CONTINUE; }
 			}
 			::wcsncpy_s( _pgitTip->pszText, static_cast<size_t>(_pgitTip->cchTextMax), swsTip.c_str(), _TRUNCATE );
@@ -756,6 +762,7 @@ namespace mx {
 		if ( m_pdipInspector && static_cast<const CWidget *>(m_pdipInspector) == _pwChild ) { m_pdipInspector = nullptr; }
 		if ( m_pdrpRegisters && static_cast<const CWidget *>(m_pdrpRegisters) == _pwChild ) { m_pdrpRegisters = nullptr; }
 		if ( m_pdxpXrefs && static_cast<const CWidget *>(m_pdxpXrefs) == _pwChild ) { m_pdxpXrefs = nullptr; }
+		if ( m_pdfpFlow && static_cast<const CWidget *>(m_pdfpFlow) == _pwChild ) { m_pdfpFlow = nullptr; }
 		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) {
 			if ( m_pddDocks[I] && static_cast<const CWidget *>(m_pddDocks[I]) == _pwChild ) {
 				m_pddDocks[I] = nullptr;
@@ -764,6 +771,7 @@ namespace mx {
 					case MX_D_INSPECTOR : { m_pdipInspector = nullptr; break; }
 					case MX_D_REGISTERS : { m_pdrpRegisters = nullptr; break; }
 					case MX_D_XREFS : { m_pdxpXrefs = nullptr; break; }
+					case MX_D_FLOW : { m_pdfpFlow = nullptr; break; }
 					default : {}
 				}
 				UpdateToolbar();
@@ -1029,7 +1037,8 @@ namespace mx {
 				case MX_D_WORKSPACE : { swsTitle = _DEC_WS_0F6582BA_Workspace; iW = 270; iH = 400; wDockId = CDisassemblerLayout::MX_W_DOCK_WORKSPACE; wPanelId = CDisassemblerLayout::MX_W_PANEL_WORKSPACE; break; }
 				case MX_D_INSPECTOR : { swsTitle = _DEC_WS_1D24A4E1_Instruction_Inspector; iW = 320; iH = 420; wDockId = CDisassemblerLayout::MX_W_DOCK_INSPECTOR; wPanelId = CDisassemblerLayout::MX_W_PANEL_INSPECTOR; break; }
 				case MX_D_REGISTERS : { swsTitle = _DEC_WS_837A6095_Registers; iW = 320; iH = 210; wDockId = CDisassemblerLayout::MX_W_DOCK_REGISTERS; wPanelId = CDisassemblerLayout::MX_W_PANEL_REGISTERS; break; }
-				default : { swsTitle = _DEC_WS_7E21D31C_Cross_References; iW = 640; iH = 200; wDockId = CDisassemblerLayout::MX_W_DOCK_XREFS; wPanelId = CDisassemblerLayout::MX_W_PANEL_XREFS; break; }
+				case MX_D_XREFS : { swsTitle = _DEC_WS_7E21D31C_Cross_References; iW = 640; iH = 200; wDockId = CDisassemblerLayout::MX_W_DOCK_XREFS; wPanelId = CDisassemblerLayout::MX_W_PANEL_XREFS; break; }
+				default : { swsTitle = _DEC_WS_63AF8B1D_Control_Flow; iW = 520; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_FLOW; wPanelId = CDisassemblerLayout::MX_W_PANEL_FLOW; break; }
 			}
 			CDisasmDock * pddDock = static_cast<CDisasmDock *>(CDisassemblerLayout::CreateDock( pmsSplitter, wDockId, swsTitle, DWORD( CPeControl::Scale( iW ) ), DWORD( CPeControl::Scale( iH ) ) ));
 			if ( !pddDock ) { return; }
@@ -1040,7 +1049,8 @@ namespace mx {
 				case MX_D_WORKSPACE : { pdpPanel = m_pdwpWorkspace = new( std::nothrow ) CDisasmWorkspacePanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN | WS_TABSTOP ), pddDock ); break; }
 				case MX_D_INSPECTOR : { pdpPanel = m_pdipInspector = new( std::nothrow ) CDisasmInspectorPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN ), pddDock ); break; }
 				case MX_D_REGISTERS : { pdpPanel = m_pdrpRegisters = new( std::nothrow ) CDisasmRegistersPanel( CPeControl::ChildLayout( wPanelId, 0 ), pddDock ); break; }
-				default : { pdpPanel = m_pdxpXrefs = new( std::nothrow ) CDisasmXrefPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
+				case MX_D_XREFS : { pdpPanel = m_pdxpXrefs = new( std::nothrow ) CDisasmXrefPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
+				default : { pdpPanel = m_pdfpFlow = new( std::nothrow ) CDisasmFlowPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_HSCROLL | WS_TABSTOP ), pddDock ); break; }
 			}
 			if ( pdpPanel ) {
 				pdpPanel->SetHost( this );
@@ -1057,6 +1067,16 @@ namespace mx {
 						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
 					}
 					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); }
+					break;
+				}
+				case MX_D_FLOW : {
+					if ( m_pddDocks[MX_D_XREFS] && pmsSplitter->CellIdOf( m_pddDocks[MX_D_XREFS], dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_LEFT, dwCell );
+					}
+					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
+					}
+					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
 					break;
 				}
 				default : {
@@ -1135,6 +1155,7 @@ namespace mx {
 		const uint64_t ui64Caret = bCaret ? m_pdlvListing->CaretAddress() : 0;
 		if ( m_pdipInspector ) { m_pdipInspector->Inspect( ui64Caret, bCaret ); }
 		if ( m_pdxpXrefs ) { m_pdxpXrefs->ShowReferencesTo( ui64Caret, bCaret ); }
+		if ( m_pdfpFlow ) { m_pdfpFlow->ShowCaret( ui64Caret, bCaret ); }
 		if ( m_pdwpWorkspace && bCaret ) { m_pdwpWorkspace->SetCaret( ui64Caret ); }
 		UpdateStatus();
 	}
@@ -1252,6 +1273,7 @@ namespace mx {
 		fCheck( CDisassemblerLayout::MX_M_VIEW_INSPECTOR, m_pddDocks[MX_D_INSPECTOR] != nullptr );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_REGISTERS, m_pddDocks[MX_D_REGISTERS] != nullptr );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_XREFS, m_pddDocks[MX_D_XREFS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_FLOW, m_pddDocks[MX_D_FLOW] != nullptr );
 	}
 
 	/**

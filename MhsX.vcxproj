@@ -275,6 +275,7 @@
     <ClCompile Include="Src\Disassembler\MXDisasmExpression.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmFlowGraph.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmRawSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmX86Analysis.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmNativeSource.cpp" />
@@ -555,6 +556,7 @@
     <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmProcessSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmFlowGraph.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmRawSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmX86Analysis.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmNativeSource.h" />

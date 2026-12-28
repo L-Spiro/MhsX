@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Disassembler/MXDisasmDocument.h"
+#include "../Disassembler/MXDisasmFlowGraph.h"
 #include "../MXMhsX.h"
 #include "../PE/MXPeControls.h"
 #include "../Strings/MXSecureWString.h"
@@ -1102,6 +1103,406 @@ namespace mx {
 		 * \return Returns DLGC_WANTARROWS.
 		 **/
 		virtual WORD														GetDlgCode( WORD /*_wKey*/ ) override { return DLGC_WANTARROWS; }
+	};
+
+
+	/**
+	 * Class CDisasmFlowPanel
+	 * \brief The Control Flow pane: the basic blocks of the function that holds the caret, drawn as a graph whose edges show the
+	 *	conditions that choose them.
+	 **/
+	class CDisasmFlowPanel : public CDisasmPanel {
+	public :
+		CDisasmFlowPanel( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent );
+		~CDisasmFlowPanel();
+
+
+		// == Enumerations.
+		/** Timers. */
+		enum MX_TIMERS : UINT_PTR {
+			MX_T_REBUILD													= 0x4D46,				/**< A rebuild that was put off while the document changes quickly. */
+		};
+
+		/** Limits. */
+		enum MX_FLOW_PANEL_LIMITS : uint32_t {
+			MX_FPL_MAX_ROWS													= 160,					/**< The most instructions drawn in one block. */
+			MX_FPL_MAX_MNEMONIC												= 10,					/**< The widest mnemonic column, in characters. */
+			MX_FPL_SLOW_BUILD												= 40,					/**< A build that takes at least this many milliseconds is not repeated more often than MX_FPL_REBUILD_DELAY. */
+			MX_FPL_REBUILD_DELAY											= 1000,					/**< The least time between slow rebuilds caused by changing bytes, in milliseconds. */
+		};
+
+
+		// == Functions.
+		/**
+		 * Shows the graph of the function that holds the caret, and marks the instruction at the caret.
+		 *
+		 * \param _ui64Address The address of the caret.
+		 * \param _bValid False if there is no caret.
+		 **/
+		void																ShowCaret( uint64_t _ui64Address, bool _bValid );
+
+		/**
+		 * Rebuilds the graph (after options that change the text of instructions change).
+		 **/
+		void																Refresh();
+
+
+	protected :
+		// == Types.
+		/** The text of a block. */
+		struct MX_BLOCK_TEXT {
+			std::wstring													wsAddress;												/**< The address. */
+			std::wstring													wsName;													/**< The name of the address. */
+			std::vector<std::vector<MX_RUN>>								vRows;													/**< The instructions drawn. */
+			std::vector<uint64_t>											vAddresses;												/**< The address of each row. */
+			size_t															sHidden = 0;											/**< Instructions left out. */
+		};
+
+
+		// == Members.
+		/** The graph. */
+		CDisasmFlowGraph													m_dfgGraph;
+		/** The text of each block. */
+		std::vector<MX_BLOCK_TEXT>											m_vText;
+		/** The result of the last build (CDisasmFlowGraph::MX_BUILD_RESULTS). */
+		uint8_t																m_ui8Result = CDisasmFlowGraph::MX_BR_NO_FUNCTION;
+		/** True if a graph has been built. */
+		bool																m_bBuilt = false;
+		/** The revision of the document the graph was built from. */
+		uint64_t															m_ui64Revision = 0;
+		/** The entry of the function shown. */
+		uint64_t															m_ui64Function = 0;
+		/** The name of the function shown. */
+		std::wstring														m_wsFunction;
+		/** The address of the caret. */
+		uint64_t															m_ui64Caret = 0;
+		/** True if there is a caret. */
+		bool																m_bCaret = false;
+		/** The block that holds the caret, or SIZE_MAX. */
+		size_t																m_sCaretBlock = SIZE_MAX;
+		/** The magnification. */
+		double																m_dZoom = 1.0;
+		/** The horizontal scroll position, in pixels. */
+		int																	m_iScrollX = 0;
+		/** The vertical scroll position, in pixels. */
+		int																	m_iScrollY = 0;
+		/** True while the left button is down. */
+		bool																m_bPressed = false;
+		/** True once the mouse moved far enough while pressed to pan. */
+		bool																m_bPanning = false;
+		/** The position of the mouse when the left button went down. */
+		POINT																m_pPress = {};
+		/** The scroll position when the left button went down. */
+		POINT																m_pPressScroll = {};
+		/** The block under the mouse, or SIZE_MAX. */
+		size_t																m_sHotBlock = SIZE_MAX;
+		/** The row under the mouse (SIZE_MAX for the header of the block). */
+		size_t																m_sHotRow = SIZE_MAX;
+		/** The time the last build took, in milliseconds. */
+		uint64_t															m_ui64BuildTime = 0;
+		/** When the last build finished (GetTickCount64()). */
+		uint64_t															m_ui64BuildTick = 0;
+		/** True while a rebuild is put off. */
+		bool																m_bPending = false;
+		/** Texts of the empty states. */
+		CSecureWString														m_swsEmpty[4];
+		/** Words of the heading and the blocks. */
+		CSecureWString														m_swsWords[9];
+		/** True while the scroll bars are being updated. */
+		bool																m_bUpdatingScroll = false;
+
+
+		// == Functions.
+		/**
+		 * Builds the graph and the text of its blocks, then lays it out.
+		 *
+		 * \param _bKeepView If true, the zoom and scroll position are kept (the same function was rebuilt).
+		 **/
+		void																Rebuild( bool _bKeepView );
+
+		/**
+		 * Gets the height of the heading.
+		 *
+		 * \return Returns the height, in pixels.
+		 **/
+		static int															HeaderHeight();
+
+		/**
+		 * Gets the height of the title row of a block.
+		 *
+		 * \return Returns the height, in unmagnified pixels.
+		 **/
+		static int															TitleHeight();
+
+		/**
+		 * Gets the height of an instruction row of a block.
+		 *
+		 * \return Returns the height, in unmagnified pixels.
+		 **/
+		static int															RowHeight();
+
+		/**
+		 * Gets the number of rows drawn in a block (instructions, the note of left-out instructions, and the note of how the block ends).
+		 *
+		 * \param _sBlock The index of the block.
+		 * \return Returns the number of rows.
+		 **/
+		size_t																RowsOf( size_t _sBlock ) const;
+
+		/**
+		 * Gets the note drawn at the bottom of a block about how it ends.
+		 *
+		 * \param _sBlock The index of the block.
+		 * \return Returns the note, or nullptr.
+		 **/
+		const CSecureWString *												EndNote( size_t _sBlock ) const;
+
+		/**
+		 * Gets the area in which the graph is drawn.
+		 *
+		 * \return Returns the area, in client coordinates.
+		 **/
+		LSW_RECT															GraphRect() const;
+
+		/**
+		 * Gets the horizontal scroll position actually used (negative to center a narrow graph).
+		 *
+		 * \return Returns the offset, in pixels.
+		 **/
+		int																	OriginX() const;
+
+		/**
+		 * Gets the vertical scroll position actually used (negative to center a short graph).
+		 *
+		 * \return Returns the offset, in pixels.
+		 **/
+		int																	OriginY() const;
+
+		/**
+		 * Converts a point of the client area to a point of the graph.
+		 *
+		 * \param _iX The horizontal position in the client area.
+		 * \param _iY The vertical position in the client area.
+		 * \param _dX Receives the horizontal position in the graph.
+		 * \param _dY Receives the vertical position in the graph.
+		 **/
+		void																ToGraph( int _iX, int _iY, double &_dX, double &_dY ) const;
+
+		/**
+		 * Finds the block and row under a point of the client area.
+		 *
+		 * \param _iX The horizontal position.
+		 * \param _iY The vertical position.
+		 * \param _sBlock Receives the block, or SIZE_MAX.
+		 * \param _sRow Receives the row of an instruction, or SIZE_MAX for the title (or the notes) of the block.
+		 * \return Returns true if a block is under the point.
+		 **/
+		bool																HitTest( int _iX, int _iY, size_t &_sBlock, size_t &_sRow ) const;
+
+		/**
+		 * Scrolls so that a block (or one of its rows) is in view.
+		 *
+		 * \param _sBlock The block.
+		 * \param _sRow The row, or SIZE_MAX for the title of the block.
+		 * \param _bCenter If true, the block is centered horizontally and placed near the top even if part of it is in view.
+		 **/
+		void																EnsureVisible( size_t _sBlock, size_t _sRow, bool _bCenter );
+
+		/**
+		 * Sets the magnification, keeping a point of the client area over the same point of the graph.
+		 *
+		 * \param _dZoom The magnification.
+		 * \param _iAnchorX The horizontal position of the point.
+		 * \param _iAnchorY The vertical position of the point.
+		 **/
+		void																SetZoom( double _dZoom, int _iAnchorX, int _iAnchorY );
+
+		/**
+		 * Gets the magnification that shows the whole graph (at most 100%).
+		 *
+		 * \return Returns the magnification.
+		 **/
+		double																FitZoom() const;
+
+		/**
+		 * Scrolls to a position (which is clamped).
+		 *
+		 * \param _iX The horizontal position.
+		 * \param _iY The vertical position.
+		 **/
+		void																ScrollTo( int _iX, int _iY );
+
+		/**
+		 * Updates the scroll bars.
+		 **/
+		void																UpdateScroll();
+
+		/**
+		 * Gets the color of an edge.
+		 *
+		 * \param _ui8Kind The CDisasmFlowGraph::MX_EDGE_KINDS.
+		 * \return Returns the color.
+		 **/
+		static COLORREF														EdgeColor( uint8_t _ui8Kind );
+
+		/**
+		 * Draws a block.
+		 *
+		 * \param _hDc The device context.
+		 * \param _sBlock The index of the block.
+		 **/
+		void																DrawBlock( HDC _hDc, size_t _sBlock ) const;
+
+		/**
+		 * Draws the heading.
+		 *
+		 * \param _hDc The device context.
+		 * \param _rClient The client rectangle.
+		 **/
+		void																DrawHeading( HDC _hDc, const LSW_RECT &_rClient ) const;
+
+		/**
+		 * Draws the panel.
+		 *
+		 * \param _hDc The device context.
+		 * \param _rClient The client rectangle.
+		 **/
+		virtual void														Draw( HDC _hDc, const LSW_RECT &_rClient ) override;
+
+		/**
+		 * Handles WM_SIZE.
+		 *
+		 * \param _wParam The type of resizing.
+		 * \param _lWidth The new width.
+		 * \param _lHeight The new height.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													Size( WPARAM _wParam, LONG _lWidth, LONG _lHeight ) override;
+
+		/**
+		 * Handles WM_VSCROLL.
+		 *
+		 * \param _uScrollPos The position.
+		 * \param _uScrollType The request.
+		 * \param _pwWidget The scroll bar control, or nullptr.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													VScroll( USHORT _uScrollPos, USHORT _uScrollType, CWidget * _pwWidget ) override;
+
+		/**
+		 * Handles WM_HSCROLL.
+		 *
+		 * \param _uScrollPos The position.
+		 * \param _uScrollType The request.
+		 * \param _pwWidget The scroll bar control, or nullptr.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													HScroll( USHORT _uScrollPos, USHORT _uScrollType, CWidget * _pwWidget ) override;
+
+		/**
+		 * Handles WM_MOUSEWHEEL (scrolls; with Shift, scrolls sideways; with Ctrl, zooms).
+		 *
+		 * \param _dwVirtKeys The keys and the wheel delta.
+		 * \param _pCursorPos The cursor, in screen coordinates.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													MouseWheel( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_MOUSEHWHEEL.
+		 *
+		 * \param _dwVirtKeys The keys and the wheel delta.
+		 * \param _pCursorPos The cursor, in screen coordinates.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													MouseHWheel( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_LBUTTONDOWN.
+		 *
+		 * \param _dwVirtKeys The keys.
+		 * \param _pCursorPos The cursor.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													LButtonDown( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_LBUTTONUP (a click that did not pan goes to the instruction under the mouse).
+		 *
+		 * \param _dwVirtKeys The keys.
+		 * \param _pCursorPos The cursor.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													LButtonUp( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_LBUTTONDBLCLK (follows a block outside the function, or switches between 100% and the whole graph).
+		 *
+		 * \param _dwVirtKeys The keys.
+		 * \param _pCursorPos The cursor.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													LButtonDblClk( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_MOUSEMOVE.
+		 *
+		 * \param _dwVirtKeys The keys.
+		 * \param _pCursorPos The cursor.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													MouseMove( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) override;
+
+		/**
+		 * Handles WM_MOUSELEAVE.
+		 *
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													MouseLeave() override;
+
+		/**
+		 * Handles WM_CAPTURECHANGED.
+		 *
+		 * \param _pwNewCaptureOwner The window that has the mouse now.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													CaptureChanged( CWidget * _pwNewCaptureOwner ) override;
+
+		/**
+		 * Handles WM_SETCURSOR.
+		 *
+		 * \param _pwControl The window under the cursor.
+		 * \param _wHitTest The hit-test code.
+		 * \param _wIdent The message that caused it.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													SetCursor( CWidget * _pwControl, WORD _wHitTest, WORD _wIdent ) override;
+
+		/**
+		 * Handles WM_KEYDOWN.
+		 *
+		 * \param _uiKeyCode The key.
+		 * \param _uiFlags The flags.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													KeyDown( UINT _uiKeyCode, UINT _uiFlags ) override;
+
+		/**
+		 * Handles WM_TIMER.
+		 *
+		 * \param _uiptrId The timer.
+		 * \param _tpProc The callback.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													Timer( UINT_PTR _uiptrId, TIMERPROC _tpProc ) override;
+
+		/**
+		 * Gets the keys the panel handles.
+		 *
+		 * \param _wKey The key.
+		 * \return Returns DLGC_WANTARROWS | DLGC_WANTCHARS.
+		 **/
+		virtual WORD														GetDlgCode( WORD /*_wKey*/ ) override { return DLGC_WANTARROWS | DLGC_WANTCHARS; }
 	};
 
 }	// namespace mx

@@ -34,10 +34,12 @@ namespace mx {
 			MX_W_DOCK_INSPECTOR,																		/**< The Instruction Inspector pane. */
 			MX_W_DOCK_REGISTERS,																		/**< The Registers pane. */
 			MX_W_DOCK_XREFS,																			/**< The Cross References pane. */
+			MX_W_DOCK_FLOW,																			/**< The Control Flow pane. */
 			MX_W_PANEL_WORKSPACE,																	/**< The panel of the Workspace pane. */
 			MX_W_PANEL_INSPECTOR,																	/**< The panel of the Instruction Inspector pane. */
 			MX_W_PANEL_REGISTERS,																	/**< The panel of the Registers pane. */
 			MX_W_PANEL_XREFS,																		/**< The panel of the Cross References pane. */
+			MX_W_PANEL_FLOW,																			/**< The panel of the Control Flow pane. */
 		};
 
 		/** Menu items. */
@@ -67,6 +69,7 @@ namespace mx {
 			MX_M_VIEW_INSPECTOR,																		/**< View > Instruction Inspector. */
 			MX_M_VIEW_REGISTERS,																		/**< View > Registers. */
 			MX_M_VIEW_XREFS,																			/**< View > Cross References. */
+			MX_M_VIEW_FLOW,																			/**< View > Control Flow. */
 			MX_M_VIEW_LOWERCASE,																		/**< View > Lowercase Mnemonics. */
 			MX_M_VIEW_HARDWARE_NAMES,																/**< View > Hardware Register Names. */
 			MX_M_VIEW_ARROWS,																		/**< View > Branch Arrows. */

@@ -99667,3 +99667,111 @@
 #define _DEC_S_1D8F6CE2_LQLQ_HQLQ_LQHQ_HQHQ mx::CStringDecoder::DecodeToString( _T_1D8F6CE2_LQLQ_HQLQ_LQHQ_HQHQ, _LEN_1D8F6CE2 )
 #define _DEC_WS_1D8F6CE2_LQLQ_HQLQ_LQHQ_HQHQ mx::CStringDecoder::DecodeToWString( _T_1D8F6CE2_LQLQ_HQLQ_LQHQ_HQHQ, _LEN_1D8F6CE2 )
 
+// Control &Flow
+
+#define _T_A9E6D657_Control__Flow "\xCB\x3D\x3E\x0F\x04\x38\xFA\xE7\xF6\x0E\x35\x3D\x09"
+#define _LEN_A9E6D657 13
+#define _T_LEN_A9E6D657_Control__Flow _T_A9E6D657_Control__Flow, _LEN_A9E6D657
+#define _DEC_A9E6D657_Control__Flow( STR ) mx::CStringDecoder::Decode( _T_A9E6D657_Control__Flow, _LEN_A9E6D657, STR )
+#define _DEC_S_A9E6D657_Control__Flow mx::CStringDecoder::DecodeToString( _T_A9E6D657_Control__Flow, _LEN_A9E6D657 )
+#define _DEC_WS_A9E6D657_Control__Flow mx::CStringDecoder::DecodeToWString( _T_A9E6D657_Control__Flow, _LEN_A9E6D657 )
+
+// Open something to disassemble to see its control flow.
+
+#define _T_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_ "\xD7\x3E\x35\x09\xB2\x3C\xFD\x34\x35\x3C\x31\x37\x00\x02\xE7\xFC\x3D\xF0\xFF\xFB\x3C\xEF\x3A\x43\x2D\x36\x30\xFE\x00\xE7\xFC\x3D\xF0\x0E\xF7\x2E\xAE\x30\x44\x3B\xE9\x31\x01\x09\x3B\xFA\x3D\x3C\xBB\xF8\x35\xFD\x3E\xFE"
+#define _LEN_D50AA156 54
+#define _T_LEN_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_ _T_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_, _LEN_D50AA156
+#define _DEC_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_( STR ) mx::CStringDecoder::Decode( _T_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_, _LEN_D50AA156, STR )
+#define _DEC_S_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_ mx::CStringDecoder::DecodeToString( _T_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_, _LEN_D50AA156 )
+#define _DEC_WS_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_ mx::CStringDecoder::DecodeToWString( _T_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_, _LEN_D50AA156 )
+
+// Move the caret into a function to see its control flow.
+
+#define _T_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_ "\xD5\x3D\x46\x00\xB2\x3D\xF6\x2C\xF0\x2B\x2A\x40\xF7\x0F\xE7\xF1\x3C\x44\x0A\xB2\x2A\xAE\x2D\x45\x36\x2C\x42\xFB\x0A\x35\xA8\x42\x3F\xBB\x05\x2E\xF3\xE7\x39\x3C\x3C\xEE\xF5\x0A\x35\xFC\x40\x3F\x07\xB2\x2F\xFA\x36\x47\xF6"
+#define _LEN_F9EDEB9C 55
+#define _T_LEN_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_ _T_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_, _LEN_F9EDEB9C
+#define _DEC_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_( STR ) mx::CStringDecoder::Decode( _T_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_, _LEN_F9EDEB9C, STR )
+#define _DEC_S_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_ mx::CStringDecoder::DecodeToString( _T_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_, _LEN_F9EDEB9C )
+#define _DEC_WS_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_ mx::CStringDecoder::DecodeToWString( _T_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_, _LEN_F9EDEB9C )
+
+// This function is too large to draw.
+
+#define _T_577E1514_This_function_is_too_large_to_draw_ "\xDC\x36\x39\x0E\xB2\x2F\x03\x35\x33\x3C\x32\x3D\x00\xBB\x30\xFB\xEE\x44\x0A\x01\xE9\xFA\x28\x42\x2F\x2E\xEE\x06\x0A\xE7\xEC\x40\x31\x12\xC0"
+#define _LEN_577E1514 35
+#define _T_LEN_577E1514_This_function_is_too_large_to_draw_ _T_577E1514_This_function_is_too_large_to_draw_, _LEN_577E1514
+#define _DEC_577E1514_This_function_is_too_large_to_draw_( STR ) mx::CStringDecoder::Decode( _T_577E1514_This_function_is_too_large_to_draw_, _LEN_577E1514, STR )
+#define _DEC_S_577E1514_This_function_is_too_large_to_draw_ mx::CStringDecoder::DecodeToString( _T_577E1514_This_function_is_too_large_to_draw_, _LEN_577E1514 )
+#define _DEC_WS_577E1514_This_function_is_too_large_to_draw_ mx::CStringDecoder::DecodeToWString( _T_577E1514_This_function_is_too_large_to_draw_, _LEN_577E1514 )
+
+// The control flow could not be drawn.
+
+#define _T_0436E193_The_control_flow_could_not_be_drawn_ "\xDC\x36\x35\xBB\xF5\x38\xFC\x3B\x42\x37\x35\xEE\xF8\x07\x36\xFF\xEE\x33\x0A\x07\x35\xF2\xE7\x3E\x37\x3D\xEE\xF4\x00\xE7\xEC\x40\x31\x12\x00\xF7"
+#define _LEN_0436E193 36
+#define _T_LEN_0436E193_The_control_flow_could_not_be_drawn_ _T_0436E193_The_control_flow_could_not_be_drawn_, _LEN_0436E193
+#define _DEC_0436E193_The_control_flow_could_not_be_drawn_( STR ) mx::CStringDecoder::Decode( _T_0436E193_The_control_flow_could_not_be_drawn_, _LEN_0436E193, STR )
+#define _DEC_S_0436E193_The_control_flow_could_not_be_drawn_ mx::CStringDecoder::DecodeToString( _T_0436E193_The_control_flow_could_not_be_drawn_, _LEN_0436E193 )
+#define _DEC_WS_0436E193_The_control_flow_could_not_be_drawn_ mx::CStringDecoder::DecodeToWString( _T_0436E193_The_control_flow_could_not_be_drawn_, _LEN_0436E193 )
+
+// (entry)
+
+#define _T_10622E66__entry_ "\xB0\x33\x3E\x0F\x04\x42\xB7"
+#define _LEN_10622E66 7
+#define _T_LEN_10622E66__entry_ _T_10622E66__entry_, _LEN_10622E66
+#define _DEC_10622E66__entry_( STR ) mx::CStringDecoder::Decode( _T_10622E66__entry_, _LEN_10622E66, STR )
+#define _DEC_S_10622E66__entry_ mx::CStringDecoder::DecodeToString( _T_10622E66__entry_, _LEN_10622E66 )
+#define _DEC_WS_10622E66__entry_ mx::CStringDecoder::DecodeToWString( _T_10622E66__entry_, _LEN_10622E66 )
+
+// jumps to an unknown address
+
+#define _T_03C21ECF_jumps_to_an_unknown_address "\xF2\x43\x3D\x0B\x05\xE9\x02\x36\xF0\x29\x37\xEE\x07\x09\x32\xF6\x3D\x47\x09\xB2\x2A\xF2\x2B\x42\x2D\x3C\x41"
+#define _LEN_03C21ECF 27
+#define _T_LEN_03C21ECF_jumps_to_an_unknown_address _T_03C21ECF_jumps_to_an_unknown_address, _LEN_03C21ECF
+#define _DEC_03C21ECF_jumps_to_an_unknown_address( STR ) mx::CStringDecoder::Decode( _T_03C21ECF_jumps_to_an_unknown_address, _LEN_03C21ECF, STR )
+#define _DEC_S_03C21ECF_jumps_to_an_unknown_address mx::CStringDecoder::DecodeToString( _T_03C21ECF_jumps_to_an_unknown_address, _LEN_03C21ECF )
+#define _DEC_WS_03C21ECF_jumps_to_an_unknown_address mx::CStringDecoder::DecodeToWString( _T_03C21ECF_jumps_to_an_unknown_address, _LEN_03C21ECF )
+
+//  more instructions
+
+#define _T_1BDFEF14__more_instructions "\xA8\x3B\x3F\x0D\xF7\xE9\xF7\x35\x43\x3C\x3B\x43\xF5\x0F\x30\xF7\x3C\x43"
+#define _LEN_1BDFEF14 18
+#define _T_LEN_1BDFEF14__more_instructions _T_1BDFEF14__more_instructions, _LEN_1BDFEF14
+#define _DEC_1BDFEF14__more_instructions( STR ) mx::CStringDecoder::Decode( _T_1BDFEF14__more_instructions, _LEN_1BDFEF14, STR )
+#define _DEC_S_1BDFEF14__more_instructions mx::CStringDecoder::DecodeToString( _T_1BDFEF14__more_instructions, _LEN_1BDFEF14 )
+#define _DEC_WS_1BDFEF14__more_instructions mx::CStringDecoder::DecodeToWString( _T_1BDFEF14__more_instructions, _LEN_1BDFEF14 )
+
+// stops
+
+#define _T_39B58FA4_stops "\xFB\x42\x3F\x0B\x05"
+#define _LEN_39B58FA4 5
+#define _T_LEN_39B58FA4_stops _T_39B58FA4_stops, _LEN_39B58FA4
+#define _DEC_39B58FA4_stops( STR ) mx::CStringDecoder::Decode( _T_39B58FA4_stops, _LEN_39B58FA4, STR )
+#define _DEC_S_39B58FA4_stops mx::CStringDecoder::DecodeToString( _T_39B58FA4_stops, _LEN_39B58FA4 )
+#define _DEC_WS_39B58FA4_stops mx::CStringDecoder::DecodeToWString( _T_39B58FA4_stops, _LEN_39B58FA4 )
+
+//  instruction
+
+#define _T_73D94D2D__instruction "\xA8\x37\x3E\x0E\x06\x3B\x03\x2A\x44\x31\x38\x3C"
+#define _LEN_73D94D2D 12
+#define _T_LEN_73D94D2D__instruction _T_73D94D2D__instruction, _LEN_73D94D2D
+#define _DEC_73D94D2D__instruction( STR ) mx::CStringDecoder::Decode( _T_73D94D2D__instruction, _LEN_73D94D2D, STR )
+#define _DEC_S_73D94D2D__instruction mx::CStringDecoder::DecodeToString( _T_73D94D2D__instruction, _LEN_73D94D2D )
+#define _DEC_WS_73D94D2D__instruction mx::CStringDecoder::DecodeToWString( _T_73D94D2D__instruction, _LEN_73D94D2D )
+
+// Control Flow (Ctrl+5)
+
+#define _T_E11F25CB_Control_Flow__Ctrl_5_ "\xCB\x3D\x3E\x0F\x04\x38\xFA\xE7\x16\x34\x38\x45\xB2\xC3\x0A\xFC\x40\x3C\xC6\xC7\xF2"
+#define _LEN_E11F25CB 21
+#define _T_LEN_E11F25CB_Control_Flow__Ctrl_5_ _T_E11F25CB_Control_Flow__Ctrl_5_, _LEN_E11F25CB
+#define _DEC_E11F25CB_Control_Flow__Ctrl_5_( STR ) mx::CStringDecoder::Decode( _T_E11F25CB_Control_Flow__Ctrl_5_, _LEN_E11F25CB, STR )
+#define _DEC_S_E11F25CB_Control_Flow__Ctrl_5_ mx::CStringDecoder::DecodeToString( _T_E11F25CB_Control_Flow__Ctrl_5_, _LEN_E11F25CB )
+#define _DEC_WS_E11F25CB_Control_Flow__Ctrl_5_ mx::CStringDecoder::DecodeToWString( _T_E11F25CB_Control_Flow__Ctrl_5_, _LEN_E11F25CB )
+
+// Control Flow
+
+#define _T_63AF8B1D_Control_Flow "\xCB\x3D\x3E\x0F\x04\x38\xFA\xE7\x16\x34\x38\x45"
+#define _LEN_63AF8B1D 12
+#define _T_LEN_63AF8B1D_Control_Flow _T_63AF8B1D_Control_Flow, _LEN_63AF8B1D
+#define _DEC_63AF8B1D_Control_Flow( STR ) mx::CStringDecoder::Decode( _T_63AF8B1D_Control_Flow, _LEN_63AF8B1D, STR )
+#define _DEC_S_63AF8B1D_Control_Flow mx::CStringDecoder::DecodeToString( _T_63AF8B1D_Control_Flow, _LEN_63AF8B1D )
+#define _DEC_WS_63AF8B1D_Control_Flow mx::CStringDecoder::DecodeToWString( _T_63AF8B1D_Control_Flow, _LEN_63AF8B1D )
+

@@ -6,6 +6,8 @@
 #include <Base/LSWBase.h>
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
 #include <commctrl.h>
 #include <cwctype>
 
@@ -2049,6 +2051,1004 @@ namespace mx {
 		else if ( m_sSel >= m_sTop + sPage ) { m_sTop = m_sSel - sPage + 1; }
 		UpdateScroll();
 		::InvalidateRect( Wnd(), NULL, FALSE );
+		return LSW_H_HANDLED;
+	}
+
+
+	// == CDisasmFlowPanel.
+	CDisasmFlowPanel::CDisasmFlowPanel( const LSW_WIDGET_LAYOUT &_wlLayout, CWidget * _pwParent ) :
+		CDisasmPanel( _wlLayout, _pwParent ) {
+		try {
+			m_swsEmpty[0] = _DEC_WS_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_;
+			m_swsEmpty[1] = _DEC_WS_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_;
+			m_swsEmpty[2] = _DEC_WS_577E1514_This_function_is_too_large_to_draw_;
+			m_swsEmpty[3] = _DEC_WS_0436E193_The_control_flow_could_not_be_drawn_;
+			m_swsWords[0] = _DEC_WS_2DFED239__blocks;
+			m_swsWords[1] = _DEC_WS_5EA24A33__instructions;
+			m_swsWords[2] = _DEC_WS_10622E66__entry_;
+			m_swsWords[3] = _DEC_WS_BE43EFCA_does_not_return;
+			m_swsWords[4] = _DEC_WS_03C21ECF_jumps_to_an_unknown_address;
+			m_swsWords[5] = _DEC_WS_1BDFEF14__more_instructions;
+			m_swsWords[6] = _DEC_WS_39B58FA4_stops;
+			m_swsWords[7] = _DEC_WS_F357C4AA__block;
+			m_swsWords[8] = _DEC_WS_73D94D2D__instruction;
+		}
+		catch ( ... ) {}
+	}
+	CDisasmFlowPanel::~CDisasmFlowPanel() {
+		if ( Wnd() ) { ::KillTimer( Wnd(), MX_T_REBUILD ); }
+	}
+
+	/**
+	 * Shows the graph of the function that holds the caret, and marks the instruction at the caret.
+	 *
+	 * \param _ui64Address The address of the caret.
+	 * \param _bValid False if there is no caret.
+	 **/
+	void CDisasmFlowPanel::ShowCaret( uint64_t _ui64Address, bool _bValid ) {
+		m_ui64Caret = _ui64Address;
+		m_bCaret = _bValid && m_pdvhHost && m_pdvhHost->DisasmDocument().Source();
+		if ( !m_bCaret ) {
+			if ( !m_bBuilt || m_ui8Result != CDisasmFlowGraph::MX_BR_NO_FUNCTION || !m_dfgGraph.Blocks().empty() ) { Rebuild( false ); }
+			return;
+		}
+		const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+		const CDisasmAnalysis & daAnalysis = ddDoc.Analysis();
+		const uint32_t ui32Func = ddDoc.IsCodeSpace() ? daAnalysis.FunctionAt( _ui64Address ) : uint32_t( CDisasmAnalysis::MX_AV_NO_FUNCTION );
+		const bool bFunc = ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION && ui32Func < daAnalysis.Functions().size();
+		const uint64_t ui64Func = bFunc ? daAnalysis.Functions()[ui32Func].ui64Start : 0;
+		bool bSame = false;
+		if ( m_bBuilt ) {
+			switch ( m_ui8Result ) {
+				case CDisasmFlowGraph::MX_BR_OK : {}
+				case CDisasmFlowGraph::MX_BR_TOO_LARGE : { bSame = bFunc && ui64Func == m_ui64Function; break; }
+				case CDisasmFlowGraph::MX_BR_NO_FUNCTION : { bSame = !bFunc; break; }
+				default : {}
+			}
+		}
+		if ( !bSame ) {
+			if ( m_bPending && Wnd() ) { ::KillTimer( Wnd(), MX_T_REBUILD ); }
+			m_bPending = false;
+			Rebuild( false );
+			return;
+		}
+		if ( ddDoc.Revision() != m_ui64Revision ) {
+			const uint64_t ui64Now = ::GetTickCount64();
+			if ( m_ui64BuildTime >= MX_FPL_SLOW_BUILD && ui64Now - m_ui64BuildTick < MX_FPL_REBUILD_DELAY ) {
+				if ( !m_bPending && Wnd() && ::SetTimer( Wnd(), MX_T_REBUILD, MX_FPL_REBUILD_DELAY, NULL ) ) { m_bPending = true; }
+			}
+			else {
+				Rebuild( true );
+				return;
+			}
+		}
+		const size_t sBlock = m_dfgGraph.BlockOf( _ui64Address );
+		m_sCaretBlock = sBlock;
+		if ( sBlock != SIZE_MAX && sBlock < m_vText.size() ) {
+			const std::vector<uint64_t> & vAddrs = m_vText[sBlock].vAddresses;
+			auto aIt = std::upper_bound( vAddrs.begin(), vAddrs.end(), _ui64Address );
+			const size_t sRow = aIt == vAddrs.begin() ? SIZE_MAX : size_t( aIt - vAddrs.begin() ) - 1;
+			EnsureVisible( sBlock, sRow, false );
+		}
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Rebuilds the graph (after options that change the text of instructions change).
+	 **/
+	void CDisasmFlowPanel::Refresh() {
+		if ( m_bBuilt ) { Rebuild( true ); }
+	}
+
+	/**
+	 * Builds the graph and the text of its blocks, then lays it out.
+	 *
+	 * \param _bKeepView If true, the zoom and scroll position are kept (the same function was rebuilt).
+	 **/
+	void CDisasmFlowPanel::Rebuild( bool _bKeepView ) {
+		const uint64_t ui64Start = ::GetTickCount64();
+		m_bBuilt = true;
+		m_vText.clear();
+		m_sHotBlock = SIZE_MAX;
+		m_sHotRow = SIZE_MAX;
+		m_sCaretBlock = SIZE_MAX;
+		m_wsFunction.clear();
+		m_dfgGraph.Clear();
+		m_ui8Result = CDisasmFlowGraph::MX_BR_NO_FUNCTION;
+		try {
+			if ( m_bCaret && m_pdvhHost && m_pdvhHost->DisasmDocument().Source() ) {
+				const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+				m_ui64Revision = ddDoc.Revision();
+				m_ui8Result = m_dfgGraph.Build( ddDoc, m_ui64Caret );
+				m_ui64Function = m_dfgGraph.Start();
+				if ( m_dfgGraph.Function() != CDisasmAnalysis::MX_AV_NO_FUNCTION ) { m_wsFunction = ddDoc.FunctionName( m_dfgGraph.Function() ); }
+				if ( m_ui8Result == CDisasmFlowGraph::MX_BR_OK ) {
+					const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
+					m_vText.resize( vBlocks.size() );
+					HDC hDc = ::GetDC( Wnd() );
+					int iCharW = Scale( 8 );
+					if ( hDc ) {
+						const wchar_t wcZero[2] = { L'0', 0 };
+						iCharW = std::max( TextWidth( hDc, wcZero, MX_F_MONO ), 1 );
+					}
+					const int iPadX = Scale( 10 );
+					CDisasmDocument::MX_LINE_TEXT ltText;
+					for ( size_t B = 0; B < vBlocks.size(); ++B ) {
+						const CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[B];
+						MX_BLOCK_TEXT & btText = m_vText[B];
+						const std::wstring wsPlain = ddDoc.AddressText( bBlock.ui64Start, false );
+						btText.wsAddress = wsPlain;
+						size_t sZeros = 0;
+						while ( btText.wsAddress.size() - sZeros > 8 && btText.wsAddress[sZeros] == L'0' ) { ++sZeros; }
+						btText.wsAddress.erase( 0, sZeros );
+						btText.wsName = ddDoc.AddressName( bBlock.ui64Start );
+						if ( btText.wsName == wsPlain || btText.wsName == ddDoc.AddressText( bBlock.ui64Start, true ) ) { btText.wsName.clear(); }
+						btText.vAddresses = bBlock.vInstructions;
+						const size_t sShown = std::min<size_t>( bBlock.vInstructions.size(), MX_FPL_MAX_ROWS );
+						btText.sHidden = bBlock.vInstructions.size() - sShown;
+						std::vector<CDisasmDocument::MX_LINE_TEXT> vLines( sShown );
+						size_t sMnemonic = 0;
+						for ( size_t I = 0; I < sShown; ++I ) {
+							const size_t sLine = ddDoc.LineOf( bBlock.vInstructions[I] );
+							if ( sLine == SIZE_MAX || !ddDoc.LineText( sLine, vLines[I] ) ) { vLines[I] = CDisasmDocument::MX_LINE_TEXT(); }
+							sMnemonic = std::max( sMnemonic, std::min<size_t>( vLines[I].wsMnemonic.size(), MX_FPL_MAX_MNEMONIC ) );
+						}
+						btText.vRows.resize( sShown );
+						size_t sChars = 0;
+						for ( size_t I = 0; I < sShown; ++I ) {
+							LineRuns( vLines[I], btText.vRows[I] );
+							if ( !btText.vRows[I].empty() && btText.vRows[I][0].wsText.size() < sMnemonic && vLines[I].wsOperands.size() ) {
+								btText.vRows[I][0].wsText.resize( sMnemonic, L' ' );
+							}
+							size_t sRow = 0;
+							for ( const auto & rRun : btText.vRows[I] ) { sRow += rRun.wsText.size(); }
+							sChars = std::max( sChars, sRow );
+						}
+						int iW = int( sChars ) * iCharW;
+						if ( hDc ) {
+							int iTitle = TextWidth( hDc, btText.wsAddress.c_str(), MX_F_MONO );
+							if ( !btText.wsName.empty() ) { iTitle += Scale( 10 ) + TextWidth( hDc, btText.wsName.c_str(), MX_F_MONO ); }
+							if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY ) { iTitle += Scale( 6 ) + TextWidth( hDc, m_swsWords[2].c_str(), MX_F_SMALL ); }
+							if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL ) { iTitle += Scale( 16 ); }
+							iW = std::max( iW, iTitle );
+							const CSecureWString * pswsNote = EndNote( B );
+							if ( pswsNote ) { iW = std::max( iW, TextWidth( hDc, pswsNote->c_str(), MX_F_SMALL ) ); }
+						}
+						iW = std::clamp( iW + iPadX * 2, Scale( 110 ), Scale( 640 ) );
+						int iH = TitleHeight();
+						if ( !(bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) ) { iH += int( RowsOf( B ) ) * RowHeight() + Scale( 6 ); }
+						m_dfgGraph.SetBlockSize( B, iW, iH );
+					}
+					CDisasmFlowGraph::MX_METRICS mMetrics;
+					mMetrics.i32NodeGap = Scale( 34 );
+					mMetrics.i32LayerGap = Scale( 34 );
+					mMetrics.i32TrackGap = Scale( 7 );
+					mMetrics.i32LaneGap = Scale( 10 );
+					mMetrics.i32Margin = Scale( 16 );
+					mMetrics.i32LabelHeight = FontHeight( MX_F_MONO ) + Scale( 4 );
+					mMetrics.i32Arrow = Scale( 7 );
+					mMetrics.i32PortInset = Scale( 18 );
+					int32_t i32Widest = Scale( 40 );
+					for ( size_t E = 0; E < m_dfgGraph.Edges().size(); ++E ) {
+						const std::wstring & wsLabel = m_dfgGraph.Edges()[E].wsLabel;
+						if ( wsLabel.empty() ) { continue; }
+						const int32_t i32W = (hDc ? TextWidth( hDc, wsLabel.c_str(), MX_F_MONO ) : int32_t( wsLabel.size() ) * iCharW) + Scale( 12 );
+						m_dfgGraph.SetLabelWidth( E, i32W );
+						i32Widest = std::max( i32Widest, i32W );
+					}
+					mMetrics.i32LabelWidth = i32Widest;
+					if ( hDc ) { ::ReleaseDC( Wnd(), hDc ); }
+					m_dfgGraph.Layout( mMetrics );
+					m_sCaretBlock = m_dfgGraph.BlockOf( m_ui64Caret );
+				}
+			}
+		}
+		catch ( ... ) {
+			m_vText.clear();
+			m_dfgGraph.Clear();
+			m_ui8Result = CDisasmFlowGraph::MX_BR_FAILED;
+		}
+		m_ui64BuildTick = ::GetTickCount64();
+		m_ui64BuildTime = m_ui64BuildTick - ui64Start;
+		if ( !_bKeepView ) {
+			m_dZoom = 1.0;
+			m_iScrollX = 0;
+			m_iScrollY = 0;
+		}
+		UpdateScroll();
+		if ( !_bKeepView && m_ui8Result == CDisasmFlowGraph::MX_BR_OK ) {
+			const size_t sShow = m_sCaretBlock != SIZE_MAX ? m_sCaretBlock : m_dfgGraph.Entry();
+			if ( sShow < m_dfgGraph.Blocks().size() ) { EnsureVisible( sShow, SIZE_MAX, true ); }
+		}
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the height of the heading.
+	 *
+	 * \return Returns the height, in pixels.
+	 **/
+	int CDisasmFlowPanel::HeaderHeight() {
+		return FontHeight( MX_F_BOLD ) + Scale( 14 );
+	}
+
+	/**
+	 * Gets the height of the title row of a block.
+	 *
+	 * \return Returns the height, in unmagnified pixels.
+	 **/
+	int CDisasmFlowPanel::TitleHeight() {
+		return std::max( FontHeight( MX_F_MONO ), FontHeight( MX_F_SMALL ) ) + Scale( 10 );
+	}
+
+	/**
+	 * Gets the height of an instruction row of a block.
+	 *
+	 * \return Returns the height, in unmagnified pixels.
+	 **/
+	int CDisasmFlowPanel::RowHeight() {
+		return FontHeight( MX_F_MONO ) + Scale( 3 );
+	}
+
+	/**
+	 * Gets the number of rows drawn in a block (instructions, the note of left-out instructions, and the note of how the block ends).
+	 *
+	 * \param _sBlock The index of the block.
+	 * \return Returns the number of rows.
+	 **/
+	size_t CDisasmFlowPanel::RowsOf( size_t _sBlock ) const {
+		if ( _sBlock >= m_vText.size() ) { return 0; }
+		return m_vText[_sBlock].vRows.size() + (m_vText[_sBlock].sHidden ? 1 : 0) + (EndNote( _sBlock ) ? 1 : 0);
+	}
+
+	/**
+	 * Gets the note drawn at the bottom of a block about how it ends.
+	 *
+	 * \param _sBlock The index of the block.
+	 * \return Returns the note, or nullptr.
+	 **/
+	const CSecureWString * CDisasmFlowPanel::EndNote( size_t _sBlock ) const {
+		if ( _sBlock >= m_dfgGraph.Blocks().size() ) { return nullptr; }
+		const uint8_t ui8Flags = m_dfgGraph.Blocks()[_sBlock].ui8Flags;
+		if ( ui8Flags & CDisasmFlowGraph::MX_BF_NO_RETURN ) { return &m_swsWords[3]; }
+		if ( ui8Flags & CDisasmFlowGraph::MX_BF_INDIRECT ) { return &m_swsWords[4]; }
+		if ( ui8Flags & CDisasmFlowGraph::MX_BF_STOP ) { return &m_swsWords[6]; }
+		return nullptr;
+	}
+
+	/**
+	 * Gets the area in which the graph is drawn.
+	 *
+	 * \return Returns the area, in client coordinates.
+	 **/
+	LSW_RECT CDisasmFlowPanel::GraphRect() const {
+		LSW_RECT rRect = ClientRect();
+		rRect.top = std::min<LONG>( rRect.top + HeaderHeight(), rRect.bottom );
+		return rRect;
+	}
+
+	/**
+	 * Gets the horizontal scroll position actually used (negative to center a narrow graph).
+	 *
+	 * \return Returns the offset, in pixels.
+	 **/
+	int CDisasmFlowPanel::OriginX() const {
+		const int iView = int( GraphRect().Width() );
+		const int iContent = int( std::ceil( double( m_dfgGraph.Width() ) * m_dZoom ) );
+		if ( iContent <= iView ) { return -(iView - iContent) / 2; }
+		return std::clamp( m_iScrollX, 0, iContent - iView );
+	}
+
+	/**
+	 * Gets the vertical scroll position actually used (negative to center a short graph).
+	 *
+	 * \return Returns the offset, in pixels.
+	 **/
+	int CDisasmFlowPanel::OriginY() const {
+		const int iView = int( GraphRect().Height() );
+		const int iContent = int( std::ceil( double( m_dfgGraph.Height() ) * m_dZoom ) );
+		if ( iContent <= iView ) { return -(iView - iContent) / 2; }
+		return std::clamp( m_iScrollY, 0, iContent - iView );
+	}
+
+	/**
+	 * Converts a point of the client area to a point of the graph.
+	 *
+	 * \param _iX The horizontal position in the client area.
+	 * \param _iY The vertical position in the client area.
+	 * \param _dX Receives the horizontal position in the graph.
+	 * \param _dY Receives the vertical position in the graph.
+	 **/
+	void CDisasmFlowPanel::ToGraph( int _iX, int _iY, double &_dX, double &_dY ) const {
+		const LSW_RECT rGraph = GraphRect();
+		_dX = double( _iX - rGraph.left + OriginX() ) / m_dZoom;
+		_dY = double( _iY - rGraph.top + OriginY() ) / m_dZoom;
+	}
+
+	/**
+	 * Finds the block and row under a point of the client area.
+	 *
+	 * \param _iX The horizontal position.
+	 * \param _iY The vertical position.
+	 * \param _sBlock Receives the block, or SIZE_MAX.
+	 * \param _sRow Receives the row of an instruction, or SIZE_MAX for the title (or the notes) of the block.
+	 * \return Returns true if a block is under the point.
+	 **/
+	bool CDisasmFlowPanel::HitTest( int _iX, int _iY, size_t &_sBlock, size_t &_sRow ) const {
+		_sBlock = SIZE_MAX;
+		_sRow = SIZE_MAX;
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return false; }
+		const LSW_RECT rGraph = GraphRect();
+		if ( _iY < rGraph.top || _iY >= rGraph.bottom || _iX < rGraph.left || _iX >= rGraph.right ) { return false; }
+		double dX, dY;
+		ToGraph( _iX, _iY, dX, dY );
+		const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
+		for ( size_t B = vBlocks.size(); B--; ) {
+			const CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[B];
+			if ( dX < bBlock.i32X || dX >= bBlock.i32X + bBlock.i32Width || dY < bBlock.i32Y || dY >= bBlock.i32Y + bBlock.i32Height ) { continue; }
+			_sBlock = B;
+			const double dRow = dY - double( bBlock.i32Y + TitleHeight() );
+			if ( dRow >= 0.0 && B < m_vText.size() ) {
+				const size_t sRow = size_t( dRow / double( std::max( RowHeight(), 1 ) ) );
+				if ( sRow < m_vText[B].vRows.size() ) { _sRow = sRow; }
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Scrolls so that a block (or one of its rows) is in view.
+	 *
+	 * \param _sBlock The block.
+	 * \param _sRow The row, or SIZE_MAX for the title of the block.
+	 * \param _bCenter If true, the block is centered horizontally and placed near the top even if part of it is in view.
+	 **/
+	void CDisasmFlowPanel::EnsureVisible( size_t _sBlock, size_t _sRow, bool _bCenter ) {
+		if ( _sBlock >= m_dfgGraph.Blocks().size() ) { return; }
+		const CDisasmFlowGraph::MX_BLOCK & bBlock = m_dfgGraph.Blocks()[_sBlock];
+		const LSW_RECT rGraph = GraphRect();
+		const int iViewW = int( rGraph.Width() ), iViewH = int( rGraph.Height() );
+		const int iMargin = Scale( 12 );
+		const double dZ = m_dZoom;
+		int iX = m_iScrollX, iY = m_iScrollY;
+		const int iLeft = int( bBlock.i32X * dZ ), iRight = int( (bBlock.i32X + bBlock.i32Width) * dZ );
+		int iTop = int( bBlock.i32Y * dZ ), iBottom = int( (bBlock.i32Y + std::min( bBlock.i32Height, TitleHeight() + RowHeight() * 3 )) * dZ );
+		if ( _sRow != SIZE_MAX ) {
+			iTop = int( (bBlock.i32Y + TitleHeight() + int( _sRow ) * RowHeight()) * dZ );
+			iBottom = iTop + int( RowHeight() * dZ );
+		}
+		if ( _bCenter ) {
+			iX = (iLeft + iRight) / 2 - iViewW / 2;
+			iY = int( bBlock.i32Y * dZ ) - iMargin;
+		}
+		else {
+			if ( iRight - iLeft + iMargin * 2 > iViewW || iLeft - iMargin < iX ) { iX = iLeft - iMargin; }
+			else if ( iRight + iMargin > iX + iViewW ) { iX = iRight + iMargin - iViewW; }
+			if ( iTop - iMargin < iY ) { iY = iTop - iMargin; }
+			else if ( iBottom + iMargin > iY + iViewH ) { iY = iBottom + iMargin - iViewH; }
+		}
+		ScrollTo( iX, iY );
+	}
+
+	/**
+	 * Sets the magnification, keeping a point of the client area over the same point of the graph.
+	 *
+	 * \param _dZoom The magnification.
+	 * \param _iAnchorX The horizontal position of the point.
+	 * \param _iAnchorY The vertical position of the point.
+	 **/
+	void CDisasmFlowPanel::SetZoom( double _dZoom, int _iAnchorX, int _iAnchorY ) {
+		const double dZoom = std::clamp( _dZoom, 0.15, 2.5 );
+		if ( std::fabs( dZoom - m_dZoom ) < 1e-9 ) { return; }
+		double dX, dY;
+		ToGraph( _iAnchorX, _iAnchorY, dX, dY );
+		m_dZoom = dZoom;
+		const LSW_RECT rGraph = GraphRect();
+		ScrollTo( int( std::lround( dX * dZoom - double( _iAnchorX - rGraph.left ) ) ), int( std::lround( dY * dZoom - double( _iAnchorY - rGraph.top ) ) ) );
+	}
+
+	/**
+	 * Gets the magnification that shows the whole graph (at most 100%).
+	 *
+	 * \return Returns the magnification.
+	 **/
+	double CDisasmFlowPanel::FitZoom() const {
+		const LSW_RECT rGraph = GraphRect();
+		if ( m_dfgGraph.Width() <= 0 || m_dfgGraph.Height() <= 0 ) { return 1.0; }
+		return std::min( { 1.0, double( rGraph.Width() ) / double( m_dfgGraph.Width() ), double( rGraph.Height() ) / double( m_dfgGraph.Height() ) } );
+	}
+
+	/**
+	 * Scrolls to a position (which is clamped).
+	 *
+	 * \param _iX The horizontal position.
+	 * \param _iY The vertical position.
+	 **/
+	void CDisasmFlowPanel::ScrollTo( int _iX, int _iY ) {
+		const LSW_RECT rGraph = GraphRect();
+		const int iMaxX = std::max( int( std::ceil( double( m_dfgGraph.Width() ) * m_dZoom ) ) - int( rGraph.Width() ), 0 );
+		const int iMaxY = std::max( int( std::ceil( double( m_dfgGraph.Height() ) * m_dZoom ) ) - int( rGraph.Height() ), 0 );
+		m_iScrollX = std::clamp( _iX, 0, iMaxX );
+		m_iScrollY = std::clamp( _iY, 0, iMaxY );
+		UpdateScroll();
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Updates the scroll bars.
+	 **/
+	void CDisasmFlowPanel::UpdateScroll() {
+		if ( m_bUpdatingScroll || !Wnd() ) { return; }
+		m_bUpdatingScroll = true;
+		const LSW_RECT rGraph = GraphRect();
+		const int iContentW = int( std::ceil( double( m_dfgGraph.Width() ) * m_dZoom ) );
+		const int iContentH = int( std::ceil( double( m_dfgGraph.Height() ) * m_dZoom ) );
+		m_iScrollX = std::clamp( m_iScrollX, 0, std::max( iContentW - int( rGraph.Width() ), 0 ) );
+		m_iScrollY = std::clamp( m_iScrollY, 0, std::max( iContentH - int( rGraph.Height() ), 0 ) );
+		SCROLLINFO siInfo = { sizeof( siInfo ) };
+		siInfo.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
+		siInfo.nMin = 0;
+		siInfo.nMax = std::max( iContentW - 1, 0 );
+		siInfo.nPage = UINT( std::max<LONG>( rGraph.Width(), 0 ) );
+		siInfo.nPos = m_iScrollX;
+		::SetScrollInfo( Wnd(), SB_HORZ, &siInfo, TRUE );
+		siInfo.nMax = std::max( iContentH - 1, 0 );
+		siInfo.nPage = UINT( std::max<LONG>( rGraph.Height(), 0 ) );
+		siInfo.nPos = m_iScrollY;
+		::SetScrollInfo( Wnd(), SB_VERT, &siInfo, TRUE );
+		m_bUpdatingScroll = false;
+	}
+
+	/**
+	 * Gets the color of an edge.
+	 *
+	 * \param _ui8Kind The CDisasmFlowGraph::MX_EDGE_KINDS.
+	 * \return Returns the color.
+	 **/
+	COLORREF CDisasmFlowPanel::EdgeColor( uint8_t _ui8Kind ) {
+		switch ( _ui8Kind ) {
+			case CDisasmFlowGraph::MX_EK_TRUE : { return RGB( 0x10, 0x8A, 0x3E ); }
+			case CDisasmFlowGraph::MX_EK_FALSE : { return RGB( 0xC4, 0x2B, 0x1C ); }
+			case CDisasmFlowGraph::MX_EK_CASE : { return RGB( 0x8E, 0x24, 0xAA ); }
+			case CDisasmFlowGraph::MX_EK_JUMP : { return RGB( 0x1A, 0x5F, 0xB4 ); }
+			default : { return Blend( Colors().crSubtle, Colors().crText, 0.25 ); }
+		}
+	}
+
+	/**
+	 * Draws a block.
+	 *
+	 * \param _hDc The device context.
+	 * \param _sBlock The index of the block.
+	 **/
+	void CDisasmFlowPanel::DrawBlock( HDC _hDc, size_t _sBlock ) const {
+		if ( _sBlock >= m_vText.size() || _sBlock >= m_dfgGraph.Blocks().size() ) { return; }
+		const MX_COLORS & cColors = Colors();
+		const CDisasmFlowGraph::MX_BLOCK & bBlock = m_dfgGraph.Blocks()[_sBlock];
+		const MX_BLOCK_TEXT & btText = m_vText[_sBlock];
+		const bool bExternal = (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) != 0;
+		const bool bCaret = _sBlock == m_sCaretBlock;
+		LSW_RECT rBlock;
+		rBlock.left = bBlock.i32X;
+		rBlock.top = bBlock.i32Y;
+		rBlock.right = bBlock.i32X + bBlock.i32Width;
+		rBlock.bottom = bBlock.i32Y + bBlock.i32Height;
+		const int iRadius = Scale( 5 );
+		const COLORREF crFill = bExternal ? Blend( cColors.crPanel, cColors.crBack, 0.5 ) : cColors.crCard;
+		FillRoundRect( _hDc, rBlock, iRadius, crFill, bExternal ? Blend( cColors.crBorder, cColors.crSubtle, 0.5 ) : cColors.crBorder, true );
+		if ( bCaret || (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY) ) {
+			LSW_HPEN hpPen( PS_SOLID, bCaret ? 2 : 1, bCaret ? cColors.crAccent : Blend( cColors.crBorder, cColors.crAccent, 0.5 ) );
+			LSW_SELECTOBJECT soPen( _hDc, hpPen.hPen );
+			LSW_SELECTOBJECT soBrush( _hDc, ::GetStockObject( NULL_BRUSH ) );
+			::RoundRect( _hDc, rBlock.left, rBlock.top, rBlock.right, rBlock.bottom, iRadius * 2, iRadius * 2 );
+		}
+		const int iPadX = Scale( 10 );
+		const int iTitleH = TitleHeight();
+		LSW_RECT rText = rBlock;
+		rText.left += iPadX;
+		rText.right -= iPadX;
+		rText.bottom = rText.top + iTitleH;
+		if ( bExternal ) {
+			const wchar_t wcArrow[3] = { wchar_t( 0x2192 ), L' ', 0 };
+			Text( _hDc, wcArrow, rText, MX_F_MONO, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
+			rText.left += TextWidth( _hDc, wcArrow, MX_F_MONO );
+		}
+		const bool bNamed = !btText.wsName.empty();
+		Text( _hDc, btText.wsAddress.c_str(), rText, MX_F_MONO, bNamed ? cColors.crSubtle : LabelColor(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		if ( bNamed ) {
+			rText.left += TextWidth( _hDc, btText.wsAddress.c_str(), MX_F_MONO ) + Scale( 10 );
+			Text( _hDc, btText.wsName.c_str(), rText, MX_F_MONO, LabelColor(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			rText.left += TextWidth( _hDc, btText.wsName.c_str(), MX_F_MONO );
+		}
+		if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY ) {
+			rText.left += Scale( 6 );
+			Text( _hDc, m_swsWords[2].c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+		if ( bExternal ) { return; }
+
+		const int iRowH = RowHeight();
+		const int iRight = rBlock.right - iPadX;
+		size_t sCaretRow = SIZE_MAX;
+		if ( bCaret ) {
+			auto aIt = std::upper_bound( btText.vAddresses.begin(), btText.vAddresses.end(), m_ui64Caret );
+			if ( aIt != btText.vAddresses.begin() ) { sCaretRow = size_t( aIt - btText.vAddresses.begin() ) - 1; }
+		}
+		int iY = rBlock.top + iTitleH;
+		for ( size_t I = 0; I < btText.vRows.size(); ++I, iY += iRowH ) {
+			LSW_RECT rRow;
+			rRow.left = rBlock.left + Scale( 3 );
+			rRow.right = rBlock.right - Scale( 3 );
+			rRow.top = iY;
+			rRow.bottom = iY + iRowH;
+			if ( I == sCaretRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crSelected, cColors.crSelected, false ); }
+			else if ( _sBlock == m_sHotBlock && I == m_sHotRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crHover, cColors.crHover, false ); }
+			DrawRuns( _hDc, btText.vRows[I], rBlock.left + iPadX, iY, iRowH, iRight, MX_F_MONO );
+		}
+		LSW_RECT rNote = rBlock;
+		rNote.left += iPadX;
+		rNote.right = iRight;
+		if ( btText.sHidden ) {
+			rNote.top = iY;
+			rNote.bottom = iY + iRowH;
+			std::wstring wsMore( 1, wchar_t( 0x2026 ) );
+			wsMore.push_back( L' ' );
+			wsMore += std::to_wstring( btText.sHidden );
+			wsMore += m_swsWords[5];
+			Text( _hDc, wsMore.c_str(), rNote, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			iY += iRowH;
+		}
+		const CSecureWString * pswsNote = EndNote( _sBlock );
+		if ( pswsNote ) {
+			rNote.top = iY;
+			rNote.bottom = iY + iRowH;
+			Text( _hDc, pswsNote->c_str(), rNote, MX_F_SMALL, (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_NO_RETURN) ? EdgeColor( CDisasmFlowGraph::MX_EK_FALSE ) : cColors.crSubtle,
+				DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+	}
+
+	/**
+	 * Draws the heading.
+	 *
+	 * \param _hDc The device context.
+	 * \param _rClient The client rectangle.
+	 **/
+	void CDisasmFlowPanel::DrawHeading( HDC _hDc, const LSW_RECT &_rClient ) const {
+		const MX_COLORS & cColors = Colors();
+		LSW_RECT rHead = _rClient;
+		rHead.bottom = std::min<LONG>( rHead.top + HeaderHeight(), _rClient.bottom );
+		::FillRect( _hDc, &rHead, lsw::CBase::BrushCache().Brush( cColors.crPanel ) );
+		LSW_RECT rLine = rHead;
+		rLine.top = rHead.bottom - 1;
+		::FillRect( _hDc, &rLine, lsw::CBase::BrushCache().Brush( cColors.crBorder ) );
+		LSW_RECT rText = rHead;
+		rText.left += Scale( 12 );
+		rText.right -= Scale( 12 );
+		std::wstring wsZoom = std::to_wstring( int( std::lround( m_dZoom * 100.0 ) ) );
+		wsZoom.push_back( L'%' );
+		const int iZoomW = TextWidth( _hDc, wsZoom.c_str(), MX_F_SMALL );
+		LSW_RECT rZoom = rText;
+		rZoom.left = rZoom.right - iZoomW;
+		if ( m_ui8Result == CDisasmFlowGraph::MX_BR_OK ) { Text( _hDc, wsZoom.c_str(), rZoom, MX_F_SMALL, cColors.crSubtle, DT_RIGHT | DT_VCENTER | DT_SINGLELINE ); }
+		rText.right = rZoom.left - Scale( 8 );
+		if ( m_wsFunction.empty() ) { return; }
+		Text( _hDc, m_wsFunction.c_str(), rText, MX_F_BOLD, LabelColor(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return; }
+		rText.left += TextWidth( _hDc, m_wsFunction.c_str(), MX_F_BOLD ) + Scale( 10 );
+		if ( rText.left >= rText.right ) { return; }
+		const size_t sBlocks = m_dfgGraph.InternalBlocks(), sInstrs = m_dfgGraph.Instructions();
+		std::wstring wsInfo( 1, wchar_t( 0x00B7 ) );
+		wsInfo.push_back( L' ' );
+		wsInfo += std::to_wstring( sBlocks );
+		wsInfo += sBlocks == 1 ? m_swsWords[7] : m_swsWords[0];
+		wsInfo.push_back( L' ' );
+		wsInfo.push_back( wchar_t( 0x00B7 ) );
+		wsInfo.push_back( L' ' );
+		wsInfo += std::to_wstring( sInstrs );
+		wsInfo += sInstrs == 1 ? m_swsWords[8] : m_swsWords[1];
+		Text( _hDc, wsInfo.c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+	}
+
+	/**
+	 * Draws the panel.
+	 *
+	 * \param _hDc The device context.
+	 * \param _rClient The client rectangle.
+	 **/
+	void CDisasmFlowPanel::Draw( HDC _hDc, const LSW_RECT &_rClient ) {
+		const MX_COLORS & cColors = Colors();
+		DrawHeading( _hDc, _rClient );
+		const LSW_RECT rGraph = GraphRect();
+		if ( rGraph.Width() <= 0 || rGraph.Height() <= 0 ) { return; }
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK || m_dfgGraph.Blocks().empty() ) {
+			size_t sText = 1;
+			if ( !m_pdvhHost || !m_pdvhHost->DisasmDocument().Source() ) { sText = 0; }
+			else if ( m_ui8Result == CDisasmFlowGraph::MX_BR_TOO_LARGE ) { sText = 2; }
+			else if ( m_ui8Result == CDisasmFlowGraph::MX_BR_FAILED ) { sText = 3; }
+			LSW_RECT rText = rGraph;
+			rText.left += Scale( 16 );
+			rText.right -= Scale( 16 );
+			Text( _hDc, m_swsEmpty[sText].c_str(), rText, MX_F_NORMAL, cColors.crSubtle, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			return;
+		}
+
+		std::vector<HPEN> vPens;
+		try {
+			const int iSaved = ::SaveDC( _hDc );
+			::IntersectClipRect( _hDc, rGraph.left, rGraph.top, rGraph.right, rGraph.bottom );
+			::SetGraphicsMode( _hDc, GM_ADVANCED );
+			XFORM xForm;
+			xForm.eM11 = FLOAT( m_dZoom );
+			xForm.eM12 = 0.0f;
+			xForm.eM21 = 0.0f;
+			xForm.eM22 = FLOAT( m_dZoom );
+			xForm.eDx = FLOAT( rGraph.left - OriginX() );
+			xForm.eDy = FLOAT( rGraph.top - OriginY() );
+			::SetWorldTransform( _hDc, &xForm );
+			double dX0, dY0, dX1, dY1;
+			ToGraph( rGraph.left, rGraph.top, dX0, dY0 );
+			ToGraph( rGraph.right, rGraph.bottom, dX1, dY1 );
+			auto fVisible = [&]( double _dL, double _dT, double _dR, double _dB ) { return _dR >= dX0 && _dL <= dX1 && _dB >= dY0 && _dT <= dY1; };
+
+			const std::vector<CDisasmFlowGraph::MX_EDGE> & vEdges = m_dfgGraph.Edges();
+			const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
+			const uint8_t ui8Kinds[5] = { CDisasmFlowGraph::MX_EK_NEXT, CDisasmFlowGraph::MX_EK_JUMP, CDisasmFlowGraph::MX_EK_TRUE, CDisasmFlowGraph::MX_EK_FALSE, CDisasmFlowGraph::MX_EK_CASE };
+			for ( size_t I = 0; I < 10; ++I ) {
+				vPens.push_back( ::CreatePen( PS_SOLID, I < 5 ? 0 : 2, EdgeColor( ui8Kinds[I%5] ) ) );
+			}
+			const int iArrow = Scale( 7 );
+			std::vector<POINT> vPoints;
+			for ( int iPass = 0; iPass < 2; ++iPass ) {
+				for ( const auto & eEdge : vEdges ) {
+					const bool bHot = m_sCaretBlock != SIZE_MAX && (eEdge.ui32From == m_sCaretBlock || eEdge.ui32To == m_sCaretBlock);
+					if ( bHot != (iPass == 1) || eEdge.vPoints.size() < 2 ) { continue; }
+					double dL = eEdge.vPoints[0].i32X, dR = dL, dT = eEdge.vPoints[0].i32Y, dB = dT;
+					for ( const auto & pPoint : eEdge.vPoints ) {
+						dL = std::min( dL, double( pPoint.i32X ) );
+						dR = std::max( dR, double( pPoint.i32X ) );
+						dT = std::min( dT, double( pPoint.i32Y ) );
+						dB = std::max( dB, double( pPoint.i32Y ) );
+					}
+					if ( !fVisible( dL, dT, dR, dB ) ) { continue; }
+					const size_t sPen = std::min<size_t>( eEdge.ui8Kind, 4 ) + (bHot ? 5 : 0);
+					const COLORREF crEdge = EdgeColor( eEdge.ui8Kind );
+					vPoints.clear();
+					for ( const auto & pPoint : eEdge.vPoints ) { vPoints.push_back( { pPoint.i32X, pPoint.i32Y } ); }
+					vPoints.back().y -= iArrow / 2;
+					{
+						LSW_SELECTOBJECT soPen( _hDc, vPens[sPen] ? static_cast<HGDIOBJ>(vPens[sPen]) : ::GetStockObject( BLACK_PEN ) );
+						::Polyline( _hDc, vPoints.data(), int( vPoints.size() ) );
+					}
+					const POINT pTip = { eEdge.vPoints.back().i32X, eEdge.vPoints.back().i32Y };
+					const POINT pArrow[3] = { pTip, { pTip.x - iArrow / 2, pTip.y - iArrow }, { pTip.x + iArrow / 2, pTip.y - iArrow } };
+					const size_t sThin = std::min<size_t>( eEdge.ui8Kind, 4 );
+					LSW_SELECTOBJECT soPen( _hDc, vPens[sThin] ? static_cast<HGDIOBJ>(vPens[sThin]) : ::GetStockObject( BLACK_PEN ) );
+					LSW_SELECTOBJECT soBrush( _hDc, lsw::CBase::BrushCache().Brush( crEdge ) );
+					::Polygon( _hDc, pArrow, 3 );
+				}
+			}
+
+			for ( size_t B = 0; B < vBlocks.size(); ++B ) {
+				const CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[B];
+				if ( !fVisible( bBlock.i32X, bBlock.i32Y, bBlock.i32X + bBlock.i32Width, bBlock.i32Y + bBlock.i32Height ) ) { continue; }
+				DrawBlock( _hDc, B );
+			}
+
+			const int iLabelH = FontHeight( MX_F_MONO ) + Scale( 4 );
+			for ( const auto & eEdge : vEdges ) {
+				if ( eEdge.wsLabel.empty() ) { continue; }
+				const int iW = eEdge.i32LabelWidth > 0 ? eEdge.i32LabelWidth : Scale( 48 );
+				LSW_RECT rChip;
+				rChip.left = eEdge.pLabel.i32X - iW / 2;
+				rChip.right = rChip.left + iW;
+				rChip.top = eEdge.pLabel.i32Y - iLabelH / 2;
+				rChip.bottom = rChip.top + iLabelH;
+				if ( !fVisible( rChip.left, rChip.top, rChip.right, rChip.bottom ) ) { continue; }
+				const COLORREF crEdge = EdgeColor( eEdge.ui8Kind );
+				FillRoundRect( _hDc, rChip, Scale( 3 ), Blend( cColors.crBack, crEdge, 0.12 ), crEdge, true );
+				Text( _hDc, eEdge.wsLabel.c_str(), rChip, MX_F_MONO, crEdge, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
+			}
+			::RestoreDC( _hDc, iSaved );
+		}
+		catch ( ... ) {}
+		for ( HPEN hPen : vPens ) {
+			if ( hPen ) { ::DeleteObject( hPen ); }
+		}
+	}
+
+	/**
+	 * Handles WM_SIZE.
+	 *
+	 * \param _wParam The type of resizing.
+	 * \param _lWidth The new width.
+	 * \param _lHeight The new height.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::Size( WPARAM /*_wParam*/, LONG /*_lWidth*/, LONG /*_lHeight*/ ) {
+		UpdateScroll();
+		::InvalidateRect( Wnd(), NULL, FALSE );
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * Handles WM_VSCROLL.
+	 *
+	 * \param _uScrollPos The position.
+	 * \param _uScrollType The request.
+	 * \param _pwWidget The scroll bar control, or nullptr.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::VScroll( USHORT /*_uScrollPos*/, USHORT _uScrollType, CWidget * _pwWidget ) {
+		if ( _pwWidget ) { return LSW_H_CONTINUE; }
+		const int iPage = std::max( int( GraphRect().Height() ) - Scale( 20 ), Scale( 20 ) );
+		int iY = m_iScrollY;
+		switch ( _uScrollType ) {
+			case SB_LINEUP : { iY -= Scale( 40 ); break; }
+			case SB_LINEDOWN : { iY += Scale( 40 ); break; }
+			case SB_PAGEUP : { iY -= iPage; break; }
+			case SB_PAGEDOWN : { iY += iPage; break; }
+			case SB_TOP : { iY = 0; break; }
+			case SB_BOTTOM : { iY = INT_MAX / 2; break; }
+			case SB_THUMBTRACK : {}
+			case SB_THUMBPOSITION : {
+				SCROLLINFO siInfo = { sizeof( siInfo ) };
+				siInfo.fMask = SIF_TRACKPOS;
+				if ( ::GetScrollInfo( Wnd(), SB_VERT, &siInfo ) ) { iY = siInfo.nTrackPos; }
+				break;
+			}
+			default : { return LSW_H_HANDLED; }
+		}
+		ScrollTo( m_iScrollX, iY );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_HSCROLL.
+	 *
+	 * \param _uScrollPos The position.
+	 * \param _uScrollType The request.
+	 * \param _pwWidget The scroll bar control, or nullptr.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::HScroll( USHORT /*_uScrollPos*/, USHORT _uScrollType, CWidget * _pwWidget ) {
+		if ( _pwWidget ) { return LSW_H_CONTINUE; }
+		const int iPage = std::max( int( GraphRect().Width() ) - Scale( 20 ), Scale( 20 ) );
+		int iX = m_iScrollX;
+		switch ( _uScrollType ) {
+			case SB_LINELEFT : { iX -= Scale( 40 ); break; }
+			case SB_LINERIGHT : { iX += Scale( 40 ); break; }
+			case SB_PAGELEFT : { iX -= iPage; break; }
+			case SB_PAGERIGHT : { iX += iPage; break; }
+			case SB_LEFT : { iX = 0; break; }
+			case SB_RIGHT : { iX = INT_MAX / 2; break; }
+			case SB_THUMBTRACK : {}
+			case SB_THUMBPOSITION : {
+				SCROLLINFO siInfo = { sizeof( siInfo ) };
+				siInfo.fMask = SIF_TRACKPOS;
+				if ( ::GetScrollInfo( Wnd(), SB_HORZ, &siInfo ) ) { iX = siInfo.nTrackPos; }
+				break;
+			}
+			default : { return LSW_H_HANDLED; }
+		}
+		ScrollTo( iX, m_iScrollY );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_MOUSEWHEEL (scrolls; with Shift, scrolls sideways; with Ctrl, zooms).
+	 *
+	 * \param _dwVirtKeys The keys and the wheel delta.
+	 * \param _pCursorPos The cursor, in screen coordinates.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::MouseWheel( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) {
+		const int iDelta = GET_WHEEL_DELTA_WPARAM( _dwVirtKeys );
+		const WORD wKeys = GET_KEYSTATE_WPARAM( _dwVirtKeys );
+		if ( wKeys & MK_CONTROL ) {
+			POINT pPoint = { _pCursorPos.x, _pCursorPos.y };
+			::ScreenToClient( Wnd(), &pPoint );
+			SetZoom( m_dZoom * std::pow( 1.15, double( iDelta ) / double( WHEEL_DELTA ) ), pPoint.x, pPoint.y );
+			return LSW_H_HANDLED;
+		}
+		const int iMove = ::MulDiv( iDelta, Scale( 60 ), WHEEL_DELTA );
+		if ( wKeys & MK_SHIFT ) { ScrollTo( m_iScrollX - iMove, m_iScrollY ); }
+		else { ScrollTo( m_iScrollX, m_iScrollY - iMove ); }
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_MOUSEHWHEEL.
+	 *
+	 * \param _dwVirtKeys The keys and the wheel delta.
+	 * \param _pCursorPos The cursor, in screen coordinates.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::MouseHWheel( DWORD _dwVirtKeys, const POINTS &/*_pCursorPos*/ ) {
+		ScrollTo( m_iScrollX + ::MulDiv( GET_WHEEL_DELTA_WPARAM( _dwVirtKeys ), Scale( 60 ), WHEEL_DELTA ), m_iScrollY );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_LBUTTONDOWN.
+	 *
+	 * \param _dwVirtKeys The keys.
+	 * \param _pCursorPos The cursor.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		::SetFocus( Wnd() );
+		m_bPressed = true;
+		m_bPanning = false;
+		m_pPress = { _pCursorPos.x, _pCursorPos.y };
+		m_pPressScroll = { m_iScrollX, m_iScrollY };
+		::SetCapture( Wnd() );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_LBUTTONUP (a click that did not pan goes to the instruction under the mouse).
+	 *
+	 * \param _dwVirtKeys The keys.
+	 * \param _pCursorPos The cursor.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonUp( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		const bool bClick = m_bPressed && !m_bPanning;
+		m_bPressed = false;
+		m_bPanning = false;
+		if ( ::GetCapture() == Wnd() ) { ::ReleaseCapture(); }
+		if ( !bClick || !m_pdvhHost ) { return LSW_H_HANDLED; }
+		size_t sBlock, sRow;
+		if ( !HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow ) ) { return LSW_H_HANDLED; }
+		const CDisasmFlowGraph::MX_BLOCK & bBlock = m_dfgGraph.Blocks()[sBlock];
+		if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL ) { return LSW_H_HANDLED; }
+		const uint64_t ui64Address = (sRow != SIZE_MAX && sBlock < m_vText.size() && sRow < m_vText[sBlock].vAddresses.size()) ? m_vText[sBlock].vAddresses[sRow] : bBlock.ui64Start;
+		m_pdvhHost->GoTo( ui64Address, true );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_LBUTTONDBLCLK (follows a block outside the function, or switches between 100% and the whole graph).
+	 *
+	 * \param _dwVirtKeys The keys.
+	 * \param _pCursorPos The cursor.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		size_t sBlock, sRow;
+		if ( HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow ) ) {
+			if ( (m_dfgGraph.Blocks()[sBlock].ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) && m_pdvhHost ) { m_pdvhHost->GoTo( m_dfgGraph.Blocks()[sBlock].ui64Start, true ); }
+			return LSW_H_HANDLED;
+		}
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return LSW_H_HANDLED; }
+		const double dFit = FitZoom();
+		SetZoom( std::fabs( m_dZoom - 1.0 ) < 1e-6 && dFit < 1.0 ? dFit : 1.0, _pCursorPos.x, _pCursorPos.y );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_MOUSEMOVE.
+	 *
+	 * \param _dwVirtKeys The keys.
+	 * \param _pCursorPos The cursor.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+		TrackMouse();
+		if ( m_bPressed ) {
+			const int iDx = _pCursorPos.x - m_pPress.x, iDy = _pCursorPos.y - m_pPress.y;
+			if ( !m_bPanning && (std::abs( iDx ) > ::GetSystemMetrics( SM_CXDRAG ) || std::abs( iDy ) > ::GetSystemMetrics( SM_CYDRAG )) ) {
+				m_bPanning = true;
+				::SetCursor( ::LoadCursorW( NULL, IDC_SIZEALL ) );
+			}
+			if ( m_bPanning ) { ScrollTo( m_pPressScroll.x - iDx, m_pPressScroll.y - iDy ); }
+			return LSW_H_HANDLED;
+		}
+		size_t sBlock, sRow;
+		HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow );
+		if ( sBlock != m_sHotBlock || sRow != m_sHotRow ) {
+			m_sHotBlock = sBlock;
+			m_sHotRow = sRow;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_MOUSELEAVE.
+	 *
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::MouseLeave() {
+		CPeControl::MouseLeave();
+		if ( m_sHotBlock != SIZE_MAX ) {
+			m_sHotBlock = SIZE_MAX;
+			m_sHotRow = SIZE_MAX;
+			::InvalidateRect( Wnd(), NULL, FALSE );
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_CAPTURECHANGED.
+	 *
+	 * \param _pwNewCaptureOwner The window that has the mouse now.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::CaptureChanged( CWidget * /*_pwNewCaptureOwner*/ ) {
+		m_bPressed = false;
+		m_bPanning = false;
+		return LSW_H_CONTINUE;
+	}
+
+	/**
+	 * Handles WM_SETCURSOR.
+	 *
+	 * \param _pwControl The window under the cursor.
+	 * \param _wHitTest The hit-test code.
+	 * \param _wIdent The message that caused it.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::SetCursor( CWidget * _pwControl, WORD _wHitTest, WORD /*_wIdent*/ ) {
+		if ( _pwControl != this || _wHitTest != HTCLIENT ) { return LSW_H_CONTINUE; }
+		LPCWSTR pwcCursor = IDC_ARROW;
+		if ( m_bPanning ) { pwcCursor = IDC_SIZEALL; }
+		else if ( m_sHotBlock != SIZE_MAX ) { pwcCursor = IDC_HAND; }
+		::SetCursor( ::LoadCursorW( NULL, pwcCursor ) );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_KEYDOWN.
+	 *
+	 * \param _uiKeyCode The key.
+	 * \param _uiFlags The flags.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::KeyDown( UINT _uiKeyCode, UINT /*_uiFlags*/ ) {
+		const LSW_RECT rGraph = GraphRect();
+		const int iCx = int( rGraph.left + rGraph.Width() / 2 ), iCy = int( rGraph.top + rGraph.Height() / 2 );
+		const int iLine = Scale( 40 );
+		switch ( _uiKeyCode ) {
+			case VK_LEFT : { ScrollTo( m_iScrollX - iLine, m_iScrollY ); break; }
+			case VK_RIGHT : { ScrollTo( m_iScrollX + iLine, m_iScrollY ); break; }
+			case VK_UP : { ScrollTo( m_iScrollX, m_iScrollY - iLine ); break; }
+			case VK_DOWN : { ScrollTo( m_iScrollX, m_iScrollY + iLine ); break; }
+			case VK_PRIOR : { ScrollTo( m_iScrollX, m_iScrollY - std::max( int( rGraph.Height() ) - iLine, iLine ) ); break; }
+			case VK_NEXT : { ScrollTo( m_iScrollX, m_iScrollY + std::max( int( rGraph.Height() ) - iLine, iLine ) ); break; }
+			case VK_HOME : {
+				if ( m_dfgGraph.Entry() < m_dfgGraph.Blocks().size() ) { EnsureVisible( m_dfgGraph.Entry(), SIZE_MAX, true ); }
+				break;
+			}
+			case VK_ADD : {}
+			case VK_OEM_PLUS : { SetZoom( m_dZoom * 1.2, iCx, iCy ); break; }
+			case VK_SUBTRACT : {}
+			case VK_OEM_MINUS : { SetZoom( m_dZoom / 1.2, iCx, iCy ); break; }
+			case '0' : {}
+			case VK_NUMPAD0 : { SetZoom( 1.0, iCx, iCy ); break; }
+			case 'F' : { SetZoom( FitZoom(), iCx, iCy ); break; }
+			case VK_RETURN : {}
+			case VK_ESCAPE : {
+				if ( m_pdvhHost ) { m_pdvhHost->FocusListing(); }
+				break;
+			}
+			default : { return LSW_H_CONTINUE; }
+		}
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_TIMER.
+	 *
+	 * \param _uiptrId The timer.
+	 * \param _tpProc The callback.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::Timer( UINT_PTR _uiptrId, TIMERPROC /*_tpProc*/ ) {
+		if ( _uiptrId != MX_T_REBUILD ) { return LSW_H_CONTINUE; }
+		::KillTimer( Wnd(), MX_T_REBUILD );
+		m_bPending = false;
+		if ( m_bBuilt && m_bCaret ) { Rebuild( true ); }
 		return LSW_H_HANDLED;
 	}
 

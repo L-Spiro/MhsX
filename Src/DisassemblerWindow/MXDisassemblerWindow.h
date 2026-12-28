@@ -48,6 +48,7 @@ namespace mx {
 			MX_I_INSPECTOR,																			/**< The Instruction Inspector pane. */
 			MX_I_REGISTERS,																			/**< The Registers pane. */
 			MX_I_XREFS,																				/**< The Cross References pane. */
+			MX_I_FLOW,																				/**< The Control Flow pane. */
 			MX_I_LIVE,																				/**< Live Sync. */
 			MX_I_TOTAL,																				/**< The number of images. */
 		};
@@ -58,6 +59,7 @@ namespace mx {
 			MX_D_INSPECTOR,																			/**< The Instruction Inspector pane. */
 			MX_D_REGISTERS,																			/**< The Registers pane. */
 			MX_D_XREFS,																				/**< The Cross References pane. */
+			MX_D_FLOW,																				/**< The Control Flow pane. */
 			MX_D_TOTAL,																				/**< The number of panes. */
 		};
 
@@ -333,6 +335,8 @@ namespace mx {
 		CDisasmRegistersPanel *												m_pdrpRegisters = nullptr;
 		/** The Cross References panel. */
 		CDisasmXrefPanel *													m_pdxpXrefs = nullptr;
+		/** The Control Flow panel. */
+		CDisasmFlowPanel *													m_pdfpFlow = nullptr;
 		/** Places to go back to. */
 		std::vector<MX_PLACE>												m_vBack;
 		/** Places to go forward to. */
