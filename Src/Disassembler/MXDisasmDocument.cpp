@@ -620,6 +620,24 @@ namespace mx {
 	}
 
 	/**
+	 * Translates the instruction at an address into LS-code.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _tTranslation Receives the translation.
+	 * \return Returns false if there is no instruction or the instruction set has no translation.
+	 **/
+	bool CDisasmDocument::Lift( uint64_t _ui64Address, CLsCode::MX_TRANSLATION &_tTranslation ) const {
+		_tTranslation = CLsCode::MX_TRANSLATION();
+		if ( !m_upArch || !m_upArch->Lifter() ) { return false; }
+		MX_DIS_INSTRUCTION diInstr;
+		if ( !Decode( _ui64Address, diInstr ) ) { return false; }
+		try {
+			return m_upArch->Lifter()->Lift( diInstr, _tTranslation );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
 	 * Formats an instruction.
 	 *
 	 * \param _diInstruction The instruction.

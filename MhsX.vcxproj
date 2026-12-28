@@ -275,6 +275,12 @@
     <ClCompile Include="Src\Disassembler\MXDisasmExpression.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCode.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCode6502.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCodeInterpreter.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCodeSsa.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCodeValue.cpp" />
+    <ClCompile Include="Src\Disassembler\MXLsCodeX86.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmFlowGraph.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmRawSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmX86Analysis.cpp" />
@@ -556,6 +562,12 @@
     <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmProcessSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCode.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCode6502.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCodeInterpreter.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCodeSsa.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCodeValue.h" />
+    <ClInclude Include="Src\Disassembler\MXLsCodeX86.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmFlowGraph.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmRawSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmX86Analysis.h" />

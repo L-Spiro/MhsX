@@ -4,6 +4,7 @@
 #include "../Disassembler/MXDisasmPeSource.h"
 #include "../Disassembler/MXDisasmProcessSource.h"
 #include "../Disassembler/MXDisasmRawSource.h"
+#include "../Disassembler/MXLsCodeSsa.h"
 #include "../Layouts/MXDisassemblerLayout.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../MemHack/MXWindowMemHack.h"
@@ -445,6 +446,30 @@ namespace mx {
 					if ( sFirst != SIZE_MAX && sLast != SIZE_MAX ) { CopyText( m_pdlvListing->LinesText( sFirst, sLast ) ); }
 					break;
 				}
+				case CDisassemblerLayout::MX_M_EDIT_COPY_LS_CODE : {
+					if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { break; }
+					const uint32_t ui32Func = m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() );
+					if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { break; }
+					CLsFunction lfFunc;
+					if ( lfFunc.Build( m_ddDoc, m_ddDoc.Analysis().Functions()[ui32Func].ui64Start ) != CLsFunction::MX_FR_OK ) {
+						::MessageBeep( MB_ICONWARNING );
+						break;
+					}
+					lfFunc.Simplify();
+					std::vector<std::wstring> vLines;
+					lfFunc.Print( vLines );
+					CSecureWString swsText = m_ddDoc.FunctionName( ui32Func );
+					swsText.push_back( L':' );
+					for ( const auto & wsLine : vLines ) {
+						swsText.push_back( L'\r' );
+						swsText.push_back( L'\n' );
+						swsText += wsLine;
+					}
+					swsText.push_back( L'\r' );
+					swsText.push_back( L'\n' );
+					CopyText( swsText );
+					break;
+				}
 				case CDisassemblerLayout::MX_M_EDIT_RENAME : {
 					if ( !bSource ) { break; }
 					ShowDock( MX_D_INSPECTOR );
@@ -674,6 +699,7 @@ namespace mx {
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY, bCaret );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_ADDRESS, bCaret );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_FUNCTION, bCaret && m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() ) != CDisasmAnalysis::MX_AV_NO_FUNCTION );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_LS_CODE, bCaret && m_ddDoc.Arch() && m_ddDoc.Arch()->Lifter() && m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() ) != CDisasmAnalysis::MX_AV_NO_FUNCTION );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_RENAME, bCaret );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COMMENT, bCaret );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_GOTO, bSource );
@@ -1038,7 +1064,7 @@ namespace mx {
 				case MX_D_INSPECTOR : { swsTitle = _DEC_WS_1D24A4E1_Instruction_Inspector; iW = 320; iH = 420; wDockId = CDisassemblerLayout::MX_W_DOCK_INSPECTOR; wPanelId = CDisassemblerLayout::MX_W_PANEL_INSPECTOR; break; }
 				case MX_D_REGISTERS : { swsTitle = _DEC_WS_837A6095_Registers; iW = 320; iH = 210; wDockId = CDisassemblerLayout::MX_W_DOCK_REGISTERS; wPanelId = CDisassemblerLayout::MX_W_PANEL_REGISTERS; break; }
 				case MX_D_XREFS : { swsTitle = _DEC_WS_7E21D31C_Cross_References; iW = 640; iH = 200; wDockId = CDisassemblerLayout::MX_W_DOCK_XREFS; wPanelId = CDisassemblerLayout::MX_W_PANEL_XREFS; break; }
-				default : { swsTitle = _DEC_WS_63AF8B1D_Control_Flow; iW = 520; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_FLOW; wPanelId = CDisassemblerLayout::MX_W_PANEL_FLOW; break; }
+				default : { swsTitle = _DEC_WS_63AF8B1D_Control_Flow; iW = 360; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_FLOW; wPanelId = CDisassemblerLayout::MX_W_PANEL_FLOW; break; }
 			}
 			CDisasmDock * pddDock = static_cast<CDisasmDock *>(CDisassemblerLayout::CreateDock( pmsSplitter, wDockId, swsTitle, DWORD( CPeControl::Scale( iW ) ), DWORD( CPeControl::Scale( iH ) ) ));
 			if ( !pddDock ) { return; }
@@ -1071,7 +1097,7 @@ namespace mx {
 				}
 				case MX_D_FLOW : {
 					if ( m_pddDocks[MX_D_XREFS] && pmsSplitter->CellIdOf( m_pddDocks[MX_D_XREFS], dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_LEFT, dwCell );
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, dwCell );
 					}
 					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
 						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );

@@ -287,6 +287,15 @@ namespace mx {
 		bool																Decode( uint64_t _ui64Address, MX_DIS_INSTRUCTION &_diInstruction ) const;
 
 		/**
+		 * Translates the instruction at an address into LS-code.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _tTranslation Receives the translation.
+		 * \return Returns false if there is no instruction or the instruction set has no translation.
+		 **/
+		bool																Lift( uint64_t _ui64Address, CLsCode::MX_TRANSLATION &_tTranslation ) const;
+
+		/**
 		 * Formats an instruction.
 		 *
 		 * \param _diInstruction The instruction.

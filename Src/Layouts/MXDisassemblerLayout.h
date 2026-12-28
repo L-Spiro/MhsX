@@ -61,6 +61,7 @@ namespace mx {
 			MX_M_EDIT_COPY,																			/**< Edit > Copy Lines. */
 			MX_M_EDIT_COPY_ADDRESS,																	/**< Edit > Copy Address. */
 			MX_M_EDIT_COPY_FUNCTION,																	/**< Edit > Copy Function. */
+			MX_M_EDIT_COPY_LS_CODE,																	/**< Edit > Copy Function as LS-code. */
 			MX_M_EDIT_RENAME,																		/**< Edit > Rename. */
 			MX_M_EDIT_COMMENT,																		/**< Edit > Comment. */
 

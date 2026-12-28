@@ -234,6 +234,7 @@ namespace mx {
 			std::vector<MX_RUN>												vValue;													/**< The value. */
 			CSecureWString													swsHeading;												/**< The heading (if swsLabel is empty). */
 			bool															bMono = true;											/**< True to draw the value in the monospaced font. */
+			bool															bWide = false;											/**< True to draw the value across the whole width, without a label. */
 		};
 
 
@@ -793,6 +794,13 @@ namespace mx {
 
 
 	protected :
+		// == Enumerations.
+		/** Limits. */
+		enum MX_LIMITS : size_t {
+			MX_L_LS_LINES													= 48,					/**< The most lines of LS-code shown. */
+		};
+
+
 		// == Members.
 		/** The label box. */
 		CWidget *															m_pwLabel = nullptr;
@@ -826,6 +834,14 @@ namespace mx {
 		 * \param _wId The ID of the box.
 		 **/
 		void																Apply( WORD _wId );
+
+		/**
+		 * Colors a line of LS-code.
+		 *
+		 * \param _wsLine The line.
+		 * \return Returns the runs.
+		 **/
+		static std::vector<MX_RUN>											LsRuns( const std::wstring &_wsLine );
 
 		/**
 		 * Draws the panel.

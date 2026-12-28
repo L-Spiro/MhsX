@@ -832,6 +832,24 @@
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCode.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCode6502.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCodeInterpreter.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCodeSsa.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCodeValue.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXLsCodeX86.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmFlowGraph.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -1569,6 +1587,24 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCode.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCode6502.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCodeInterpreter.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCodeSsa.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCodeValue.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXLsCodeX86.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmFlowGraph.h">

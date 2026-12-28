@@ -5,6 +5,8 @@
 #include "MXDisasmX86.h"
 #include "MXDisasmX86Analysis.h"
 #include "MXDisasmX86Formatter.h"
+#include "MXLsCode6502.h"
+#include "MXLsCodeX86.h"
 
 
 namespace mx {
@@ -67,7 +69,8 @@ namespace mx {
 			CDisasmArch6502( uint32_t _ui32Architecture ) :
 				m_ui32Architecture( _ui32Architecture ),
 				m_d6Decoder( _ui32Architecture ),
-				m_d6fFormatter( _ui32Architecture ) {
+				m_d6fFormatter( _ui32Architecture ),
+				m_ll6Lifter( _ui32Architecture ) {
 				try {
 					AddRegisters( _DEC_WS_3688457A_A_X_Y_SP_PC_P, 8, m_vRegisters );
 					m_vRegisters[3].swsAlias = _DEC_WS_2060EFC3_S;
@@ -95,6 +98,13 @@ namespace mx {
 
 
 			// == Functions.
+			/**
+			 * Gets the translator of the 6502 into LS-code.
+			 *
+			 * \return Returns the lifter.
+			 **/
+			virtual const CLsLifter *										Lifter() const override { return &m_ll6Lifter; }
+
 			/**
 			 * Gets the instruction set.
 			 *
@@ -237,6 +247,8 @@ namespace mx {
 			CDisasm6502														m_d6Decoder;
 			/** The formatter. */
 			CDisasm6502Formatter											m_d6fFormatter;
+			/** The translator into LS-code. */
+			CLsLifter6502													m_ll6Lifter;
 			/** The registers. */
 			std::vector<MX_REGISTER>										m_vRegisters;
 			/** The status flags. */
@@ -258,7 +270,8 @@ namespace mx {
 			CDisasmArchX86( uint32_t _ui32Architecture ) :
 				m_ui32Architecture( _ui32Architecture ),
 				m_dxDecoder( _ui32Architecture ),
-				m_dxfFormatter( _ui32Architecture ) {
+				m_dxfFormatter( _ui32Architecture ),
+				m_llxLifter( _ui32Architecture ) {
 				try {
 					size_t sPc, sFlags;
 					if ( _ui32Architecture == MX_DA_X86_64 ) {
@@ -329,6 +342,13 @@ namespace mx {
 			 * \return Returns the helper.
 			 **/
 			virtual const CDisasmAnalysis::CHelper *						AnalysisHelper() const override { return &m_dxaAnalysis; }
+
+			/**
+			 * Gets the translator of x86 into LS-code.
+			 *
+			 * \return Returns the lifter.
+			 **/
+			virtual const CLsLifter *										Lifter() const override { return &m_llxLifter; }
 
 			/**
 			 * Gets the formatting options the listing starts with.
@@ -466,6 +486,8 @@ namespace mx {
 			CDisasmX86														m_dxDecoder;
 			/** The formatter. */
 			CDisasmX86Formatter												m_dxfFormatter;
+			/** The translator into LS-code. */
+			CLsLifterX86													m_llxLifter;
 			/** What the analysis needs to know about x86 code. */
 			CDisasmX86Analysis												m_dxaAnalysis;
 			/** The registers. */

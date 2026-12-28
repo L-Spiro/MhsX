@@ -6,6 +6,7 @@
 #include "MXDisasmFormatterBase.h"
 #include "MXDisasmTypes.h"
 #include "MXDisassemblerBase.h"
+#include "MXLsCode.h"
 
 #include <cstdint>
 #include <memory>
@@ -171,6 +172,13 @@ namespace mx {
 		 * \return Returns the helper, or nullptr if the instruction set has none.
 		 **/
 		virtual const CDisasmAnalysis::CHelper *							AnalysisHelper() const { return nullptr; }
+
+		/**
+		 * Gets the translator of the instruction set into LS-code.
+		 *
+		 * \return Returns the lifter, or nullptr if the instruction set has none.
+		 **/
+		virtual const CLsLifter *											Lifter() const { return nullptr; }
 
 		/**
 		 * Gets the widths of the columns of the listing.

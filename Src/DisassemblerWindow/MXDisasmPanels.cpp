@@ -212,7 +212,8 @@ namespace mx {
 			rRect.right = _iX + _iWidth;
 			rRect.top = _iY;
 			rRect.bottom = _iY + iH;
-			if ( rRow.swsLabel.empty() ) {
+			if ( rRow.bWide ) { DrawRuns( _hDc, rRow.vValue, _iX, _iY, iH, _iX + _iWidth, MX_F_MONO ); }
+			else if ( rRow.swsLabel.empty() ) {
 				LSW_RECT rHead = rRect;
 				rHead.top += Scale( 6 );
 				Text( _hDc, rRow.swsHeading.c_str(), rHead, MX_F_BOLD, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
@@ -249,6 +250,7 @@ namespace mx {
 	 * \return Returns the height.
 	 **/
 	int CDisasmPanel::RowHeight( const MX_ROW &_rRow ) {
+		if ( _rRow.bWide ) { return FontHeight( MX_F_MONO ) + Scale( 4 ); }
 		if ( _rRow.swsLabel.empty() ) { return FontHeight( MX_F_BOLD ) + Scale( 16 ); }
 		return std::max( FontHeight( MX_F_MONO ), FontHeight( MX_F_NORMAL ) ) + Scale( 8 );
 	}
@@ -1301,6 +1303,31 @@ namespace mx {
 					if ( diInstr.ui32Effects & MX_DEF_ATOMIC ) { m_vChips.emplace_back( _DEC_WS_3A5A614F_Atomic, RGB( 0x0B, 0x5C, 0x9E ) ); }
 					if ( diInstr.ui32Effects & MX_DEF_MEMORY_WRITE ) { m_vChips.emplace_back( _DEC_WS_C7FE1B0D_Writes_memory, RGB( 0xB2, 0x5E, 0x00 ) ); }
 					else if ( diInstr.ui32Effects & MX_DEF_MEMORY_READ ) { m_vChips.emplace_back( _DEC_WS_0371BD19_Reads_memory, RGB( 0x0B, 0x5C, 0x9E ) ); }
+
+					CLsCode::MX_TRANSLATION tTrans;
+					if ( ddDoc.Arch() && ddDoc.Lift( _ui64Address, tTrans ) ) {
+						fHeading( _DEC_WS_FBDDBE1B_LS_code );
+						std::vector<std::wstring> vLines;
+						CLsPrinter::Translation( tTrans, ddDoc.Arch()->Lifter(), vLines );
+						if ( vLines.empty() ) { fText( _DEC_WS_B1CC94C4_Effect, CSecureWString( _DEC_WS_DFA2AFF1_None ), false ); }
+						for ( size_t I = 0; I < vLines.size() && I < MX_L_LS_LINES; ++I ) {
+							MX_ROW rRow;
+							rRow.vValue = LsRuns( vLines[I] );
+							rRow.bWide = true;
+							m_vRows.push_back( rRow );
+						}
+						if ( vLines.size() > MX_L_LS_LINES ) {
+							MX_ROW rRow;
+							std::wstring wsMore( 1, wchar_t( 0x2026 ) );
+							wsMore.push_back( L' ' );
+							wsMore += std::to_wstring( vLines.size() - MX_L_LS_LINES );
+							wsMore += CSecureWString( _DEC_WS_EC152AE0__more__Edit_____Copy_Function_as_LS_code_shows_all_ );
+							rRow.vValue = { Run( wsMore, cColors.crSubtle ) };
+							rRow.bWide = true;
+							m_vRows.push_back( rRow );
+						}
+						if ( !tTrans.bExact ) { fText( _DEC_WS_6F8F552A_Note, CSecureWString( _DEC_WS_0C568C72_Some_effects_are_approximated ), false ); }
+					}
 				}
 				else if ( ui8Kind == CDisasmDocument::MX_LK_DATA || ui8Kind == CDisasmDocument::MX_LK_FILL || ui8Kind == CDisasmDocument::MX_LK_POINTER ) {
 					uint8_t ui8Bytes[8] = {};
@@ -1416,6 +1443,52 @@ namespace mx {
 		if ( !m_pdvhHost || !m_bValid ) { return; }
 		if ( _wId == MX_CI_LABEL ) { m_pdvhHost->LabelEdited( m_ui64Address, ControlText( m_pwLabel ) ); }
 		else if ( _wId == MX_CI_COMMENT ) { m_pdvhHost->CommentEdited( m_ui64Address, ControlText( m_pwComment ) ); }
+	}
+
+	/**
+	 * Colors a line of LS-code.
+	 *
+	 * \param _wsLine The line.
+	 * \return Returns the runs.
+	 **/
+	std::vector<CDisasmPanel::MX_RUN> CDisasmInspectorPanel::LsRuns( const std::wstring &_wsLine ) {
+		const MX_COLORS & cColors = Colors();
+		std::vector<MX_RUN> vRuns;
+		size_t I = 0;
+		while ( I < _wsLine.size() ) {
+			const wchar_t wcC = _wsLine[I];
+			size_t J = I + 1;
+			COLORREF crColor = cColors.crText;
+			if ( wcC == L'0' && I + 1 < _wsLine.size() && (_wsLine[I+1] == L'x' || _wsLine[I+1] == L'X') ) {
+				while ( J < _wsLine.size() && std::iswxdigit( _wsLine[J] ) ) { ++J; }
+				if ( J < _wsLine.size() && (_wsLine[J] == L'x' || _wsLine[J] == L'X') ) { ++J; }
+				while ( J < _wsLine.size() && std::iswxdigit( _wsLine[J] ) ) { ++J; }
+				crColor = TokenColor( MX_DTK_IMMEDIATE );
+			}
+			else if ( std::iswalpha( wcC ) || wcC == L'_' ) {
+				bool bUpper = std::iswupper( wcC ) != 0;
+				while ( J < _wsLine.size() && (std::iswalnum( _wsLine[J] ) || _wsLine[J] == L'_') ) {
+					bUpper = bUpper || std::iswupper( _wsLine[J] );
+					++J;
+				}
+				const bool bTemp = wcC == L't' && J > I + 1 && std::iswdigit( _wsLine[I+1] );
+				if ( bTemp ) { crColor = cColors.crSubtle; }
+				else if ( bUpper ) { crColor = TokenColor( MX_DTK_REGISTER ); }
+				else { crColor = TokenColor( MX_DTK_MNEMONIC ); }
+			}
+			else if ( std::iswdigit( wcC ) ) {
+				while ( J < _wsLine.size() && std::iswdigit( _wsLine[J] ) ) { ++J; }
+				crColor = cColors.crSubtle;
+			}
+			else {
+				while ( J < _wsLine.size() && !std::iswalnum( _wsLine[J] ) && _wsLine[J] != L'_' ) { ++J; }
+				crColor = TokenColor( MX_DTK_OPERATOR );
+			}
+			if ( !vRuns.empty() && vRuns.back().crColor == crColor ) { vRuns.back().wsText.append( _wsLine, I, J - I ); }
+			else { vRuns.push_back( Run( _wsLine.substr( I, J - I ), crColor ) ); }
+			I = J;
+		}
+		return vRuns;
 	}
 
 	/**
