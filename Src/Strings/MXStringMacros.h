@@ -98497,3 +98497,30 @@
 #define _DEC_S_0CE94B46_The__Codefather mx::CStringDecoder::DecodeToString( _T_0CE94B46_The__Codefather, _LEN_0CE94B46 )
 #define _DEC_WS_0CE94B46_The__Codefather mx::CStringDecoder::DecodeToWString( _T_0CE94B46_The__Codefather, _LEN_0CE94B46 )
 
+// Go to address, symbol, or expression such as sub_8000+3 (Ctrl+G)…
+
+#define _T_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ "\xCF\x3D\xF0\x0F\x01\xE9\xEF\x2B\x34\x3A\x2E\x41\x05\xC7\xE7\xFB\x47\x3D\xFD\x01\x35\xBA\xE7\x3F\x3A\xE9\x33\x0A\x0B\x39\xED\x41\x43\x04\x01\x37\xAE\x3A\x45\x2B\x31\xEE\xF3\x0E\xE7\xFB\x43\x32\xFA\xCA\xF9\xBE\xF7\xFB\xFB\xE9\xF6\xD5\x0F\x39\xF4\xF9\x17\xC4\x74\x49\x34"
+#define _LEN_B7CFCDA1 67
+#define _T_LEN_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ _T_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____, _LEN_B7CFCDA1
+#define _DEC_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____( STR ) mx::CStringDecoder::Decode( _T_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____, _LEN_B7CFCDA1, STR )
+#define _DEC_S_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ mx::CStringDecoder::DecodeToString( _T_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____, _LEN_B7CFCDA1 )
+#define _DEC_WS_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ mx::CStringDecoder::DecodeToWString( _T_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____, _LEN_B7CFCDA1 )
+
+// Go To Address, Symbol, or Expression (G or Ctrl+G)
+
+#define _T_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_ "\xCF\x3D\xF0\xEF\x01\xE9\xCF\x2B\x34\x3A\x2E\x41\x05\xC7\xE7\xDB\x47\x3D\xFD\x01\x35\xBA\xE7\x3F\x3A\xE9\x13\x0A\x0B\x39\xED\x41\x43\x04\x01\x37\xAE\xEF\x17\xE8\x38\x40\xB2\xDE\x3B\xFA\x3A\xFB\xE2\xBB"
+#define _LEN_C4CD2E9E 50
+#define _T_LEN_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_ _T_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_, _LEN_C4CD2E9E
+#define _DEC_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_( STR ) mx::CStringDecoder::Decode( _T_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_, _LEN_C4CD2E9E, STR )
+#define _DEC_S_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_ mx::CStringDecoder::DecodeToString( _T_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_, _LEN_C4CD2E9E )
+#define _DEC_WS_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_ mx::CStringDecoder::DecodeToWString( _T_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_, _LEN_C4CD2E9E )
+
+// Not an address, symbol, or expression of this space: 
+
+#define _T_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__ "\xD6\x3D\x44\xBB\xF3\x37\xAE\x28\x34\x2C\x3B\x33\x05\x0E\xF3\xA8\x41\x49\x08\xF4\x38\xFA\xF3\xF0\x37\x3B\xEE\xF7\x13\x37\xFA\x33\x43\x0E\xFB\x38\xFC\xE7\x3F\x2E\xE9\x42\xFA\x04\x3A\xA8\x41\x40\xFC\xF5\x2E\xC8\xE7"
+#define _LEN_8ADCDA4F 53
+#define _T_LEN_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__ _T_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__, _LEN_8ADCDA4F
+#define _DEC_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__( STR ) mx::CStringDecoder::Decode( _T_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__, _LEN_8ADCDA4F, STR )
+#define _DEC_S_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__ mx::CStringDecoder::DecodeToString( _T_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__, _LEN_8ADCDA4F )
+#define _DEC_WS_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__ mx::CStringDecoder::DecodeToWString( _T_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__, _LEN_8ADCDA4F )
+

@@ -10942,3 +10942,6 @@
 "Stalled"
 "The Codefather"
 "The &Codefather"
+"Go to address, symbol, or expression such as sub_8000+3 (Ctrl+G)…"
+"Go To Address, Symbol, or Expression (G or Ctrl+G)"
+"Not an address, symbol, or expression of this space: "

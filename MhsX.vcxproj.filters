@@ -823,6 +823,9 @@
     <ClCompile Include="Src\Disassembler\MXDisasmDocument.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmExpression.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -1518,6 +1521,9 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmDocument.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmExpression.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h">

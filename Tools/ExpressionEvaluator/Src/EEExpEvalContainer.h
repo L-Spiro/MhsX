@@ -134,6 +134,13 @@ namespace ee {
 		/** String handler. */
 		typedef bool (EE_CALLBACK *			PfStringHandler)( const std::string &_sString, uintptr_t _uiptrData, CExpEvalContainer * _peecContainer, EE_RESULT &_rResult );
 
+		/**
+		 * Identifier handler.  Resolves a bare name that the expression does not define itself (a symbol, a register, and so on).  It
+		 *	is called while the expression is being parsed to ask whether a name is known (the result is then discarded, so the handler
+		 *	must have no side effects) and again each time the expression is evaluated.
+		 **/
+		typedef bool (EE_CALLBACK *			PfIdentifierHandler)( const std::string &_sIdentifier, uintptr_t _uiptrData, CExpEvalContainer * _peecContainer, EE_RESULT &_rResult );
+
 		/** Member-access handler. */
 		typedef bool (EE_CALLBACK *			PfMemberAccessHandler)( const EE_RESULT &_rLeft, const std::string &_sMember, uintptr_t _uiptrData, CExpEvalContainer * _peecContainer, EE_RESULT &_rResult );
 
@@ -204,7 +211,17 @@ namespace ee {
 		void								SetStringHandler( PfStringHandler _pfHandler, uintptr_t _uiptrData ) { m_pfshString = _pfHandler; m_uiptrStringData = _uiptrData; }
 
 		/**
-		 * Sets the identifier handler.
+		 * Sets the identifier handler, which turns bare names that the expression does not define (custom variables, arrays, and
+		 *	keywords come first) into values.  A name the handler knows also takes priority over reading it as a hexadecimal constant
+		 *	without a prefix or suffix (so a register named A is not 0xA).  Set it before the expression is parsed.
+		 * 
+		 * \param _pfHandler The handler call-back function.
+		 * \param _uiptrData Data to be passed to the call-back function.  It is always pointer-width.
+		 **/
+		void								SetIdentifierHandler( PfIdentifierHandler _pfHandler, uintptr_t _uiptrData ) { m_pfihIdentifier = _pfHandler; m_uiptrIdentifierData = _uiptrData; }
+
+		/**
+		 * Sets the member-access handler.
 		 * 
 		 * \param _pfHandler The handler call-back function.
 		 * \param _uiptrData Data to be passed to the call-back function.  It is always pointer-width.
@@ -416,6 +433,15 @@ namespace ee {
 		 * \return Returns true if \c _sText identifies an array; otherwise false.
 		 */
 		bool								IsArray( const std::string &_sText ) const;
+
+		/**
+		 * \brief Determines whether the identifier handler (see SetIdentifierHandler()) knows a name, and if so remembers that the name
+		 *	is to be resolved by it.  Used by the lexer.
+		 *
+		 * \param _pcText The name.
+		 * \return Returns true if an identifier handler is set and it resolved \c _pcText.
+		 */
+		bool								IsHandledIdentifier( const char * _pcText ) const;
 
 		/**
 		 * \brief Gets the string version of the given value.
@@ -2712,6 +2738,9 @@ namespace ee {
 		uintptr_t							m_uiptrUserData;										/**< Data to pass to the user function. */
 		PfStringHandler						m_pfshString;											/**< String handler. */
 		uintptr_t							m_uiptrStringData;										/**< Data to pass to the string handler. */
+		PfIdentifierHandler					m_pfihIdentifier = nullptr;								/**< Identifier handler. */
+		uintptr_t							m_uiptrIdentifierData = 0;								/**< Data to pass to the identifier handler. */
+		mutable std::set<std::string>		m_sHandledIdentifiers;									/**< The names the identifier handler resolves. */
 		PfMemberAccessHandler				m_pfmahMemberAccess;									/**< Member-access handler. */
 		uintptr_t							m_uiptrMemberAccess;									/**< Data to pass to the member-access handler. */
 		PfToStringHandler					m_pfToString;											/**< ToString() function. */

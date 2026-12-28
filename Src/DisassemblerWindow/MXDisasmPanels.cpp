@@ -331,7 +331,7 @@ namespace mx {
 			m_pwLive = Native( LSW_LT_CHECK, MX_CI_LIVE, BS_AUTOCHECKBOX, 0 );
 			m_pwFollow = Native( LSW_LT_CHECK, MX_CI_FOLLOW, BS_AUTOCHECKBOX, 0 );
 			if ( m_pwGoTo ) {
-				::SendMessageW( m_pwGoTo->Wnd(), EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(CSecureWString( _DEC_WS_9D90704A_Go_to_address_or_symbol__Ctrl_G____ ).c_str()) );
+				::SendMessageW( m_pwGoTo->Wnd(), EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(CSecureWString( _DEC_WS_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ ).c_str()) );
 				::SendMessageW( m_pwGoTo->Wnd(), EM_SETLIMITTEXT, 256, 0 );
 				::SetWindowSubclass( m_pwGoTo->Wnd(), GoToProc, MX_EDIT_SUBCLASS, reinterpret_cast<DWORD_PTR>(this) );
 			}

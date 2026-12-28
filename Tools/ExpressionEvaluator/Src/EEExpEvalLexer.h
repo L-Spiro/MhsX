@@ -63,6 +63,12 @@ namespace ee {
 					iRet = yy::CExpEvalParser::token::EE_ARRAY;
 				}
 			}
+			if ( (iRet == yy::CExpEvalParser::token::EE_IDENTIFIER || iRet == yy::CExpEvalParser::token::EE_HEX_CONSTANT3) && m_pslpContainer != nullptr ) {
+				if ( m_pslpContainer->IsHandledIdentifier( pcText ) ) {
+					yy_tmp_txt = pcText;
+					iRet = yy::CExpEvalParser::token::EE_STRING_CONSTANT;
+				}
+			}
 			
 			return iRet;
 		}

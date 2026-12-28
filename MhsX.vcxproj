@@ -272,6 +272,7 @@
     <ClCompile Include="Src\Disassembler\MXDisasm6502Formatter.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmAnalysis.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmDocument.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmExpression.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmListingView.cpp" />
@@ -539,6 +540,7 @@
     <ClInclude Include="Src\Disassembler\MXDisasm6502Formatter.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmAnalysis.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmDocument.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmExpression.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmProcessSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h" />

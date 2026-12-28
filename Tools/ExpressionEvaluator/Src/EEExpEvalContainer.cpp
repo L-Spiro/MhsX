@@ -437,6 +437,27 @@ namespace ee {
 	}
 
 	/**
+	 * \brief Determines whether the identifier handler (see SetIdentifierHandler()) knows a name, and if so remembers that the name
+	 *	is to be resolved by it.  Used by the lexer.
+	 *
+	 * \param _pcText The name.
+	 * \return Returns true if an identifier handler is set and it resolved \c _pcText.
+	 */
+	bool CExpEvalContainer::IsHandledIdentifier( const char * _pcText ) const {
+		if ( !m_pfihIdentifier || !_pcText || !(*_pcText) ) { return false; }
+		try {
+			const std::string sName( _pcText );
+			if ( m_sHandledIdentifiers.count( sName ) ) { return true; }
+			EE_RESULT rTmp = {};
+			rTmp.ncType = EE_NC_INVALID;
+			if ( !m_pfihIdentifier( sName, m_uiptrIdentifierData, const_cast<CExpEvalContainer *>(this), rTmp ) ) { return false; }
+			m_sHandledIdentifiers.insert( sName );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
 	 * \brief Returns the index of an array if it exists.
 	 *
 	 * \param _sText The array name to search for.
@@ -4843,7 +4864,10 @@ namespace ee {
 						EE_DONE;
 					}
 					case EE_N_STRING : {
-						if ( m_pfshString ) {
+						if ( m_pfihIdentifier && m_sHandledIdentifiers.size() && m_sHandledIdentifiers.count( m_vStrings[_ndExp.u.sStringIndex] ) ) {
+							if ( !m_pfihIdentifier( m_vStrings[_ndExp.u.sStringIndex], m_uiptrIdentifierData, this, (*soProcessMe.prResult) ) ) { EE_ERROR( EE_EC_IDENTHANDLERFAILED ); }
+						}
+						else if ( m_pfshString ) {
 							 if ( !m_pfshString( m_vStrings[_ndExp.u.sStringIndex], m_uiptrStringData, this, (*soProcessMe.prResult) ) ) { EE_ERROR( EE_EC_IDENTHANDLERFAILED ); }
 						}
 						else {

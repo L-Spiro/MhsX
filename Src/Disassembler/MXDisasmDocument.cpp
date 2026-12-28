@@ -1,11 +1,129 @@
 #include "MXDisasmDocument.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXDisasmExpression.h"
 
 #include <algorithm>
 #include <cwctype>
 
 
 namespace mx {
+
+	namespace {
+
+		/**
+		 * Converts UTF-16 (or UTF-32, where wchar_t is 32 bits) text to UTF-8.
+		 *
+		 * \param _wsText The text.
+		 * \return Returns the UTF-8 text.
+		 **/
+		std::string															WideToUtf8( const std::wstring &_wsText ) {
+			std::string sRet;
+			for ( size_t I = 0; I < _wsText.size(); ++I ) {
+				uint32_t ui32C = uint32_t( _wsText[I] );
+				if ( ui32C >= 0xD800 && ui32C <= 0xDBFF && I + 1 < _wsText.size() && uint32_t( _wsText[I+1] ) >= 0xDC00 && uint32_t( _wsText[I+1] ) <= 0xDFFF ) {
+					ui32C = 0x10000 + ((ui32C - 0xD800) << 10) + (uint32_t( _wsText[I+1] ) - 0xDC00);
+					++I;
+				}
+				if ( ui32C < 0x80 ) { sRet.push_back( char( ui32C ) ); }
+				else if ( ui32C < 0x800 ) {
+					sRet.push_back( char( 0xC0 | (ui32C >> 6) ) );
+					sRet.push_back( char( 0x80 | (ui32C & 0x3F) ) );
+				}
+				else if ( ui32C < 0x10000 ) {
+					sRet.push_back( char( 0xE0 | (ui32C >> 12) ) );
+					sRet.push_back( char( 0x80 | ((ui32C >> 6) & 0x3F) ) );
+					sRet.push_back( char( 0x80 | (ui32C & 0x3F) ) );
+				}
+				else {
+					sRet.push_back( char( 0xF0 | (ui32C >> 18) ) );
+					sRet.push_back( char( 0x80 | ((ui32C >> 12) & 0x3F) ) );
+					sRet.push_back( char( 0x80 | ((ui32C >> 6) & 0x3F) ) );
+					sRet.push_back( char( 0x80 | (ui32C & 0x3F) ) );
+				}
+			}
+			return sRet;
+		}
+
+		/**
+		 * Converts UTF-8 text to UTF-16 (or UTF-32, where wchar_t is 32 bits).
+		 *
+		 * \param _sText The text.
+		 * \return Returns the text, or an empty string if _sText is not valid UTF-8.
+		 **/
+		std::wstring														Utf8ToWide( const std::string &_sText ) {
+			std::wstring wsRet;
+			for ( size_t I = 0; I < _sText.size(); ) {
+				const uint8_t ui8B = uint8_t( _sText[I] );
+				uint32_t ui32C = 0;
+				size_t sLen = 0;
+				if ( ui8B < 0x80 ) { ui32C = ui8B; sLen = 1; }
+				else if ( (ui8B & 0xE0) == 0xC0 ) { ui32C = ui8B & 0x1F; sLen = 2; }
+				else if ( (ui8B & 0xF0) == 0xE0 ) { ui32C = ui8B & 0x0F; sLen = 3; }
+				else if ( (ui8B & 0xF8) == 0xF0 ) { ui32C = ui8B & 0x07; sLen = 4; }
+				else { return std::wstring(); }
+				if ( I + sLen > _sText.size() ) { return std::wstring(); }
+				for ( size_t J = 1; J < sLen; ++J ) {
+					const uint8_t ui8N = uint8_t( _sText[I+J] );
+					if ( (ui8N & 0xC0) != 0x80 ) { return std::wstring(); }
+					ui32C = (ui32C << 6) | (ui8N & 0x3F);
+				}
+				I += sLen;
+				if ( sizeof( wchar_t ) == 2 && ui32C >= 0x10000 ) {
+					ui32C -= 0x10000;
+					wsRet.push_back( wchar_t( 0xD800 + (ui32C >> 10) ) );
+					wsRet.push_back( wchar_t( 0xDC00 + (ui32C & 0x3FF) ) );
+				}
+				else { wsRet.push_back( wchar_t( ui32C ) ); }
+			}
+			return wsRet;
+		}
+
+		/**
+		 * Class CDocIdentifiers
+		 * \brief Gives expressions the symbols of a document and, optionally, the registers of its CPU.
+		 **/
+		class CDocIdentifiers : public CDisasmIdentifiers {
+		public :
+			CDocIdentifiers( const CDisasmDocument &_ddDoc, const CDisasmDocument::MX_CPU * _pcCpu ) :
+				m_ddDoc( _ddDoc ),
+				m_pcCpu( _pcCpu ) {
+			}
+
+
+			// == Functions.
+			/**
+			 * Gets the value of a name.
+			 *
+			 * \param _sName The name (UTF-8).
+			 * \param _ui64Value Receives the value.
+			 * \return Returns true if the name is known.
+			 **/
+			virtual bool													ResolveIdentifier( const std::string &_sName, uint64_t &_ui64Value ) const override {
+				return m_ddDoc.ResolveIdentifier( _sName, m_pcCpu, _ui64Value );
+			}
+
+			/**
+			 * Reads memory.
+			 *
+			 * \param _ui64Address The address of the first byte.
+			 * \param _pvDst Receives the bytes.
+			 * \param _sSize The number of bytes to read.
+			 * \return Returns true if every byte was read.
+			 **/
+			virtual bool													ReadMemory( uint64_t _ui64Address, void * _pvDst, size_t _sSize ) const override {
+				return m_ddDoc.ReadMemory( _ui64Address, _pvDst, _sSize );
+			}
+
+
+		protected :
+			// == Members.
+			/** The document. */
+			const CDisasmDocument &											m_ddDoc;
+			/** The registers, or nullptr. */
+			const CDisasmDocument::MX_CPU *									m_pcCpu;
+		};
+
+	}	// namespace
 
 	CDisasmDocument::CDisasmDocument() {
 		try {
@@ -672,40 +790,102 @@ namespace mx {
 	}
 
 	/**
-	 * Converts text to an address: a symbol, or a hexadecimal number ($1234, 0x1234, 1234h, or 1234).
+	 * Converts text to an address: a symbol, or an expression of the expression evaluator in which numbers are hexadecimal ($1234,
+	 *	0x1234, 1234h, and 1234 are all the same) and names are symbols and (when _pcCpu is given) registers, such as sub_8000+3,
+	 *	PC-2, or u16[0xFFFC].
 	 *
 	 * \param _wsText The text.
 	 * \param _ui64Address Receives the address.
+	 * \param _pcCpu The registers to use for register names, or nullptr.
 	 * \return Returns true if the text names an address of the space being viewed.
 	 **/
-	bool CDisasmDocument::ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address ) const {
+	bool CDisasmDocument::ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu ) const {
 		try {
 			size_t sStart = 0, sEnd = _wsText.size();
 			while ( sStart < sEnd && std::iswspace( _wsText[sStart] ) ) { ++sStart; }
 			while ( sEnd > sStart && std::iswspace( _wsText[sEnd-1] ) ) { --sEnd; }
 			if ( sStart == sEnd ) { return false; }
 			const std::wstring wsText = _wsText.substr( sStart, sEnd - sStart );
-			if ( SymbolToAddress( CSecureWString( wsText ), _ui64Address ) ) { return true; }
-			size_t sPos = 0, sStop = wsText.size();
-			if ( wsText[0] == L'$' ) { sPos = 1; }
-			else if ( wsText.size() > 2 && wsText[0] == L'0' && (wsText[1] == L'x' || wsText[1] == L'X') ) { sPos = 2; }
-			else if ( wsText.back() == L'h' || wsText.back() == L'H' ) { sStop = wsText.size() - 1; }
-			if ( sPos >= sStop || sStop - sPos > 16 ) { return false; }
 			uint64_t ui64Value = 0;
-			for ( size_t I = sPos; I < sStop; ++I ) {
-				const wchar_t wcC = wsText[I];
-				uint32_t ui32D;
-				if ( wcC >= L'0' && wcC <= L'9' ) { ui32D = uint32_t( wcC - L'0' ); }
-				else if ( wcC >= L'a' && wcC <= L'f' ) { ui32D = uint32_t( wcC - L'a' + 10 ); }
-				else if ( wcC >= L'A' && wcC <= L'F' ) { ui32D = uint32_t( wcC - L'A' + 10 ); }
-				else { return false; }
-				ui64Value = (ui64Value << 4) | ui32D;
+			if ( SymbolToAddress( CSecureWString( wsText ), ui64Value ) && m_sSpaceInfo.Contains( ui64Value ) ) {
+				_ui64Address = ui64Value;
+				return true;
 			}
+			std::wstring wsExp;
+			bool bQuoted = false;
+			wchar_t wcQuote = 0;
+			for ( size_t I = 0; I < wsText.size(); ++I ) {
+				const wchar_t wcC = wsText[I];
+				if ( bQuoted ) {
+					wsExp.push_back( wcC );
+					if ( wcC == L'\\' && I + 1 < wsText.size() ) { wsExp.push_back( wsText[++I] ); }
+					else if ( wcC == wcQuote ) { bQuoted = false; }
+					continue;
+				}
+				if ( wcC == L'"' || wcC == L'\'' ) {
+					bQuoted = true;
+					wcQuote = wcC;
+					wsExp.push_back( wcC );
+					continue;
+				}
+				if ( wcC == L'$' && I + 1 < wsText.size() && std::iswxdigit( wsText[I+1] ) ) {
+					wsExp.push_back( L'0' );
+					wsExp.push_back( L'x' );
+					continue;
+				}
+				wsExp.push_back( wcC );
+			}
+			const CDocIdentifiers diIds( (*this), _pcCpu );
+			if ( !CDisasmExpression::Evaluate( WideToUtf8( wsExp ), &diIds, true, ui64Value ) ) { return false; }
 			if ( !m_sSpaceInfo.Contains( ui64Value ) ) { return false; }
 			_ui64Address = ui64Value;
 			return true;
 		}
 		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the value of a name used in an expression: a register of the CPU (A, X, Y, SP or S, P, or PC, in any case, when _pcCpu
+	 *	is given and holds it) or a symbol of the space being viewed.
+	 *
+	 * \param _sName The name (UTF-8).
+	 * \param _pcCpu The registers, or nullptr.
+	 * \param _ui64Value Receives the value.
+	 * \return Returns true if the name is known.
+	 **/
+	bool CDisasmDocument::ResolveIdentifier( const std::string &_sName, const MX_CPU * _pcCpu, uint64_t &_ui64Value ) const {
+		if ( _sName.empty() ) { return false; }
+		try {
+			if ( _pcCpu && _sName.size() <= 2 ) {
+				std::wstring wsUpper;
+				for ( char cC : _sName ) { wsUpper.push_back( wchar_t( (cC >= 'a' && cC <= 'z') ? (cC - 'a' + 'A') : cC ) ); }
+				for ( uint32_t I = 0; I < MX_CR_TOTAL; ++I ) {
+					if ( !(*_pcCpu).bValid[I] ) { continue; }
+					const std::wstring wsReg = CpuRegisterName( I );
+					if ( wsReg == wsUpper || (I == MX_CR_SP && wsUpper.size() == 1 && wsUpper[0] == L'S') ) {
+						_ui64Value = (*_pcCpu).ui64Values[I];
+						return true;
+					}
+				}
+			}
+			const std::wstring wsName = Utf8ToWide( _sName );
+			if ( wsName.empty() ) { return false; }
+			return SymbolToAddress( CSecureWString( wsName ), _ui64Value );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Reads bytes of the space being viewed (from the snapshot that was analyzed).
+	 *
+	 * \param _ui64Address The address of the first byte.
+	 * \param _pvDst Receives the bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns true if every byte was read.
+	 **/
+	bool CDisasmDocument::ReadMemory( uint64_t _ui64Address, void * _pvDst, size_t _sSize ) const {
+		if ( !_pvDst || !_sSize ) { return false; }
+		return m_daAnalysis.Read( _ui64Address, static_cast<uint8_t *>(_pvDst), _sSize ) == _sSize;
 	}
 
 	/**

@@ -578,7 +578,7 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_9D655A90_Disassemble_the_Emulated_Process__Ctrl_Shift_P_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_38572A2E_Back__Esc_or_Alt_Left_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
-				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : { swsTip = _DEC_WS_70981313_Go_To_Address_or_Symbol__G_or_Ctrl_G_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : { swsTip = _DEC_WS_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_; break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_AGAIN : { swsTip = _DEC_WS_2B20D09A_Analyze_Again__F5_; break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC : { swsTip = _DEC_WS_618D7AF1_Live_Sync_with_the_Emulator__F9_; break; }
 				case CDisassemblerLayout::MX_M_EDIT_COPY : { swsTip = _DEC_WS_C61482AD_Copy_Lines__Ctrl_C_; break; }
@@ -735,7 +735,7 @@ namespace mx {
 	}
 
 	/**
-	 * Goes to an address or symbol typed by the user.
+	 * Goes to an address, symbol, or expression typed by the user.
 	 *
 	 * \param _wsText The text.
 	 * \return Returns true if the text named an address.
@@ -757,9 +757,10 @@ namespace mx {
 			GoTo( ui64Address, true );
 			return true;
 		}
-		if ( !m_ddDoc.ParseAddress( _wsText, ui64Address ) ) {
+		if ( m_ddDoc.Source() && m_ddDoc.Source()->Live() ) { ReadCpu(); }
+		if ( !m_ddDoc.ParseAddress( _wsText, ui64Address, m_bHaveCpu ? &m_cCpu : nullptr ) ) {
 			try {
-				CSecureWString swsMsg = _DEC_WS_E99CF2AD_Not_an_address_or_symbol_of_this_space__;
+				CSecureWString swsMsg = _DEC_WS_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__;
 				swsMsg += _wsText;
 				ViewStatus( swsMsg, true );
 			}

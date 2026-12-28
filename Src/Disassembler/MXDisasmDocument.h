@@ -425,13 +425,37 @@ namespace mx {
 		uint32_t															AddressDigits() const;
 
 		/**
-		 * Converts text to an address: a symbol, or a hexadecimal number ($1234, 0x1234, 1234h, or 1234).
+		 * Converts text to an address: a symbol, or an expression of the expression evaluator in which numbers are hexadecimal ($1234,
+		 *	0x1234, 1234h, and 1234 are all the same) and names are symbols and (when _pcCpu is given) registers, such as sub_8000+3,
+		 *	PC-2, or u16[0xFFFC].
 		 *
 		 * \param _wsText The text.
 		 * \param _ui64Address Receives the address.
+		 * \param _pcCpu The registers to use for register names, or nullptr.
 		 * \return Returns true if the text names an address of the space being viewed.
 		 **/
-		bool																ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address ) const;
+		bool																ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu = nullptr ) const;
+
+		/**
+		 * Gets the value of a name used in an expression: a register of the CPU (A, X, Y, SP or S, P, or PC, in any case, when _pcCpu
+		 *	is given and holds it) or a symbol of the space being viewed.
+		 *
+		 * \param _sName The name (UTF-8).
+		 * \param _pcCpu The registers, or nullptr.
+		 * \param _ui64Value Receives the value.
+		 * \return Returns true if the name is known.
+		 **/
+		bool																ResolveIdentifier( const std::string &_sName, const MX_CPU * _pcCpu, uint64_t &_ui64Value ) const;
+
+		/**
+		 * Reads bytes of the space being viewed (from the snapshot that was analyzed).
+		 *
+		 * \param _ui64Address The address of the first byte.
+		 * \param _pvDst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if every byte was read.
+		 **/
+		bool																ReadMemory( uint64_t _ui64Address, void * _pvDst, size_t _sSize ) const;
 
 		/**
 		 * Reads the registers of the CPU of the space being viewed.
