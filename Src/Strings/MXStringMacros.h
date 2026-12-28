@@ -98479,3 +98479,21 @@
 #define _DEC_S_D9D87D22_Stalled mx::CStringDecoder::DecodeToString( _T_D9D87D22_Stalled, _LEN_D9D87D22 )
 #define _DEC_WS_D9D87D22_Stalled mx::CStringDecoder::DecodeToWString( _T_D9D87D22_Stalled, _LEN_D9D87D22 )
 
+// The Codefather
+
+#define _T_881E0F73_The_Codefather "\xDC\x36\x35\xBB\xD5\x38\xF2\x2C\x36\x29\x3D\x36\xF7\x0D"
+#define _LEN_881E0F73 14
+#define _T_LEN_881E0F73_The_Codefather _T_881E0F73_The_Codefather, _LEN_881E0F73
+#define _DEC_881E0F73_The_Codefather( STR ) mx::CStringDecoder::Decode( _T_881E0F73_The_Codefather, _LEN_881E0F73, STR )
+#define _DEC_S_881E0F73_The_Codefather mx::CStringDecoder::DecodeToString( _T_881E0F73_The_Codefather, _LEN_881E0F73 )
+#define _DEC_WS_881E0F73_The_Codefather mx::CStringDecoder::DecodeToWString( _T_881E0F73_The_Codefather, _LEN_881E0F73 )
+
+// The &Codefather
+
+#define _T_0CE94B46_The__Codefather "\xDC\x36\x35\xBB\xB8\x0C\xFD\x2B\x35\x2E\x2A\x42\xFA\x00\x39"
+#define _LEN_0CE94B46 15
+#define _T_LEN_0CE94B46_The__Codefather _T_0CE94B46_The__Codefather, _LEN_0CE94B46
+#define _DEC_0CE94B46_The__Codefather( STR ) mx::CStringDecoder::Decode( _T_0CE94B46_The__Codefather, _LEN_0CE94B46, STR )
+#define _DEC_S_0CE94B46_The__Codefather mx::CStringDecoder::DecodeToString( _T_0CE94B46_The__Codefather, _LEN_0CE94B46 )
+#define _DEC_WS_0CE94B46_The__Codefather mx::CStringDecoder::DecodeToWString( _T_0CE94B46_The__Codefather, _LEN_0CE94B46 )
+

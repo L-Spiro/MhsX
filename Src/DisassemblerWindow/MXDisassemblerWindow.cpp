@@ -86,13 +86,13 @@ namespace mx {
 			std::error_code ecError;
 			const uintmax_t uiSize = std::filesystem::file_size( pPath, ecError );
 			if ( ecError || uiSize > 64ULL * 1024ULL * 1024ULL ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_BD9B96E7_The_file_could_not_be_read__or_it_is_larger_than_64_MiB_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_BD9B96E7_The_file_could_not_be_read__or_it_is_larger_than_64_MiB_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			std::vector<uint8_t> vFile( static_cast<size_t>(uiSize) );
 			std::ifstream ifFile( pPath, std::ios::binary );
 			if ( !ifFile || (uiSize && !ifFile.read( reinterpret_cast<char *>(vFile.data()), std::streamsize( uiSize ) )) ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			std::unique_ptr<CDisasmNesSource> upSource = std::make_unique<CDisasmNesSource>();
@@ -104,7 +104,7 @@ namespace mx {
 					case CDisasmNesSource::MX_LR_NO_PRG : { swsError = _DEC_WS_F0186381_The_header_of_this_ROM_gives_no_PRG_ROM_; break; }
 					default : { swsError = _DEC_WS_2930FD25_The_file_is_too_small_to_be_a_NES_ROM_; }
 				}
-				lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			SetLive( false );
@@ -122,7 +122,7 @@ namespace mx {
 			return true;
 		}
 		catch ( ... ) {
-			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 			return false;
 		}
 	}
@@ -135,12 +135,12 @@ namespace mx {
 	bool CDisassemblerWindow::OpenProcess() {
 		try {
 			if ( !m_pmhMemHack || !m_pmhMemHack->Process().IsEmulated() ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_839E9D84_MHS_X_is_not_viewing_the_memory_of_an_emulator___Open_an_emulator_such_as_BeesNES__then_turn_on_Emulation_View__Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_839E9D84_MHS_X_is_not_viewing_the_memory_of_an_emulator___Open_an_emulator_such_as_BeesNES__then_turn_on_Emulation_View__Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			std::unique_ptr<CDisasmProcessSource> upSource = std::make_unique<CDisasmProcessSource>( &m_pmhMemHack->Process() );
 			if ( !upSource->Spaces() ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_8C54ED65_The_emulator_does_not_describe_any_memory_that_can_be_disassembled_ ).c_str(), CSecureWString( _DEC_WS_85E8BACF_Disassembler ).c_str() );
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_8C54ED65_The_emulator_does_not_describe_any_memory_that_can_be_disassembled_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
@@ -1118,7 +1118,7 @@ namespace mx {
 		try {
 			m_swsSourceTitle.clear();
 			m_swsSourceDetails.clear();
-			CSecureWString swsWindow = _DEC_WS_85E8BACF_Disassembler;
+			CSecureWString swsWindow = _DEC_WS_881E0F73_The_Codefather;
 			const CDisasmSource * pdsSource = m_ddDoc.Source();
 			const std::wstring wsDot( { L' ', wchar_t( 0x00B7 ), L' ' } );
 			if ( pdsSource ) {
