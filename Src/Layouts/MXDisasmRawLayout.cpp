@@ -9,7 +9,7 @@
 namespace mx {
 
 #define MX_RBD_W													232
-#define MX_RBD_H													170
+#define MX_RBD_H													180
 
 	// == Members.
 	/** The layout of the dialog. */
@@ -85,7 +85,7 @@ namespace mx {
 			7,				// iLeft
 			57,				// iTop
 			218,				// dwWidth
-			88,				// dwHeight
+			98,				// dwHeight
 			MX_GROUPSTYLE,				// dwStyle
 			0,				// dwStyleEx
 			MX_MAKE_WCHAR( _T_E7378182_Placement__hexadecimal_ ), _LEN_E7378182,							// pwcText, sTextLen
@@ -224,7 +224,7 @@ namespace mx {
 			14,				// iLeft
 			135,				// iTop
 			204,				// dwWidth
-			MX_DEF_STATIC_HEIGHT,				// dwHeight
+			MX_DEF_STATIC_HEIGHT * 2,				// dwHeight
 			MX_STATICSTYLE,				// dwStyle
 			0,				// dwStyleEx
 			MX_MAKE_WCHAR( _T_AFF87792_Leave_Length_or_Entry_Point_empty_for_the_rest_of_the_file_and_the_start_ ), _LEN_AFF87792,							// pwcText, sTextLen
