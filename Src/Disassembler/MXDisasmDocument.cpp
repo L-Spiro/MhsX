@@ -254,7 +254,15 @@ namespace mx {
 					BuildLines();
 					return MX_R_ANALYSIS;
 				}
-				const size_t sSpace = m_sSpace < m_upSource->Spaces() ? m_sSpace : m_upSource->FirstCodeSpace();
+				size_t sSpace = SIZE_MAX;
+				CDisasmSource::MX_SPACE sCandidate;
+				for ( size_t I = 0; I < m_upSource->Spaces(); ++I ) {
+					if ( m_upSource->Space( I, sCandidate ) && sCandidate.ui32Region == m_sSpaceInfo.ui32Region && sCandidate.ui64First == m_sSpaceInfo.ui64First ) {
+						sSpace = I;
+						break;
+					}
+				}
+				if ( sSpace == SIZE_MAX ) { sSpace = m_upSource->FirstCodeSpace(); }
 				SetSpace( sSpace );
 				return MX_R_ANALYSIS;
 			}
@@ -852,9 +860,10 @@ namespace mx {
 	 * \param _wsText The text.
 	 * \param _ui64Address Receives the address.
 	 * \param _pcCpu The registers to use for register names, or nullptr.
-	 * \return Returns true if the text names an address of the space being viewed.
+	 * \param _bAnySpace If true, the address can be outside the space being viewed (in another space of the source).
+	 * \return Returns true if the text names an address of the space being viewed (or, with _bAnySpace, any address).
 	 **/
-	bool CDisasmDocument::ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu ) const {
+	bool CDisasmDocument::ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu, bool _bAnySpace ) const {
 		try {
 			size_t sStart = 0, sEnd = _wsText.size();
 			while ( sStart < sEnd && std::iswspace( _wsText[sStart] ) ) { ++sStart; }
@@ -862,7 +871,7 @@ namespace mx {
 			if ( sStart == sEnd ) { return false; }
 			const std::wstring wsText = _wsText.substr( sStart, sEnd - sStart );
 			uint64_t ui64Value = 0;
-			if ( SymbolToAddress( CSecureWString( wsText ), ui64Value ) && m_sSpaceInfo.Contains( ui64Value ) ) {
+			if ( SymbolToAddress( CSecureWString( wsText ), ui64Value ) && (_bAnySpace || m_sSpaceInfo.Contains( ui64Value )) ) {
 				_ui64Address = ui64Value;
 				return true;
 			}
@@ -892,11 +901,33 @@ namespace mx {
 			}
 			const CDocIdentifiers diIds( (*this), _pcCpu );
 			if ( !CDisasmExpression::Evaluate( WideToUtf8( wsExp ), &diIds, true, ui64Value ) ) { return false; }
-			if ( !m_sSpaceInfo.Contains( ui64Value ) ) { return false; }
+			if ( !_bAnySpace && !m_sSpaceInfo.Contains( ui64Value ) ) { return false; }
 			_ui64Address = ui64Value;
 			return true;
 		}
 		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Finds the space that holds an address, preferring the space being viewed and then spaces that hold code.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the index of the space, or SIZE_MAX.
+	 **/
+	size_t CDisasmDocument::SpaceOf( uint64_t _ui64Address ) const {
+		if ( !m_upSource ) { return SIZE_MAX; }
+		if ( m_sSpaceInfo.Contains( _ui64Address ) ) { return m_sSpace; }
+		size_t sAny = SIZE_MAX;
+		try {
+			CDisasmSource::MX_SPACE sSpace;
+			for ( size_t I = 0; I < m_upSource->Spaces(); ++I ) {
+				if ( !m_upSource->Space( I, sSpace ) || !sSpace.Contains( _ui64Address ) ) { continue; }
+				if ( sSpace.ui32Flags & CDisasmSource::MX_SF_CODE ) { return I; }
+				if ( sAny == SIZE_MAX ) { sAny = I; }
+			}
+		}
+		catch ( ... ) {}
+		return sAny;
 	}
 
 	/**
@@ -1429,7 +1460,8 @@ namespace mx {
 		try {
 			m_upSource->Symbols( m_sSpace, m_vSourceSymbols );
 			for ( const auto & sSym : m_vSourceSymbols ) {
-				if ( sSym.swsName.empty() || !m_sSpaceInfo.Contains( sSym.ui64Address ) ) { continue; }
+				if ( sSym.swsName.empty() ) { continue; }
+				if ( sSym.ui8Kind != CDisasmSource::MX_SK_EXTERNAL && !m_sSpaceInfo.Contains( sSym.ui64Address ) ) { continue; }
 				if ( !m_mSourceNames.count( sSym.ui64Address ) ) { m_mSourceNames[sSym.ui64Address] = sSym.swsName; }
 				if ( !m_mSourceAddresses.count( sSym.swsName ) ) { m_mSourceAddresses[sSym.swsName] = sSym.ui64Address; }
 			}

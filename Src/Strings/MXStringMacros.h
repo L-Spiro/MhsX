@@ -99028,3 +99028,66 @@
 #define _DEC_S_F1DC543D_LOCK_REP_REPE_REPNE_SHORT_NEAR_FAR_ST_NOTRACK_XACQUIRE_XRELEASE_BND_OFFSET mx::CStringDecoder::DecodeToString( _T_F1DC543D_LOCK_REP_REPE_REPNE_SHORT_NEAR_FAR_ST_NOTRACK_XACQUIRE_XRELEASE_BND_OFFSET, _LEN_F1DC543D )
 #define _DEC_WS_F1DC543D_LOCK_REP_REPE_REPNE_SHORT_NEAR_FAR_ST_NOTRACK_XACQUIRE_XRELEASE_BND_OFFSET mx::CStringDecoder::DecodeToWString( _T_F1DC543D_LOCK_REP_REPE_REPNE_SHORT_NEAR_FAR_ST_NOTRACK_XACQUIRE_XRELEASE_BND_OFFSET, _LEN_F1DC543D )
 
+// Disassemble &Process
+
+#define _T_76C1C044_Disassemble__Process "\xCC\x37\x43\xFC\x05\x3C\xF3\x34\x32\x34\x2E\xEE\xB8\xEB\x39\xF7\x31\x35\x0E\x05"
+#define _LEN_76C1C044 20
+#define _T_LEN_76C1C044_Disassemble__Process _T_76C1C044_Disassemble__Process, _LEN_76C1C044
+#define _DEC_76C1C044_Disassemble__Process( STR ) mx::CStringDecoder::Decode( _T_76C1C044_Disassemble__Process, _LEN_76C1C044, STR )
+#define _DEC_S_76C1C044_Disassemble__Process mx::CStringDecoder::DecodeToString( _T_76C1C044_Disassemble__Process, _LEN_76C1C044 )
+#define _DEC_WS_76C1C044_Disassemble__Process mx::CStringDecoder::DecodeToWString( _T_76C1C044_Disassemble__Process, _LEN_76C1C044 )
+
+// MHS X is not attached to a process.  Open a process in MHS X first (to disassemble an emulator’s game, also turn on Emulation View with Ctrl+Shift+E).
+
+#define _T_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ "\xD5\x16\x23\xBB\xEA\xE9\xF7\x3A\xF0\x36\x38\x42\xB2\xFC\x3B\xFC\x2F\x33\x03\xF7\x2D\xAE\x3B\x3F\xE8\x2A\xEE\x02\x0D\x36\xEB\x33\x43\x0E\xC0\xE9\xAE\x16\x40\x2D\x37\xEE\xF3\xBB\x37\xFA\x3D\x33\x00\x05\x3C\xAE\x30\x3E\xE8\x16\x16\xE5\xBB\x1F\xA8\x34\x39\x0D\x05\x3D\xAE\xEF\x44\x37\xE9\x32\xFB\x0E\x28\xFB\x41\x35\x08\xF4\x35\xF3\xE7\x31\x36\xE9\x33\xFF\x10\x33\xE9\x42\x3F\x0D\x74\x49\x27\x3A\xF0\x2F\x2A\x3B\xF7\xC7\xE7\xE9\x3A\x43\x0A\xB2\x3D\x03\x39\x3E\xE8\x38\x3C\xB2\xE0\x34\xFD\x3A\x31\x0F\xFB\x38\xFC\xE7\x26\x31\x2E\x45\xB2\x12\x30\xFC\x36\xF0\xDE\x06\x3B\xFA\xF2\x23\x30\x32\x34\x06\xC6\x0C\xB1\xFC"
+#define _LEN_E0FC6C0C 152
+#define _T_LEN_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ _T_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__, _LEN_E0FC6C0C
+#define _DEC_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__( STR ) mx::CStringDecoder::Decode( _T_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__, _LEN_E0FC6C0C, STR )
+#define _DEC_S_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ mx::CStringDecoder::DecodeToString( _T_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__, _LEN_E0FC6C0C )
+#define _DEC_WS_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ mx::CStringDecoder::DecodeToWString( _T_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__, _LEN_E0FC6C0C )
+
+// The modules of the process could not be listed.
+
+#define _T_F579DB91_The_modules_of_the_process_could_not_be_listed_ "\xDC\x36\x35\xBB\xFF\x38\xF2\x3C\x3C\x2D\x3C\xEE\x01\x01\xE7\xFC\x36\x35\xBB\x02\x3B\xFD\x2A\x35\x3B\x3C\xEE\xF5\x0A\x3C\xF4\x32\xF0\x09\x01\x3D\xAE\x29\x35\xE8\x35\x37\x05\x0F\x2C\xEC\xFC"
+#define _LEN_F579DB91 47
+#define _T_LEN_F579DB91_The_modules_of_the_process_could_not_be_listed_ _T_F579DB91_The_modules_of_the_process_could_not_be_listed_, _LEN_F579DB91
+#define _DEC_F579DB91_The_modules_of_the_process_could_not_be_listed_( STR ) mx::CStringDecoder::Decode( _T_F579DB91_The_modules_of_the_process_could_not_be_listed_, _LEN_F579DB91, STR )
+#define _DEC_S_F579DB91_The_modules_of_the_process_could_not_be_listed_ mx::CStringDecoder::DecodeToString( _T_F579DB91_The_modules_of_the_process_could_not_be_listed_, _LEN_F579DB91 )
+#define _DEC_WS_F579DB91_The_modules_of_the_process_could_not_be_listed_ mx::CStringDecoder::DecodeToWString( _T_F579DB91_The_modules_of_the_process_could_not_be_listed_, _LEN_F579DB91 )
+
+// Disassemble the Process MHS X Is Attached To (Ctrl+Shift+P)
+
+#define _T_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_ "\xCC\x37\x43\xFC\x05\x3C\xF3\x34\x32\x34\x2E\xEE\x06\x03\x2C\xA8\x1E\x42\x0A\xF5\x2E\x01\x3A\xF0\x15\x11\x21\xB2\xF3\xE7\xD1\x41\xF0\xDC\x06\x3D\xEF\x2A\x38\x2D\x2D\xEE\xE6\x0A\xE7\xB0\x11\x44\x0D\xFE\xF4\xE1\x2F\x39\x2E\x3D\xF9\xE2\xC4"
+#define _LEN_F7DA617F 59
+#define _T_LEN_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_ _T_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_, _LEN_F7DA617F
+#define _DEC_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_( STR ) mx::CStringDecoder::Decode( _T_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_, _LEN_F7DA617F, STR )
+#define _DEC_S_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_ mx::CStringDecoder::DecodeToString( _T_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_, _LEN_F7DA617F )
+#define _DEC_WS_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_ mx::CStringDecoder::DecodeToWString( _T_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_, _LEN_F7DA617F )
+
+// Open an executable or a NES ROM, or disassemble the process MHS X is attached to.
+
+#define _T_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_ "\xD7\x3E\x35\x09\xB2\x2A\xFC\xE7\x35\x40\x2E\x31\x07\x0F\x28\xEA\x3A\x35\xBB\x01\x3B\xAE\x28\xF0\x16\x0E\x21\xB2\xED\x16\xD5\xFA\xF0\x0A\x04\xE9\xF2\x30\x43\x29\x3C\x41\xF7\x08\x29\xF4\x33\xF0\x0F\xFA\x2E\xAE\x37\x42\x37\x2C\x33\x05\x0E\xE7\xD5\x16\x23\xBB\xEA\xE9\xF7\x3A\xF0\x29\x3D\x42\xF3\xFE\x2F\xED\x32\xF0\x0F\x01\xF7"
+#define _LEN_9F578430 81
+#define _T_LEN_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_ _T_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_, _LEN_9F578430
+#define _DEC_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_( STR ) mx::CStringDecoder::Decode( _T_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_, _LEN_9F578430, STR )
+#define _DEC_S_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_ mx::CStringDecoder::DecodeToString( _T_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_, _LEN_9F578430 )
+#define _DEC_WS_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_ mx::CStringDecoder::DecodeToWString( _T_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_, _LEN_9F578430 )
+
+// Process 
+
+#define _T_09F0867A_Process_ "\xD8\x40\x3F\xFE\xF7\x3C\x01\xE7"
+#define _LEN_09F0867A 8
+#define _T_LEN_09F0867A_Process_ _T_09F0867A_Process_, _LEN_09F0867A
+#define _DEC_09F0867A_Process_( STR ) mx::CStringDecoder::Decode( _T_09F0867A_Process_, _LEN_09F0867A, STR )
+#define _DEC_S_09F0867A_Process_ mx::CStringDecoder::DecodeToString( _T_09F0867A_Process_, _LEN_09F0867A )
+#define _DEC_WS_09F0867A_Process_ mx::CStringDecoder::DecodeToWString( _T_09F0867A_Process_, _LEN_09F0867A )
+
+// Open an executable or a NES ROM (Ctrl+O), or disassemble the process MHS X is attached to (Ctrl+Shift+P).
+
+#define _T_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__ "\xD7\x3E\x35\x09\xB2\x2A\xFC\xE7\x35\x40\x2E\x31\x07\x0F\x28\xEA\x3A\x35\xBB\x01\x3B\xAE\x28\xF0\x16\x0E\x21\xB2\xED\x16\xD5\xEE\xF8\xDE\x06\x3B\xFA\xF2\x1F\xF1\xF5\xEE\x01\x0D\xE7\xEC\x37\x43\xFC\x05\x3C\xF3\x34\x32\x34\x2E\xEE\x06\x03\x2C\xA8\x3E\x42\x0A\xF5\x2E\x01\x3A\xF0\x15\x11\x21\xB2\xF3\xE7\xF1\x41\xF0\xFC\x06\x3D\xEF\x2A\x38\x2D\x2D\xEE\x06\x0A\xE7\xB0\x11\x44\x0D\xFE\xF4\xE1\x2F\x39\x2E\x3D\xF9\xE2\xC4\xF5"
+#define _LEN_A15FA9DC 105
+#define _T_LEN_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__ _T_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__, _LEN_A15FA9DC
+#define _DEC_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__( STR ) mx::CStringDecoder::Decode( _T_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__, _LEN_A15FA9DC, STR )
+#define _DEC_S_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__ mx::CStringDecoder::DecodeToString( _T_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__, _LEN_A15FA9DC )
+#define _DEC_WS_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__ mx::CStringDecoder::DecodeToWString( _T_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__, _LEN_A15FA9DC )
+

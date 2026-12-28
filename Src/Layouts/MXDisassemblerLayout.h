@@ -51,7 +51,7 @@ namespace mx {
 
 			MX_M_FILE														= 7820,					/**< The File menu. */
 			MX_M_FILE_OPEN,																			/**< File > Open ROM. */
-			MX_M_FILE_PROCESS,																		/**< File > Disassemble Emulated Process. */
+			MX_M_FILE_PROCESS,																		/**< File > Disassemble Process. */
 			MX_M_FILE_CLOSE,																			/**< File > Close. */
 
 			MX_M_EDIT														= 7840,					/**< The Edit menu. */

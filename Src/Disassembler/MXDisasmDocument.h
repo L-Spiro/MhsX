@@ -450,9 +450,18 @@ namespace mx {
 		 * \param _wsText The text.
 		 * \param _ui64Address Receives the address.
 		 * \param _pcCpu The registers to use for register names, or nullptr.
-		 * \return Returns true if the text names an address of the space being viewed.
+		 * \param _bAnySpace If true, the address can be outside the space being viewed (in another space of the source).
+		 * \return Returns true if the text names an address of the space being viewed (or, with _bAnySpace, any address).
 		 **/
-		bool																ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu = nullptr ) const;
+		bool																ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu = nullptr, bool _bAnySpace = false ) const;
+
+		/**
+		 * Finds the space that holds an address, preferring the space being viewed and then spaces that hold code.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the index of the space, or SIZE_MAX.
+		 **/
+		size_t																SpaceOf( uint64_t _ui64Address ) const;
 
 		/**
 		 * Gets the value of a name used in an expression: a register of the CPU (any register of CDisasmArch::Registers(), in any case,

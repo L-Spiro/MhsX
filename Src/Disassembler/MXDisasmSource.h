@@ -48,6 +48,7 @@ namespace mx {
 			MX_SK_ENTRY,																			/**< The entry point of the program (followed as code). */
 			MX_SK_DATA,																				/**< Data. */
 			MX_SK_IMPORT,																			/**< A slot that holds the address of an imported function (a code pointer that is data). */
+			MX_SK_EXTERNAL,																			/**< A name for an address outside the space (an export of another module that an import slot points to). */
 		};
 
 		/** Special values. */

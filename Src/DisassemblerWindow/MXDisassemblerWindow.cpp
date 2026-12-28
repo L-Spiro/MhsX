@@ -1,4 +1,5 @@
 #include "MXDisassemblerWindow.h"
+#include "../Disassembler/MXDisasmNativeSource.h"
 #include "../Disassembler/MXDisasmNesSource.h"
 #include "../Disassembler/MXDisasmPeSource.h"
 #include "../Disassembler/MXDisasmProcessSource.h"
@@ -151,16 +152,18 @@ namespace mx {
 	}
 
 	/**
-	 * Disassembles the emulated memory of the process MHS X is attached to.
+	 * Disassembles the process MHS X is attached to: the emulated memory if Emulation View is on, otherwise the modules of the
+	 *	process itself.
 	 *
-	 * \return Returns true if the process is in emulation mode.
+	 * \return Returns true if the process was opened.
 	 **/
 	bool CDisassemblerWindow::OpenProcess() {
 		try {
-			if ( !m_pmhMemHack || !m_pmhMemHack->Process().IsEmulated() ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_839E9D84_MHS_X_is_not_viewing_the_memory_of_an_emulator___Open_an_emulator_such_as_BeesNES__then_turn_on_Emulation_View__Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+			if ( !m_pmhMemHack || (!m_pmhMemHack->Process().IsEmulated() && !(m_pmhMemHack->Process().ProcIsOpened() && m_pmhMemHack->Process().Readable())) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
+			if ( !m_pmhMemHack->Process().IsEmulated() ) { return OpenNativeProcess(); }
 			std::unique_ptr<CDisasmProcessSource> upSource = std::make_unique<CDisasmProcessSource>( &m_pmhMemHack->Process() );
 			if ( !upSource->Spaces() ) {
 				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_8C54ED65_The_emulator_does_not_describe_any_memory_that_can_be_disassembled_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
@@ -180,6 +183,35 @@ namespace mx {
 			else { GoToEntry( CDisasmAnalysis::MX_EK_RESET ); }
 			m_vBack.clear();
 			SetLive( true );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Disassembles the modules of the (non-emulated) process MHS X is attached to.
+	 *
+	 * \return Returns true if the process was opened.
+	 **/
+	bool CDisassemblerWindow::OpenNativeProcess() {
+		try {
+			std::unique_ptr<CDisasmNativeSource> upSource = std::make_unique<CDisasmNativeSource>( std::make_unique<CDisasmMhsProcessAccess>( &m_pmhMemHack->Process() ) );
+			if ( !upSource->Spaces() ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_F579DB91_The_modules_of_the_process_could_not_be_listed_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			SetLive( false );
+			m_bHaveCpu = false;
+			m_cCpu = CDisasmDocument::MX_CPU();
+			m_ddDoc.SetSource( std::move( upSource ) );
+			m_vBack.clear();
+			m_vForward.clear();
+			DescribeSource();
+			DocumentChanged();
+			uint64_t ui64Entry = 0;
+			if ( m_ddDoc.EntryPoint( ui64Entry ) ) { GoTo( ui64Entry, false ); }
+			m_vBack.clear();
+			UpdateToolbar();
 			return true;
 		}
 		catch ( ... ) { return false; }
@@ -263,7 +295,7 @@ namespace mx {
 		UpdateStatusParts();
 		DescribeSource();
 		DocumentChanged();
-		if ( m_pmhMemHack && m_pmhMemHack->Process().IsEmulated() ) { OpenProcess(); }
+		if ( m_pmhMemHack && (m_pmhMemHack->Process().IsEmulated() || (m_pmhMemHack->Process().ProcIsOpened() && m_pmhMemHack->Process().Readable())) ) { OpenProcess(); }
 		FocusListing();
 		return LSW_H_CONTINUE;
 	}
@@ -598,7 +630,7 @@ namespace mx {
 			CSecureWString swsTip;
 			switch ( _pgitTip->iItem ) {
 				case CDisassemblerLayout::MX_M_FILE_OPEN : { swsTip = _DEC_WS_1564310D_Open_File__Ctrl_O_; break; }
-				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_9D655A90_Disassemble_the_Emulated_Process__Ctrl_Shift_P_; break; }
+				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_38572A2E_Back__Esc_or_Alt_Left_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : { swsTip = _DEC_WS_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_; break; }
@@ -672,6 +704,26 @@ namespace mx {
 		if ( !m_pdlvListing || !m_ddDoc.Source() ) { return; }
 		try {
 			if ( m_ddDoc.LineOf( _ui64Address ) == SIZE_MAX ) {
+				const size_t sSpace = m_ddDoc.SpaceOf( _ui64Address );
+				CDisasmSource::MX_SPACE sInfo;
+				if ( sSpace != SIZE_MAX && sSpace != m_ddDoc.SpaceIndex() && m_ddDoc.Source()->Space( sSpace, sInfo ) && (sInfo.ui32Flags & CDisasmSource::MX_SF_CODE) ) {
+					if ( _bRecord && m_pdlvListing->HasCaret() ) {
+						if ( m_vBack.size() >= 512 ) { m_vBack.erase( m_vBack.begin() ); }
+						m_vBack.push_back( CurrentPlace() );
+						m_vForward.clear();
+					}
+					m_ddDoc.SetSpace( sSpace );
+					ReadCpu();
+					DocumentChanged();
+					if ( m_ddDoc.LineOf( _ui64Address ) != SIZE_MAX ) {
+						m_pdlvListing->SetCaretAddress( _ui64Address, true );
+						m_swsMessage.clear();
+						UpdateCaretPanes();
+						UpdateToolbar();
+						FocusListing();
+						return;
+					}
+				}
 				CSecureWString swsMsg = m_ddDoc.AddressText( _ui64Address, true );
 				swsMsg += CSecureWString( _DEC_WS_054B9A75__is_not_in_this_address_space_ );
 				ViewStatus( swsMsg, true );
@@ -781,7 +833,7 @@ namespace mx {
 			return true;
 		}
 		if ( m_ddDoc.Source() && m_ddDoc.Source()->Live() ) { ReadCpu(); }
-		if ( !m_ddDoc.ParseAddress( _wsText, ui64Address, m_bHaveCpu ? &m_cCpu : nullptr ) ) {
+		if ( !m_ddDoc.ParseAddress( _wsText, ui64Address, m_bHaveCpu ? &m_cCpu : nullptr, true ) ) {
 			try {
 				CSecureWString swsMsg = _DEC_WS_8ADCDA4F_Not_an_address__symbol__or_expression_of_this_space__;
 				swsMsg += _wsText;
@@ -1042,7 +1094,7 @@ namespace mx {
 					swsParts[MX_SB_MESSAGE] = swsLive + swsParts[MX_SB_MESSAGE];
 				}
 			}
-			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_120CE8A4_Open_an_executable_or_a_NES_ROM__or_disassemble_the_emulated_process_; }
+			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_; }
 			if ( pdsSource && m_pdlvListing && m_pdlvListing->HasCaret() ) {
 				const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
 				swsParts[MX_SB_ADDRESS] = _DEC_WS_8AA850CA_Address_;
@@ -1169,15 +1221,24 @@ namespace mx {
 					}
 				}
 				else if ( const CDisasmPeSource * pdpsPe = dynamic_cast<const CDisasmPeSource *>(pdsSource) ) {
-					const CDisasmPeSource::MX_INFO & iInfo = pdpsPe->Info();
-					m_swsSourceDetails = iInfo.b64 ? CSecureWString( _DEC_WS_351A6621_PE32_ ) : CSecureWString( _DEC_WS_A0A4AB25_PE32 );
+					const CDisasmPeImage::MX_HEADERS & hInfo = pdpsPe->Info();
+					m_swsSourceDetails = hInfo.b64 ? CSecureWString( _DEC_WS_351A6621_PE32_ ) : CSecureWString( _DEC_WS_A0A4AB25_PE32 );
 					m_swsSourceDetails += wsDot;
-					m_swsSourceDetails += (iInfo.ui16Characteristics & 0x2000) ? CSecureWString( _DEC_WS_AB74F1BC_DLL ) : CSecureWString( _DEC_WS_99D3D9D1_Executable );
+					m_swsSourceDetails += hInfo.Dll() ? CSecureWString( _DEC_WS_AB74F1BC_DLL ) : CSecureWString( _DEC_WS_99D3D9D1_Executable );
 					m_swsSourceDetails += wsDot;
 					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
 					m_swsSourceDetails += wsDot;
 					m_swsSourceDetails += std::to_wstring( pdpsPe->Sections().size() ? pdpsPe->Sections().size() - 1 : 0 );
 					m_swsSourceDetails += CSecureWString( _DEC_WS_2A4C0AFC__sections );
+				}
+				else if ( const CDisasmNativeSource * pdnsNative = dynamic_cast<const CDisasmNativeSource *>(pdsSource) ) {
+					m_swsSourceDetails = _DEC_WS_09F0867A_Process_;
+					m_swsSourceDetails += std::to_wstring( pdnsNative->ProcessId() );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += pdnsNative->Is32Bit() ? CSecureWString( _DEC_WS_12913220_32_bit ) : CSecureWString( _DEC_WS_CD1C5633_64_bit );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += std::to_wstring( pdsSource->Spaces() );
+					m_swsSourceDetails += CSecureWString( _DEC_WS_2F8F2196__modules );
 				}
 				else {
 					m_swsSourceDetails = _DEC_WS_DA120A69_Running_emulator;

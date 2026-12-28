@@ -19,7 +19,7 @@ namespace mx {
 			m_swsHeader[3] = _DEC_WS_FD266E81_Instruction;
 			m_swsHeader[4] = _DEC_WS_5BC96BF0_Comment;
 			m_swsEmpty[0] = _DEC_WS_0AF16CF0_Nothing_to_disassemble_yet;
-			m_swsEmpty[1] = _DEC_WS_8CC715F1_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_emulated_process__Ctrl_Shift_P__;
+			m_swsEmpty[1] = _DEC_WS_A15FA9DC_Open_an_executable_or_a_NES_ROM__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__;
 		}
 		catch ( ... ) {}
 	}

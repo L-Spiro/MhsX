@@ -86,11 +86,19 @@ namespace mx {
 		bool																OpenFile( const std::wstring &_wsPath );
 
 		/**
-		 * Disassembles the emulated memory of the process MHS X is attached to.
+		 * Disassembles the process MHS X is attached to: the emulated memory if Emulation View is on, otherwise the modules of the
+		 *	process itself.
 		 *
-		 * \return Returns true if the process is in emulation mode.
+		 * \return Returns true if the process was opened.
 		 **/
 		bool																OpenProcess();
+
+		/**
+		 * Disassembles the modules of the (non-emulated) process MHS X is attached to.
+		 *
+		 * \return Returns true if the process was opened.
+		 **/
+		bool																OpenNativeProcess();
 
 		/**
 		 * Handles WM_INITDIALOG.

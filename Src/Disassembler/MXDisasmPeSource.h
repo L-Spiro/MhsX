@@ -2,6 +2,7 @@
 
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXDisasmPeImage.h"
 #include "MXDisasmSource.h"
 
 #include <cstdint>
@@ -18,7 +19,7 @@ namespace mx {
 	 * The file is parsed here rather than with the PE Works classes so that the disassembler can be built and tested on its own.
 	 *	Every offset, size, and count read from the file is checked before it is used.
 	 **/
-	class CDisasmPeSource : public CDisasmSource {
+	class CDisasmPeSource : public CDisasmSource, public CDisasmPeImage {
 	public :
 		CDisasmPeSource();
 		virtual ~CDisasmPeSource();
@@ -35,21 +36,6 @@ namespace mx {
 			MX_LR_OUT_OF_MEMORY,																	/**< Memory ran out. */
 		};
 
-		/** Machines (IMAGE_FILE_HEADER::Machine). */
-		enum MX_MACHINES : uint16_t {
-			MX_M_I386														= 0x014C,				/**< x86 (32-bit). */
-			MX_M_AMD64														= 0x8664,				/**< x86-64. */
-		};
-
-		/** Limits. */
-		enum MX_PE_LIMITS : uint32_t {
-			MX_PL_MAX_SECTIONS												= 96,					/**< The most sections read. */
-			MX_PL_MAX_IMAGE													= 0x40000000,			/**< The largest image mapped. */
-			MX_PL_MAX_SYMBOLS												= 0x100000,				/**< The most symbols of each kind read. */
-			MX_PL_MAX_NAME													= 512,					/**< The longest name read. */
-		};
-
-
 		// == Types.
 		/** A section. */
 		struct MX_SECTION {
@@ -59,21 +45,6 @@ namespace mx {
 			uint32_t														ui32FileOffset = 0;										/**< The offset of its bytes in the file. */
 			uint32_t														ui32FileSize = 0;										/**< The number of its bytes that come from the file (the rest are 0). */
 			uint32_t														ui32Characteristics = 0;								/**< IMAGE_SCN_* flags. */
-		};
-
-		/** What the headers say. */
-		struct MX_INFO {
-			uint64_t														ui64ImageBase = 0;										/**< The preferred base address. */
-			uint32_t														ui32SizeOfImage = 0;									/**< The size of the image (as mapped). */
-			uint32_t														ui32SizeOfHeaders = 0;									/**< The size of the headers. */
-			uint32_t														ui32EntryRva = 0;										/**< The entry point (0 if none). */
-			uint32_t														ui32TimeDateStamp = 0;									/**< When it was linked. */
-			uint32_t														ui32SectionAlignment = 0x1000;							/**< The section alignment. */
-			uint16_t														ui16Machine = 0;										/**< MX_MACHINES. */
-			uint16_t														ui16Characteristics = 0;								/**< IMAGE_FILE_* flags. */
-			uint16_t														ui16Subsystem = 0;										/**< The subsystem. */
-			uint16_t														ui16DllCharacteristics = 0;								/**< IMAGE_DLLCHARACTERISTICS_* flags. */
-			bool															b64 = false;											/**< True for PE32+ (64-bit). */
 		};
 
 
@@ -101,7 +72,7 @@ namespace mx {
 		 *
 		 * \return Returns the header information.
 		 **/
-		const MX_INFO &														Info() const { return m_iInfo; }
+		const MX_HEADERS &													Info() const { return m_hHeaders; }
 
 		/**
 		 * Gets the sections.
@@ -170,11 +141,9 @@ namespace mx {
 		/** The display name. */
 		CSecureWString														m_swsName;
 		/** What the headers say. */
-		MX_INFO																m_iInfo;
+		MX_HEADERS															m_hHeaders;
 		/** The sections, sorted by address. */
 		std::vector<MX_SECTION>												m_vSections;
-		/** The data directories (RVA and size). */
-		uint32_t															m_ui32Directories[16][2] = {};
 		/** The symbols. */
 		std::vector<MX_SYMBOL>												m_vSymbols;
 
@@ -188,26 +157,7 @@ namespace mx {
 		 * \param _sSize The number of bytes.
 		 * \return Returns the number of bytes read from the start.
 		 **/
-		size_t																ReadRva( uint64_t _ui64Rva, uint8_t * _pui8Dst, size_t _sSize ) const;
-
-		/**
-		 * Reads a little-endian value at an address relative to the image base.
-		 *
-		 * \param _ui64Rva The relative address.
-		 * \param _ui32Bytes The size (1 to 8).
-		 * \param _ui64Value Receives the value.
-		 * \return Returns true if every byte was read.
-		 **/
-		bool																ReadValue( uint64_t _ui64Rva, uint32_t _ui32Bytes, uint64_t &_ui64Value ) const;
-
-		/**
-		 * Reads a 0-terminated ASCII name at an address relative to the image base.
-		 *
-		 * \param _ui64Rva The relative address.
-		 * \param _swsName Receives the name.
-		 * \return Returns true if a name of printable characters was read.
-		 **/
-		bool																ReadName( uint64_t _ui64Rva, CSecureWString &_swsName ) const;
+		virtual size_t														ReadRva( uint64_t _ui64Rva, uint8_t * _pui8Dst, size_t _sSize ) const override;
 
 		/**
 		 * Reads a little-endian value from the file.
@@ -217,43 +167,6 @@ namespace mx {
 		 * \return Returns the value (0 past the end of the file).
 		 **/
 		uint64_t															FileValue( size_t _sOffset, uint32_t _ui32Bytes ) const;
-
-		/**
-		 * Determines whether an address relative to the image base is in an executable section.
-		 *
-		 * \param _ui64Rva The relative address.
-		 * \return Returns true if the section is executable (or holds code).
-		 **/
-		bool																IsExecutable( uint64_t _ui64Rva ) const;
-
-		/**
-		 * Adds a symbol.
-		 *
-		 * \param _ui64Rva The address relative to the image base.
-		 * \param _swsName The name.
-		 * \param _ui8Kind The MX_SYMBOL_KINDS value.
-		 **/
-		void																AddSymbol( uint64_t _ui64Rva, const CSecureWString &_swsName, uint8_t _ui8Kind );
-
-		/**
-		 * Reads the exports.
-		 **/
-		void																ReadExports();
-
-		/**
-		 * Reads the imports and the delay-load imports.
-		 **/
-		void																ReadImports();
-
-		/**
-		 * Reads the TLS callbacks.
-		 **/
-		void																ReadTls();
-
-		/**
-		 * Reads the functions of the exception directory (64-bit).
-		 **/
-		void																ReadExceptions();
 	};
 
 }	// namespace mx

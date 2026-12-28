@@ -3,6 +3,7 @@
 #include "../Emulator/MXEmulatorSession.h"
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXDisasmNativeSource.h"
 #include "MXDisasmSource.h"
 
 #include <cstdint>
@@ -138,6 +139,79 @@ namespace mx {
 		bool																m_bHaveLayout = false;
 		/** The display name. */
 		CSecureWString														m_swsName;
+	};
+
+
+	/**
+	 * Class CDisasmMhsProcessAccess
+	 * \brief Gives CDisasmNativeSource the process MHS X is attached to.
+	 **/
+	class CDisasmMhsProcessAccess : public CDisasmNativeSource::CAccess {
+	public :
+		CDisasmMhsProcessAccess( CProcess * _ppProcess ) :
+			m_ppProcess( _ppProcess ) {
+		}
+
+
+		// == Functions.
+		/**
+		 * Determines whether the process can still be read.
+		 *
+		 * \return Returns true if a process is open for reading and is not viewed through an emulator.
+		 **/
+		virtual bool														Attached() const override;
+
+		/**
+		 * Gets the ID of the process.
+		 *
+		 * \return Returns the ID.
+		 **/
+		virtual uint32_t													ProcessId() const override;
+
+		/**
+		 * Determines whether the process is 32-bit.
+		 *
+		 * \return Returns true for a 32-bit process.
+		 **/
+		virtual bool														Is32Bit() const override;
+
+		/**
+		 * Gets the name of the process (its file name).
+		 *
+		 * \return Returns the name.
+		 **/
+		virtual CSecureWString												Name() const override;
+
+		/**
+		 * Gets the address of the main module (the EXE).
+		 *
+		 * \return Returns the address, or 0 if it is not known.
+		 **/
+		virtual uint64_t													MainModuleBase() const override;
+
+		/**
+		 * Lists the loaded modules.
+		 *
+		 * \param _vModules Receives the modules.
+		 * \return Returns false if the modules could not be listed.
+		 **/
+		virtual bool														Modules( std::vector<CDisasmNativeSource::MX_MODULE> &_vModules ) const override;
+
+		/**
+		 * Reads memory.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes read from the start (fewer at the first page that cannot be read).
+		 **/
+		virtual size_t														Read( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const override;
+
+
+	protected :
+		// == Members.
+		/** The process. */
+		CProcess *															m_ppProcess;
 	};
 
 }	// namespace mx

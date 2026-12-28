@@ -4,6 +4,7 @@
 #include "../Strings/MXStringDecoder.h"
 
 #include <algorithm>
+#include <map>
 
 
 namespace mx {
@@ -193,6 +194,113 @@ namespace mx {
 		}
 		catch ( ... ) {}
 		return MX_DA_UNKNOWN;
+	}
+
+
+	// == CDisasmMhsProcessAccess.
+	/**
+	 * Determines whether the process can still be read.
+	 *
+	 * \return Returns true if a process is open for reading and is not viewed through an emulator.
+	 **/
+	bool CDisasmMhsProcessAccess::Attached() const {
+		return m_ppProcess && m_ppProcess->ProcIsOpened() && m_ppProcess->Readable() && !m_ppProcess->IsEmulated();
+	}
+
+	/**
+	 * Gets the ID of the process.
+	 *
+	 * \return Returns the ID.
+	 **/
+	uint32_t CDisasmMhsProcessAccess::ProcessId() const {
+		return m_ppProcess ? uint32_t( m_ppProcess->ProcId() ) : 0;
+	}
+
+	/**
+	 * Determines whether the process is 32-bit.
+	 *
+	 * \return Returns true for a 32-bit process.
+	 **/
+	bool CDisasmMhsProcessAccess::Is32Bit() const {
+		return m_ppProcess && m_ppProcess->Is32Bit();
+	}
+
+	/**
+	 * Gets the name of the process (its file name).
+	 *
+	 * \return Returns the name.
+	 **/
+	CSecureWString CDisasmMhsProcessAccess::Name() const {
+		CSecureWString swsRet;
+		if ( !m_ppProcess ) { return swsRet; }
+		try {
+			const CSecureWString swsPath = m_ppProcess->QueryProcessImageName();
+			for ( wchar_t wcC : swsPath ) {
+				if ( wcC == L'\\' || wcC == L'/' ) { swsRet.clear(); }
+				else { swsRet.push_back( wcC ); }
+			}
+		}
+		catch ( ... ) { swsRet.clear(); }
+		return swsRet;
+	}
+
+	/**
+	 * Gets the address of the main module (the EXE).
+	 *
+	 * \return Returns the address, or 0 if it is not known.
+	 **/
+	uint64_t CDisasmMhsProcessAccess::MainModuleBase() const {
+		return m_ppProcess ? m_ppProcess->GetMainModuleBase_PEB() : 0;
+	}
+
+	/**
+	 * Lists the loaded modules.
+	 *
+	 * \param _vModules Receives the modules.
+	 * \return Returns false if the modules could not be listed.
+	 **/
+	bool CDisasmMhsProcessAccess::Modules( std::vector<CDisasmNativeSource::MX_MODULE> &_vModules ) const {
+		_vModules.clear();
+		if ( !Attached() ) { return false; }
+		try {
+			std::map<CProcess::MX_ADDRESS_RANGE, MODULEENTRY32W> mModules;
+			if ( !CProcess::GatherStaticAddressRangesByPid( m_ppProcess->ProcId(), mModules ) ) { return false; }
+			for ( const auto & mEntry : mModules ) {
+				CDisasmNativeSource::MX_MODULE mModule;
+				mModule.ui64Base = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(mEntry.second.modBaseAddr));
+				mModule.ui64Size = mEntry.second.modBaseSize;
+				mModule.swsName = mEntry.second.szModule;
+				mModule.swsPath = mEntry.second.szExePath;
+				_vModules.push_back( mModule );
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_vModules.clear();
+			return false;
+		}
+	}
+
+	/**
+	 * Reads memory.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _pui8Dst Receives the bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes read from the start (fewer at the first page that cannot be read).
+	 **/
+	size_t CDisasmMhsProcessAccess::Read( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
+		if ( !_pui8Dst || !_sSize || !Attached() ) { return 0; }
+		try {
+			SIZE_T stRead = 0;
+			if ( m_ppProcess->ReadProcessMemory( _ui64Address, _pui8Dst, _sSize, &stRead ) && stRead == _sSize ) { return _sSize; }
+			std::vector<uint8_t> vAvail( _sSize );
+			if ( !m_ppProcess->ReadWithAvailability( _ui64Address, _pui8Dst, _sSize, vAvail.data() ) ) { return 0; }
+			size_t sGot = 0;
+			while ( sGot < _sSize && vAvail[sGot] ) { ++sGot; }
+			return sGot;
+		}
+		catch ( ... ) { return 0; }
 	}
 
 }	// namespace mx
