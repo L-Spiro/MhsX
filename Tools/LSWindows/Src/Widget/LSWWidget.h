@@ -770,6 +770,13 @@ namespace lsw {
 		VOID								UpdateRects();
 
 		/**
+		 * Updates the cached rectangles of this widget and of all of its descendants from current window metrics.
+		 * \brief Captures current WindowRect() and ClientRect() as the new base sizes of this widget and all of its descendants, so that
+		 *	size expressions ("??::SL" etc.) work from the layout as it is after a window has moved its controls around in WM_INITDIALOG.
+		 */
+		VOID								UpdateRectsRecursive();
+
+		/**
 		 * Forces a size/layout update.
 		 * \brief Sends a synthetic WM_SIZE to recompute layout and repaint.
 		 */

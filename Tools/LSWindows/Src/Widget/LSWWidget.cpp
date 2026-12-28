@@ -454,6 +454,17 @@ namespace lsw {
 	}
 
 	/**
+	 * Updates the cached rectangles of this widget and of all of its descendants from current window metrics.
+	 * \brief Captures current WindowRect() and ClientRect() as the new base sizes of this widget and all of its descendants, so that
+	 *	size expressions ("??::SL" etc.) work from the layout as it is after a window has moved its controls around in WM_INITDIALOG.
+	 */
+	VOID CWidget::UpdateRectsRecursive() {
+		if ( !Wnd() ) { return; }
+		UpdateRects();
+		::EnumChildWindows( Wnd(), EnumChildWindows_SetStartingRect, 0 );
+	}
+
+	/**
 	 * Tests whether this widget owns a given child widget.
 	 * \brief Walks the child list to locate the specified widget.
 	 *

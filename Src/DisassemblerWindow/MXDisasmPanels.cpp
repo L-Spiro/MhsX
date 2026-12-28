@@ -30,16 +30,31 @@ namespace mx {
 		}
 
 		/**
-		 * Formats a value as $ and hexadecimal digits.
+		 * Formats a value as a hexadecimal number written the way the instruction set of a document writes numbers ($1F, 1Fh).
 		 *
+		 * \param _ddDoc The document.
 		 * \param _ui64Value The value.
 		 * \param _ui32Digits The minimum number of digits.
 		 * \return Returns the text.
 		 **/
-		std::wstring														Hex( uint64_t _ui64Value, uint32_t _ui32Digits ) {
-			std::wstring wsRet( 1, L'$' );
-			CDisasmDocument::AppendHex( wsRet, _ui64Value, _ui32Digits );
+		std::wstring														Hex( const CDisasmDocument &_ddDoc, uint64_t _ui64Value, uint32_t _ui32Digits ) {
+			std::wstring wsRet;
+			if ( _ddDoc.Arch() ) { _ddDoc.Arch()->AppendNumber( wsRet, _ui64Value, _ui32Digits ); }
+			else {
+				wsRet.push_back( L'$' );
+				CDisasmDocument::AppendHex( wsRet, _ui64Value, _ui32Digits );
+			}
 			return wsRet;
+		}
+
+		/**
+		 * Determines whether a document shows 6502 code.
+		 *
+		 * \param _ddDoc The document.
+		 * \return Returns true if the instruction set is the 6502 or the 2A03.
+		 **/
+		bool																Is6502( const CDisasmDocument &_ddDoc ) {
+			return _ddDoc.Arch() && (_ddDoc.Arch()->Architecture() == MX_DA_6502 || _ddDoc.Arch()->Architecture() == MX_DA_2A03);
 		}
 
 	}	// namespace
@@ -331,7 +346,7 @@ namespace mx {
 			m_pwLive = Native( LSW_LT_CHECK, MX_CI_LIVE, BS_AUTOCHECKBOX, 0 );
 			m_pwFollow = Native( LSW_LT_CHECK, MX_CI_FOLLOW, BS_AUTOCHECKBOX, 0 );
 			if ( m_pwGoTo ) {
-				::SendMessageW( m_pwGoTo->Wnd(), EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(CSecureWString( _DEC_WS_B7CFCDA1_Go_to_address__symbol__or_expression_such_as_sub_8000_3__Ctrl_G____ ).c_str()) );
+				::SendMessageW( m_pwGoTo->Wnd(), EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(CSecureWString( _DEC_WS_E834299E_Go_to_an_address__a_symbol__or_an_expression_such_as_start_3__Ctrl_G____ ).c_str()) );
 				::SendMessageW( m_pwGoTo->Wnd(), EM_SETLIMITTEXT, 256, 0 );
 				::SetWindowSubclass( m_pwGoTo->Wnd(), GoToProc, MX_EDIT_SUBCLASS, reinterpret_cast<DWORD_PTR>(this) );
 			}
@@ -359,8 +374,8 @@ namespace mx {
 			const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
 			const CDisasmSource * pdsSource = ddDoc.Source();
 			CSecureWString swsCpu;
-			if ( ddDoc.IsCodeSpace() ) {
-				swsCpu = (ddDoc.Space().ui32Architecture == MX_DA_2A03) ? CSecureWString( _DEC_WS_E3BBB0A3_Ricoh_2A03 ) : CSecureWString( _DEC_WS_CE53BFED_MOS_6502 );
+			if ( ddDoc.IsCodeSpace() && ddDoc.Arch() ) {
+				swsCpu = ddDoc.Arch()->Name();
 			}
 			else {
 				swsCpu = std::wstring( 1, wchar_t( 0x2014 ) );
@@ -653,7 +668,7 @@ namespace mx {
 			m_swsSections[MX_S_ENTRIES] = _DEC_WS_1D36EC9B_Entry_Points;
 			m_swsSections[MX_S_FUNCTIONS] = _DEC_WS_C15DAFAF_Functions;
 			m_swsSections[MX_S_LABELS] = _DEC_WS_B27D0727_Labels;
-			m_swsEmpty = _DEC_WS_3966F8A0_No_ROM_or_process_is_open_;
+			m_swsEmpty = _DEC_WS_81C19DBE_No_file_or_process_is_open_;
 			m_pwFilter = Native( LSW_LT_EDIT, MX_CI_FILTER, ES_AUTOHSCROLL | ES_LEFT, WS_EX_CLIENTEDGE );
 			if ( m_pwFilter ) {
 				::SendMessageW( m_pwFilter->Wnd(), EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(CSecureWString( _DEC_WS_E3A9521E_Filter_functions_and_labels ).c_str()) );
@@ -725,9 +740,9 @@ namespace mx {
 							if ( !pdsSource->Space( I, sSpace ) ) { continue; }
 							MX_ITEM iItem;
 							iItem.swsText = sSpace.swsName;
-							iItem.wsRight = Hex( sSpace.ui64First, 4 );
+							iItem.wsRight = Hex( ddDoc, sSpace.ui64First, 4 );
 							iItem.wsRight.push_back( wchar_t( 0x2013 ) );
-							iItem.wsRight += Hex( sSpace.Last(), 4 );
+							iItem.wsRight += Hex( ddDoc, sSpace.Last(), 4 );
 							iItem.ui64Value = I;
 							iItem.ui8Section = S;
 							iItem.bCurrent = I == ddDoc.SpaceIndex();
@@ -738,7 +753,11 @@ namespace mx {
 					case MX_S_ENTRIES : {
 						for ( const auto & eEntry : ddDoc.Analysis().Entries() ) {
 							MX_ITEM iItem;
-							iItem.swsText = ddDoc.EntryName( eEntry.ui8Kind );
+							if ( eEntry.ui8Kind == CDisasmAnalysis::MX_EK_OTHER ) {
+								iItem.swsText = ddDoc.SourceName( eEntry.ui64Address );
+								if ( iItem.swsText.empty() ) { continue; }
+							}
+							else { iItem.swsText = ddDoc.EntryName( eEntry.ui8Kind ); }
 							iItem.wsRight = ddDoc.AddressText( eEntry.ui64Address, true );
 							iItem.ui64Value = eEntry.ui64Address;
 							iItem.ui8Section = S;
@@ -1196,25 +1215,27 @@ namespace mx {
 				if ( ui8Kind == CDisasmDocument::MX_LK_CODE && ddDoc.Decode( _ui64Address, diInstr ) ) {
 					fHeading( _DEC_WS_FD266E81_Instruction );
 					fText( _DEC_WS_70586CCA_Bytes, ltText.wsBytes );
-					fText( _DEC_WS_4C44F2FA_Addressing, ddDoc.ModeName( diInstr.ui32Form ), false );
+					const CSecureWString swsForm = ddDoc.FormName( diInstr );
+					if ( !swsForm.empty() ) { fText( Is6502( ddDoc ) ? CSecureWString( _DEC_WS_4C44F2FA_Addressing ) : CSecureWString( _DEC_WS_775FA86D_Sizes ), swsForm, false ); }
 					if ( ltText.bTarget ) {
 						fRow( _DEC_WS_41C32ACA_Target, { Run( ddDoc.AddressName( ltText.ui64Target ), LabelColor() ), Run( std::wstring( 1, L' ' ), cColors.crText ), Run( ddDoc.AddressText( ltText.ui64Target, true ), cColors.crSubtle ) } );
 					}
-					std::wstring wsCycles = std::to_wstring( diInstr.tTiming.ui16Cycles );
-					std::vector<MX_RUN> vCycles = { Run( wsCycles, cColors.crText ) };
-					if ( diInstr.tTiming.ui16PageCross ) { vCycles.push_back( Run( CSecureWString( _DEC_WS_38A335C6____1_if_a_page_is_crossed ), cColors.crSubtle ) ); }
-					if ( diInstr.tTiming.ui16BranchTaken ) {
-						vCycles.push_back( Run( CSecureWString( _DEC_WS_5DE253D5____1_if_taken ), cColors.crSubtle ) );
-						if ( diInstr.tTiming.ui16BranchTaken > 1 ) { vCycles.push_back( Run( CSecureWString( _DEC_WS_D4BEF5E5____1_more_across_a_page ), cColors.crSubtle ) ); }
+					if ( diInstr.tTiming.ui16Cycles ) {
+						std::wstring wsCycles = std::to_wstring( diInstr.tTiming.ui16Cycles );
+						std::vector<MX_RUN> vCycles = { Run( wsCycles, cColors.crText ) };
+						if ( diInstr.tTiming.ui16PageCross ) { vCycles.push_back( Run( CSecureWString( _DEC_WS_38A335C6____1_if_a_page_is_crossed ), cColors.crSubtle ) ); }
+						if ( diInstr.tTiming.ui16BranchTaken ) {
+							vCycles.push_back( Run( CSecureWString( _DEC_WS_5DE253D5____1_if_taken ), cColors.crSubtle ) );
+							if ( diInstr.tTiming.ui16BranchTaken > 1 ) { vCycles.push_back( Run( CSecureWString( _DEC_WS_D4BEF5E5____1_more_across_a_page ), cColors.crSubtle ) ); }
+						}
+						fRow( _DEC_WS_75148E12_Cycles, vCycles );
 					}
-					fRow( _DEC_WS_75148E12_Cycles, vCycles );
 
-					static const uint64_t ui64Flags[8] = { MX_DSF_NEGATIVE, MX_DSF_OVERFLOW, 0, MX_DSF_BREAK, MX_DSF_DECIMAL, MX_DSF_INTERRUPT, MX_DSF_ZERO, MX_DSF_CARRY };
-					static const wchar_t wcFlags[8] = { L'N', L'V', L'-', L'B', L'D', L'I', L'Z', L'C' };
 					std::vector<MX_RUN> vFlags;
-					for ( size_t I = 0; I < 8; ++I ) {
-						MX_RUN rRun = Run( std::wstring( 1, wcFlags[I] ), cColors.crDisabled );
-						const uint64_t ui64F = ui64Flags[I];
+					const std::vector<CDisasmArch::MX_FLAG> vArchFlags = ddDoc.Arch() ? ddDoc.Arch()->StatusFlags() : std::vector<CDisasmArch::MX_FLAG>();
+					for ( size_t I = 0; I < vArchFlags.size(); ++I ) {
+						MX_RUN rRun = Run( std::wstring( 1, vArchFlags[I].wcLetter ), cColors.crDisabled );
+						const uint64_t ui64F = vArchFlags[I].ui64Status;
 						if ( ui64F && (diInstr.ui64FlagsSet & ui64F) ) {
 							rRun.crColor = RGB( 0xFF, 0xFF, 0xFF );
 							rRun.crBack = cColors.crGood;
@@ -1241,7 +1262,7 @@ namespace mx {
 								wsRegs.push_back( L',' );
 								wsRegs.push_back( L' ' );
 							}
-							wsRegs += CDisasm6502Formatter::RegisterName( _prRegs[I].ui32Id, MX_DCA_UPPER );
+							if ( ddDoc.Arch() ) { wsRegs += ddDoc.Arch()->RegisterName( _prRegs[I].ui32Id, MX_DCA_UPPER ); }
 						}
 						if ( wsRegs.empty() ) { wsRegs.push_back( wchar_t( 0x2014 ) ); }
 						return wsRegs;
@@ -1261,8 +1282,11 @@ namespace mx {
 						case MX_DFL_CALL : { swsFlow = _DEC_WS_C3C036D5_Call__pushes_the_return_address_; break; }
 						case MX_DFL_RETURN : { swsFlow = _DEC_WS_B4DA5AE5_Return_from_subroutine; break; }
 						case MX_DFL_RETURN_INTERRUPT : { swsFlow = _DEC_WS_BE6B8D25_Return_from_interrupt; break; }
-						case MX_DFL_INTERRUPT : { swsFlow = _DEC_WS_03A1E8F2_Software_interrupt__through__FFFE_; break; }
+						case MX_DFL_INTERRUPT : { swsFlow = Is6502( ddDoc ) ? CSecureWString( _DEC_WS_03A1E8F2_Software_interrupt__through__FFFE_ ) : CSecureWString( _DEC_WS_602829DD_Software_interrupt_or_system_call ); break; }
 						case MX_DFL_HALT : { swsFlow = _DEC_WS_103F7DC2_Halts_the_CPU; break; }
+						case MX_DFL_LOOP : { swsFlow = _DEC_WS_BE18A7B0_Loop__decrements_the_count_and_branches_; break; }
+						case MX_DFL_REPEAT : { swsFlow = _DEC_WS_8C24EA7C_Repeats_while_the_count_is_not_0; break; }
+						case MX_DFL_EXCEPTION : { swsFlow = _DEC_WS_85C6FEB9_Always_raises_an_exception; break; }
 						default : {}
 					}
 					if ( !swsFlow.empty() ) { fText( _DEC_WS_F2F2794E_Flow, swsFlow, false ); }
@@ -1270,15 +1294,18 @@ namespace mx {
 					if ( diInstr.ui64Warnings & MX_DW_UNSTABLE ) { m_vChips.emplace_back( _DEC_WS_1ED01247_Unstable, cColors.crBad ); }
 					if ( diInstr.ui64Warnings & MX_DW_PAGE_WRAP ) { m_vChips.emplace_back( _DEC_WS_768BA303_Wraps_within_the_page, cColors.crWarning ); }
 					if ( diInstr.ui64Warnings & MX_DW_SELF_BRANCH ) { m_vChips.emplace_back( _DEC_WS_5760689E_Loops_on_itself, cColors.crWarning ); }
+					if ( diInstr.ui64Warnings & MX_DW_PRIVILEGED ) { m_vChips.emplace_back( _DEC_WS_A4DB7F05_Privileged, cColors.crBad ); }
+					if ( diInstr.ui64Warnings & MX_DW_IO ) { m_vChips.emplace_back( _DEC_WS_2C44877B_Port_I_O, cColors.crWarning ); }
+					if ( diInstr.ui32Effects & MX_DEF_ATOMIC ) { m_vChips.emplace_back( _DEC_WS_3A5A614F_Atomic, RGB( 0x0B, 0x5C, 0x9E ) ); }
 					if ( diInstr.ui32Effects & MX_DEF_MEMORY_WRITE ) { m_vChips.emplace_back( _DEC_WS_C7FE1B0D_Writes_memory, RGB( 0xB2, 0x5E, 0x00 ) ); }
 					else if ( diInstr.ui32Effects & MX_DEF_MEMORY_READ ) { m_vChips.emplace_back( _DEC_WS_0371BD19_Reads_memory, RGB( 0x0B, 0x5C, 0x9E ) ); }
 				}
-				else if ( ui8Kind == CDisasmDocument::MX_LK_DATA || ui8Kind == CDisasmDocument::MX_LK_FILL || ui8Kind == CDisasmDocument::MX_LK_WORD ) {
-					uint8_t ui8Bytes[2] = {};
-					const size_t sGot = ddDoc.Analysis().Read( _ui64Address, ui8Bytes, 2 );
+				else if ( ui8Kind == CDisasmDocument::MX_LK_DATA || ui8Kind == CDisasmDocument::MX_LK_FILL || ui8Kind == CDisasmDocument::MX_LK_POINTER ) {
+					uint8_t ui8Bytes[8] = {};
+					const size_t sGot = ddDoc.Analysis().Read( _ui64Address, ui8Bytes, 8 );
 					if ( sGot ) {
 						fHeading( _DEC_WS_0DC15C5D_Data );
-						std::wstring wsByte = Hex( ui8Bytes[0], 2 );
+						std::wstring wsByte = Hex( ddDoc, ui8Bytes[0], 2 );
 						wsByte.append( 2, L' ' );
 						wsByte += std::to_wstring( ui8Bytes[0] );
 						wsByte.append( 2, L' ' );
@@ -1290,10 +1317,21 @@ namespace mx {
 							if ( I == 4 ) { wsBits.push_back( L' ' ); }
 						}
 						fText( _DEC_WS_C14CEC33_Binary, wsBits );
-						if ( sGot == 2 ) {
-							const uint64_t ui64Word = uint64_t( ui8Bytes[0] ) | (uint64_t( ui8Bytes[1] ) << 8);
-							fRow( _DEC_WS_63C3DA2F_Word, { Run( Hex( ui64Word, 4 ), cColors.crText ), Run( std::wstring( 2, L' ' ), cColors.crText ), Run( ddDoc.AddressName( ui64Word ), LabelColor() ) } );
-						}
+						const uint32_t ui32Ptr = ddDoc.Arch() ? ddDoc.Arch()->PointerBytes() : 2;
+						auto fValue = [&]( const CSecureWString &_swsLabel, uint32_t _ui32Bytes ) {
+							if ( sGot < _ui32Bytes ) { return; }
+							uint64_t ui64V = 0;
+							for ( uint32_t I = _ui32Bytes; I--; ) { ui64V = (ui64V << 8) | ui8Bytes[I]; }
+							std::vector<MX_RUN> vRuns = { Run( Hex( ddDoc, ui64V, _ui32Bytes * 2 ), cColors.crText ) };
+							if ( _ui32Bytes == ui32Ptr ) {
+								vRuns.push_back( Run( std::wstring( 2, L' ' ), cColors.crText ) );
+								vRuns.push_back( Run( ddDoc.AddressName( ui64V ), LabelColor() ) );
+							}
+							fRow( _swsLabel, vRuns );
+						};
+						fValue( _DEC_WS_63C3DA2F_Word, 2 );
+						if ( ui32Ptr >= 4 ) { fValue( _DEC_WS_89E4A399_Dword, 4 ); }
+						if ( ui32Ptr >= 8 ) { fValue( _DEC_WS_21E4BB6B_Qword, 8 ); }
 					}
 				}
 			}
@@ -1527,8 +1565,10 @@ namespace mx {
 		const MX_COLORS & cColors = Colors();
 		const int iW = int( _rClient.Width() );
 		bool bAny = false;
-		for ( size_t I = 0; I < CDisasmDocument::MX_CR_TOTAL; ++I ) { bAny = bAny || m_cCpu.bValid[I]; }
-		if ( !m_bAvailable || !bAny ) {
+		const CDisasmArch * pdaArch = m_pdvhHost ? m_pdvhHost->DisasmDocument().Arch() : nullptr;
+		const uint32_t ui32Regs = pdaArch ? uint32_t( std::min<size_t>( { size_t( m_cCpu.ui32Count ), pdaArch->Registers().size(), size_t( CDisasmDocument::MX_DL_CPU_REGISTERS ) } ) ) : 0;
+		for ( uint32_t I = 0; I < ui32Regs; ++I ) { bAny = bAny || m_cCpu.bValid[I]; }
+		if ( !m_bAvailable || !bAny || !pdaArch ) {
 			LSW_RECT rText = _rClient;
 			rText.left = Scale( 12 );
 			rText.right = iW - Scale( 12 );
@@ -1539,13 +1579,14 @@ namespace mx {
 			::DrawTextW( _hDc, m_swsEmpty.c_str(), -1, &rText, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX );
 			return;
 		}
-		static const uint32_t ui32Order[] = { CDisasmDocument::MX_CR_A, CDisasmDocument::MX_CR_X, CDisasmDocument::MX_CR_Y, CDisasmDocument::MX_CR_SP, CDisasmDocument::MX_CR_PC, CDisasmDocument::MX_CR_P };
+		const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+		const std::vector<CDisasmArch::MX_REGISTER> & vRegs = pdaArch->Registers();
 		const int iCols = iW >= Scale( 300 ) ? 3 : 2;
 		const int iGap = Scale( 8 );
 		const int iCardW = (iW - Scale( 24 ) - iGap * (iCols - 1)) / iCols;
 		const int iCardH = FontHeight( MX_F_SMALL ) + FontHeight( MX_F_HEADING ) + Scale( 16 );
 		int iIdx = 0;
-		for ( uint32_t ui32Reg : ui32Order ) {
+		for ( uint32_t ui32Reg = 0; ui32Reg < ui32Regs; ++ui32Reg ) {
 			const int iX = Scale( 12 ) + (iIdx % iCols) * (iCardW + iGap);
 			const int iY = Scale( 12 ) + (iIdx / iCols) * (iCardH + iGap);
 			++iIdx;
@@ -1560,16 +1601,16 @@ namespace mx {
 			rName.left += Scale( 10 );
 			rName.top += Scale( 6 );
 			rName.bottom = rName.top + FontHeight( MX_F_SMALL );
-			Text( _hDc, CDisasmDocument::CpuRegisterName( ui32Reg ).c_str(), rName, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
+			Text( _hDc, vRegs[ui32Reg].swsName.c_str(), rName, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 			LSW_RECT rValue = rCard;
 			rValue.left += Scale( 10 );
 			rValue.top = rName.bottom + Scale( 2 );
 			rValue.bottom = rCard.bottom - Scale( 6 );
 			std::wstring wsValue;
-			if ( m_cCpu.bValid[ui32Reg] ) { wsValue = Hex( m_cCpu.ui64Values[ui32Reg], ui32Reg == CDisasmDocument::MX_CR_PC ? 4 : 2 ); }
+			if ( m_cCpu.bValid[ui32Reg] ) { wsValue = Hex( ddDoc, m_cCpu.ui64Values[ui32Reg], std::max<uint32_t>( vRegs[ui32Reg].ui16Bits / 4, 2 ) ); }
 			else { wsValue.push_back( wchar_t( 0x2014 ) ); }
 			Text( _hDc, wsValue.c_str(), rValue, MX_F_HEADING, bChanged ? cColors.crBad : cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
-			if ( m_cCpu.bValid[ui32Reg] && ui32Reg != CDisasmDocument::MX_CR_PC ) {
+			if ( m_cCpu.bValid[ui32Reg] && vRegs[ui32Reg].ui8Role != CDisasmArch::MX_RR_PROGRAM_COUNTER && vRegs[ui32Reg].ui16Bits <= 16 ) {
 				LSW_RECT rDec = rValue;
 				rDec.right -= Scale( 8 );
 				Text( _hDc, std::to_wstring( m_cCpu.ui64Values[ui32Reg] ).c_str(), rDec, MX_F_SMALL, cColors.crSubtle, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
@@ -1582,18 +1623,21 @@ namespace mx {
 		rHead.bottom = iY + FontHeight( MX_F_BOLD ) + Scale( 4 );
 		Text( _hDc, m_swsFlags.c_str(), rHead, MX_F_BOLD, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 		iY = rHead.bottom + Scale( 6 );
-		static const wchar_t wcFlags[8] = { L'N', L'V', L'-', L'B', L'D', L'I', L'Z', L'C' };
-		const uint64_t ui64P = m_cCpu.ui64Values[CDisasmDocument::MX_CR_P];
-		const int iChip = std::min( (iW - Scale( 24 ) - Scale( 4 ) * 7) / 8, Scale( 30 ) );
-		for ( int I = 0; I < 8; ++I ) {
-			const bool bSet = m_cCpu.bValid[CDisasmDocument::MX_CR_P] && ((ui64P >> (7 - I)) & 1);
+		const std::vector<CDisasmArch::MX_FLAG> & vFlags = pdaArch->StatusFlags();
+		const uint32_t ui32Status = pdaArch->RegisterWithRole( CDisasmArch::MX_RR_STATUS );
+		const bool bStatus = ui32Status < ui32Regs && m_cCpu.bValid[ui32Status];
+		const uint64_t ui64P = bStatus ? m_cCpu.ui64Values[ui32Status] : 0;
+		const int iFlags = std::max( int( vFlags.size() ), 1 );
+		const int iChip = std::max( std::min( (iW - Scale( 24 ) - Scale( 4 ) * (iFlags - 1)) / iFlags, Scale( 30 ) ), Scale( 12 ) );
+		for ( int I = 0; I < int( vFlags.size() ); ++I ) {
+			const bool bSet = bStatus && ((ui64P >> vFlags[size_t( I )].ui8Bit) & 1);
 			LSW_RECT rChip;
 			rChip.left = Scale( 12 ) + I * (iChip + Scale( 4 ));
 			rChip.right = rChip.left + iChip;
 			rChip.top = iY;
 			rChip.bottom = iY + iChip;
 			FillRoundRect( _hDc, rChip, Scale( 4 ), bSet ? cColors.crAccent : cColors.crCard, bSet ? cColors.crAccent : cColors.crBorder, true );
-			const wchar_t wcF[2] = { wcFlags[I], 0 };
+			const wchar_t wcF[2] = { vFlags[size_t( I )].wcLetter, 0 };
 			Text( _hDc, wcF, rChip, MX_F_BOLD, bSet ? RGB( 0xFF, 0xFF, 0xFF ) : cColors.crDisabled, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 		}
 
@@ -1628,7 +1672,7 @@ namespace mx {
 		rAddr.right = iW - Scale( 12 );
 		std::wstring wsAddr;
 		if ( iInstr.ui32Flags & CDisasmSource::MX_IF_RESET ) { wsAddr.push_back( wchar_t( 0x2014 ) ); }
-		else { wsAddr = Hex( iInstr.ui64Address, 4 ); }
+		else { wsAddr = Hex( ddDoc, iInstr.ui64Address, ddDoc.AddressDigits() ); }
 		Text( _hDc, wsAddr.c_str(), rAddr, MX_F_HEADING, cColors.crAccent, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 		if ( iInstr.ui64Cycles ) {
 			std::wstring wsCycle = m_swsCycle.c_str();

@@ -2,9 +2,8 @@
 
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
-#include "MXDisasm6502.h"
-#include "MXDisasm6502Formatter.h"
 #include "MXDisasmAnalysis.h"
+#include "MXDisasmArch.h"
 #include "MXDisasmInterfaces.h"
 #include "MXDisasmSource.h"
 
@@ -39,7 +38,7 @@ namespace mx {
 			MX_LK_LABEL,																			/**< A label. */
 			MX_LK_CODE,																				/**< An instruction. */
 			MX_LK_DATA,																				/**< Bytes. */
-			MX_LK_WORD,																				/**< A 16-bit word (a vector). */
+			MX_LK_POINTER,																			/**< A code pointer (a vector or an import slot). */
 			MX_LK_FILL,																				/**< A run of one repeated byte. */
 		};
 
@@ -57,15 +56,9 @@ namespace mx {
 			MX_R_ANALYSIS,																			/**< The space was analyzed again (the lines may have changed). */
 		};
 
-		/** Registers of the 6502 read for the Registers pane. */
-		enum MX_CPU_REGISTERS : uint32_t {
-			MX_CR_A,																					/**< The accumulator. */
-			MX_CR_X,																					/**< Index register X. */
-			MX_CR_Y,																					/**< Index register Y. */
-			MX_CR_SP,																				/**< The stack pointer. */
-			MX_CR_P,																					/**< The status register. */
-			MX_CR_PC,																				/**< The program counter. */
-			MX_CR_TOTAL																				/**< The number of registers. */
+		/** Limits. */
+		enum MX_DOCUMENT_LIMITS : uint32_t {
+			MX_DL_CPU_REGISTERS												= 48,					/**< The most registers MX_CPU holds. */
 		};
 
 
@@ -114,10 +107,12 @@ namespace mx {
 			}
 		};
 
-		/** The registers of the CPU (for the Registers pane). */
+		/** The registers of the CPU (for the Registers pane), in the order of CDisasmArch::Registers(). */
 		struct MX_CPU {
-			uint64_t														ui64Values[MX_CR_TOTAL] = {};							/**< The values. */
-			bool															bValid[MX_CR_TOTAL] = {};								/**< True for the registers that were read. */
+			uint64_t														ui64Values[MX_DL_CPU_REGISTERS] = {};					/**< The values. */
+			bool															bValid[MX_DL_CPU_REGISTERS] = {};						/**< True for the registers that were read. */
+			uint32_t														ui32Count = 0;											/**< The number of registers. */
+			uint32_t														ui32Pc = UINT32_MAX;									/**< The index of the program counter, or UINT32_MAX. */
 			CDisasmSource::MX_INSTRUCTION									iInstruction;											/**< The instruction being executed (valid if bInstruction). */
 			bool															bInstruction = false;									/**< True if the source told where the instruction being executed starts. */
 
@@ -138,8 +133,8 @@ namespace mx {
 					_bExact = true;
 					return true;
 				}
-				if ( !bValid[MX_CR_PC] ) { return false; }
-				_ui64Address = ui64Values[MX_CR_PC];
+				if ( ui32Pc >= ui32Count || ui32Pc >= MX_DL_CPU_REGISTERS || !bValid[ui32Pc] ) { return false; }
+				_ui64Address = ui64Values[ui32Pc];
 				return true;
 			}
 		};
@@ -222,6 +217,13 @@ namespace mx {
 		void																SetOptions( uint32_t _ui32Options );
 
 		/**
+		 * Gets the instruction set of the space being viewed (or, for a space that holds no code, of the source's code).
+		 *
+		 * \return Returns the architecture, or nullptr.
+		 **/
+		const CDisasmArch *													Arch() const { return m_upArch.get(); }
+
+		/**
 		 * Gets the analysis of the space being viewed.
 		 *
 		 * \return Returns the analysis.
@@ -293,12 +295,12 @@ namespace mx {
 		bool																Format( const MX_DIS_INSTRUCTION &_diInstruction, MX_DIS_TEXT &_dtText ) const;
 
 		/**
-		 * Gets the name of an addressing mode.
+		 * Describes the form of an instruction (its addressing mode, or its operand and address sizes).
 		 *
-		 * \param _ui32Form The addressing mode (CDisasm6502::MX_ADDRESSING_MODES).
-		 * \return Returns the name.
+		 * \param _diInstruction The instruction.
+		 * \return Returns the description.
 		 **/
-		CSecureWString														ModeName( uint32_t _ui32Form ) const;
+		CSecureWString														FormName( const MX_DIS_INSTRUCTION &_diInstruction ) const;
 
 		/**
 		 * Gets the key of user data at an address of the space being viewed.
@@ -370,6 +372,14 @@ namespace mx {
 		bool																EnsureCode( uint64_t _ui64Address, bool _bExecuted = true );
 
 		/**
+		 * Finds where the program starts: the entry point the source gives, the reset vector, or the first entry point or function.
+		 *
+		 * \param _ui64Address Receives the address.
+		 * \return Returns true if an address was found.
+		 **/
+		bool																EntryPoint( uint64_t &_ui64Address ) const;
+
+		/**
 		 * Gets the user's labels of the space being viewed (and its banks).
 		 *
 		 * \param _vLabels Receives the addresses and names.
@@ -393,6 +403,14 @@ namespace mx {
 		CSecureWString														EntryName( uint8_t _ui8Kind ) const;
 
 		/**
+		 * Gets the name the source gives an address (an export, an import, or the entry point).
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the name, or an empty string.
+		 **/
+		CSecureWString														SourceName( uint64_t _ui64Address ) const;
+
+		/**
 		 * Gets the name of a kind of cross reference.
 		 *
 		 * \param _ui8Kind The CDisasmAnalysis::MX_XREF_KINDS value.
@@ -412,10 +430,10 @@ namespace mx {
 		 * Gets an address as hexadecimal text, padded to the width of the space.
 		 *
 		 * \param _ui64Address The address.
-		 * \param _bDollar If true, a $ is added in front.
+		 * \param _bMarked If true, the number is marked the way the instruction set marks hexadecimal numbers ($1234, 1234h).
 		 * \return Returns the text.
 		 **/
-		std::wstring														AddressText( uint64_t _ui64Address, bool _bDollar ) const;
+		std::wstring														AddressText( uint64_t _ui64Address, bool _bMarked ) const;
 
 		/**
 		 * Gets the number of hexadecimal digits of addresses of the space being viewed.
@@ -437,8 +455,8 @@ namespace mx {
 		bool																ParseAddress( const std::wstring &_wsText, uint64_t &_ui64Address, const MX_CPU * _pcCpu = nullptr ) const;
 
 		/**
-		 * Gets the value of a name used in an expression: a register of the CPU (A, X, Y, SP or S, P, or PC, in any case, when _pcCpu
-		 *	is given and holds it) or a symbol of the space being viewed.
+		 * Gets the value of a name used in an expression: a register of the CPU (any register of CDisasmArch::Registers(), in any case,
+		 *	when _pcCpu is given and holds it) or a symbol of the space being viewed.
 		 *
 		 * \param _sName The name (UTF-8).
 		 * \param _pcCpu The registers, or nullptr.
@@ -464,14 +482,6 @@ namespace mx {
 		 * \return Returns true if any register was read.
 		 **/
 		bool																ReadCpu( MX_CPU &_cCpu ) const;
-
-		/**
-		 * Gets the name of a register of the CPU.
-		 *
-		 * \param _ui32Register The MX_CPU_REGISTERS value.
-		 * \return Returns the name.
-		 **/
-		static std::wstring													CpuRegisterName( uint32_t _ui32Register );
 
 		/**
 		 * Gets the name of an address (implements CDisasmSymbols).
@@ -531,10 +541,8 @@ namespace mx {
 		bool																m_bCode = false;
 		/** True if hardware registers are named. */
 		bool																m_bHardware = false;
-		/** The decoder. */
-		CDisasm6502															m_d6Decoder;
-		/** The formatter. */
-		CDisasm6502Formatter												m_d6fFormatter;
+		/** The instruction set. */
+		std::unique_ptr<CDisasmArch>										m_upArch;
 		/** The formatting options. */
 		MX_DIS_FORMAT_OPTIONS												m_dfoOptions;
 		/** The analysis. */
@@ -557,20 +565,22 @@ namespace mx {
 		std::set<MX_KEY>													m_sKnownCode;
 		/** Addresses that are probably code from watching the CPU, with the banks they were in (cleared when the space changes). */
 		std::set<MX_KEY>													m_sHintCode;
-		/** The prefixes of automatic names (sub_, loc_, byte_, word_). */
-		CSecureWString														m_swsPrefixes[4];
+		/** The prefixes of automatic names (sub_, loc_, byte_, word_, dword_, qword_). */
+		CSecureWString														m_swsPrefixes[6];
 		/** The names of the entry points (Reset, NMI, IRQ, Entry). */
 		CSecureWString														m_swsEntries[4];
 		/** The names of the kinds of cross references. */
 		std::vector<CSecureWString>											m_vXrefKinds;
-		/** The names of the addressing modes. */
-		std::vector<CSecureWString>											m_vModes;
 		/** The names of the NES hardware registers ($2000-$2007 then $4000-$4017; empty where unused). */
 		std::vector<CSecureWString>											m_vHardware;
-		/** The directives (.byte, .word, .res). */
-		CSecureWString														m_swsDirectives[3];
-		/** Text used in comments (vector, undocumented, unreadable). */
-		CSecureWString														m_swsCommentText[4];
+		/** Text used in comments (vector, undocumented, unreadable, more, import). */
+		CSecureWString														m_swsCommentText[5];
+		/** The names the source knows in the space being viewed, by address. */
+		std::map<uint64_t, CSecureWString>									m_mSourceNames;
+		/** The addresses of the names the source knows in the space being viewed. */
+		std::map<CSecureWString, uint64_t>									m_mSourceAddresses;
+		/** The symbols the source knows in the space being viewed. */
+		std::vector<CDisasmSource::MX_SYMBOL>								m_vSourceSymbols;
 
 
 		// == Functions.
@@ -637,6 +647,25 @@ namespace mx {
 		 * \return Returns true if the byte could be read.
 		 **/
 		bool																ReadByte( uint64_t _ui64Address, uint8_t &_ui8Value ) const;
+
+		/**
+		 * Reads the names the source knows in the space being viewed.
+		 **/
+		void																LoadSourceSymbols();
+
+		/**
+		 * Applies the case options to the formatting options.
+		 **/
+		void																ApplyCaseOptions();
+
+		/**
+		 * Appends a byte written the way the instruction set writes numbers.
+		 *
+		 * \param _wsDst The text to which to append.
+		 * \param _ui64Value The value.
+		 * \param _ui32Digits The minimum number of digits.
+		 **/
+		void																AppendNumber( std::wstring &_wsDst, uint64_t _ui64Value, uint32_t _ui32Digits ) const;
 
 		/**
 		 * Splits a string at | characters.

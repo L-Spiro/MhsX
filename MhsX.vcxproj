@@ -275,6 +275,11 @@
     <ClCompile Include="Src\Disassembler\MXDisasmExpression.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmArch.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmPeSource.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmX86.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmX86Formatter.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmX86Tables.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmListingView.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmPanels.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisassemblerWindow.cpp" />
@@ -544,6 +549,10 @@
     <ClInclude Include="Src\Disassembler\MXDisasmNesSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmProcessSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmArch.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmPeSource.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmX86.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmX86Formatter.h" />
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmListingView.h" />
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmPanels.h" />
     <ClInclude Include="Src\DisassemblerWindow\MXDisassemblerWindow.h" />

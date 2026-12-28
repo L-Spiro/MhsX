@@ -86,6 +86,10 @@ namespace mx {
 					if ( pProc.ui32Region == I && ui32Arch != MX_DA_UNKNOWN ) {
 						sSpace.ui32Architecture = ui32Arch;
 						sSpace.ui32Flags |= MX_SF_CODE | MX_SF_CPU_BUS;
+						if ( (ui32Arch == MX_DA_2A03 || ui32Arch == MX_DA_6502) && sSpace.ui64First == 0 && sSpace.ui64Size >= 0x10000 ) {
+							sSpace.ui64TrustFirst = 0x8000;
+							sSpace.ui64TrustEnd = 0x10000;
+						}
 						break;
 					}
 				}

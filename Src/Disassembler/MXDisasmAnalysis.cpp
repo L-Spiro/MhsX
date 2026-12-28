@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <deque>
-#include <unordered_map>
 
 
 namespace mx {
@@ -16,14 +15,10 @@ namespace mx {
 	 * \return Returns false if the snapshot is too large or memory ran out (the analysis is then empty).
 	 **/
 	bool CDisasmAnalysis::Analyze( const CDisassemblerBase &_dbDecoder, MX_INPUT &&_iInput ) {
-		m_vFlags.clear();
-		m_vXrefs.clear();
-		m_vXrefsFrom.clear();
-		m_vFunctions.clear();
-		m_vChunks.clear();
-		m_sStats = MX_STATS();
+		Clear();
 		try {
 			m_iInput = std::move( _iInput );
+			if ( !m_iInput.ui8PointerBytes || m_iInput.ui8PointerBytes > 8 ) { m_iInput.ui8PointerBytes = 2; }
 			if ( m_iInput.vBytes.size() > MX_AV_MAX_SIZE ) {
 				m_iInput = MX_INPUT();
 				return false;
@@ -33,6 +28,12 @@ namespace mx {
 				m_iInput = MX_INPUT();
 				return false;
 			}
+			for ( const auto & eEntry : m_iInput.vEntries ) {
+				if ( eEntry.ui8Kind != MX_EK_OTHER ) { m_vNamedEntries.push_back( eEntry ); }
+				if ( eEntry.ui64Vector != UINT64_MAX ) { m_vVectors.push_back( eEntry ); }
+			}
+			std::stable_sort( m_vNamedEntries.begin(), m_vNamedEntries.end(), []( const MX_ENTRY &_eL, const MX_ENTRY &_eR ) { return _eL.ui64Address < _eR.ui64Address; } );
+			std::stable_sort( m_vVectors.begin(), m_vVectors.end(), []( const MX_ENTRY &_eL, const MX_ENTRY &_eR ) { return _eL.ui64Vector < _eR.ui64Vector; } );
 			m_vFlags.assign( m_iInput.vBytes.size(), 0 );
 			for ( size_t I = 0; I < m_vFlags.size(); ++I ) {
 				if ( m_iInput.vReadable[I] ) {
@@ -56,15 +57,40 @@ namespace mx {
 			return true;
 		}
 		catch ( ... ) {
-			m_iInput = MX_INPUT();
-			m_vFlags.clear();
-			m_vXrefs.clear();
-			m_vXrefsFrom.clear();
-			m_vFunctions.clear();
-			m_vChunks.clear();
-			m_sStats = MX_STATS();
+			Clear();
 			return false;
 		}
+	}
+
+	/**
+	 * Forgets the snapshot and everything found in it.
+	 **/
+	void CDisasmAnalysis::Clear() {
+		m_iInput = MX_INPUT();
+		m_vFlags.clear();
+		m_vXrefs.clear();
+		m_vXrefsFrom.clear();
+		m_vFunctions.clear();
+		m_vChunks.clear();
+		m_vNamedEntries.clear();
+		m_vVectors.clear();
+		m_sStats = MX_STATS();
+	}
+
+	/**
+	 * Reads a code pointer (little-endian, PointerBytes() long) from the snapshot.
+	 *
+	 * \param _ui64Address The address of the pointer.
+	 * \param _ui64Value Receives the pointer.
+	 * \return Returns true if every byte of the pointer could be read.
+	 **/
+	bool CDisasmAnalysis::ReadPointer( uint64_t _ui64Address, uint64_t &_ui64Value ) const {
+		uint8_t ui8Bytes[8] = {};
+		_ui64Value = 0;
+		const size_t sBytes = std::min<size_t>( m_iInput.ui8PointerBytes, 8 );
+		if ( Read( _ui64Address, ui8Bytes, sBytes ) != sBytes ) { return false; }
+		for ( size_t I = sBytes; I--; ) { _ui64Value = (_ui64Value << 8) | ui8Bytes[I]; }
+		return true;
 	}
 
 	/**
@@ -80,10 +106,12 @@ namespace mx {
 		for ( size_t I = 0; I < _vBytes.size(); ++I ) {
 			if ( (_vReadable[I] != 0) != (m_iInput.vReadable[I] != 0) ) { return false; }
 			if ( _vBytes[I] == m_iInput.vBytes[I] ) { continue; }
-			if ( m_vFlags[I] & (MX_F_CODE_START | MX_F_CODE | MX_F_WORD) ) { return false; }
+			if ( m_vFlags[I] & (MX_F_CODE_START | MX_F_CODE | MX_F_POINTER) ) { return false; }
 			const uint64_t ui64Addr = Base() + I;
 			if ( ui64Addr >= m_iInput.ui64TrustFirst && ui64Addr < m_iInput.ui64TrustEnd ) { return false; }
-			if ( I && (m_vFlags[I-1] & MX_F_WORD) ) { return false; }
+			for ( size_t J = 1; J < m_iInput.ui8PointerBytes && J <= I; ++J ) {
+				if ( m_vFlags[I-J] & MX_F_POINTER ) { return false; }
+			}
 		}
 		try {
 			m_iInput.vBytes = _vBytes;
@@ -188,10 +216,8 @@ namespace mx {
 	 * \return Returns an MX_ENTRY_KINDS value (MX_EK_NONE if the address is not an entry point).
 	 **/
 	uint8_t CDisasmAnalysis::EntryAt( uint64_t _ui64Address ) const {
-		for ( const auto & eEntry : m_iInput.vEntries ) {
-			if ( eEntry.ui64Address == _ui64Address && eEntry.ui8Kind != MX_EK_OTHER ) { return eEntry.ui8Kind; }
-		}
-		return MX_EK_NONE;
+		auto aIt = std::lower_bound( m_vNamedEntries.begin(), m_vNamedEntries.end(), _ui64Address, []( const MX_ENTRY &_eL, uint64_t _ui64A ) { return _eL.ui64Address < _ui64A; } );
+		return (aIt != m_vNamedEntries.end() && aIt->ui64Address == _ui64Address) ? aIt->ui8Kind : uint8_t( MX_EK_NONE );
 	}
 
 	/**
@@ -201,10 +227,21 @@ namespace mx {
 	 * \return Returns an MX_ENTRY_KINDS value (MX_EK_NONE if the address is not a vector).
 	 **/
 	uint8_t CDisasmAnalysis::VectorAt( uint64_t _ui64Address ) const {
-		for ( const auto & eEntry : m_iInput.vEntries ) {
-			if ( eEntry.ui64Vector == _ui64Address ) { return eEntry.ui8Kind; }
-		}
-		return MX_EK_NONE;
+		auto aIt = std::lower_bound( m_vVectors.begin(), m_vVectors.end(), _ui64Address, []( const MX_ENTRY &_eL, uint64_t _ui64A ) { return _eL.ui64Vector < _ui64A; } );
+		return (aIt != m_vVectors.end() && aIt->ui64Vector == _ui64Address) ? aIt->ui8Kind : uint8_t( MX_EK_NONE );
+	}
+
+	/**
+	 * Gets the size of the largest access to an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the size, in bytes (0 if no instruction accesses the address with a known size).
+	 **/
+	uint8_t CDisasmAnalysis::AccessSize( uint64_t _ui64Address ) const {
+		const auto pRange = XrefsTo( _ui64Address );
+		uint8_t ui8Max = 0;
+		for ( size_t I = pRange.first; I < pRange.second; ++I ) { ui8Max = std::max( ui8Max, m_vXrefs[I].ui8Size ); }
+		return ui8Max;
 	}
 
 	/**
@@ -245,10 +282,17 @@ namespace mx {
 		for ( const auto & oOver : m_iInput.mOverrides ) {
 			if ( oOver.second == MX_O_DATA ) { AddFlag( oOver.first, MX_F_DATA ); }
 		}
+		auto fMarkPointer = [&]( uint64_t _ui64Address ) {
+			for ( uint32_t I = 0; I < m_iInput.ui8PointerBytes; ++I ) {
+				if ( !Readable( _ui64Address + I ) || (Flags( _ui64Address + I ) & (MX_F_CODE_START | MX_F_CODE)) ) { return false; }
+			}
+			AddFlag( _ui64Address, MX_F_DATA | MX_F_POINTER );
+			for ( uint32_t I = 1; I < m_iInput.ui8PointerBytes; ++I ) { AddFlag( _ui64Address + I, MX_F_DATA ); }
+			return true;
+		};
+		for ( uint64_t ui64Ptr : m_iInput.vPointers ) { fMarkPointer( ui64Ptr ); }
 		for ( const auto & eEntry : m_iInput.vEntries ) {
-			if ( eEntry.ui64Vector != UINT64_MAX && Readable( eEntry.ui64Vector ) && Readable( eEntry.ui64Vector + 1 ) ) {
-				AddFlag( eEntry.ui64Vector, MX_F_DATA | MX_F_WORD );
-				AddFlag( eEntry.ui64Vector + 1, MX_F_DATA );
+			if ( eEntry.ui64Vector != UINT64_MAX && fMarkPointer( eEntry.ui64Vector ) ) {
 				MX_XREF xRef;
 				xRef.ui64From = eEntry.ui64Vector;
 				xRef.ui64To = eEntry.ui64Address;
@@ -289,11 +333,12 @@ namespace mx {
 			if ( (_diI.ui64Warnings & MX_DW_UNSTABLE) && !(ui32Accept & MX_DAC_UNSTABLE) ) { return false; }
 			return true;
 		};
-		auto fXref = [&]( uint64_t _ui64From, uint64_t _ui64To, uint8_t _ui8Kind, bool _bIndexed ) {
+		auto fXref = [&]( uint64_t _ui64From, uint64_t _ui64To, uint8_t _ui8Kind, bool _bIndexed, uint32_t _ui32Size = 0 ) {
 			MX_XREF xRef;
 			xRef.ui64From = _ui64From;
 			xRef.ui64To = _ui64To;
 			xRef.ui8Kind = _ui8Kind;
+			xRef.ui8Size = uint8_t( std::min<uint32_t>( _ui32Size, 0xFF ) );
 			xRef.bIndexed = _bIndexed;
 			m_vXrefs.push_back( xRef );
 			AddFlag( _ui64To, MX_F_LABEL );
@@ -341,16 +386,27 @@ namespace mx {
 
 				for ( uint8_t I = 0; I < diInstr.ui8OperandCount && I < MX_DL_MAX_OPERANDS; ++I ) {
 					const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
+					if ( doOp.ui8Kind == MX_DOK_IMMEDIATE && doOp.ui8ValueBytes >= 4 && Readable( doOp.ui64Value ) && diInstr.ui8Flow == MX_DFL_NONE ) {
+						fXref( ui64Addr, doOp.ui64Value, MX_XK_OFFSET, false );
+						continue;
+					}
 					if ( doOp.ui8Kind != MX_DOK_MEMORY ) { continue; }
 					const MX_DIS_MEMORY & dmMem = doOp.mMemory;
 					const bool bIndexed = (dmMem.ui32Flags & MX_DMF_INDEX) != 0;
-					const uint64_t ui64Target = (dmMem.ui32Flags & MX_DMF_ADDRESS_KNOWN) ? dmMem.ui64Address : uint64_t( dmMem.i64Displacement );
+					const bool bKnown = (dmMem.ui32Flags & MX_DMF_ADDRESS_KNOWN) != 0;
+					const uint64_t ui64Target = bKnown ? dmMem.ui64Address : uint64_t( dmMem.i64Displacement );
 					if ( !(dmMem.ui32Flags & (MX_DMF_ADDRESS_KNOWN | MX_DMF_DISPLACEMENT)) ) { continue; }
+					if ( !bKnown && (dmMem.ui32Flags & MX_DMF_BASE) ) { continue; }
+					if ( !bKnown && (dmMem.ui32Flags & MX_DMF_SEGMENT_OVERRIDE) && !(dmMem.ui32Flags & MX_DMF_DEFAULT_SEGMENT) ) { continue; }
+					if ( doOp.ui32Flags & MX_DOF_ADDRESS_ONLY ) {
+						if ( bKnown ) { fXref( ui64Addr, ui64Target, MX_XK_OFFSET, bIndexed ); }
+						continue;
+					}
 					uint8_t ui8Kind = MX_XK_READ;
-					if ( (dmMem.ui32Flags & MX_DMF_INDIRECT) || diInstr.ui8Flow == MX_DFL_JUMP ) { ui8Kind = MX_XK_POINTER; }
+					if ( (dmMem.ui32Flags & MX_DMF_INDIRECT) || diInstr.ui8Flow == MX_DFL_JUMP || (diInstr.ui8Flow == MX_DFL_CALL && I == 0) ) { ui8Kind = MX_XK_POINTER; }
 					else if ( doOp.ui8Access == MX_DAS_WRITE ) { ui8Kind = MX_XK_WRITE; }
 					else if ( doOp.ui8Access == MX_DAS_READ_WRITE ) { ui8Kind = MX_XK_READ_WRITE; }
-					fXref( ui64Addr, ui64Target, ui8Kind, bIndexed );
+					fXref( ui64Addr, ui64Target, ui8Kind, bIndexed, (ui8Kind == MX_XK_POINTER) ? 0 : doOp.ui32SizeBits / 8 );
 				}
 
 				const uint64_t ui64Next = diInstr.ui64NextAddress;
@@ -360,6 +416,7 @@ namespace mx {
 						bContinue = true;
 						break;
 					}
+					case MX_DFL_LOOP : {}
 					case MX_DFL_JUMP_COND : {
 						bTrusted = false;
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
@@ -379,12 +436,23 @@ namespace mx {
 						else if ( diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY &&
 							(diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_ADDRESS_KNOWN) ) {
 							const uint64_t ui64Ptr = diInstr.oOperands[0].mMemory.ui64Address;
-							const uint64_t ui64Hi = (diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_WRAPS_PAGE) ? (ui64Ptr & ~uint64_t( 0xFF )) : ui64Ptr + 1;
-							if ( ui64Ptr >= m_iInput.ui64TrustFirst && ui64Ptr < m_iInput.ui64TrustEnd && ui64Hi >= m_iInput.ui64TrustFirst && ui64Hi < m_iInput.ui64TrustEnd &&
-								Readable( ui64Ptr ) && Readable( ui64Hi ) ) {
-								const uint64_t ui64Target = uint64_t( m_iInput.vBytes[size_t( ui64Ptr - Base() )] ) | (uint64_t( m_iInput.vBytes[size_t( ui64Hi - Base() )] ) << 8);
-								fXref( ui64Addr, ui64Target, MX_XK_INDIRECT, false );
-								dQueue.push_back( ui64Target );
+							const bool bWraps = (diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_WRAPS_PAGE) && m_iInput.ui8PointerBytes == 2;
+							const uint64_t ui64Last = bWraps ? (ui64Ptr & ~uint64_t( 0xFF )) : ui64Ptr + (m_iInput.ui8PointerBytes - 1);
+							if ( ui64Ptr >= m_iInput.ui64TrustFirst && ui64Ptr < m_iInput.ui64TrustEnd && ui64Last >= m_iInput.ui64TrustFirst && ui64Last < m_iInput.ui64TrustEnd &&
+								!(Flags( ui64Ptr ) & MX_F_POINTER) ) {
+								uint64_t ui64Target = 0;
+								bool bRead = false;
+								if ( bWraps ) {
+									if ( Readable( ui64Ptr ) && Readable( ui64Last ) ) {
+										ui64Target = uint64_t( m_iInput.vBytes[size_t( ui64Ptr - Base() )] ) | (uint64_t( m_iInput.vBytes[size_t( ui64Last - Base() )] ) << 8);
+										bRead = true;
+									}
+								}
+								else { bRead = ReadPointer( ui64Ptr, ui64Target ); }
+								if ( bRead ) {
+									fXref( ui64Addr, ui64Target, MX_XK_INDIRECT, false );
+									dQueue.push_back( ui64Target );
+								}
 							}
 						}
 						break;
@@ -399,7 +467,14 @@ namespace mx {
 						bContinue = true;
 						break;
 					}
-					default : { break; }
+					case MX_DFL_REPEAT : {
+						bContinue = true;
+						break;
+					}
+					default : {
+						bContinue = (diInstr.ui32FlowFlags & MX_DFF_FALLS_THROUGH) != 0;
+						break;
+					}
 				}
 				if ( !bContinue || ui64Next <= ui64Addr ) { break; }
 				ui64Addr = ui64Next;
@@ -425,8 +500,17 @@ namespace mx {
 				m_vFunctions.push_back( fFunc );
 			}
 		}
-		std::unordered_map<uint64_t, uint32_t> umOwner;
-		std::unordered_map<uint64_t, uint8_t> umSize;
+		std::vector<uint64_t> vStarts;
+		vStarts.reserve( size_t( m_sStats.ui64Instructions ) );
+		for ( size_t I = 0; I < m_vFlags.size(); ++I ) {
+			if ( m_vFlags[I] & MX_F_CODE_START ) { vStarts.push_back( Base() + I ); }
+		}
+		std::vector<uint32_t> vOwner( vStarts.size(), MX_AV_NO_FUNCTION );
+		std::vector<uint8_t> vSize( vStarts.size(), 0 );
+		auto fIndex = [&]( uint64_t _ui64Address ) {
+			auto aIt = std::lower_bound( vStarts.begin(), vStarts.end(), _ui64Address );
+			return (aIt != vStarts.end() && (*aIt) == _ui64Address) ? size_t( aIt - vStarts.begin() ) : SIZE_MAX;
+		};
 		std::vector<uint64_t> vStack;
 		MX_DIS_INSTRUCTION diInstr;
 		for ( uint32_t F = 0; F < uint32_t( m_vFunctions.size() ); ++F ) {
@@ -437,20 +521,23 @@ namespace mx {
 				const uint64_t ui64Addr = vStack.back();
 				vStack.pop_back();
 				if ( !(Flags( ui64Addr ) & MX_F_CODE_START) ) { continue; }
-				if ( umOwner.count( ui64Addr ) ) { continue; }
+				const size_t sIdx = fIndex( ui64Addr );
+				if ( sIdx == SIZE_MAX || vOwner[sIdx] != MX_AV_NO_FUNCTION ) { continue; }
 				if ( ui64Addr != fFunc.ui64Start && (Flags( ui64Addr ) & MX_F_FUNCTION) ) { continue; }
 				Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
 				if ( !diInstr.ui8Size ) { continue; }
-				umOwner[ui64Addr] = F;
-				umSize[ui64Addr] = diInstr.ui8Size;
+				vOwner[sIdx] = F;
+				vSize[sIdx] = diInstr.ui8Size;
 				++fFunc.ui32Instructions;
 				fFunc.ui64End = std::max( fFunc.ui64End, ui64Addr + diInstr.ui8Size );
 				switch ( diInstr.ui8Flow ) {
 					case MX_DFL_NONE : {}
+					case MX_DFL_REPEAT : {}
 					case MX_DFL_CALL : {
 						vStack.push_back( diInstr.ui64NextAddress );
 						break;
 					}
+					case MX_DFL_LOOP : {}
 					case MX_DFL_JUMP_COND : {
 						vStack.push_back( diInstr.ui64NextAddress );
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
@@ -460,7 +547,10 @@ namespace mx {
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
 						break;
 					}
-					default : { break; }
+					default : {
+						if ( diInstr.ui32FlowFlags & MX_DFF_FALLS_THROUGH ) { vStack.push_back( diInstr.ui64NextAddress ); }
+						break;
+					}
 				}
 			}
 		}
@@ -469,20 +559,18 @@ namespace mx {
 			const uint32_t ui32F = FunctionStartingAt( xRef.ui64To );
 			if ( ui32F != MX_AV_NO_FUNCTION ) { ++m_vFunctions[ui32F].ui32Callers; }
 		}
-		for ( size_t I = 0; I < m_vFlags.size(); ++I ) {
-			if ( !(m_vFlags[I] & MX_F_CODE_START) ) { continue; }
-			const uint64_t ui64Addr = Base() + I;
-			auto aOwner = umOwner.find( ui64Addr );
-			if ( aOwner == umOwner.end() ) { continue; }
-			const uint64_t ui64End = ui64Addr + umSize[ui64Addr];
-			if ( !m_vChunks.empty() && m_vChunks.back().ui32Function == aOwner->second && m_vChunks.back().ui64End == ui64Addr ) {
+		for ( size_t I = 0; I < vStarts.size(); ++I ) {
+			if ( vOwner[I] == MX_AV_NO_FUNCTION ) { continue; }
+			const uint64_t ui64Addr = vStarts[I];
+			const uint64_t ui64End = ui64Addr + vSize[I];
+			if ( !m_vChunks.empty() && m_vChunks.back().ui32Function == vOwner[I] && m_vChunks.back().ui64End == ui64Addr ) {
 				m_vChunks.back().ui64End = ui64End;
 			}
 			else {
 				MX_CHUNK cChunk;
 				cChunk.ui64Start = ui64Addr;
 				cChunk.ui64End = ui64End;
-				cChunk.ui32Function = aOwner->second;
+				cChunk.ui32Function = vOwner[I];
 				m_vChunks.push_back( cChunk );
 			}
 		}

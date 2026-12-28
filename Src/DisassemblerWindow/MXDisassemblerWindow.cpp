@@ -1,5 +1,6 @@
 #include "MXDisassemblerWindow.h"
 #include "../Disassembler/MXDisasmNesSource.h"
+#include "../Disassembler/MXDisasmPeSource.h"
 #include "../Disassembler/MXDisasmProcessSource.h"
 #include "../Layouts/MXDisassemblerLayout.h"
 #include "../Layouts/MXLayoutManager.h"
@@ -78,15 +79,15 @@ namespace mx {
 	 * Opens a NES ROM.
 	 *
 	 * \param _wsPath The path of the file.
-	 * \return Returns true if the ROM was opened.
+	 * \return Returns true if the file was opened.
 	 **/
-	bool CDisassemblerWindow::OpenRom( const std::wstring &_wsPath ) {
+	bool CDisassemblerWindow::OpenFile( const std::wstring &_wsPath ) {
 		try {
 			const std::filesystem::path pPath( _wsPath );
 			std::error_code ecError;
 			const uintmax_t uiSize = std::filesystem::file_size( pPath, ecError );
-			if ( ecError || uiSize > 64ULL * 1024ULL * 1024ULL ) {
-				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_BD9B96E7_The_file_could_not_be_read__or_it_is_larger_than_64_MiB_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+			if ( ecError || uiSize > 512ULL * 1024ULL * 1024ULL ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_110C83E4_The_file_could_not_be_read__or_it_is_larger_than_512_MiB_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
 			std::vector<uint8_t> vFile( static_cast<size_t>(uiSize) );
@@ -95,12 +96,33 @@ namespace mx {
 				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
-			std::unique_ptr<CDisasmNesSource> upSource = std::make_unique<CDisasmNesSource>();
-			const uint32_t ui32Result = upSource->Load( vFile, CSecureWString( pPath.filename().wstring() ) );
+			std::unique_ptr<CDisasmSource> upSource;
+			uint32_t ui32Result = CDisasmNesSource::MX_LR_OK;
+			const bool bPe = CDisasmPeSource::IsPe( vFile.data(), vFile.size() );
+			if ( bPe ) {
+				std::unique_ptr<CDisasmPeSource> upPe = std::make_unique<CDisasmPeSource>();
+				const uint32_t ui32Pe = upPe->Load( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+				if ( ui32Pe != CDisasmPeSource::MX_LR_OK ) {
+					CSecureWString swsError;
+					switch ( ui32Pe ) {
+						case CDisasmPeSource::MX_LR_UNSUPPORTED_MACHINE : { swsError = _DEC_WS_EB0BAFCA_This_executable_is_for_a_processor_that_The_Codefather_cannot_disassemble_yet__it_disassembles_x86_and_x86_64_executables__; break; }
+						case CDisasmPeSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_4C226A8E_There_is_not_enough_memory_to_load_this_executable_; break; }
+						default : { swsError = _DEC_WS_3A20428B_The_headers_of_this_executable_are_damaged_; }
+					}
+					lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+					return false;
+				}
+				upSource = std::move( upPe );
+			}
+			else {
+				std::unique_ptr<CDisasmNesSource> upNes = std::make_unique<CDisasmNesSource>();
+				ui32Result = upNes->Load( vFile, CSecureWString( pPath.filename().wstring() ) );
+				upSource = std::move( upNes );
+			}
 			if ( ui32Result != CDisasmNesSource::MX_LR_OK && ui32Result != CDisasmNesSource::MX_LR_TRUNCATED ) {
 				CSecureWString swsError;
 				switch ( ui32Result ) {
-					case CDisasmNesSource::MX_LR_NOT_NES : { swsError = _DEC_WS_15820DB1_This_is_not_an_iNES_or_NES_2_0_ROM__it_does_not_start_with_NES_and__1A__; break; }
+					case CDisasmNesSource::MX_LR_NOT_NES : { swsError = _DEC_WS_39D70FC1_This_is_neither_a_Windows_executable_nor_an_iNES_or_NES_2_0_ROM_; break; }
 					case CDisasmNesSource::MX_LR_NO_PRG : { swsError = _DEC_WS_F0186381_The_header_of_this_ROM_gives_no_PRG_ROM_; break; }
 					default : { swsError = _DEC_WS_2930FD25_The_file_is_too_small_to_be_a_NES_ROM_; }
 				}
@@ -110,12 +132,13 @@ namespace mx {
 			SetLive( false );
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
-			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
+			m_ddDoc.SetSource( std::move( upSource ) );
 			m_vBack.clear();
 			m_vForward.clear();
 			DescribeSource();
 			DocumentChanged();
-			GoToEntry( CDisasmAnalysis::MX_EK_RESET );
+			uint64_t ui64Entry = 0;
+			if ( m_ddDoc.EntryPoint( ui64Entry ) ) { GoTo( ui64Entry, true ); }
 			m_vBack.clear();
 			if ( ui32Result == CDisasmNesSource::MX_LR_TRUNCATED ) { ViewStatus( _DEC_WS_B963EAFE_The_file_is_shorter_than_its_header_says__the_missing_bytes_are_shown_as_unreadable_, true ); }
 			UpdateToolbar();
@@ -261,7 +284,7 @@ namespace mx {
 					OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
 					CSecureWString swsFileName;
 					swsFileName.resize( 0xFFFF + 2 );
-					CSecureWString swsFilter = _DEC_WS_651F3374_NES_ROMs____nes____nes_All_Files____________;
+					CSecureWString swsFilter = _DEC_WS_E2889CA6_All_Supported_Files___nes___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_Windows_Executables___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_NES_ROMs____nes____nes_All_Files____________;
 					for ( auto & wcC : swsFilter ) {
 						if ( wcC == L'|' ) { wcC = L'\0'; }
 					}
@@ -270,7 +293,7 @@ namespace mx {
 					ofnOpenFile.lpstrFile = &swsFileName[0];
 					ofnOpenFile.nMaxFile = DWORD( swsFileName.size() );
 					ofnOpenFile.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
-					if ( ::GetOpenFileNameW( &ofnOpenFile ) ) { OpenRom( ofnOpenFile.lpstrFile ); }
+					if ( ::GetOpenFileNameW( &ofnOpenFile ) ) { OpenFile( ofnOpenFile.lpstrFile ); }
 					break;
 				}
 				case CDisassemblerLayout::MX_M_FILE_PROCESS : {
@@ -574,7 +597,7 @@ namespace mx {
 		try {
 			CSecureWString swsTip;
 			switch ( _pgitTip->iItem ) {
-				case CDisassemblerLayout::MX_M_FILE_OPEN : { swsTip = _DEC_WS_48E399DB_Open_ROM__Ctrl_O_; break; }
+				case CDisassemblerLayout::MX_M_FILE_OPEN : { swsTip = _DEC_WS_1564310D_Open_File__Ctrl_O_; break; }
 				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_9D655A90_Disassemble_the_Emulated_Process__Ctrl_Shift_P_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_38572A2E_Back__Esc_or_Alt_Left_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
@@ -1019,7 +1042,7 @@ namespace mx {
 					swsParts[MX_SB_MESSAGE] = swsLive + swsParts[MX_SB_MESSAGE];
 				}
 			}
-			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_E048FA86_Open_a_NES_ROM_or_disassemble_the_emulated_process_; }
+			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_120CE8A4_Open_an_executable_or_a_NES_ROM__or_disassemble_the_emulated_process_; }
 			if ( pdsSource && m_pdlvListing && m_pdlvListing->HasCaret() ) {
 				const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
 				swsParts[MX_SB_ADDRESS] = _DEC_WS_8AA850CA_Address_;
@@ -1040,7 +1063,7 @@ namespace mx {
 				}
 				MX_DIS_INSTRUCTION diInstr;
 				const size_t sLine = m_ddDoc.LineOf( ui64Caret );
-				if ( sLine != SIZE_MAX && m_ddDoc.Lines()[sLine].ui8Kind == CDisasmDocument::MX_LK_CODE && m_ddDoc.Decode( ui64Caret, diInstr ) ) {
+				if ( sLine != SIZE_MAX && m_ddDoc.Lines()[sLine].ui8Kind == CDisasmDocument::MX_LK_CODE && m_ddDoc.Decode( ui64Caret, diInstr ) && diInstr.tTiming.ui16Cycles ) {
 					swsParts[MX_SB_CYCLES] = _DEC_WS_1AA0AA83_Cycles_;
 					swsParts[MX_SB_CYCLES] += std::to_wstring( diInstr.tTiming.ui16Cycles );
 					if ( diInstr.tTiming.ui16CyclesMax > diInstr.tTiming.ui16Cycles ) {
@@ -1144,6 +1167,17 @@ namespace mx {
 						m_swsSourceDetails += wsDot;
 						m_swsSourceDetails += CSecureWString( _DEC_WS_1F93CD32_Battery );
 					}
+				}
+				else if ( const CDisasmPeSource * pdpsPe = dynamic_cast<const CDisasmPeSource *>(pdsSource) ) {
+					const CDisasmPeSource::MX_INFO & iInfo = pdpsPe->Info();
+					m_swsSourceDetails = iInfo.b64 ? CSecureWString( _DEC_WS_351A6621_PE32_ ) : CSecureWString( _DEC_WS_A0A4AB25_PE32 );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += (iInfo.ui16Characteristics & 0x2000) ? CSecureWString( _DEC_WS_AB74F1BC_DLL ) : CSecureWString( _DEC_WS_99D3D9D1_Executable );
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += std::to_wstring( pdpsPe->Sections().size() ? pdpsPe->Sections().size() - 1 : 0 );
+					m_swsSourceDetails += CSecureWString( _DEC_WS_2A4C0AFC__sections );
 				}
 				else {
 					m_swsSourceDetails = _DEC_WS_DA120A69_Running_emulator;

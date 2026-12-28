@@ -42,6 +42,14 @@ namespace mx {
 			MX_IF_STALLED													= (1U << 4),			/**< The processor is held off the bus (DMA and so on). */
 		};
 
+		/** Kinds of symbols (MX_SYMBOL::ui8Kind). */
+		enum MX_SYMBOL_KINDS : uint8_t {
+			MX_SK_FUNCTION,																			/**< The start of a function (followed as code). */
+			MX_SK_ENTRY,																			/**< The entry point of the program (followed as code). */
+			MX_SK_DATA,																				/**< Data. */
+			MX_SK_IMPORT,																			/**< A slot that holds the address of an imported function (a code pointer that is data). */
+		};
+
 		/** Special values. */
 		enum MX_SOURCE_VALUES : uint32_t {
 			MX_SV_NO_BANK													= 0xFFFFFFFFU,			/**< An address that is not banked. */
@@ -56,6 +64,13 @@ namespace mx {
 			uint32_t														ui32Flags = 0;											/**< MX_INSTRUCTION_FLAGS values. */
 		};
 
+		/** A name the source knows (an export, an import, an entry point). */
+		struct MX_SYMBOL {
+			CSecureWString													swsName;												/**< The name (empty for a function the source knows only the address of). */
+			uint64_t														ui64Address = 0;										/**< The address. */
+			uint8_t															ui8Kind = MX_SK_FUNCTION;								/**< MX_SYMBOL_KINDS. */
+		};
+
 		/** An address space. */
 		struct MX_SPACE {
 			CSecureWString													swsName;												/**< The display name. */
@@ -64,6 +79,8 @@ namespace mx {
 			uint32_t														ui32Architecture = MX_DA_UNKNOWN;						/**< The instruction set of the code in the space (MX_DIS_ARCHITECTURE). */
 			uint32_t														ui32Flags = 0;											/**< MX_SPACE_FLAGS. */
 			uint32_t														ui32Region = 0;											/**< The source's own number for the space. */
+			uint64_t														ui64TrustFirst = 0;										/**< The first address of read-only memory (whose pointers can be followed). */
+			uint64_t														ui64TrustEnd = 0;										/**< One past the last address of read-only memory (ui64TrustFirst if there is none). */
 
 
 			// == Functions.
@@ -211,6 +228,14 @@ namespace mx {
 		 * \return Returns true if the source knows the instruction.
 		 **/
 		virtual bool														QueryInstruction( uint32_t /*_ui32Processor*/, MX_INSTRUCTION &/*_iInstruction*/ ) const { return false; }
+
+		/**
+		 * Gets the names the source knows in a space (exports, imports, entry points).  Functions and entry points are followed as code.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSymbols Receives the symbols.
+		 **/
+		virtual void														Symbols( size_t /*_sSpace*/, std::vector<MX_SYMBOL> &_vSymbols ) const { _vSymbols.clear(); }
 
 		/**
 		 * Finds the first space that holds code.

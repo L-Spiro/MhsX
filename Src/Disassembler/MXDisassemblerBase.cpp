@@ -312,7 +312,8 @@ namespace mx {
 	 * \param _ui32Architecture The instruction set.
 	 **/
 	void CDisassemblerBase::Reset( MX_DIS_INSTRUCTION &_diInstruction, const MX_DIS_CONTEXT &_dcContext, uint32_t _ui32Architecture ) {
-		_diInstruction = MX_DIS_INSTRUCTION();
+		static const MX_DIS_INSTRUCTION diDefault;
+		_diInstruction = diDefault;
 		_diInstruction.ui64Address = _dcContext.ui64Address;
 		_diInstruction.ui64NextAddress = _dcContext.ui64Address;
 		_diInstruction.ui32Architecture = _ui32Architecture;

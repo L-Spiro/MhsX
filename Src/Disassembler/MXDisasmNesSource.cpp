@@ -62,6 +62,8 @@ namespace mx {
 				_sSpaceInfo.ui32Architecture = MX_DA_2A03;
 				_sSpaceInfo.ui32Flags = MX_SF_CODE | MX_SF_CPU_BUS | (PrgBanks() > 1 ? uint32_t( MX_SF_BANKED ) : uint32_t( 0 ));
 				_sSpaceInfo.ui32Region = MX_S_CPU;
+				_sSpaceInfo.ui64TrustFirst = 0x8000;
+				_sSpaceInfo.ui64TrustEnd = 0x10000;
 				return true;
 			}
 			case MX_S_PRG : {

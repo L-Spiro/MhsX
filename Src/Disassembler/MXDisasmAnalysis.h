@@ -31,7 +31,7 @@ namespace mx {
 			MX_F_DATA														= (1U << 3),			/**< Data (marked by the user, or a vector). */
 			MX_F_LABEL														= (1U << 4),			/**< Something refers to the byte. */
 			MX_F_FUNCTION													= (1U << 5),			/**< The start of a function. */
-			MX_F_WORD														= (1U << 6),			/**< The first byte of a 16-bit word (a vector). */
+			MX_F_POINTER													= (1U << 6),			/**< The first byte of a code pointer (a vector or an import slot; MX_INPUT::ui8PointerBytes long). */
 			MX_F_ENTRY														= (1U << 7),			/**< An entry point (a vector target). */
 		};
 
@@ -43,9 +43,10 @@ namespace mx {
 			MX_XK_READ,																				/**< A read of data. */
 			MX_XK_WRITE,																			/**< A write of data. */
 			MX_XK_READ_WRITE,																		/**< A read-modify-write of data. */
-			MX_XK_POINTER,																			/**< A read of a pointer (JMP (ind), (zp,X), (zp),Y). */
+			MX_XK_POINTER,																			/**< A read of a pointer (JMP (ind), (zp,X), (zp),Y, CALL [mem]). */
 			MX_XK_INDIRECT,																			/**< A jump through a pointer whose value is known. */
 			MX_XK_VECTOR,																			/**< A vector. */
+			MX_XK_OFFSET,																			/**< The address is used as a number (LEA, PUSH OFFSET). */
 			MX_XK_TOTAL																				/**< The number of kinds. */
 		};
 
@@ -69,7 +70,7 @@ namespace mx {
 		/** Special values. */
 		enum MX_ANALYSIS_VALUES : uint32_t {
 			MX_AV_NO_FUNCTION												= 0xFFFFFFFFU,			/**< No function. */
-			MX_AV_MAX_SIZE													= 16 * 1024 * 1024,		/**< The largest space that is analyzed. */
+			MX_AV_MAX_SIZE													= 64 * 1024 * 1024,		/**< The largest space that is analyzed. */
 		};
 
 
@@ -79,6 +80,7 @@ namespace mx {
 			uint64_t														ui64From = 0;											/**< The address of the instruction (or vector) that refers. */
 			uint64_t														ui64To = 0;												/**< The address referred to. */
 			uint8_t															ui8Kind = MX_XK_READ;									/**< MX_XREF_KINDS. */
+			uint8_t															ui8Size = 0;											/**< The size of the data accessed, in bytes (0 if unknown). */
 			bool															bIndexed = false;										/**< True if the address is the base of an indexed access (a table). */
 		};
 
@@ -105,10 +107,12 @@ namespace mx {
 			std::vector<uint8_t>											vReadable;												/**< Nonzero for each byte of vBytes that could be read. */
 			std::vector<MX_ENTRY>											vEntries;												/**< The entry points. */
 			std::map<uint64_t, uint8_t>										mOverrides;												/**< MX_OVERRIDES by address. */
+			std::vector<uint64_t>											vPointers;												/**< Addresses of code pointers that are data (import slots), which are not followed. */
 			std::vector<uint64_t>											vExecuted;												/**< Addresses known to have been executed (such as the program counter of a running CPU).  Every instruction from each of them up to the first change of flow is decoded whatever it is, but only where nothing else has been decoded. */
 			uint64_t														ui64TrustFirst = 0;										/**< The first address whose pointers are trusted (ROM). */
 			uint64_t														ui64TrustEnd = 0;										/**< One past the last address whose pointers are trusted. */
 			uint32_t														ui32Accept = MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE);	/**< MX_DIS_ACCEPT of instructions followed. */
+			uint8_t															ui8PointerBytes = 2;									/**< The size of a code pointer (vectors and pointers read by indirect jumps), in bytes (1 to 8). */
 		};
 
 		/** Totals. */
@@ -129,6 +133,27 @@ namespace mx {
 		 * \return Returns false if the snapshot is too large or memory ran out (the analysis is then empty).
 		 **/
 		bool																Analyze( const CDisassemblerBase &_dbDecoder, MX_INPUT &&_iInput );
+
+		/**
+		 * Forgets the snapshot and everything found in it.
+		 **/
+		void																Clear();
+
+		/**
+		 * Gets the size of a code pointer.
+		 *
+		 * \return Returns the size, in bytes.
+		 **/
+		uint32_t															PointerBytes() const { return m_iInput.ui8PointerBytes; }
+
+		/**
+		 * Reads a code pointer (little-endian, PointerBytes() long) from the snapshot.
+		 *
+		 * \param _ui64Address The address of the pointer.
+		 * \param _ui64Value Receives the pointer.
+		 * \return Returns true if every byte of the pointer could be read.
+		 **/
+		bool																ReadPointer( uint64_t _ui64Address, uint64_t &_ui64Value ) const;
 
 		/**
 		 * Gets the address of the first byte.
@@ -244,6 +269,14 @@ namespace mx {
 		uint8_t																VectorAt( uint64_t _ui64Address ) const;
 
 		/**
+		 * Gets the size of the largest access to an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the size, in bytes (0 if no instruction accesses the address with a known size).
+		 **/
+		uint8_t																AccessSize( uint64_t _ui64Address ) const;
+
+		/**
 		 * Gets the entry points.
 		 *
 		 * \return Returns the entry points.
@@ -318,6 +351,10 @@ namespace mx {
 		std::vector<MX_FUNCTION>											m_vFunctions;
 		/** The chunks, sorted by ui64Start. */
 		std::vector<MX_CHUNK>												m_vChunks;
+		/** The entry points that are not MX_EK_OTHER, sorted by address. */
+		std::vector<MX_ENTRY>												m_vNamedEntries;
+		/** The entry points that have vectors, sorted by the address of the vector. */
+		std::vector<MX_ENTRY>												m_vVectors;
 		/** The totals. */
 		MX_STATS															m_sStats;
 

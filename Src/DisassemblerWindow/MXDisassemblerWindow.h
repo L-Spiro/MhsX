@@ -78,12 +78,12 @@ namespace mx {
 
 		// == Functions.
 		/**
-		 * Opens a NES ROM.
+		 * Opens a file: a NES ROM or a Windows executable (EXE, DLL, SYS, and so on).
 		 *
 		 * \param _wsPath The path of the file.
-		 * \return Returns true if the ROM was opened.
+		 * \return Returns true if the file was opened.
 		 **/
-		bool																OpenRom( const std::wstring &_wsPath );
+		bool																OpenFile( const std::wstring &_wsPath );
 
 		/**
 		 * Disassembles the emulated memory of the process MHS X is attached to.
