@@ -187,6 +187,7 @@ namespace mx {
 	/** The File menu. */
 	LSW_MENU_ITEM CDisassemblerLayout::m_miFileMenu[] = {
 		{ FALSE,		MX_M_FILE_OPEN,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_0C694678__Open_File___, _LEN_0C694678 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'O', MX_M_FILE_OPEN } },
+		{ FALSE,		MX_M_FILE_OPEN_RAW,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_60EDB1D5_Open__Raw_Binary___, _LEN_60EDB1D5 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'O', MX_M_FILE_OPEN_RAW } },
 		{ FALSE,		MX_M_FILE_PROCESS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_76C1C044_Disassemble__Process, _LEN_76C1C044 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'P', MX_M_FILE_PROCESS } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_FILE_CLOSE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', MX_M_FILE_CLOSE } },

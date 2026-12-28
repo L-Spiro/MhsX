@@ -40,6 +40,7 @@ namespace mx {
 			MX_LK_DATA,																				/**< Bytes. */
 			MX_LK_POINTER,																			/**< A code pointer (a vector or an import slot). */
 			MX_LK_FILL,																				/**< A run of one repeated byte. */
+			MX_LK_TABLE,																			/**< An entry of a jump table. */
 		};
 
 		/** Analysis options. */
@@ -574,16 +575,20 @@ namespace mx {
 		std::set<MX_KEY>													m_sKnownCode;
 		/** Addresses that are probably code from watching the CPU, with the banks they were in (cleared when the space changes). */
 		std::set<MX_KEY>													m_sHintCode;
-		/** The prefixes of automatic names (sub_, loc_, byte_, word_, dword_, qword_). */
-		CSecureWString														m_swsPrefixes[6];
+		/** The prefixes of automatic names (sub_, loc_, byte_, word_, dword_, qword_, jpt_). */
+		CSecureWString														m_swsPrefixes[7];
 		/** The names of the entry points (Reset, NMI, IRQ, Entry). */
 		CSecureWString														m_swsEntries[4];
 		/** The names of the kinds of cross references. */
 		std::vector<CSecureWString>											m_vXrefKinds;
 		/** The names of the NES hardware registers ($2000-$2007 then $4000-$4017; empty where unused). */
 		std::vector<CSecureWString>											m_vHardware;
-		/** Text used in comments (vector, undocumented, unreadable, more, import). */
-		CSecureWString														m_swsCommentText[5];
+		/** Text used in comments (vector, undocumented, unreadable, more, import, does not return, switch, cases, case, entry). */
+		CSecureWString														m_swsCommentText[10];
+		/** The names of functions that never return. */
+		std::vector<CSecureWString>											m_vNoReturnNames;
+		/** The import prefix (__imp_) and the parts of MSVC decorated names of functions that never return. */
+		std::vector<CSecureWString>											m_vNoReturnMangled;
 		/** The names the source knows in the space being viewed, by address. */
 		std::map<uint64_t, CSecureWString>									m_mSourceNames;
 		/** The addresses of the names the source knows in the space being viewed. */
@@ -683,6 +688,15 @@ namespace mx {
 		 * \param _vParts Receives the parts ("-" becomes an empty part).
 		 **/
 		static void															Split( const CSecureWString &_swsText, std::vector<CSecureWString> &_vParts );
+
+		/**
+		 * Determines whether a symbol names a function that never returns (ExitProcess, exit, abort, __stack_chk_fail, ...).  Module
+		 *	names (KERNEL32.), import prefixes (__imp_), leading underscores, and stdcall decorations (@4) are ignored.
+		 *
+		 * \param _swsName The name.
+		 * \return Returns true if the function never returns.
+		 **/
+		bool																NoReturnName( const CSecureWString &_swsName ) const;
 	};
 
 }	// namespace mx

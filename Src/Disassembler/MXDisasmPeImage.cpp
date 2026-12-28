@@ -308,6 +308,7 @@ namespace mx {
 				sSym.ui8Kind = _ui8Kind;
 				_vSymbols.push_back( sSym );
 			};
+			fAdd( 0, CSecureWString( _DEC_WS_D9214B30___ImageBase ), CDisasmSource::MX_SK_DATA );
 			if ( _hHeaders.ui32EntryRva ) {
 				fAdd( _hHeaders.ui32EntryRva, _hHeaders.Dll() ? CSecureWString( _DEC_WS_26622747_DllEntryPoint ) : CSecureWString( _DEC_WS_9F79558F_start ), CDisasmSource::MX_SK_ENTRY );
 			}

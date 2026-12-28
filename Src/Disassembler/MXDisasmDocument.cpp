@@ -133,6 +133,7 @@ namespace mx {
 			m_swsPrefixes[3] = _DEC_WS_43A5726F_word_;
 			m_swsPrefixes[4] = _DEC_WS_A720699D_dword_;
 			m_swsPrefixes[5] = _DEC_WS_F43BFAB5_qword_;
+			m_swsPrefixes[6] = _DEC_WS_91A950BC_jpt_;
 			m_swsEntries[0] = _DEC_WS_915C9049_Reset;
 			m_swsEntries[1] = _DEC_WS_CF92B1A4_NMI;
 			m_swsEntries[2] = _DEC_WS_14EB31E9_IRQ;
@@ -142,7 +143,14 @@ namespace mx {
 			m_swsCommentText[2] = _DEC_WS_C3F3BA15_unreadable;
 			m_swsCommentText[3] = _DEC_WS_ADF5F579__more;
 			m_swsCommentText[4] = _DEC_WS_9D4ECE1D_import;
-			Split( _DEC_WS_1EDDCCA3_Call_Jump_Branch_Read_Write_Read_Write_Pointer_Indirect_Jump_Vector_Offset, m_vXrefKinds );
+			m_swsCommentText[5] = _DEC_WS_BE43EFCA_does_not_return;
+			m_swsCommentText[6] = _DEC_WS_3C0B83E6_switch__;
+			m_swsCommentText[7] = _DEC_WS_6C575003__cases;
+			m_swsCommentText[8] = _DEC_WS_EE7903C5_case_;
+			m_swsCommentText[9] = _DEC_WS_B9429FE4_entry_;
+			Split( _DEC_WS_BEE906D4_Call_Jump_Branch_Read_Write_Read_Write_Pointer_Indirect_Jump_Vector_Offset_Switch, m_vXrefKinds );
+			Split( _DEC_WS_D1AFBDBA_ExitProcess_ExitThread_FreeLibraryAndExitThread_FreeLibraryAndExitThreadStub_RtlExitUserProcess_RtlExitUserThread_RaiseFailFastException_FatalExit_FatalAppExitA_FatalAppExitW_exit_Exit_quick_exit_abort_amsg_exit_invalid_parameter_noinfo_noreturn_invoke_watson_report_gsfailure_report_rangecheckfailure_report_securityfailure_std_terminate_terminate_purecall_CxxThrowException_longjmp_siglongjmp_longjmp_chk_stack_chk_fail_chk_fail_fortify_fail_assert_fail_assert_rtn_err_errx_verr_verrx_pthread_exit_cxa_throw_cxa_rethrow_cxa_bad_cast_cxa_bad_typeid_cxa_pure_virtual_cxa_deleted_virtual_cxa_call_unexpected_Unwind_Resume_libc_start_main, m_vNoReturnNames );
+			Split( _DEC_WS_377EE2A6___imp____X__std____terminate____unexpected__, m_vNoReturnMangled );
 			Split( _DEC_WS_E07262C7_PPUCTRL_PPUMASK_PPUSTATUS_OAMADDR_OAMDATA_PPUSCROLL_PPUADDR_PPUDATA_SQ1_VOL_SQ1_SWEEP_SQ1_LO_SQ1_HI_SQ2_VOL_SQ2_SWEEP_SQ2_LO_SQ2_HI_TRI_LINEAR___TRI_LO_TRI_HI_NOISE_VOL___NOISE_LO_NOISE_HI_DMC_FREQ_DMC_RAW_DMC_START_DMC_LEN_OAMDMA_SND_CHN_JOY1_JOY2, m_vHardware );
 		}
 		catch ( ... ) {}
@@ -447,6 +455,23 @@ namespace mx {
 						_ltText.wsComment = swsUser;
 						_ltText.bUserComment = true;
 					}
+					else if ( diInstr.ui8Flow == MX_DFL_JUMP && !diInstr.ui8TargetCount && m_daAnalysis.TableOfJump( lLine.ui64Address ) ) {
+						const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = m_daAnalysis.TableOfJump( lLine.ui64Address );
+						_ltText.wsComment = m_swsCommentText[6];
+						_ltText.wsComment += std::to_wstring( pjtTable->ui32Count );
+						_ltText.wsComment += m_swsCommentText[7];
+						_ltText.wsComment.push_back( L' ' );
+						_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
+						_ltText.wsComment.push_back( L' ' );
+						_ltText.wsComment += AddressName( pjtTable->ui64Table );
+						_ltText.ui64Target = pjtTable->ui64Table;
+						_ltText.bTarget = true;
+					}
+					else if ( diInstr.ui8Flow == MX_DFL_CALL && ((diInstr.ui8TargetCount && m_daAnalysis.NoReturn( diInstr.ui64Targets[0] )) ||
+						(!diInstr.ui8TargetCount && diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY &&
+						(diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_ADDRESS_KNOWN) && m_daAnalysis.NoReturn( diInstr.oOperands[0].mMemory.ui64Address ))) ) {
+						_ltText.wsComment = m_swsCommentText[5];
+					}
 					else if ( diInstr.ui8Flow == MX_DFL_JUMP && !diInstr.ui8TargetCount ) {
 						std::vector<CDisasmAnalysis::MX_XREF> vFrom;
 						m_daAnalysis.XrefsFrom( lLine.ui64Address, vFrom );
@@ -495,6 +520,36 @@ namespace mx {
 						else if ( m_mSourceNames.count( lLine.ui64Address ) ) {
 							_ltText.wsComment = m_swsCommentText[4];
 						}
+					}
+					break;
+				}
+				case MX_LK_TABLE : {
+					_ltText.wsBytes = BytesText( lLine.ui64Address, size_t( lLine.ui64Size ) );
+					if ( m_upArch ) { _ltText.wsMnemonic = m_upArch->DataDirective( uint32_t( lLine.ui64Size ) ); }
+					const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = m_daAnalysis.TableAt( lLine.ui64Address );
+					if ( !pjtTable || !pjtTable->ui8EntryBytes ) { break; }
+					const uint32_t ui32Index = uint32_t( (lLine.ui64Address - pjtTable->ui64Table) / pjtTable->ui8EntryBytes );
+					uint64_t ui64Target = 0;
+					if ( m_daAnalysis.TableTarget( (*pjtTable), ui32Index, ui64Target ) ) {
+						CSecureWString swsTarget;
+						int64_t i64TargetOff = 0;
+						const bool bNamed = AddressToSymbol( ui64Target, swsTarget, i64TargetOff );
+						_ltText.wsOperands = AddressName( ui64Target );
+						MX_DIS_TOKEN dtTok;
+						dtTok.ui32Start = 0;
+						dtTok.ui32Length = uint32_t( _ltText.wsOperands.size() );
+						dtTok.ui8Kind = bNamed ? uint8_t( MX_DTK_SYMBOL ) : uint8_t( MX_DTK_ADDRESS );
+						_ltText.vTokens.push_back( dtTok );
+						_ltText.ui64Target = ui64Target;
+						_ltText.bTarget = true;
+					}
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					else {
+						_ltText.wsComment = m_swsCommentText[pjtTable->ui64IndexTable ? 9 : 8];
+						_ltText.wsComment += std::to_wstring( ui32Index );
 					}
 					break;
 				}
@@ -1168,6 +1223,13 @@ namespace mx {
 			const uint64_t ui64End = ui64Base + m_daAnalysis.Size();
 			const uint64_t ui64PerLine = m_bCode ? 8 : 16;
 			uint64_t ui64Addr = ui64Base;
+			const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = nullptr;
+			auto fReadable = [&]( uint64_t _ui64Address, uint64_t _ui64Size ) {
+				for ( uint64_t I = 0; I < _ui64Size; ++I ) {
+					if ( !(m_daAnalysis.Flags( _ui64Address + I ) & CDisasmAnalysis::MX_F_READABLE) ) { return false; }
+				}
+				return true;
+			};
 			while ( ui64Addr < ui64End && ui64Addr >= ui64Base ) {
 				const uint8_t ui8Flags = m_daAnalysis.Flags( ui64Addr );
 				MX_LINE lLine;
@@ -1203,9 +1265,14 @@ namespace mx {
 					lLine.ui8Kind = MX_LK_CODE;
 					lLine.ui64Size = std::max<uint64_t>( diInstr.ui8Size, 1 );
 				}
-				else if ( (ui8Flags & CDisasmAnalysis::MX_F_POINTER) && m_daAnalysis.ReadableRun( ui64Addr ) >= m_daAnalysis.PointerBytes() ) {
+				else if ( (ui8Flags & CDisasmAnalysis::MX_F_POINTER) && fReadable( ui64Addr, m_daAnalysis.PointerBytes() ) ) {
 					lLine.ui8Kind = MX_LK_POINTER;
 					lLine.ui64Size = m_daAnalysis.PointerBytes();
+				}
+				else if ( (pjtTable = m_daAnalysis.TableAt( ui64Addr )) != nullptr && (ui64Addr - pjtTable->ui64Table) % pjtTable->ui8EntryBytes == 0 &&
+					fReadable( ui64Addr, pjtTable->ui8EntryBytes ) ) {
+					lLine.ui8Kind = MX_LK_TABLE;
+					lLine.ui64Size = pjtTable->ui8EntryBytes;
 				}
 				else {
 					lLine.ui8Kind = MX_LK_DATA;
@@ -1309,6 +1376,10 @@ namespace mx {
 						iInput.vEntries.push_back( eEntry );
 					}
 				}
+				iInput.pHelper = m_upArch->AnalysisHelper();
+				for ( const auto & sSym : m_vSourceSymbols ) {
+					if ( NoReturnName( sSym.swsName ) ) { iInput.vNoReturn.push_back( sSym.ui64Address ); }
+				}
 				for ( const auto & sSym : m_vSourceSymbols ) {
 					if ( !m_sSpaceInfo.Contains( sSym.ui64Address ) ) { continue; }
 					if ( sSym.ui8Kind == CDisasmSource::MX_SK_FUNCTION || sSym.ui8Kind == CDisasmSource::MX_SK_ENTRY ) {
@@ -1367,8 +1438,10 @@ namespace mx {
 			if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) || _ui64Address < m_ui64DataNamesFirst ) { return false; }
 		}
 		size_t sPrefix;
+		const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = m_daAnalysis.TableAt( _ui64Address );
 		if ( ui8Flags & CDisasmAnalysis::MX_F_FUNCTION ) { sPrefix = 0; }
 		else if ( ui8Flags & CDisasmAnalysis::MX_F_CODE_START ) { sPrefix = 1; }
+		else if ( pjtTable && pjtTable->ui64Table == _ui64Address ) { sPrefix = 6; }
 		else {
 			const uint32_t ui32Size = (ui8Flags & CDisasmAnalysis::MX_F_POINTER) ? m_daAnalysis.PointerBytes() : m_daAnalysis.AccessSize( _ui64Address );
 			sPrefix = ui32Size >= 8 ? 5 : (ui32Size >= 4 ? 4 : (ui32Size >= 2 ? 3 : 2));
@@ -1405,6 +1478,7 @@ namespace mx {
 		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
 		if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) { return true; }
 		if ( ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_POINTER | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY) ) { return true; }
+		if ( m_daAnalysis.TableAt( _ui64Address ) ) { return true; }
 		if ( !m_mSourceNames.empty() && m_mSourceNames.count( _ui64Address ) ) { return true; }
 		if ( m_bCode && (ui8Flags & CDisasmAnalysis::MX_F_LABEL) ) {
 			CSecureWString swsName;
@@ -1493,6 +1567,43 @@ namespace mx {
 	void CDisasmDocument::AppendNumber( std::wstring &_wsDst, uint64_t _ui64Value, uint32_t _ui32Digits ) const {
 		if ( m_upArch ) { m_upArch->AppendNumber( _wsDst, _ui64Value, _ui32Digits ); }
 		else { AppendHex( _wsDst, _ui64Value, _ui32Digits ); }
+	}
+
+	/**
+	 * Determines whether a symbol names a function that never returns (ExitProcess, exit, abort, __stack_chk_fail, ...).  Module
+	 *	names (KERNEL32.), import prefixes (__imp_), leading underscores, and stdcall decorations (@4) are ignored.
+	 *
+	 * \param _swsName The name.
+	 * \return Returns true if the function never returns.
+	 **/
+	bool CDisasmDocument::NoReturnName( const CSecureWString &_swsName ) const {
+		if ( _swsName.empty() || m_vNoReturnMangled.size() < 5 ) { return false; }
+		std::wstring wsName( _swsName.c_str() );
+		const std::wstring wsImp( m_vNoReturnMangled[0].c_str() );
+		if ( wsName.compare( 0, wsImp.size(), wsImp ) == 0 ) { wsName.erase( 0, wsImp.size() ); }
+		if ( !wsName.empty() && wsName[0] == L'?' ) {
+			const std::wstring wsX( m_vNoReturnMangled[1].c_str() ), wsStd( m_vNoReturnMangled[2].c_str() );
+			const std::wstring wsTerm( m_vNoReturnMangled[3].c_str() ), wsUnexp( m_vNoReturnMangled[4].c_str() );
+			if ( wsName.compare( 0, wsX.size(), wsX ) == 0 && wsName.find( wsStd ) != std::wstring::npos ) { return true; }
+			return wsName.compare( 0, wsTerm.size(), wsTerm ) == 0 || wsName.compare( 0, wsUnexp.size(), wsUnexp ) == 0;
+		}
+		const size_t sDot = wsName.rfind( L'.' );
+		if ( sDot != std::wstring::npos && sDot + 1 < wsName.size() ) { wsName.erase( 0, sDot + 1 ); }
+		if ( wsName.compare( 0, wsImp.size(), wsImp ) == 0 ) { wsName.erase( 0, wsImp.size() ); }
+		const size_t sAt = wsName.rfind( L'@' );
+		if ( sAt != std::wstring::npos && sAt + 1 < wsName.size() ) {
+			bool bDigits = true;
+			for ( size_t I = sAt + 1; I < wsName.size(); ++I ) { bDigits = bDigits && std::iswdigit( wsName[I] ); }
+			if ( bDigits ) { wsName.erase( sAt ); }
+		}
+		size_t sLead = 0;
+		while ( sLead < wsName.size() && wsName[sLead] == L'_' ) { ++sLead; }
+		wsName.erase( 0, sLead );
+		if ( wsName.empty() ) { return false; }
+		for ( const auto & swsN : m_vNoReturnNames ) {
+			if ( wsName == swsN.c_str() ) { return true; }
+		}
+		return false;
 	}
 
 	/**

@@ -33,6 +33,24 @@ namespace mx {
 		bool																bModRm = false;											/**< The ModRM byte has been read. */
 		bool																bMemory = false;										/**< mMemory holds the ModRM memory operand. */
 		bool																bVex = false;											/**< A VEX prefix is present. */
+		uint8_t																ui8Encoding = 0;										/**< 0: legacy, 1: VEX, 2: EVEX, 3: XOP, 4: 3DNow!. */
+		uint8_t																ui8Pp = 0;												/**< VEX.pp/EVEX.pp/XOP.pp. */
+		uint8_t																ui8L = 0;												/**< VEX.L/EVEX.L'L/XOP.L. */
+		uint8_t																ui8Aaa = 0;												/**< EVEX.aaa (the opmask). */
+		uint8_t																ui8EvexRp = 0;											/**< EVEX.R' (not inverted): bit 4 of ModRM.reg. */
+		uint8_t																ui8EvexVp = 0;											/**< EVEX.V' (not inverted): bit 4 of VEX.vvvv or of a VSIB index. */
+		uint8_t																ui8EvexX = 0;											/**< EVEX.X (not inverted): bit 4 of ModRM.rm for registers. */
+		uint8_t																ui8VexVRaw = 0;											/**< VEX.vvvv/EVEX.vvvv (not inverted) before it is limited to 3 bits outside 64-bit mode. */
+		uint8_t																ui8Sib = 0;												/**< The SIB byte. */
+		uint8_t																ui8ImmByte = 0;											/**< The immediate byte holding a register (/is4) and an imm4. */
+		uint8_t																ui8LowOp = 0xFF;										/**< An operand whose low part only is read (MX_SI_LOW8, MX_SI_LOW16, shift counts), or 0xFF. */
+		uint8_t																ui8LowBits = 0;											/**< The size of the part of ui8LowOp that is read. */
+		bool																bEvexZ = false;											/**< EVEX.z (zeroing). */
+		bool																bEvexB = false;											/**< EVEX.b (broadcast, rounding, or SAE). */
+		bool																bSib = false;											/**< A SIB byte was read. */
+		bool																bImmByte = false;										/**< ui8ImmByte has been read. */
+		bool																bZeroIdiom = false;										/**< The instruction is a zeroing idiom. */
+		const MX_SIMD *														psSimd = nullptr;										/**< The SIMD encoding, if any. */
 		bool																bTruncated = false;										/**< The bytes ran out. */
 		MX_DIS_MEMORY														mMemory;												/**< The ModRM memory operand. */
 
@@ -247,6 +265,11 @@ namespace mx {
 			drReg.ui16SizeBits = 32;
 			drReg.ui8Class = MX_DRC_VECTOR_CONTROL;
 		}
+		else if ( _ui32Id >= MX_R_TMM0 && _ui32Id < MX_R_TMM0 + 8 ) {
+			drReg.ui16SizeBits = 8192;
+			drReg.ui16Index = uint16_t( _ui32Id - MX_R_TMM0 );
+			drReg.ui8Class = MX_DRC_TILE;
+		}
 		else { return MX_DIS_REGISTER(); }
 		return drReg;
 	}
@@ -425,6 +448,8 @@ namespace mx {
 			if ( ui8Rm == 4 ) {
 				uint8_t ui8Sib;
 				if ( !_sState.Byte( ui8Sib ) ) { return false; }
+				_sState.ui8Sib = ui8Sib;
+				_sState.bSib = true;
 				const uint32_t ui32Scale = uint32_t( 1 ) << (ui8Sib >> 6);
 				const uint32_t ui32Index = ((ui8Sib >> 3) & 7) | ((_sState.ui8Rex & 0x02) << 2);
 				const uint32_t ui32Base = (ui8Sib & 7) | ((_sState.ui8Rex & 0x01) << 3);
@@ -535,6 +560,9 @@ namespace mx {
 		_diInstruction.ui32Opcode = ui32Opcode;
 		_diInstruction.ui8OpcodeBytes = uint8_t( _sState.sPos - _diInstruction.ui8OpcodeOffset );
 		ComputeSizes( _sState, _oOp.ui16Flags );
+		if ( _ui32Map == 1 && (ui8B == 0x78 || ui8B == 0x79) && (_sState.bOpSize || _sState.ui8LastRep) ) {
+			return DecodeSimd( _sState, MX_SM_LEG_0F, ui8B, _oOp, _bDone, _diInstruction );
+		}
 
 		if ( _oOp.ui16Flags & MX_OF_SPECIAL ) {
 			if ( !Special( _sState, _dcContext, _oOp, _ui32Map, _bDone, _diInstruction ) ) { return false; }
@@ -600,19 +628,6 @@ namespace mx {
 			}
 			case 0x37 : { return ui8Last == 0 && !_sState.bOpSize; }
 			case 0xC3 : { return ui8Last == 0 && !_sState.bOpSize; }
-			case 0x78 : {}
-			case 0x79 : {
-				if ( ui8Last == 0xF3 ) { return false; }
-				if ( !ui8Last && !_sState.bOpSize ) { return true; }
-				if ( !ReadModRm( _sState ) || _sState.ui8Mod != 3 ) { return false; }
-				if ( ui8Op == 0x78 && ui8Last != 0xF2 && ((_sState.ui8ModRm >> 3) & 7) != 0 ) { return false; }
-				uint64_t ui64Imm;
-				if ( ui8Op == 0x78 && !_sState.Value( 2, ui64Imm ) ) { return false; }
-				_oOp.ui16Mnemonic = MX_M_SIMD;
-				_oOp.ui16Flags = MX_OF_SIMD;
-				_bDone = true;
-				return true;
-			}
 			case 0xA6 : {}
 			case 0xA7 : {
 				if ( !ReadModRm( _sState ) || _sState.ui8Mod != 3 ) { return false; }
@@ -663,18 +678,6 @@ namespace mx {
 			for ( uint8_t ui8O : ui8Ops ) {
 				if ( (ui8O >= MX_OT_Eb && ui8O <= MX_OT_Ry) || (ui8O >= MX_OT_Ra && ui8O <= MX_OT_Ez) || ui8O == MX_OT_Sw || ui8O == MX_OT_Cd || ui8O == MX_OT_Dd || ui8O == MX_OT_Td ) { _oOp.ui16Flags |= MX_OF_MODRM; }
 			}
-			return true;
-		};
-		auto fSimd = [&]( bool _bModRm, uint32_t _ui32ImmBytes ) {
-			_oOp.ui16Mnemonic = MX_M_SIMD;
-			_oOp.ui16Flags = uint16_t( (_oOp.ui16Flags & ~(MX_OF_SPECIAL | MX_OF_GROUP | MX_OF_MODRM)) | MX_OF_SIMD );
-			if ( _bModRm ) {
-				if ( !ReadModRm( _sState ) ) { return false; }
-				if ( _sState.ui8Mod != 3 && !ReadAddress( _sState ) ) { return false; }
-			}
-			uint64_t ui64Imm;
-			if ( _ui32ImmBytes && !_sState.Value( _ui32ImmBytes, ui64Imm ) ) { return false; }
-			_bDone = true;
 			return true;
 		};
 		const uint8_t ui8Last = _sState.ui8LastRep;
@@ -939,7 +942,7 @@ namespace mx {
 					if ( _sState.bOpSize && !ui8Last ) { return fSet( MX_M_ADCX, MX_OT_Gy, MX_OT_Ey ); }
 					if ( ui8Last == 0xF3 && !_sState.bOpSize ) { return fSet( MX_M_ADOX, MX_OT_Gy, MX_OT_Ey ); }
 				}
-				return fSimd( true, 0 );
+				return DecodeSimd( _sState, MX_SM_LEG_0F38, ui8B, _oOp, _bDone, _diInstruction );
 			}
 			case MX_S_ESC3A : {
 				uint8_t ui8B;
@@ -951,19 +954,15 @@ namespace mx {
 					if ( !ReadModRm( _sState ) ) { return false; }
 					return fSet( MX_M_HRESET, MX_OT_Ib, MX_OT_NONE, MX_OT_NONE, MX_OF_PRIV );
 				}
-				return fSimd( true, 1 );
+				return DecodeSimd( _sState, MX_SM_LEG_0F3A, ui8B, _oOp, _bDone, _diInstruction );
 			}
 			case MX_S_AMD3DNOW : {
-				return fSimd( true, 1 );
+				return DecodeSimd( _sState, MX_SM_3DNOW, 0, _oOp, _bDone, _diInstruction );
 			}
-			case MX_S_FEMMS : {
-				return fSimd( false, 0 );
-			}
-			case MX_S_SIMD : {
-				return fSimd( true, 0 );
-			}
+			case MX_S_FEMMS : {}
+			case MX_S_SIMD : {}
 			case MX_S_SIMD_IB : {
-				return fSimd( true, 1 );
+				return DecodeSimd( _sState, MX_SM_LEG_0F, uint8_t( _diInstruction.ui32Opcode ), _oOp, _bDone, _diInstruction );
 			}
 			case MX_S_VEX_C4 : {}
 			case MX_S_VEX_C5 : {}
@@ -1194,6 +1193,7 @@ namespace mx {
 		dpPrefix.ui8Offset = uint8_t( _sState.sPos - 1 );
 		uint32_t ui32Map = 1;
 		uint8_t ui8Pp = 0, ui8L = 0, ui8W = 0, ui8V = 0, ui8R = 0, ui8X = 0, ui8B = 0;
+		bool bReserved = false;
 		if ( ui8Lead == 0xC5 ) {
 			uint8_t ui8P0;
 			if ( !_sState.Byte( ui8P0 ) ) { return false; }
@@ -1230,19 +1230,34 @@ namespace mx {
 			ui8V = uint8_t( (~ui8P1 >> 3) & 15 );
 			ui8Pp = uint8_t( ui8P1 & 3 );
 			ui8L = uint8_t( (ui8P2 >> 5) & 3 );
+			_sState.ui8EvexRp = uint8_t( (~ui8P0 >> 4) & 1 );
+			_sState.ui8EvexX = ui8X;
+			_sState.ui8EvexVp = uint8_t( (~ui8P2 >> 3) & 1 );
+			_sState.ui8Aaa = uint8_t( ui8P2 & 7 );
+			_sState.bEvexZ = (ui8P2 & 0x80) != 0;
+			_sState.bEvexB = (ui8P2 & 0x10) != 0;
+			bReserved = (ui8P0 & 0x08) != 0 || (ui8P1 & 0x04) == 0;
 			dpPrefix.ui8Kind = MX_DPK_EVEX;
 			dpPrefix.ui8Bytes = 4;
 			ui32Map += 0x200;
 		}
 		dpPrefix.ui32Value = ui8Lead;
 		AddPrefix( _diInstruction, dpPrefix );
+		_sState.ui8VexVRaw = ui8V;
 		if ( !b64 ) {
+			if ( ui8Lead == 0x62 && _sState.ui8EvexVp ) { bReserved = true; }
 			ui8R = 0;
 			ui8X = 0;
 			ui8B = 0;
 			ui8V &= 7;
+			_sState.ui8EvexRp = 0;
+			_sState.ui8EvexX = 0;
+			_sState.ui8EvexVp = 0;
 		}
 		_sState.bVex = true;
+		_sState.ui8Encoding = uint8_t( ui8Lead == 0x62 ? 2 : (ui8Lead == 0x8F ? 3 : 1) );
+		_sState.ui8Pp = ui8Pp;
+		_sState.ui8L = ui8L;
 		_sState.ui8VexV = ui8V;
 		_sState.ui8VexW = ui8W;
 		_sState.ui8Rex = uint8_t( 0x40 | (ui8W << 3) | (ui8R << 2) | (ui8X << 1) | ui8B );
@@ -1294,6 +1309,10 @@ namespace mx {
 					}
 					case 0xF7 : {
 						if ( ui8Pp == 0 ) { return fBmi( MX_M_BEXTR, MX_OT_Gy, MX_OT_Ey, MX_OT_By ); }
+						if ( ui8Pp ) {
+							_sState.ui8LowOp = 2;
+							_sState.ui8LowBits = 8;
+						}
 						if ( ui8Pp == 1 ) { return fBmi( MX_M_SHLX, MX_OT_Gy, MX_OT_Ey, MX_OT_By ); }
 						if ( ui8Pp == 2 ) { return fBmi( MX_M_SARX, MX_OT_Gy, MX_OT_Ey, MX_OT_By ); }
 						if ( ui8Pp == 3 ) { return fBmi( MX_M_SHRX, MX_OT_Gy, MX_OT_Ey, MX_OT_By ); }
@@ -1305,31 +1324,31 @@ namespace mx {
 			if ( ui32Map == 3 && ui8L == 0 && ui8Op == 0xF0 && ui8Pp == 3 ) { return fBmi( MX_M_RORX, MX_OT_Gy, MX_OT_Ey, MX_OT_Ib ); }
 		}
 
-		_oOp.ui16Mnemonic = MX_M_SIMD;
-		_oOp.ui16Flags = MX_OF_SIMD;
 		const uint32_t ui32M = ui32Map & 0xFF;
-		const bool bXop = (ui32Map >> 8) == 1;
-		const bool bEvex = (ui32Map >> 8) == 2;
-		if ( (!bXop && (ui32M < 1 || ui32M > 7 || (!bEvex && ui32M > 3) || ui32M == 4 || ui32M == 7)) || (bXop && (ui32M < 8 || ui32M > 10)) ) {
-			_bDone = true;
+		uint32_t ui32SimdMap = MX_SM_TOTAL;
+		switch ( ui32Map >> 8 ) {
+			case 0 : {
+				if ( ui32M >= 1 && ui32M <= 3 ) { ui32SimdMap = MX_SM_VEX_0F + (ui32M - 1); }
+				break;
+			}
+			case 1 : {
+				if ( ui32M >= 8 && ui32M <= 10 ) { ui32SimdMap = MX_SM_XOP_8 + (ui32M - 8); }
+				break;
+			}
+			default : {
+				if ( ui32M >= 1 && ui32M <= 3 ) { ui32SimdMap = MX_SM_EVEX_0F + (ui32M - 1); }
+				else if ( ui32M == 5 || ui32M == 6 ) { ui32SimdMap = MX_SM_EVEX_MAP5 + (ui32M - 5); }
+				break;
+			}
+		}
+		_bDone = true;
+		_oOp.ui16Mnemonic = MX_M_INVALID;
+		_oOp.ui16Flags = MX_OF_SIMD;
+		if ( ui32SimdMap == MX_SM_TOTAL || bReserved ) {
+			_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
 			return false;
 		}
-		const bool bModRm = !(ui32M == 1 && ui8Op == 0x77 && !bEvex && !bXop);
-		uint32_t ui32Imm = 0;
-		if ( bXop ) {
-			if ( ui32M == 8 ) { ui32Imm = 1; }
-			else if ( ui32M == 10 && (ui8Op == 0x10 || ui8Op == 0x12) ) { ui32Imm = 4; }
-		}
-		else if ( ui32M == 3 ) { ui32Imm = 1; }
-		else if ( ui32M == 1 && ((ui8Op >= 0x70 && ui8Op <= 0x73) || ui8Op == 0xC2 || (ui8Op >= 0xC4 && ui8Op <= 0xC6)) ) { ui32Imm = 1; }
-		if ( bModRm ) {
-			if ( !ReadModRm( _sState ) ) { return false; }
-			if ( _sState.ui8Mod != 3 && !ReadAddress( _sState ) ) { return false; }
-		}
-		uint64_t ui64Imm;
-		if ( ui32Imm && !_sState.Value( ui32Imm, ui64Imm ) ) { return false; }
-		_bDone = true;
-		return true;
+		return DecodeSimd( _sState, ui32SimdMap, ui8Op, _oOp, _bDone, _diInstruction );
 	}
 
 	/**
@@ -2209,11 +2228,14 @@ namespace mx {
 		const bool bZeroIdiom = (ui32Mnemonic == MX_M_XOR || ui32Mnemonic == MX_M_SUB) && _diInstruction.ui8ExplicitOperands == 2 &&
 			_diInstruction.oOperands[0].ui8Kind == MX_DOK_REGISTER && _diInstruction.oOperands[1].ui8Kind == MX_DOK_REGISTER &&
 			_diInstruction.oOperands[0].rRegister.ui32Id == _diInstruction.oOperands[1].rRegister.ui32Id;
-		if ( bZeroIdiom ) { _diInstruction.ui32Effects |= MX_DEF_CLEARS_REGISTERS | MX_DEF_DEPENDENCY_BREAKING; }
+		if ( bZeroIdiom || _sState.bZeroIdiom ) { _diInstruction.ui32Effects |= MX_DEF_CLEARS_REGISTERS | MX_DEF_DEPENDENCY_BREAKING; }
 		for ( uint8_t I = 0; I < _diInstruction.ui8OperandCount; ++I ) {
 			const MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
 			if ( doOp.ui8Kind == MX_DOK_REGISTER ) {
-				if ( (doOp.ui8Access & (MX_DAS_READ | MX_DAS_CONDITIONAL_READ)) && !bZeroIdiom ) { AddRead( _diInstruction, doOp.rRegister ); }
+				if ( I == _sState.ui8LowOp && _sState.ui8LowBits && (doOp.ui8Access & MX_DAS_READ) ) {
+					AddRead( _diInstruction, Register( Gpr( doOp.rRegister.ui16Index, _sState.ui8LowBits, true ) ) );
+				}
+				else if ( (doOp.ui8Access & (MX_DAS_READ | MX_DAS_CONDITIONAL_READ)) && !bZeroIdiom ) { AddRead( _diInstruction, doOp.rRegister ); }
 				if ( doOp.ui8Access & (MX_DAS_WRITE | MX_DAS_CONDITIONAL_WRITE) ) { AddWritten( _diInstruction, doOp.rRegister ); }
 			}
 			else if ( doOp.ui8Kind == MX_DOK_MEMORY && ui32Mnemonic != MX_M_UD0 && ui32Mnemonic != MX_M_UD1 &&
@@ -2441,7 +2463,8 @@ namespace mx {
 			}
 			case MX_M_MULX : { fR( 2, _sState.ui32OpSize ); break; }
 			default : {
-				X87Registers( _diInstruction );
+				if ( _sState.psSimd ) { SimdRegisters( _sState, _diInstruction ); }
+				else { X87Registers( _diInstruction ); }
 				break;
 			}
 		}
@@ -2467,6 +2490,665 @@ namespace mx {
 					if ( _diInstruction.rWritten[J].ui32Id == _diInstruction.rWritten[I].ui32Id ) { bDup = true; }
 				}
 				if ( !bDup ) { _diInstruction.rWritten[ui8Out++] = _diInstruction.rWritten[I]; }
+			}
+			_diInstruction.ui8WrittenCount = ui8Out;
+		}
+	}
+
+	/**
+	 * Decodes a SIMD instruction from the SIMD table, once its prefixes, escapes, and opcode byte have been read.
+	 *
+	 * \param _sState The decoding state.
+	 * \param _ui32Map The MX_SIMD_MAPS map.
+	 * \param _ui8Opcode The opcode byte.
+	 * \param _oOp Receives the opcode flags.
+	 * \param _bDone Set to true when the instruction has been decoded.
+	 * \param _diInstruction The instruction.
+	 * \return Returns true if the encoding is valid.
+	 **/
+	bool CDisasmX86::DecodeSimd( MX_STATE &_sState, uint32_t _ui32Map, uint8_t _ui8Opcode, MX_OPCODE &_oOp, bool &_bDone, MX_DIS_INSTRUCTION &_diInstruction ) const {
+		_bDone = true;
+		_oOp.ui16Mnemonic = MX_M_INVALID;
+		_oOp.ui16Flags = MX_OF_SIMD;
+		std::memset( _oOp.ui8Operands, MX_OT_NONE, sizeof( _oOp.ui8Operands ) );
+		if ( _ui32Map >= MX_SM_TOTAL ) { return false; }
+		if ( _ui32Map <= MX_SM_LEG_0F3A ) { _sState.ui8Encoding = 0; }
+		uint8_t ui8Opcode = _ui8Opcode;
+		if ( _ui32Map == MX_SM_3DNOW ) {
+			_sState.ui8Encoding = 4;
+			if ( !ReadModRm( _sState ) ) { return false; }
+			if ( _sState.ui8Mod != 3 && !ReadAddress( _sState ) ) { return false; }
+			if ( !_sState.Byte( ui8Opcode ) ) { return false; }
+		}
+		const uint32_t ui32Slot = _ui32Map * 256 + ui8Opcode;
+		const uint32_t ui32First = m_ui16SimdIndex[ui32Slot];
+		const uint32_t ui32End = m_ui16SimdIndex[ui32Slot+1];
+		if ( ui32First >= ui32End || ui32End > MX_SIMD_TOTAL ) {
+			_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+			return false;
+		}
+		if ( _ui32Map != MX_SM_3DNOW && SimdHasModRm( m_sSimd[ui32First] ) ) {
+			if ( !ReadModRm( _sState ) ) { return false; }
+		}
+		const MX_SIMD * psEntry = FindSimd( _sState, _ui32Map, ui8Opcode, _sState.ui8ModRm );
+		if ( !psEntry ) {
+			if ( _sState.bModRm && _sState.ui8Mod != 3 ) { ReadAddress( _sState ); }
+			_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+			return false;
+		}
+		if ( _sState.bModRm && _sState.ui8Mod != 3 && !ReadAddress( _sState ) ) { return false; }
+
+		const MX_SIMD & sEntry = (*psEntry);
+		bool bUsesV = false, bVsib = false, bMem = false;
+		for ( uint32_t I = 0; I < 5; ++I ) {
+			switch ( sEntry.ui8Operands[I] ) {
+				case MX_SO_H_X : {}
+				case MX_SO_H_Y : {}
+				case MX_SO_H_Z : {}
+				case MX_SO_HP3_X : {}
+				case MX_SO_HP3_Z : {}
+				case MX_SO_K_V : {}
+				case MX_SO_B_D : {}
+				case MX_SO_B_Q : {}
+				case MX_SO_T_V : {
+					bUsesV = true;
+					break;
+				}
+				case MX_SO_VSIB_DX : {}
+				case MX_SO_VSIB_DY : {}
+				case MX_SO_VSIB_DZ : {}
+				case MX_SO_VSIB_QX : {}
+				case MX_SO_VSIB_QY : {}
+				case MX_SO_VSIB_QZ : {
+					bVsib = true;
+					bMem = true;
+					break;
+				}
+				case MX_SO_M : {}
+				case MX_SO_MSIB : {
+					bMem = true;
+					break;
+				}
+				default : {
+					if ( _sState.bModRm && _sState.ui8Mod != 3 && (sEntry.ui8Operands[I] == MX_SO_W_X || sEntry.ui8Operands[I] == MX_SO_W_Y ||
+						sEntry.ui8Operands[I] == MX_SO_W_Z || sEntry.ui8Operands[I] == MX_SO_Q || sEntry.ui8Operands[I] == MX_SO_K_E ||
+						sEntry.ui8Operands[I] == MX_SO_E_D || sEntry.ui8Operands[I] == MX_SO_E_Q) ) { bMem = true; }
+					break;
+				}
+			}
+		}
+		if ( _sState.ui8Encoding >= 1 && _sState.ui8Encoding <= 3 ) {
+			if ( !bUsesV && (_sState.ui8VexVRaw != 0 || (_sState.ui8EvexVp && !bVsib)) ) {
+				_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+				return false;
+			}
+			for ( uint32_t I = 0; I < 5; ++I ) {
+				if ( (sEntry.ui8Operands[I] == MX_SO_K_R || sEntry.ui8Operands[I] == MX_SO_K_P1) && (_sState.ui8EvexRp || (_sState.ui8Rex & 0x04)) ) {
+					_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+					return false;
+				}
+			}
+		}
+		if ( _sState.ui8Encoding == 2 ) {
+			bool bBad = false;
+			if ( _sState.ui8Aaa && !(sEntry.ui16Flags & MX_SF_MASK) ) { bBad = true; }
+			if ( !_sState.ui8Aaa && (sEntry.ui16Flags & MX_SF_MASK_REQUIRED) ) { bBad = true; }
+			if ( _sState.bEvexZ && (!(sEntry.ui16Flags & MX_SF_ZEROING) || !_sState.ui8Aaa) ) { bBad = true; }
+			if ( _sState.bEvexB ) {
+				if ( bMem ) {
+					if ( !(sEntry.ui16Flags & MX_SF_BROADCAST) ) { bBad = true; }
+				}
+				else if ( !(sEntry.ui16Flags & (MX_SF_ROUNDING | MX_SF_SAE)) ) { bBad = true; }
+			}
+			if ( _sState.ui8L == 3 && !(_sState.bEvexB && !bMem && (sEntry.ui16Flags & (MX_SF_ROUNDING | MX_SF_SAE))) ) { bBad = true; }
+			for ( uint32_t I = 0; I < 5; ++I ) {
+				if ( (sEntry.ui8Operands[I] == MX_SO_G_D || sEntry.ui8Operands[I] == MX_SO_G_Q) && _sState.ui8EvexRp ) { bBad = true; }
+			}
+			if ( bBad ) {
+				_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+				return false;
+			}
+		}
+		if ( bVsib && (!_sState.bSib || _sState.ui32AddrSize == 16) ) {
+			_diInstruction.ui32Errors |= MX_DER_BAD_OPCODE;
+			return false;
+		}
+
+		_oOp.ui16Mnemonic = sEntry.ui16Mnemonic;
+		if ( Semantics( sEntry.ui16Mnemonic ).ui64Groups & MX_DG_PRIVILEGED ) { _oOp.ui16Flags |= MX_OF_PRIV; }
+		_sState.psSimd = psEntry;
+		_diInstruction.ui32Mnemonic = sEntry.ui16Mnemonic;
+		if ( _sState.ui8Encoding == 0 ) {
+			for ( uint8_t I = _diInstruction.ui8PrefixCount; I--; ) {
+				MX_DIS_PREFIX & dpPrefix = _diInstruction.pPrefixes[I];
+				const bool bRep = dpPrefix.ui8Kind == MX_DPK_REP || dpPrefix.ui8Kind == MX_DPK_REPNE;
+				if ( (_sState.ui8LastRep && bRep && dpPrefix.ui32Value == _sState.ui8LastRep) || (!_sState.ui8LastRep && _sState.bOpSize && dpPrefix.ui8Kind == MX_DPK_OPERAND_SIZE) ) {
+					if ( sEntry.ui8Prefix != 0 && sEntry.ui8Prefix != 4 ) { dpPrefix.ui8Kind = MX_DPK_MANDATORY; }
+					break;
+				}
+			}
+		}
+		if ( !BuildSimdOperands( _sState, sEntry, _diInstruction ) ) {
+			if ( !_diInstruction.ui32Errors ) { _diInstruction.ui32Errors |= MX_DER_BAD_OPERAND; }
+			return false;
+		}
+		if ( _sState.bEvexZ && _diInstruction.ui8OperandCount && _diInstruction.oOperands[0].ui8Kind == MX_DOK_MEMORY ) {
+			_diInstruction.ui32Errors |= MX_DER_BAD_OPERAND;
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Finds the SIMD table entry that matches the decoding state.
+	 *
+	 * \param _sState The decoding state (ModRM.mod, reg, and rm must be known if the entries use them).
+	 * \param _ui32Map The MX_SIMD_MAPS map.
+	 * \param _ui8Opcode The opcode byte.
+	 * \param _ui8ModRm The ModRM byte, if there is one.
+	 * \return Returns the entry, or nullptr.
+	 **/
+	const CDisasmX86::MX_SIMD * CDisasmX86::FindSimd( const MX_STATE &_sState, uint32_t _ui32Map, uint8_t _ui8Opcode, uint8_t _ui8ModRm ) {
+		if ( _ui32Map >= MX_SM_TOTAL ) { return nullptr; }
+		const uint32_t ui32Slot = _ui32Map * 256 + _ui8Opcode;
+		const uint32_t ui32First = m_ui16SimdIndex[ui32Slot];
+		const uint32_t ui32End = m_ui16SimdIndex[ui32Slot+1];
+		const uint16_t ui16Mode = _sState.ui32Mode == 64 ? uint16_t( MX_SF_MODE64 ) : (_sState.ui32Mode == 32 ? uint16_t( MX_SF_MODE32 ) : uint16_t( MX_SF_MODE16 ));
+		uint8_t ui8Pp;
+		uint8_t ui8W;
+		if ( _sState.ui8Encoding == 0 || _sState.ui8Encoding == 4 ) {
+			ui8Pp = _sState.ui8LastRep == 0xF3 ? 2 : (_sState.ui8LastRep == 0xF2 ? 3 : (_sState.bOpSize ? 1 : 0));
+			ui8W = _sState.RexW() ? 1 : 0;
+		}
+		else {
+			ui8Pp = _sState.ui8Pp;
+			ui8W = _sState.ui8VexW;
+		}
+		const uint8_t ui8Mod = uint8_t( _ui8ModRm >> 6 );
+		const uint8_t ui8Reg = uint8_t( (_ui8ModRm >> 3) & 7 );
+		const uint8_t ui8Rm = uint8_t( _ui8ModRm & 7 );
+		for ( uint32_t I = ui32First; I < ui32End && I < MX_SIMD_TOTAL; ++I ) {
+			const MX_SIMD & sEntry = m_sSimd[I];
+			if ( !(sEntry.ui16Flags & ui16Mode) ) { continue; }
+			if ( sEntry.ui8Prefix != 4 && sEntry.ui8Prefix != ui8Pp ) { continue; }
+			if ( sEntry.ui8W < 2 && sEntry.ui8W != ui8W ) { continue; }
+			if ( sEntry.ui8W == 3 && _sState.ui32Mode == 64 && ui8W != 0 ) { continue; }
+			if ( _sState.ui8Encoding == 2 && _sState.bEvexB && ui8Mod == 3 && !(sEntry.ui16Flags & (MX_SF_ROUNDING | MX_SF_SAE)) ) { continue; }
+			if ( sEntry.ui8L != 0xFF ) {
+				uint8_t ui8L = _sState.ui8L;
+				if ( _sState.ui8Encoding == 2 && _sState.bEvexB && ui8Mod == 3 && (sEntry.ui16Flags & (MX_SF_ROUNDING | MX_SF_SAE)) ) { ui8L = 2; }
+				if ( sEntry.ui8L != ui8L ) { continue; }
+			}
+			const bool bModRm = SimdHasModRm( sEntry );
+			if ( bModRm ) {
+				if ( sEntry.ui8Reg != 0xFF && sEntry.ui8Reg != ui8Reg ) { continue; }
+				if ( sEntry.ui8Rm != 0xFF && (ui8Mod != 3 || sEntry.ui8Rm != ui8Rm) ) { continue; }
+				bool bOk = true;
+				for ( uint32_t J = 0; J < 5 && bOk; ++J ) {
+					switch ( sEntry.ui8Operands[J] ) {
+						case MX_SO_M : {}
+						case MX_SO_MSIB : {}
+						case MX_SO_VSIB_DX : {}
+						case MX_SO_VSIB_DY : {}
+						case MX_SO_VSIB_DZ : {}
+						case MX_SO_VSIB_QX : {}
+						case MX_SO_VSIB_QY : {}
+						case MX_SO_VSIB_QZ : {
+							if ( ui8Mod == 3 ) { bOk = false; }
+							break;
+						}
+						case MX_SO_U_X : {}
+						case MX_SO_U_Y : {}
+						case MX_SO_U_Z : {}
+						case MX_SO_N : {}
+						case MX_SO_K_M : {}
+						case MX_SO_R_D : {}
+						case MX_SO_R_Q : {}
+						case MX_SO_T_M : {
+							if ( ui8Mod != 3 ) { bOk = false; }
+							break;
+						}
+						default : { break; }
+					}
+				}
+				if ( !bOk ) { continue; }
+			}
+			return &sEntry;
+		}
+		return nullptr;
+	}
+
+	/**
+	 * Determines whether a SIMD encoding has a ModRM byte.
+	 *
+	 * \param _sEntry The entry.
+	 * \return Returns true if the encoding has a ModRM byte.
+	 **/
+	bool CDisasmX86::SimdHasModRm( const MX_SIMD &_sEntry ) {
+		if ( _sEntry.ui8Reg != 0xFF || _sEntry.ui8Rm != 0xFF ) { return true; }
+		for ( uint32_t I = 0; I < 5; ++I ) {
+			switch ( _sEntry.ui8Operands[I] ) {
+				case MX_SO_NONE : {}
+				case MX_SO_IB : {}
+				case MX_SO_ID : {}
+				case MX_SO_I4 : {}
+				case MX_SO_RDI : { break; }
+				default : { return true; }
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Builds the operands of a SIMD instruction.
+	 *
+	 * \param _sState The decoding state.
+	 * \param _sEntry The entry.
+	 * \param _diInstruction The instruction.
+	 * \return Returns false if an operand is invalid.
+	 **/
+	bool CDisasmX86::BuildSimdOperands( MX_STATE &_sState, const MX_SIMD &_sEntry, MX_DIS_INSTRUCTION &_diInstruction ) const {
+		const bool b64 = _sState.ui32Mode == 64;
+		const bool bEvex = _sState.ui8Encoding == 2;
+		const bool bMemForm = _sState.bModRm && _sState.ui8Mod != 3;
+		const uint32_t ui32RegIdx = uint32_t( _sState.ui8Reg ) | (uint32_t( _sState.ui8EvexRp ) << 4);
+		const uint32_t ui32VIdx = uint32_t( _sState.ui8VexV ) | (uint32_t( _sState.ui8EvexVp ) << 4);
+		const uint32_t ui32RmIdx = uint32_t( _sState.ui8Rm ) | (bEvex ? (uint32_t( _sState.ui8EvexX ) << 4) : 0);
+		const MX_SIMD_MEMORY & smMem = m_smSimdMemory[_sEntry.ui8Memory < MX_SMS_TOTAL ? _sEntry.ui8Memory : 0];
+		const MX_SIMD_MEMORY & smBcst = m_smSimdMemory[_sEntry.ui8Broadcast < MX_SMS_TOTAL ? _sEntry.ui8Broadcast : 0];
+		const bool bBroadcast = bEvex && _sState.bEvexB && bMemForm && (_sEntry.ui16Flags & MX_SF_BROADCAST);
+		const uint16_t ui16Access = bMemForm ? _sEntry.ui16AccessMem : _sEntry.ui16AccessReg;
+		static const uint8_t ui8AccessMap[8] = { MX_DAS_NONE, MX_DAS_READ, MX_DAS_WRITE, MX_DAS_READ_WRITE, MX_DAS_CONDITIONAL_READ, MX_DAS_CONDITIONAL_WRITE,
+			uint8_t( MX_DAS_READ | MX_DAS_CONDITIONAL_WRITE ), MX_DAS_NONE };
+
+		auto fVec = [&]( uint32_t _ui32Index, uint32_t _ui32Bits ) {
+			MX_DIS_OPERAND doOp;
+			doOp.ui8Kind = MX_DOK_REGISTER;
+			const uint32_t ui32Base = _ui32Bits == 512 ? uint32_t( MX_R_ZMM0 ) : (_ui32Bits == 256 ? uint32_t( MX_R_YMM0 ) : uint32_t( MX_R_XMM0 ));
+			doOp.rRegister = Register( ui32Base + (_ui32Index & 31) );
+			doOp.ui32SizeBits = _ui32Bits;
+			doOp.ui8DataKind = smMem.ui16ElementBits ? smMem.ui8DataKind : uint8_t( MX_DDK_UINT );
+			doOp.ui32ElementBits = smMem.ui16ElementBits;
+			if ( smMem.ui16ElementBits ) { doOp.ui16Elements = uint16_t( _ui32Bits / smMem.ui16ElementBits ); }
+			return doOp;
+		};
+		auto fReg = [&]( uint32_t _ui32Id, uint32_t _ui32Bits ) {
+			MX_DIS_OPERAND doOp;
+			doOp.ui8Kind = MX_DOK_REGISTER;
+			doOp.rRegister = Register( _ui32Id );
+			doOp.ui32SizeBits = _ui32Bits;
+			doOp.ui8DataKind = MX_DDK_UINT;
+			return doOp;
+		};
+		auto fMem = [&]() {
+			MX_DIS_OPERAND doOp;
+			doOp.ui8Kind = MX_DOK_MEMORY;
+			doOp.mMemory = _sState.mMemory;
+			if ( bEvex && _sState.ui8Mod == 1 && _sState.ui8DispBytes == 1 ) {
+				const uint32_t ui32Shift = bBroadcast ? uint32_t( _sEntry.ui8Tuple >> 4 ) : uint32_t( _sEntry.ui8Tuple & 0x0F );
+				doOp.mMemory.i64Displacement = int64_t( uint64_t( doOp.mMemory.i64Displacement ) << ui32Shift );
+			}
+			if ( bBroadcast ) {
+				doOp.ui32SizeBits = smBcst.ui16Bits;
+				doOp.ui32ElementBits = smBcst.ui16ElementBits;
+				doOp.ui8DataKind = smBcst.ui8DataKind;
+				doOp.ui32Flags |= MX_DOF_BROADCAST;
+				uint32_t ui32Vector = 128;
+				for ( uint32_t I = 0; I < 5; ++I ) {
+					const uint8_t ui8T = _sEntry.ui8Operands[I];
+					if ( ui8T == MX_SO_W_Y ) { ui32Vector = 256; }
+					else if ( ui8T == MX_SO_W_Z ) { ui32Vector = 512; }
+				}
+				if ( smBcst.ui16ElementBits ) {
+					doOp.ui8Broadcast = uint8_t( ui32Vector / smBcst.ui16ElementBits );
+					doOp.ui16Elements = doOp.ui8Broadcast;
+				}
+			}
+			else {
+				doOp.ui32SizeBits = smMem.ui16Bits;
+				doOp.ui32ElementBits = smMem.ui16ElementBits;
+				doOp.ui8DataKind = smMem.ui8DataKind;
+				if ( smMem.ui16ElementBits ) { doOp.ui16Elements = uint16_t( smMem.ui16Bits / smMem.ui16ElementBits ); }
+			}
+			doOp.ui8EncodedOffset = _sState.ui8DispBytes ? _sState.ui8DispPos : 0;
+			doOp.ui8EncodedBytes = _sState.ui8DispBytes;
+			if ( doOp.mMemory.rBase.Valid() || doOp.mMemory.rIndex.Valid() ) { doOp.ui32Flags |= MX_DOF_INDEXED; }
+			return doOp;
+		};
+		auto fVsib = [&]( uint32_t _ui32IndexBits ) {
+			MX_DIS_OPERAND doOp = fMem();
+			const uint32_t ui32Index = ((_sState.ui8Sib >> 3) & 7) | ((_sState.ui8Rex & 0x02) << 2) | (uint32_t( _sState.ui8EvexVp ) << 4);
+			const uint32_t ui32Base = _ui32IndexBits == 512 ? uint32_t( MX_R_ZMM0 ) : (_ui32IndexBits == 256 ? uint32_t( MX_R_YMM0 ) : uint32_t( MX_R_XMM0 ));
+			doOp.mMemory.rIndex = Register( ui32Base + (ui32Index & 31) );
+			doOp.mMemory.ui8Scale = uint8_t( 1U << (_sState.ui8Sib >> 6) );
+			if ( doOp.mMemory.ui32Flags & MX_DMF_ABSOLUTE ) {
+				doOp.mMemory.ui32Flags &= ~uint32_t( MX_DMF_ABSOLUTE );
+				if ( doOp.mMemory.ui8DisplacementBytes ) { doOp.mMemory.i64Displacement = SignExtend( uint64_t( doOp.mMemory.i64Displacement ), doOp.mMemory.ui8DisplacementBytes * 8 ); }
+			}
+			doOp.mMemory.ui32Flags |= MX_DMF_INDEX;
+			doOp.ui32Flags |= MX_DOF_INDEXED;
+			return doOp;
+		};
+		auto fImmByte = [&]() {
+			if ( !_sState.bImmByte ) {
+				_sState.bImmByte = true;
+				_sState.Byte( _sState.ui8ImmByte );
+			}
+			return _sState.ui8ImmByte;
+		};
+
+		for ( uint32_t I = 0; I < 5; ++I ) {
+			const uint8_t ui8T = _sEntry.ui8Operands[I];
+			if ( ui8T == MX_SO_NONE ) { break; }
+			MX_DIS_OPERAND doOp;
+			switch ( ui8T ) {
+				case MX_SO_K_R : {}
+				case MX_SO_K_P1 : {}
+				case MX_SO_T_R : {
+					if ( (_sState.ui8Reg & 8) || _sState.ui8EvexRp ) { return false; }
+					break;
+				}
+				case MX_SO_K_V : {}
+				case MX_SO_T_V : {
+					if ( (_sState.ui8VexV & 8) || _sState.ui8EvexVp ) { return false; }
+					break;
+				}
+				case MX_SO_T_M : {
+					if ( _sState.ui8Rm & 8 ) { return false; }
+					break;
+				}
+				default : { break; }
+			}
+			switch ( ui8T ) {
+				case MX_SO_V_X : { doOp = fVec( ui32RegIdx, 128 ); break; }
+				case MX_SO_V_Y : { doOp = fVec( ui32RegIdx, 256 ); break; }
+				case MX_SO_V_Z : { doOp = fVec( ui32RegIdx, 512 ); break; }
+				case MX_SO_H_X : { doOp = fVec( ui32VIdx, 128 ); break; }
+				case MX_SO_H_Y : { doOp = fVec( ui32VIdx, 256 ); break; }
+				case MX_SO_H_Z : { doOp = fVec( ui32VIdx, 512 ); break; }
+				case MX_SO_HP3_X : { doOp = fVec( ui32VIdx, 128 ); break; }
+				case MX_SO_HP3_Z : { doOp = fVec( ui32VIdx, 512 ); break; }
+				case MX_SO_W_X : {}
+				case MX_SO_W_Y : {}
+				case MX_SO_W_Z : {
+					if ( bMemForm ) { doOp = fMem(); }
+					else { doOp = fVec( ui32RmIdx, ui8T == MX_SO_W_X ? 128 : (ui8T == MX_SO_W_Y ? 256 : 512) ); }
+					break;
+				}
+				case MX_SO_U_X : { doOp = fVec( ui32RmIdx, 128 ); break; }
+				case MX_SO_U_Y : { doOp = fVec( ui32RmIdx, 256 ); break; }
+				case MX_SO_U_Z : { doOp = fVec( ui32RmIdx, 512 ); break; }
+				case MX_SO_L_X : {}
+				case MX_SO_L5_X : { doOp = fVec( uint32_t( fImmByte() >> 4 ) & (b64 ? 15 : 7), 128 ); break; }
+				case MX_SO_L_Y : {}
+				case MX_SO_L5_Y : { doOp = fVec( uint32_t( fImmByte() >> 4 ) & (b64 ? 15 : 7), 256 ); break; }
+				case MX_SO_P : { doOp = fReg( MX_R_MM0 + (_sState.ui8Reg & 7), 64 ); break; }
+				case MX_SO_Q : {
+					doOp = bMemForm ? fMem() : fReg( MX_R_MM0 + (_sState.ui8Rm & 7), 64 );
+					break;
+				}
+				case MX_SO_N : { doOp = fReg( MX_R_MM0 + (_sState.ui8Rm & 7), 64 ); break; }
+				case MX_SO_K_R : { doOp = fReg( MX_R_K0 + (_sState.ui8Reg & 7), 64 ); break; }
+				case MX_SO_K_P1 : { doOp = fReg( MX_R_K0 + (_sState.ui8Reg & 7), 64 ); break; }
+				case MX_SO_K_V : { doOp = fReg( MX_R_K0 + (_sState.ui8VexV & 7), 64 ); break; }
+				case MX_SO_K_M : { doOp = fReg( MX_R_K0 + (_sState.ui8Rm & 7), 64 ); break; }
+				case MX_SO_K_E : {
+					doOp = bMemForm ? fMem() : fReg( MX_R_K0 + (_sState.ui8Rm & 7), 64 );
+					break;
+				}
+				case MX_SO_G_D : { doOp = fReg( Gpr( _sState.ui8Reg, 32, true ), 32 ); break; }
+				case MX_SO_G_Q : { doOp = fReg( Gpr( _sState.ui8Reg, 64, true ), 64 ); break; }
+				case MX_SO_E_D : {
+					doOp = bMemForm ? fMem() : fReg( Gpr( _sState.ui8Rm, 32, true ), 32 );
+					break;
+				}
+				case MX_SO_E_Q : {
+					doOp = bMemForm ? fMem() : fReg( Gpr( _sState.ui8Rm, 64, true ), 64 );
+					break;
+				}
+				case MX_SO_B_D : { doOp = fReg( Gpr( _sState.ui8VexV, 32, true ), 32 ); break; }
+				case MX_SO_B_Q : { doOp = fReg( Gpr( _sState.ui8VexV, 64, true ), 64 ); break; }
+				case MX_SO_R_D : { doOp = fReg( Gpr( _sState.ui8Rm, 32, true ), 32 ); break; }
+				case MX_SO_R_Q : { doOp = fReg( Gpr( _sState.ui8Rm, 64, true ), 64 ); break; }
+				case MX_SO_T_R : { doOp = fReg( MX_R_TMM0 + (_sState.ui8Reg & 7), 8192 ); break; }
+				case MX_SO_T_M : { doOp = fReg( MX_R_TMM0 + (_sState.ui8Rm & 7), 8192 ); break; }
+				case MX_SO_T_V : { doOp = fReg( MX_R_TMM0 + (_sState.ui8VexV & 7), 8192 ); break; }
+				case MX_SO_M : {}
+				case MX_SO_MSIB : {
+					if ( !bMemForm ) { return false; }
+					doOp = fMem();
+					break;
+				}
+				case MX_SO_VSIB_DX : {}
+				case MX_SO_VSIB_QX : { doOp = fVsib( 128 ); break; }
+				case MX_SO_VSIB_DY : {}
+				case MX_SO_VSIB_QY : { doOp = fVsib( 256 ); break; }
+				case MX_SO_VSIB_DZ : {}
+				case MX_SO_VSIB_QZ : { doOp = fVsib( 512 ); break; }
+				case MX_SO_IB : {}
+				case MX_SO_ID : {
+					const uint32_t ui32Bytes = ui8T == MX_SO_ID ? 4 : 1;
+					doOp.ui8Kind = MX_DOK_IMMEDIATE;
+					doOp.ui8EncodedOffset = uint8_t( _sState.sPos );
+					uint64_t ui64V = 0;
+					_sState.Value( ui32Bytes, ui64V );
+					doOp.ui8EncodedBytes = uint8_t( ui32Bytes );
+					doOp.ui8ValueBytes = uint8_t( ui32Bytes );
+					doOp.ui64Value = ui64V;
+					doOp.ui32SizeBits = ui32Bytes * 8;
+					doOp.ui8DataKind = MX_DDK_UINT;
+					if ( !ui64V ) { doOp.ui32Flags |= MX_DOF_ZERO; }
+					break;
+				}
+				case MX_SO_I4 : {
+					doOp.ui8Kind = MX_DOK_IMMEDIATE;
+					doOp.ui8EncodedOffset = uint8_t( _sState.sPos ? _sState.sPos - 1 : 0 );
+					doOp.ui64Value = fImmByte() & 0x0F;
+					doOp.ui8EncodedBytes = 1;
+					doOp.ui8ValueBytes = 1;
+					doOp.ui32SizeBits = 4;
+					doOp.ui8DataKind = MX_DDK_UINT;
+					if ( !doOp.ui64Value ) { doOp.ui32Flags |= MX_DOF_ZERO; }
+					break;
+				}
+				case MX_SO_RDI : {
+					doOp.ui8Kind = MX_DOK_MEMORY;
+					doOp.ui32SizeBits = smMem.ui16Bits;
+					doOp.ui8DataKind = smMem.ui8DataKind;
+					doOp.mMemory.ui16AddressBits = uint16_t( _sState.ui32AddrSize );
+					doOp.mMemory.rBase = Register( Gpr( 7, _sState.ui32AddrSize, true ) );
+					doOp.mMemory.ui32Flags = MX_DMF_BASE;
+					const uint32_t ui32Seg = _sState.ui32Segment != MX_DV_NO_REGISTER ? _sState.ui32Segment : uint32_t( MX_R_DS );
+					doOp.mMemory.rSegment = Register( ui32Seg );
+					if ( _sState.ui32Segment != MX_DV_NO_REGISTER ) { doOp.mMemory.ui32Flags |= MX_DMF_SEGMENT_OVERRIDE; }
+					if ( ui32Seg == MX_R_DS ) { doOp.mMemory.ui32Flags |= MX_DMF_DEFAULT_SEGMENT; }
+					doOp.ui32Flags |= MX_DOF_IMPLICIT | MX_DOF_INDEXED;
+					break;
+				}
+				default : {
+					_diInstruction.ui32Errors |= MX_DER_INTERNAL;
+					return false;
+				}
+			}
+			doOp.ui8Access = ui8AccessMap[(ui16Access>>(I*3))&7];
+			if ( doOp.ui8Kind == MX_DOK_REGISTER && (doOp.rRegister.ui8Class == MX_DRC_GENERAL || doOp.rRegister.ui8Class == MX_DRC_STACK_POINTER) &&
+				(_sEntry.ui8Implicit == MX_SI_LOW8 || _sEntry.ui8Implicit == MX_SI_LOW16) &&
+				(doOp.ui8Access & MX_DAS_READ) ) {
+				_sState.ui8LowOp = _diInstruction.ui8OperandCount;
+				_sState.ui8LowBits = _sEntry.ui8Implicit == MX_SI_LOW8 ? 8 : 16;
+			}
+			AddOperand( _diInstruction, doOp );
+		}
+		if ( _sState.bTruncated ) {
+			_diInstruction.ui32Errors |= MX_DER_TRUNCATED;
+			return false;
+		}
+		if ( _sEntry.ui8Implicit == MX_SI_XMM0_R ) {
+			MX_DIS_OPERAND doOp = fVec( 0, 128 );
+			doOp.ui8Access = MX_DAS_READ;
+			AddOperand( _diInstruction, doOp );
+		}
+		const uint8_t ui8Explicit = _diInstruction.ui8OperandCount;
+		if ( !ui8Explicit ) {
+			_diInstruction.ui8ExplicitOperands = 0;
+			return true;
+		}
+
+		if ( (_sEntry.ui16Flags & (MX_SF_UNIQUE | MX_SF_UNIQUE_DEST)) && ui8Explicit ) {
+			uint32_t ui32Regs[8];
+			uint32_t ui32Count = 0;
+			for ( uint8_t I = 0; I < ui8Explicit; ++I ) {
+				const MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
+				if ( doOp.ui8Kind == MX_DOK_REGISTER && (doOp.rRegister.ui8Class == MX_DRC_VECTOR || doOp.rRegister.ui8Class == MX_DRC_TILE ||
+					doOp.rRegister.ui8Class == MX_DRC_MASK) ) {
+					ui32Regs[ui32Count++] = (uint32_t( doOp.rRegister.ui8Class ) << 8) | doOp.rRegister.ui16Index;
+				}
+				else if ( doOp.ui8Kind == MX_DOK_MEMORY && doOp.mMemory.rIndex.Valid() && doOp.mMemory.rIndex.ui8Class == MX_DRC_VECTOR ) {
+					ui32Regs[ui32Count++] = (uint32_t( MX_DRC_VECTOR ) << 8) | doOp.mMemory.rIndex.ui16Index;
+				}
+			}
+			for ( uint32_t I = 0; I < ui32Count; ++I ) {
+				for ( uint32_t J = I + 1; J < ui32Count; ++J ) {
+					if ( ui32Regs[I] != ui32Regs[J] ) { continue; }
+					if ( (_sEntry.ui16Flags & MX_SF_UNIQUE) || I == 0 ) {
+						_diInstruction.ui32Errors |= MX_DER_BAD_OPERAND;
+						return false;
+					}
+				}
+			}
+		}
+
+		if ( _sEntry.ui16Flags & MX_SF_ZERO_IDIOM ) {
+			const uint8_t ui8A = _sState.ui8Encoding == 0 ? 0 : 1;
+			const uint8_t ui8B = uint8_t( ui8A + 1 );
+			if ( ui8B < ui8Explicit && _diInstruction.oOperands[ui8A].ui8Kind == MX_DOK_REGISTER && _diInstruction.oOperands[ui8B].ui8Kind == MX_DOK_REGISTER &&
+				_diInstruction.oOperands[ui8A].rRegister.ui32Id == _diInstruction.oOperands[ui8B].rRegister.ui32Id ) {
+				_sState.bZeroIdiom = true;
+				_diInstruction.oOperands[0].ui8Access = MX_DAS_WRITE;
+				_diInstruction.oOperands[ui8A].ui8Access = (ui8A == 0) ? uint8_t( MX_DAS_WRITE ) : uint8_t( MX_DAS_NONE );
+				_diInstruction.oOperands[ui8B].ui8Access = MX_DAS_NONE;
+			}
+		}
+		if ( bEvex && _sState.ui8Aaa ) {
+			MX_DIS_OPERAND & doDst = _diInstruction.oOperands[0];
+			doDst.rMask = Register( MX_R_K0 + _sState.ui8Aaa );
+			doDst.ui32Flags |= MX_DOF_MASKED;
+			if ( _sState.bEvexZ ) { doDst.ui32Flags |= MX_DOF_ZEROING; }
+			else if ( _sEntry.ui16Flags & (MX_SF_MASK_REQUIRED | MX_SF_MASK_SELECTS) ) {}
+			else if ( doDst.ui8Kind == MX_DOK_MEMORY ) {
+				if ( doDst.ui8Access & MX_DAS_WRITE ) { doDst.ui8Access = uint8_t( (doDst.ui8Access & ~MX_DAS_WRITE) | MX_DAS_CONDITIONAL_WRITE ); }
+			}
+			else if ( doDst.ui8Kind == MX_DOK_REGISTER && doDst.rRegister.ui8Class == MX_DRC_VECTOR && (doDst.ui8Access & MX_DAS_WRITE) ) {
+				if ( doDst.ui32SizeBits == 512 ) { doDst.ui8Access = uint8_t( MX_DAS_READ | MX_DAS_CONDITIONAL_WRITE ); }
+				else { doDst.ui8Access = MX_DAS_READ_WRITE; }
+			}
+		}
+		for ( uint8_t I = 0; I < ui8Explicit; ++I ) {
+			MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
+			if ( doOp.ui8Access & (MX_DAS_WRITE | MX_DAS_CONDITIONAL_WRITE) ) {
+				doOp.ui32Flags |= MX_DOF_DESTINATION;
+				break;
+			}
+		}
+		if ( bEvex && _sState.bEvexB && !bMemForm && (_sEntry.ui16Flags & (MX_SF_ROUNDING | MX_SF_SAE)) && !(_sEntry.ui16Flags & MX_SF_ROUNDING_IGNORED) ) {
+			MX_DIS_OPERAND doRnd;
+			doRnd.ui8Kind = MX_DOK_ROUNDING;
+			doRnd.ui8Rounding = (_sEntry.ui16Flags & MX_SF_ROUNDING) ? uint8_t( MX_RND_NEAREST + (_sState.ui8L & 3) ) : uint8_t( MX_RND_SAE );
+			AddOperand( _diInstruction, doRnd );
+		}
+		_diInstruction.ui8ExplicitOperands = _diInstruction.ui8OperandCount;
+		return true;
+	}
+
+	/**
+	 * Adds the registers a SIMD instruction reads and writes beyond its operands.
+	 *
+	 * \param _sState The decoding state.
+	 * \param _diInstruction The instruction.
+	 **/
+	void CDisasmX86::SimdRegisters( const MX_STATE &_sState, MX_DIS_INSTRUCTION &_diInstruction ) {
+		if ( !_sState.psSimd ) { return; }
+		const MX_SIMD & sEntry = (*_sState.psSimd);
+		const bool bVex = _sState.ui8Encoding >= 1 && _sState.ui8Encoding <= 3;
+		const uint32_t ui32Vectors = _sState.ui32Mode == 64 ? 16 : 8;
+		auto fR = [&]( uint32_t _ui32Id ) { AddRead( _diInstruction, Register( _ui32Id ) ); };
+		auto fW = [&]( uint32_t _ui32Id ) { AddWritten( _diInstruction, Register( _ui32Id ) ); };
+		auto fXmm0W = [&]() { fW( bVex ? uint32_t( MX_R_ZMM0 ) : uint32_t( MX_R_XMM0 ) ); };
+		if ( _diInstruction.ui8OperandCount && (_diInstruction.oOperands[0].ui32Flags & MX_DOF_MASKED) ) { AddRead( _diInstruction, _diInstruction.oOperands[0].rMask ); }
+		for ( uint8_t I = 0; I < _diInstruction.ui8ExplicitOperands; ++I ) {
+			const MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
+			if ( doOp.ui8Kind != MX_DOK_REGISTER || !(doOp.ui8Access & MX_DAS_READ) ) { continue; }
+			if ( sEntry.ui8Operands[I] == MX_SO_HP3_X || sEntry.ui8Operands[I] == MX_SO_HP3_Z ) {
+				const uint32_t ui32Base = doOp.rRegister.ui32Id - doOp.rRegister.ui16Index;
+				const uint32_t ui32First = doOp.rRegister.ui16Index & ~3U;
+				for ( uint32_t J = 0; J < 4; ++J ) {
+					if ( ui32First + J != doOp.rRegister.ui16Index ) { fR( ui32Base + ui32First + J ); }
+				}
+			}
+		}
+		for ( uint8_t I = 0; I < _diInstruction.ui8ExplicitOperands; ++I ) {
+			const MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
+			if ( doOp.ui8Kind == MX_DOK_REGISTER && doOp.rRegister.ui8Class == MX_DRC_MASK && sEntry.ui8Operands[I] == MX_SO_K_P1 ) { fW( MX_R_K0 + (doOp.rRegister.ui16Index ^ 1) ); }
+		}
+		switch ( sEntry.ui8Implicit ) {
+			case MX_SI_XMM0_R : { fR( MX_R_XMM0 ); break; }
+			case MX_SI_RDI_R : { fR( Gpr( 7, _sState.ui32AddrSize, true ) ); break; }
+			case MX_SI_ESTRI : { fR( MX_R_EAX ); fR( MX_R_EAX + 2 ); fW( MX_R_EAX + 1 ); break; }
+			case MX_SI_ESTRI64 : { fR( MX_R_RAX ); fR( MX_R_RAX + 2 ); fW( MX_R_RAX + 1 ); break; }
+			case MX_SI_ESTRM : { fR( MX_R_EAX ); fR( MX_R_EAX + 2 ); fXmm0W(); break; }
+			case MX_SI_ESTRM64 : { fR( MX_R_RAX ); fR( MX_R_RAX + 2 ); fXmm0W(); break; }
+			case MX_SI_ISTRI : { fW( MX_R_EAX + 1 ); break; }
+			case MX_SI_ISTRI64 : { fW( MX_R_RAX + 1 ); break; }
+			case MX_SI_ISTRM : { fXmm0W(); break; }
+			case MX_SI_KL_WIDE : {
+				for ( uint32_t I = 0; I < 8; ++I ) { fR( MX_R_XMM0 + I ); }
+				for ( uint32_t I = 0; I < 8; ++I ) { fW( MX_R_XMM0 + I ); }
+				break;
+			}
+			case MX_SI_ENCODEKEY128 : {
+				fR( MX_R_XMM0 );
+				static const uint8_t ui8Out[6] = { 0, 1, 2, 4, 5, 6 };
+				for ( uint8_t ui8X : ui8Out ) { fW( MX_R_XMM0 + ui8X ); }
+				break;
+			}
+			case MX_SI_ENCODEKEY256 : {
+				fR( MX_R_XMM0 );
+				fR( MX_R_XMM0 + 1 );
+				for ( uint32_t I = 0; I < 7; ++I ) { fW( MX_R_XMM0 + I ); }
+				break;
+			}
+			case MX_SI_LOADIWKEY : { fR( MX_R_EAX ); fR( MX_R_XMM0 ); break; }
+			case MX_SI_TILES_W : {
+				for ( uint32_t I = 0; I < 8; ++I ) { fW( MX_R_TMM0 + I ); }
+				break;
+			}
+			case MX_SI_ZEROUPPER : {
+				for ( uint32_t I = 0; I < ui32Vectors; ++I ) { fR( MX_R_XMM0 + I ); }
+				for ( uint32_t I = 0; I < ui32Vectors; ++I ) { fW( MX_R_ZMM0 + I ); }
+				break;
+			}
+			case MX_SI_ZEROALL : {
+				for ( uint32_t I = 0; I < ui32Vectors; ++I ) { fW( MX_R_ZMM0 + I ); }
+				break;
+			}
+			default : { break; }
+		}
+		if ( _sState.ui8Encoding == 2 && _sState.ui8Aaa && !(_diInstruction.ui64Groups & MX_DG_PREFETCH) ) {
+			for ( uint8_t I = 0; I < _diInstruction.ui8ExplicitOperands; ++I ) {
+				const MX_DIS_OPERAND & doOp = _diInstruction.oOperands[I];
+				if ( doOp.ui8Kind == MX_DOK_MEMORY && doOp.mMemory.rIndex.ui8Class == MX_DRC_VECTOR ) { fW( MX_R_K0 + _sState.ui8Aaa ); }
+			}
+		}
+		if ( bVex ) {
+			uint8_t ui8Out = 0;
+			for ( uint8_t I = 0; I < _diInstruction.ui8WrittenCount; ++I ) {
+				MX_DIS_REGISTER drReg = _diInstruction.rWritten[I];
+				if ( drReg.ui8Class == MX_DRC_VECTOR && drReg.ui16SizeBits < 512 ) { drReg = Register( drReg.ui32Parent ); }
+				bool bDup = false;
+				for ( uint8_t J = 0; J < ui8Out; ++J ) {
+					if ( _diInstruction.rWritten[J].ui32Id == drReg.ui32Id ) { bDup = true; }
+				}
+				if ( !bDup ) { _diInstruction.rWritten[ui8Out++] = drReg; }
 			}
 			_diInstruction.ui8WrittenCount = ui8Out;
 		}

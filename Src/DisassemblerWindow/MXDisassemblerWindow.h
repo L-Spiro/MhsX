@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Disassembler/MXDisasmDocument.h"
+#include "../Disassembler/MXDisasmRawSource.h"
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
 #include "MXDisasmListingView.h"
@@ -78,12 +79,23 @@ namespace mx {
 
 		// == Functions.
 		/**
-		 * Opens a file: a NES ROM or a Windows executable (EXE, DLL, SYS, and so on).
+		 * Opens a file: a NES ROM, a Windows executable (EXE, DLL, SYS, and so on), or any other file as raw bytes (the user chooses the
+		 *	instruction set and where the bytes go).
 		 *
 		 * \param _wsPath The path of the file.
+		 * \param _bRaw If true, the file is opened as raw bytes even if it is an executable or a ROM.
 		 * \return Returns true if the file was opened.
 		 **/
-		bool																OpenFile( const std::wstring &_wsPath );
+		bool																OpenFile( const std::wstring &_wsPath, bool _bRaw = false );
+
+		/**
+		 * Opens bytes as a raw binary after asking the user for the instruction set and where the bytes go.
+		 *
+		 * \param _vFile The bytes of the file.
+		 * \param _swsName The name of the file.
+		 * \return Returns true if the file was opened (false if the user cancelled or the bytes could not be placed).
+		 **/
+		bool																OpenRaw( std::vector<uint8_t> &&_vFile, const CSecureWString &_swsName );
 
 		/**
 		 * Disassembles the process MHS X is attached to: the emulated memory if Emulation View is on, otherwise the modules of the
@@ -337,6 +349,10 @@ namespace mx {
 		CDisasmDocument::MX_CPU												m_cCpu;
 		/** True if m_cCpu was read. */
 		bool																m_bHaveCpu = false;
+		/** The options last used to open a raw binary. */
+		CDisasmRawSource::MX_OPTIONS										m_oRawOptions;
+		/** m_oRawOptions holds choices the user made. */
+		bool																m_bRawOptions = false;
 		/** The name of the source. */
 		CSecureWString														m_swsSourceTitle;
 		/** The details of the source. */

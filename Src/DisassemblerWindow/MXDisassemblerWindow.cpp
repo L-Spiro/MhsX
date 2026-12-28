@@ -3,12 +3,14 @@
 #include "../Disassembler/MXDisasmNesSource.h"
 #include "../Disassembler/MXDisasmPeSource.h"
 #include "../Disassembler/MXDisasmProcessSource.h"
+#include "../Disassembler/MXDisasmRawSource.h"
 #include "../Layouts/MXDisassemblerLayout.h"
 #include "../Layouts/MXLayoutManager.h"
 #include "../MemHack/MXWindowMemHack.h"
 #include "../PE/MXPeWorksWindow.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXDisasmRawDialog.h"
 
 #include <Base/LSWBase.h>
 #include <Base/LSWWndClassEx.h>
@@ -82,7 +84,7 @@ namespace mx {
 	 * \param _wsPath The path of the file.
 	 * \return Returns true if the file was opened.
 	 **/
-	bool CDisassemblerWindow::OpenFile( const std::wstring &_wsPath ) {
+	bool CDisassemblerWindow::OpenFile( const std::wstring &_wsPath, bool _bRaw ) {
 		try {
 			const std::filesystem::path pPath( _wsPath );
 			std::error_code ecError;
@@ -97,6 +99,7 @@ namespace mx {
 				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
+			if ( _bRaw ) { return OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) ); }
 			std::unique_ptr<CDisasmSource> upSource;
 			uint32_t ui32Result = CDisasmNesSource::MX_LR_OK;
 			const bool bPe = CDisasmPeSource::IsPe( vFile.data(), vFile.size() );
@@ -118,6 +121,7 @@ namespace mx {
 			else {
 				std::unique_ptr<CDisasmNesSource> upNes = std::make_unique<CDisasmNesSource>();
 				ui32Result = upNes->Load( vFile, CSecureWString( pPath.filename().wstring() ) );
+				if ( ui32Result == CDisasmNesSource::MX_LR_NOT_NES ) { return OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) ); }
 				upSource = std::move( upNes );
 			}
 			if ( ui32Result != CDisasmNesSource::MX_LR_OK && ui32Result != CDisasmNesSource::MX_LR_TRUNCATED ) {
@@ -142,6 +146,64 @@ namespace mx {
 			if ( m_ddDoc.EntryPoint( ui64Entry ) ) { GoTo( ui64Entry, true ); }
 			m_vBack.clear();
 			if ( ui32Result == CDisasmNesSource::MX_LR_TRUNCATED ) { ViewStatus( _DEC_WS_B963EAFE_The_file_is_shorter_than_its_header_says__the_missing_bytes_are_shown_as_unreadable_, true ); }
+			UpdateToolbar();
+			return true;
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+			return false;
+		}
+	}
+
+	/**
+	 * Opens bytes as a raw binary after asking the user for the instruction set and where the bytes go.
+	 *
+	 * \param _vFile The bytes of the file.
+	 * \param _swsName The name of the file.
+	 * \return Returns true if the file was opened (false if the user cancelled or the bytes could not be placed).
+	 **/
+	bool CDisassemblerWindow::OpenRaw( std::vector<uint8_t> &&_vFile, const CSecureWString &_swsName ) {
+		try {
+			if ( _vFile.empty() ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_269F54C3_The_file_is_empty_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			CDisasmRawSource::MX_OPTIONS oOptions;
+			CDisasmRawDialog::Suggest( _swsName, _vFile.size(), oOptions );
+			if ( m_bRawOptions ) {
+				oOptions = m_oRawOptions;
+				if ( oOptions.ui64Offset >= _vFile.size() ) { oOptions.ui64Offset = 0; }
+				oOptions.ui64Length = 0;
+				oOptions.bEntry = false;
+			}
+			if ( !CDisasmRawDialog::Show( this, _swsName, _vFile.size(), oOptions ) ) { return false; }
+			m_oRawOptions = oOptions;
+			m_bRawOptions = true;
+			std::unique_ptr<CDisasmRawSource> upRaw = std::make_unique<CDisasmRawSource>();
+			const uint32_t ui32Result = upRaw->Load( std::move( _vFile ), _swsName, oOptions );
+			if ( ui32Result != CDisasmRawSource::MX_LR_OK ) {
+				CSecureWString swsError;
+				switch ( ui32Result ) {
+					case CDisasmRawSource::MX_LR_EMPTY : { swsError = _DEC_WS_5A770EF5_Nothing_is_left_to_load_after_the_file_offset_; break; }
+					case CDisasmRawSource::MX_LR_DOES_NOT_FIT : { swsError = _DEC_WS_698D56AC_The_bytes_do_not_fit_in_the_address_space_of_this_instruction_set_at_this_load_address_; break; }
+					case CDisasmRawSource::MX_LR_BAD_ENTRY : { swsError = _DEC_WS_E4AEF4C3_The_entry_point_is_not_among_the_bytes_that_are_loaded_; break; }
+					case CDisasmRawSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_C6B400E6_There_is_not_enough_memory_to_load_this_file_; break; }
+					default : { swsError = _DEC_WS_5EF1DDCA_The_Codefather_cannot_disassemble_this_instruction_set_; }
+				}
+				lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			SetLive( false );
+			m_bHaveCpu = false;
+			m_cCpu = CDisasmDocument::MX_CPU();
+			m_ddDoc.SetSource( std::move( upRaw ) );
+			m_vBack.clear();
+			m_vForward.clear();
+			DescribeSource();
+			DocumentChanged();
+			uint64_t ui64Entry = 0;
+			if ( m_ddDoc.EntryPoint( ui64Entry ) ) { GoTo( ui64Entry, true ); }
+			m_vBack.clear();
 			UpdateToolbar();
 			return true;
 		}
@@ -326,6 +388,22 @@ namespace mx {
 					ofnOpenFile.nMaxFile = DWORD( swsFileName.size() );
 					ofnOpenFile.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
 					if ( ::GetOpenFileNameW( &ofnOpenFile ) ) { OpenFile( ofnOpenFile.lpstrFile ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_FILE_OPEN_RAW : {
+					OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
+					CSecureWString swsFileName;
+					swsFileName.resize( 0xFFFF + 2 );
+					CSecureWString swsFilter = _DEC_WS_77DB50FC_All_Files___________Binary_Files___bin___rom___img___com___sys___fw___raw__;
+					for ( auto & wcC : swsFilter ) {
+						if ( wcC == L'|' ) { wcC = L'\0'; }
+					}
+					ofnOpenFile.hwndOwner = Wnd();
+					ofnOpenFile.lpstrFilter = swsFilter.c_str();
+					ofnOpenFile.lpstrFile = &swsFileName[0];
+					ofnOpenFile.nMaxFile = DWORD( swsFileName.size() );
+					ofnOpenFile.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+					if ( ::GetOpenFileNameW( &ofnOpenFile ) ) { OpenFile( ofnOpenFile.lpstrFile, true ); }
 					break;
 				}
 				case CDisassemblerLayout::MX_M_FILE_PROCESS : {
@@ -1094,7 +1172,7 @@ namespace mx {
 					swsParts[MX_SB_MESSAGE] = swsLive + swsParts[MX_SB_MESSAGE];
 				}
 			}
-			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_9F578430_Open_an_executable_or_a_NES_ROM__or_disassemble_the_process_MHS_X_is_attached_to_; }
+			else { swsParts[MX_SB_MESSAGE] = _DEC_WS_32EC6760_Open_an_executable__a_NES_ROM__or_any_other_file__or_disassemble_the_process_MHS_X_is_attached_to_; }
 			if ( pdsSource && m_pdlvListing && m_pdlvListing->HasCaret() ) {
 				const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
 				swsParts[MX_SB_ADDRESS] = _DEC_WS_8AA850CA_Address_;
@@ -1230,6 +1308,17 @@ namespace mx {
 					m_swsSourceDetails += wsDot;
 					m_swsSourceDetails += std::to_wstring( pdpsPe->Sections().size() ? pdpsPe->Sections().size() - 1 : 0 );
 					m_swsSourceDetails += CSecureWString( _DEC_WS_2A4C0AFC__sections );
+				}
+				else if ( const CDisasmRawSource * pdrsRaw = dynamic_cast<const CDisasmRawSource *>(pdsSource) ) {
+					m_swsSourceDetails = _DEC_WS_0B794257_Raw_binary;
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
+					m_swsSourceDetails += wsDot;
+					std::wstring wsCount = std::to_wstring( pdrsRaw->Options().ui64Length );
+					for ( size_t I = wsCount.size(); I > 3; I -= 3 ) { wsCount.insert( I - 3, 1, L',' ); }
+					m_swsSourceDetails += wsCount;
+					m_swsSourceDetails += CSecureWString( _DEC_WS_0A2B2AE2__bytes_at_ );
+					m_swsSourceDetails += m_ddDoc.AddressText( pdrsRaw->Options().ui64Base, true );
 				}
 				else if ( const CDisasmNativeSource * pdnsNative = dynamic_cast<const CDisasmNativeSource *>(pdsSource) ) {
 					m_swsSourceDetails = _DEC_WS_09F0867A_Process_;

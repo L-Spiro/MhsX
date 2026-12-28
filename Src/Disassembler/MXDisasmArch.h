@@ -2,6 +2,7 @@
 
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXDisasmAnalysis.h"
 #include "MXDisasmFormatterBase.h"
 #include "MXDisasmTypes.h"
 #include "MXDisassemblerBase.h"
@@ -163,6 +164,13 @@ namespace mx {
 		 * \param _vVectors Receives the vectors.
 		 **/
 		virtual void														Vectors( std::vector<MX_VECTOR> &_vVectors ) const { _vVectors.clear(); }
+
+		/**
+		 * Gets what the analysis needs to know about the instruction set (how jump tables look).
+		 *
+		 * \return Returns the helper, or nullptr if the instruction set has none.
+		 **/
+		virtual const CDisasmAnalysis::CHelper *							AnalysisHelper() const { return nullptr; }
 
 		/**
 		 * Gets the widths of the columns of the listing.

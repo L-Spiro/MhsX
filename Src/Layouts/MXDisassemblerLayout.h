@@ -51,6 +51,7 @@ namespace mx {
 
 			MX_M_FILE														= 7820,					/**< The File menu. */
 			MX_M_FILE_OPEN,																			/**< File > Open ROM. */
+			MX_M_FILE_OPEN_RAW,																		/**< File > Open Raw Binary. */
 			MX_M_FILE_PROCESS,																		/**< File > Disassemble Process. */
 			MX_M_FILE_CLOSE,																			/**< File > Close. */
 

@@ -3,6 +3,7 @@
 #include "MXDisasm6502.h"
 #include "MXDisasm6502Formatter.h"
 #include "MXDisasmX86.h"
+#include "MXDisasmX86Analysis.h"
 #include "MXDisasmX86Formatter.h"
 
 
@@ -323,6 +324,13 @@ namespace mx {
 			virtual const CDisasmFormatterBase &							Formatter() const override { return m_dxfFormatter; }
 
 			/**
+			 * Gets what the analysis needs to know about x86 code (how jump tables look).
+			 *
+			 * \return Returns the helper.
+			 **/
+			virtual const CDisasmAnalysis::CHelper *						AnalysisHelper() const override { return &m_dxaAnalysis; }
+
+			/**
 			 * Gets the formatting options the listing starts with.
 			 *
 			 * \return Returns the options.
@@ -458,6 +466,8 @@ namespace mx {
 			CDisasmX86														m_dxDecoder;
 			/** The formatter. */
 			CDisasmX86Formatter												m_dxfFormatter;
+			/** What the analysis needs to know about x86 code. */
+			CDisasmX86Analysis												m_dxaAnalysis;
 			/** The registers. */
 			std::vector<MX_REGISTER>										m_vRegisters;
 			/** The status flags. */

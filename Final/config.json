@@ -555,10 +555,10 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 361,
-            "Top" : 70,
-            "Right" : 1557,
-            "Bottom" : 979,
+            "Left" : 8,
+            "Top" : 26,
+            "Right" : 1204,
+            "Bottom" : 935,
             "Maximized" : false,
             "Layout" : {
                 "Layer" : true,
@@ -568,7 +568,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 434,
+                        "Dist" : 393,
                         "Far" : false,
                         "Widgets" : [
                             2000
@@ -577,7 +577,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 366,
+                        "Dist" : 783,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -642,10 +642,10 @@
             "ChecksumMode" : 1
         },
         "HexEditor" : {
-            "Left" : 186,
-            "Top" : 11,
-            "Right" : 1833,
-            "Bottom" : 1010,
+            "Left" : 176,
+            "Top" : 28,
+            "Right" : 1823,
+            "Bottom" : 1027,
             "Maximized" : true,
             "Layout" : {
                 "Layer" : true,
@@ -688,7 +688,7 @@
                             3100,
                             7400
                         ],
-                        "Selected" : 1
+                        "Selected" : 0
                     }
                 ]
             },

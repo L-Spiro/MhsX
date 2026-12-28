@@ -18,7 +18,8 @@ namespace mx {
 	 *
 	 * Traversal starts at the entry points (reset/interrupt vectors, user-marked code and functions) and follows every branch, jump,
 	 *	and call.  Bytes that are never reached stay undefined (shown as data).  The snapshot is kept so that the listing shows exactly
-	 *	what was analyzed.
+	 *	what was analyzed.  Jumps through tables (switch statements) are followed when the instruction set's helper recognizes them, and
+	 *	calls to functions that never return (named in the input, or found to have no path to a return) are not followed past.
 	 **/
 	class CDisasmAnalysis {
 	public :
@@ -47,6 +48,7 @@ namespace mx {
 			MX_XK_INDIRECT,																			/**< A jump through a pointer whose value is known. */
 			MX_XK_VECTOR,																			/**< A vector. */
 			MX_XK_OFFSET,																			/**< The address is used as a number (LEA, PUSH OFFSET). */
+			MX_XK_CASE,																				/**< A case of a jump table (switch). */
 			MX_XK_TOTAL																				/**< The number of kinds. */
 		};
 
@@ -71,6 +73,8 @@ namespace mx {
 		enum MX_ANALYSIS_VALUES : uint32_t {
 			MX_AV_NO_FUNCTION												= 0xFFFFFFFFU,			/**< No function. */
 			MX_AV_MAX_SIZE													= 64 * 1024 * 1024,		/**< The largest space that is analyzed. */
+			MX_AV_HISTORY													= 16,					/**< The instructions before an indirect jump given to CHelper::JumpTable(). */
+			MX_AV_MAX_CASES													= 4096,					/**< The most entries of a jump table. */
 		};
 
 
@@ -98,6 +102,43 @@ namespace mx {
 			uint32_t														ui32Instructions = 0;									/**< The number of instructions. */
 			uint32_t														ui32Callers = 0;										/**< The number of calls to the function. */
 			uint8_t															ui8Entry = MX_EK_NONE;									/**< MX_ENTRY_KINDS if the function is an entry point. */
+			bool															bNoReturn = false;										/**< The function never returns. */
+		};
+
+		/** A jump table (the targets of a switch). */
+		struct MX_JUMP_TABLE {
+			uint64_t														ui64Jump = 0;											/**< The address of the jump through the table. */
+			uint64_t														ui64Table = 0;											/**< The address of the first entry. */
+			uint64_t														ui64Base = 0;											/**< Added to each entry to make the target (0 for tables of addresses). */
+			uint64_t														ui64IndexTable = 0;										/**< The address of a table of byte indices into the table, or 0. */
+			uint32_t														ui32Count = 0;											/**< The number of entries (0 if unknown, in which case entries are read while they are valid). */
+			uint32_t														ui32IndexCount = 0;										/**< The number of byte indices. */
+			uint8_t															ui8EntryBytes = 4;										/**< The size of each entry, in bytes (1 to 8). */
+			bool															bSigned = false;										/**< Entries are sign-extended. */
+		};
+
+		/**
+		 * Class CHelper
+		 * \brief Knowledge of an instruction set that the analysis uses: recognizing jump tables.
+		 **/
+		class CHelper {
+		public :
+			virtual ~CHelper() {}
+
+
+			// == Functions.
+			/**
+			 * Recognizes a jump through a table from the instructions that lead to it.
+			 *
+			 * \param _daAnalysis The analysis (for reading memory).
+			 * \param _pdiHistory The instructions decoded before the jump in the same run (oldest first).
+			 * \param _sHistory The number of instructions in _pdiHistory.
+			 * \param _diJump The indirect jump.
+			 * \param _jtTable Receives the table.
+			 * \return Returns true if the jump is through a table.
+			 **/
+			virtual bool													JumpTable( const CDisasmAnalysis &_daAnalysis, const MX_DIS_INSTRUCTION * _pdiHistory, size_t _sHistory,
+				const MX_DIS_INSTRUCTION &_diJump, MX_JUMP_TABLE &_jtTable ) const = 0;
 		};
 
 		/** What to analyze. */
@@ -108,6 +149,8 @@ namespace mx {
 			std::vector<MX_ENTRY>											vEntries;												/**< The entry points. */
 			std::map<uint64_t, uint8_t>										mOverrides;												/**< MX_OVERRIDES by address. */
 			std::vector<uint64_t>											vPointers;												/**< Addresses of code pointers that are data (import slots), which are not followed. */
+			std::vector<uint64_t>											vNoReturn;												/**< Functions that never return, and pointers (import slots) to them. */
+			const CHelper *													pHelper = nullptr;										/**< Knowledge of the instruction set, or nullptr. */
 			std::vector<uint64_t>											vExecuted;												/**< Addresses known to have been executed (such as the program counter of a running CPU).  Every instruction from each of them up to the first change of flow is decoded whatever it is, but only where nothing else has been decoded. */
 			uint64_t														ui64TrustFirst = 0;										/**< The first address whose pointers are trusted (ROM). */
 			uint64_t														ui64TrustEnd = 0;										/**< One past the last address whose pointers are trusted. */
@@ -121,6 +164,8 @@ namespace mx {
 			uint64_t														ui64Code = 0;											/**< Bytes of instructions. */
 			uint64_t														ui64Instructions = 0;									/**< Instructions. */
 			uint64_t														ui64Conflicts = 0;										/**< Paths that ran into the middle of an instruction or into data. */
+			uint64_t														ui64Tables = 0;											/**< Jump tables found. */
+			uint64_t														ui64NoReturn = 0;										/**< Functions found never to return (besides those named in the input). */
 		};
 
 
@@ -327,6 +372,55 @@ namespace mx {
 		 **/
 		bool																PatchBytes( const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable );
 
+		/**
+		 * Determines whether a function, or a pointer to one, never returns.
+		 *
+		 * \param _ui64Address The address of the function or of the pointer.
+		 * \return Returns true if calls to it never return.
+		 **/
+		bool																NoReturn( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the jump tables, sorted by the address of the table.
+		 *
+		 * \return Returns the tables.
+		 **/
+		const std::vector<MX_JUMP_TABLE> &									JumpTables() const { return m_vTables; }
+
+		/**
+		 * Finds the jump table that holds an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the table, or nullptr.
+		 **/
+		const MX_JUMP_TABLE *												TableAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Finds the jump table used by a jump.
+		 *
+		 * \param _ui64Jump The address of the jump.
+		 * \return Returns the table, or nullptr.
+		 **/
+		const MX_JUMP_TABLE *												TableOfJump( uint64_t _ui64Jump ) const;
+
+		/**
+		 * Reads an entry of a jump table and makes its target.
+		 *
+		 * \param _jtTable The table.
+		 * \param _ui32Index The index of the entry.
+		 * \param _ui64Target Receives the target.
+		 * \return Returns true if the entry could be read.
+		 **/
+		bool																TableTarget( const MX_JUMP_TABLE &_jtTable, uint32_t _ui32Index, uint64_t &_ui64Target ) const;
+
+		/**
+		 * Gets the size of a jump table, in bytes.
+		 *
+		 * \param _jtTable The table.
+		 * \return Returns ui32Count * ui8EntryBytes.
+		 **/
+		static uint64_t														TableBytes( const MX_JUMP_TABLE &_jtTable ) { return uint64_t( _jtTable.ui32Count ) * _jtTable.ui8EntryBytes; }
+
 
 	protected :
 		// == Types.
@@ -357,6 +451,12 @@ namespace mx {
 		std::vector<MX_ENTRY>												m_vVectors;
 		/** The totals. */
 		MX_STATS															m_sStats;
+		/** Functions that never return and pointers to them, sorted. */
+		std::vector<uint64_t>												m_vNoReturn;
+		/** The jump tables, sorted by ui64Table. */
+		std::vector<MX_JUMP_TABLE>											m_vTables;
+		/** The addresses of the jumps through tables and the indices of their tables, sorted by address. */
+		std::vector<std::pair<uint64_t, uint32_t>>							m_vTableJumps;
 
 
 		// == Functions.
@@ -389,6 +489,28 @@ namespace mx {
 		 * \param _dbDecoder The decoder.
 		 **/
 		void																BuildFunctions( const CDisassemblerBase &_dbDecoder );
+
+		/**
+		 * Forgets what traversal found, keeping the input and the readable bytes.
+		 **/
+		void																ResetFound();
+
+		/**
+		 * Finds functions that never return (no path from the start reaches a return) and adds them to m_vNoReturn.
+		 *
+		 * \param _dbDecoder The decoder.
+		 * \return Returns true if a function was found that code was followed past a call to (so the analysis must be repeated).
+		 **/
+		bool																FindNoReturn( const CDisassemblerBase &_dbDecoder );
+
+		/**
+		 * Adds a jump table found by traversal: marks its bytes as data, adds its cross references, and gets its targets.
+		 *
+		 * \param _jtTable The table (ui32Count is set to the number of entries accepted).
+		 * \param _vTargets Receives the targets.
+		 * \return Returns true if the table has at least one entry.
+		 **/
+		bool																AddTable( MX_JUMP_TABLE &_jtTable, std::vector<uint64_t> &_vTargets );
 	};
 
 }	// namespace mx

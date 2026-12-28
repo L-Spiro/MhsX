@@ -45,6 +45,16 @@ namespace mx {
 			MX_K_XRELEASE,																			/**< XRELEASE. */
 			MX_K_BND,																				/**< BND. */
 			MX_K_OFFSET,																			/**< OFFSET. */
+			MX_K_YMMWORD,																			/**< YMMWORD. */
+			MX_K_ZMMWORD,																			/**< ZMMWORD. */
+			MX_K_MMWORD,																			/**< MMWORD. */
+			MX_K_BCST,																				/**< BCST (an EVEX broadcast). */
+			MX_K_Z,																					/**< Z (EVEX zeroing). */
+			MX_K_SAE,																				/**< SAE (EVEX exception suppression). */
+			MX_K_RN_SAE,																			/**< RN-SAE (round to nearest). */
+			MX_K_RD_SAE,																			/**< RD-SAE (round down). */
+			MX_K_RU_SAE,																			/**< RU-SAE (round up). */
+			MX_K_RZ_SAE,																			/**< RZ-SAE (round toward zero). */
 			MX_K_TOTAL,																				/**< The number of keywords. */
 		};
 
@@ -123,6 +133,10 @@ namespace mx {
 			std::vector<CSecureWString>										vMnemonics;										/**< The names of the mnemonics, by CDisasmX86::MX_MNEMONICS. */
 			std::vector<CSecureWString>										vRegisters;										/**< The names of the registers, by CDisasmX86::MX_REGISTERS. */
 			std::vector<CSecureWString>										vKeywords;										/**< Keywords (MX_KEYWORDS). */
+			std::vector<CSecureWString>										vFloatPredicates;								/**< The predicates of CMPPS and its kin (EQ, LT, ... TRUE_US). */
+			std::vector<CSecureWString>										vIntPredicates;									/**< The predicates of VPCMP (EQ, LT, LE, FALSE, NEQ, NLT, NLE, TRUE). */
+			std::vector<CSecureWString>										vXopPredicates;									/**< The predicates of VPCOM (LT, LE, GT, GE, EQ, NEQ, FALSE, TRUE). */
+			std::vector<CSecureWString>										vClmulForms;									/**< The forms of PCLMULQDQ (LQLQ, HQLQ, LQHQ, HQHQ). */
 		};
 
 
@@ -209,6 +223,27 @@ namespace mx {
 		 * \return Returns W, D, Q, or 0.
 		 **/
 		static wchar_t														SizeSuffix( const MX_DIS_INSTRUCTION &_diInstruction );
+
+		/**
+		 * Gets the pseudo-instruction name of a comparison whose predicate is an immediate (CMPEQPS for CMPPS with 0, VPCMPLTD for VPCMPD with
+		 *	1, PCLMULHQLQDQ for PCLMULQDQ with 1).
+		 *
+		 * \param _diInstruction The instruction.
+		 * \param _ui8Case The MX_DIS_CASE.
+		 * \param _wsName Receives the name.
+		 * \return Returns true if the instruction has a pseudo-instruction name (its last explicit operand is then not written).
+		 **/
+		static bool															PseudoName( const MX_DIS_INSTRUCTION &_diInstruction, uint8_t _ui8Case, std::wstring &_wsName );
+
+		/**
+		 * Appends the EVEX decorators of an operand ({k1}, {z}).
+		 *
+		 * \param _diInstruction The instruction.
+		 * \param _ui8Index The index of the operand.
+		 * \param _dfoOptions The options.
+		 * \param _dtText Receives the text and tokens.
+		 **/
+		static void															AppendDecorators( const MX_DIS_INSTRUCTION &_diInstruction, uint8_t _ui8Index, const MX_DIS_FORMAT_OPTIONS &_dfoOptions, MX_DIS_TEXT &_dtText );
 
 		/**
 		 * Determines whether an instruction is a near branch that a BND prefix applies to.
