@@ -114,6 +114,52 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the segments of a module: its headers and its sections.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vSegments Receives the segments, sorted by address.
+	 **/
+	void CDisasmNativeSource::Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const {
+		_vSegments.clear();
+		if ( _sSpace >= m_vModules.size() ) { return; }
+		const MX_MODULE_INFO & miModule = m_vModules[_sSpace];
+		if ( !miModule.bHeaders ) {
+			CDisasmSource::Segments( _sSpace, _vSegments );
+			return;
+		}
+		CDisasmPeImage::SectionSegments( miModule.hHeaders, miModule.mModule.ui64Base, _vSegments );
+		if ( _vSegments.empty() ) { CDisasmSource::Segments( _sSpace, _vSegments ); }
+	}
+
+	/**
+	 * Gets what a module imports.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vImports Receives the imports, sorted by the address of their slots.
+	 **/
+	void CDisasmNativeSource::Imports( size_t _sSpace, std::vector<MX_IMPORT_INFO> &_vImports ) const {
+		_vImports.clear();
+		if ( !m_upAccess || _sSpace >= m_vModules.size() ) { return; }
+		const MX_MODULE_INFO & miModule = m_vModules[_sSpace];
+		Parse( miModule );
+		CDisasmPeImage::ImportInfo( miModule.vImports, miModule.mModule.ui64Base, _vImports );
+	}
+
+	/**
+	 * Gets what a module exports.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vExports Receives the exports, sorted by address.
+	 **/
+	void CDisasmNativeSource::Exports( size_t _sSpace, std::vector<MX_EXPORT_INFO> &_vExports ) const {
+		_vExports.clear();
+		if ( !m_upAccess || _sSpace >= m_vModules.size() ) { return; }
+		const MX_MODULE_INFO & miModule = m_vModules[_sSpace];
+		Parse( miModule );
+		CDisasmPeImage::ExportInfo( miModule.hHeaders, miModule.vExports, miModule.mModule.ui64Base, _vExports );
+	}
+
+	/**
 	 * Lists the modules (done when the source is made and by Refresh()).
 	 *
 	 * \return Returns true if the list changed.
@@ -200,7 +246,7 @@ namespace mx {
 		if ( !_miModule.bHeaders ) { return; }
 		try {
 			const CModuleImage miImage( (*m_upAccess), _miModule.mModule );
-			std::vector<CDisasmPeImage::MX_EXPORT> vExports;
+			std::vector<CDisasmPeImage::MX_EXPORT> & vExports = _miModule.vExports;
 			miImage.Symbols( _miModule.hHeaders, _miModule.mModule.ui64Base, _miModule.vSymbols, &_miModule.vImports, &vExports );
 			const CSecureWString swsBase = CDisasmPeImage::ModuleBaseName( _miModule.mModule.swsName );
 			const CSecureWString swsOrdinal = _DEC_WS_495FDFB3_Ordinal_;
@@ -221,6 +267,7 @@ namespace mx {
 			_miModule.vSymbols.clear();
 			_miModule.vImports.clear();
 			_miModule.mExports.clear();
+			_miModule.vExports.clear();
 		}
 	}
 

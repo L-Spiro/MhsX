@@ -196,6 +196,15 @@ namespace mx {
 		virtual CSecureWString												DataDirective( uint32_t _ui32Bytes ) const = 0;
 
 		/**
+		 * Gets the register that a register is part of, in lowercase, so that every use of a register can be found (for example rax for
+		 *	eax, ax, al, and ah).  By default every register stands alone.
+		 *
+		 * \param _wsRegister The name of a register, in any case.
+		 * \return Returns the name of the whole register, in lowercase.
+		 **/
+		virtual std::wstring												RegisterFamily( const std::wstring &_wsRegister ) const;
+
+		/**
 		 * Makes the text of a run of one repeated byte.
 		 *
 		 * \param _ui64Count The number of bytes.

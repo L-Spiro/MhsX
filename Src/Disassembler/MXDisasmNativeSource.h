@@ -160,6 +160,30 @@ namespace mx {
 		virtual void														Symbols( size_t _sSpace, std::vector<MX_SYMBOL> &_vSymbols ) const override;
 
 		/**
+		 * Gets the segments of a module: its headers and its sections.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSegments Receives the segments, sorted by address.
+		 **/
+		virtual void														Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const override;
+
+		/**
+		 * Gets what a module imports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vImports Receives the imports, sorted by the address of their slots.
+		 **/
+		virtual void														Imports( size_t _sSpace, std::vector<MX_IMPORT_INFO> &_vImports ) const override;
+
+		/**
+		 * Gets what a module exports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vExports Receives the exports, sorted by address.
+		 **/
+		virtual void														Exports( size_t _sSpace, std::vector<MX_EXPORT_INFO> &_vExports ) const override;
+
+		/**
 		 * Gets a module.
 		 *
 		 * \param _sSpace The index of the space.
@@ -202,6 +226,7 @@ namespace mx {
 			mutable std::vector<MX_SYMBOL>									vSymbols;												/**< Its own symbols. */
 			mutable std::vector<CDisasmPeImage::MX_IMPORT>					vImports;												/**< Its import slots. */
 			mutable std::map<uint64_t, CSecureWString>						mExports;												/**< Its exports, by address. */
+			mutable std::vector<CDisasmPeImage::MX_EXPORT>					vExports;												/**< Its exports, as the directory lists them. */
 		};
 
 		/**

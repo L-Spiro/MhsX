@@ -223,6 +223,42 @@ namespace mx {
 		 * \return Returns the name without the extension.
 		 **/
 		static CSecureWString												ModuleBaseName( const CSecureWString &_swsModule );
+
+		/**
+		 * Converts the IMAGE_SCN_* characteristics of a section to CDisasmSource::MX_SEGMENT_FLAGS.
+		 *
+		 * \param _ui32Characteristics The characteristics.
+		 * \return Returns the flags.
+		 **/
+		static uint32_t														SegmentFlags( uint32_t _ui32Characteristics );
+
+		/**
+		 * Makes the segments of an image from its headers (the headers, then each section).
+		 *
+		 * \param _hHeaders The headers.
+		 * \param _ui64Base The address at which the image is seen.
+		 * \param _vSegments Receives the segments, sorted by address.
+		 **/
+		static void															SectionSegments( const MX_HEADERS &_hHeaders, uint64_t _ui64Base, std::vector<CDisasmSource::MX_SEGMENT> &_vSegments );
+
+		/**
+		 * Converts import slots to CDisasmSource::MX_IMPORT_INFO.
+		 *
+		 * \param _vImports The import slots.
+		 * \param _ui64Base The address at which the image is seen.
+		 * \param _vInfo Receives the imports, sorted by the address of their slots.
+		 **/
+		static void															ImportInfo( const std::vector<MX_IMPORT> &_vImports, uint64_t _ui64Base, std::vector<CDisasmSource::MX_IMPORT_INFO> &_vInfo );
+
+		/**
+		 * Converts exports to CDisasmSource::MX_EXPORT_INFO.
+		 *
+		 * \param _hHeaders The headers.
+		 * \param _vExports The exports.
+		 * \param _ui64Base The address at which the image is seen.
+		 * \param _vInfo Receives the exports, sorted by address.
+		 **/
+		static void															ExportInfo( const MX_HEADERS &_hHeaders, const std::vector<MX_EXPORT> &_vExports, uint64_t _ui64Base, std::vector<CDisasmSource::MX_EXPORT_INFO> &_vInfo );
 	};
 
 }	// namespace mx

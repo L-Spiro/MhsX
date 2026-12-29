@@ -178,6 +178,14 @@ namespace mx {
 		virtual bool														Switchable( size_t _sSpace, uint64_t _ui64Address ) const override;
 
 		/**
+		 * Gets the segments of a space: the memory map of the CPU bus, or the banks of the PRG-ROM and the CHR-ROM.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSegments Receives the segments, sorted by address.
+		 **/
+		virtual void														Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const override;
+
+		/**
 		 * Gets the state of the mapper in which a bank is selected.
 		 *
 		 * \param _sSpace The index of the space.

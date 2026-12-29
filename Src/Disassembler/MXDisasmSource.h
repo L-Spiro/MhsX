@@ -56,6 +56,19 @@ namespace mx {
 			MX_SV_NO_BANK													= 0xFFFFFFFFU,			/**< An address that is not banked. */
 		};
 
+		/** Segment flags (MX_SEGMENT::ui32Flags). */
+		enum MX_SEGMENT_FLAGS : uint32_t {
+			MX_GF_READ														= (1U << 0),			/**< The bytes can be read. */
+			MX_GF_WRITE														= (1U << 1),			/**< The bytes can be written. */
+			MX_GF_EXECUTE													= (1U << 2),			/**< The bytes can be executed. */
+			MX_GF_CODE														= (1U << 3),			/**< The segment holds code. */
+			MX_GF_DATA														= (1U << 4),			/**< The segment holds initialized data. */
+			MX_GF_UNINITIALIZED												= (1U << 5),			/**< The segment holds data that starts as 0 (none of it is in the file). */
+			MX_GF_HARDWARE													= (1U << 6),			/**< The addresses are hardware registers. */
+			MX_GF_MIRROR													= (1U << 7),			/**< The addresses repeat other addresses. */
+			MX_GF_SWITCHABLE												= (1U << 8),			/**< The bank seen in the segment can be switched. */
+		};
+
 
 		// == Types.
 		/** The instruction a processor is executing (see QueryInstruction()). */
@@ -70,6 +83,35 @@ namespace mx {
 			CSecureWString													swsName;												/**< The name (empty for a function the source knows only the address of). */
 			uint64_t														ui64Address = 0;										/**< The address. */
 			uint8_t															ui8Kind = MX_SK_FUNCTION;								/**< MX_SYMBOL_KINDS. */
+		};
+
+		/** A part of an address space (a section of an executable, a memory region of a console). */
+		struct MX_SEGMENT {
+			CSecureWString													swsName;												/**< The name. */
+			uint64_t														ui64First = 0;											/**< The first address. */
+			uint64_t														ui64Size = 0;											/**< The number of addresses. */
+			uint64_t														ui64FileOffset = 0;										/**< The offset in the file of the first byte (if bFile). */
+			uint64_t														ui64FileSize = 0;										/**< The number of bytes that come from the file (if bFile). */
+			uint32_t														ui32Flags = 0;											/**< MX_SEGMENT_FLAGS. */
+			uint32_t														ui32Bank = MX_SV_NO_BANK;								/**< The bank seen in the segment, or MX_SV_NO_BANK. */
+			bool															bFile = false;											/**< True if the bytes come from a file. */
+		};
+
+		/** A function or variable a module imports. */
+		struct MX_IMPORT_INFO {
+			CSecureWString													swsModule;												/**< The module it comes from. */
+			CSecureWString													swsName;												/**< The name (empty if imported by ordinal). */
+			uint64_t														ui64Slot = 0;											/**< The address of the slot that holds its address. */
+			uint32_t														ui32Ordinal = 0;										/**< The ordinal (if bByOrdinal). */
+			bool															bByOrdinal = false;										/**< True if imported by ordinal. */
+		};
+
+		/** A function or variable a module exports. */
+		struct MX_EXPORT_INFO {
+			CSecureWString													swsName;												/**< The name (empty if exported only by ordinal). */
+			uint64_t														ui64Address = 0;										/**< The address. */
+			uint32_t														ui32Ordinal = 0;										/**< The ordinal. */
+			bool															bData = false;											/**< True for data rather than a function. */
 		};
 
 		/** An address space. */
@@ -290,6 +332,51 @@ namespace mx {
 		 * \param _vSymbols Receives the symbols.
 		 **/
 		virtual void														Symbols( size_t /*_sSpace*/, std::vector<MX_SYMBOL> &_vSymbols ) const { _vSymbols.clear(); }
+
+		/**
+		 * Gets the segments of a space (its sections, or the regions of a memory map), sorted by address.  By default the whole space is
+		 *	one segment.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSegments Receives the segments.
+		 **/
+		virtual void														Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const {
+			_vSegments.clear();
+			MX_SPACE sSpace;
+			if ( !Space( _sSpace, sSpace ) || !sSpace.ui64Size ) { return; }
+			try {
+				MX_SEGMENT sSeg;
+				sSeg.swsName = sSpace.swsName;
+				sSeg.ui64First = sSpace.ui64First;
+				sSeg.ui64Size = sSpace.ui64Size;
+				sSeg.ui32Flags = MX_GF_READ | ((sSpace.ui32Flags & MX_SF_WRITABLE) ? uint32_t( MX_GF_WRITE ) : uint32_t( 0 )) |
+					((sSpace.ui32Flags & MX_SF_CODE) ? uint32_t( MX_GF_EXECUTE | MX_GF_CODE ) : uint32_t( MX_GF_DATA ));
+				uint64_t ui64Offset = 0;
+				if ( FileOffset( _sSpace, sSpace.ui64First, ui64Offset ) ) {
+					sSeg.ui64FileOffset = ui64Offset;
+					sSeg.ui64FileSize = sSpace.ui64Size;
+					sSeg.bFile = true;
+				}
+				_vSegments.push_back( sSeg );
+			}
+			catch ( ... ) { _vSegments.clear(); }
+		}
+
+		/**
+		 * Gets what a space imports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vImports Receives the imports, sorted by the address of their slots.
+		 **/
+		virtual void														Imports( size_t /*_sSpace*/, std::vector<MX_IMPORT_INFO> &_vImports ) const { _vImports.clear(); }
+
+		/**
+		 * Gets what a space exports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vExports Receives the exports, sorted by address.
+		 **/
+		virtual void														Exports( size_t /*_sSpace*/, std::vector<MX_EXPORT_INFO> &_vExports ) const { _vExports.clear(); }
 
 		/**
 		 * Finds the first space that holds code.

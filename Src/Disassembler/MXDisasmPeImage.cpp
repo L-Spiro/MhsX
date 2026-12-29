@@ -427,4 +427,109 @@ namespace mx {
 		return false;
 	}
 
+	/**
+	 * Converts the IMAGE_SCN_* characteristics of a section to CDisasmSource::MX_SEGMENT_FLAGS.
+	 *
+	 * \param _ui32Characteristics The characteristics.
+	 * \return Returns the flags.
+	 **/
+	uint32_t CDisasmPeImage::SegmentFlags( uint32_t _ui32Characteristics ) {
+		uint32_t ui32Ret = 0;
+		if ( _ui32Characteristics & 0x40000000 ) { ui32Ret |= CDisasmSource::MX_GF_READ; }
+		if ( _ui32Characteristics & 0x80000000 ) { ui32Ret |= CDisasmSource::MX_GF_WRITE; }
+		if ( _ui32Characteristics & 0x20000000 ) { ui32Ret |= CDisasmSource::MX_GF_EXECUTE; }
+		if ( _ui32Characteristics & 0x00000020 ) { ui32Ret |= CDisasmSource::MX_GF_CODE; }
+		if ( _ui32Characteristics & 0x00000040 ) { ui32Ret |= CDisasmSource::MX_GF_DATA; }
+		if ( _ui32Characteristics & 0x00000080 ) { ui32Ret |= CDisasmSource::MX_GF_UNINITIALIZED; }
+		return ui32Ret;
+	}
+
+	/**
+	 * Makes the segments of an image from its headers (the headers, then each section).
+	 *
+	 * \param _hHeaders The headers.
+	 * \param _ui64Base The address at which the image is seen.
+	 * \param _vSegments Receives the segments, sorted by address.
+	 **/
+	void CDisasmPeImage::SectionSegments( const MX_HEADERS &_hHeaders, uint64_t _ui64Base, std::vector<CDisasmSource::MX_SEGMENT> &_vSegments ) {
+		_vSegments.clear();
+		try {
+			uint64_t ui64HeaderEnd = _hHeaders.vSections.empty() ? _hHeaders.ui32SizeOfImage : _hHeaders.vSections[0].ui32Rva;
+			if ( !ui64HeaderEnd ) { ui64HeaderEnd = std::min<uint64_t>( _hHeaders.ui32SizeOfHeaders, _hHeaders.ui32SizeOfImage ); }
+			if ( ui64HeaderEnd ) {
+				CDisasmSource::MX_SEGMENT sSeg;
+				sSeg.swsName = _DEC_WS_9E8A6F47_HEADER;
+				sSeg.ui64First = _ui64Base;
+				sSeg.ui64Size = ui64HeaderEnd;
+				sSeg.ui32Flags = CDisasmSource::MX_GF_READ | CDisasmSource::MX_GF_DATA;
+				_vSegments.push_back( sSeg );
+			}
+			for ( const auto & sSec : _hHeaders.vSections ) {
+				if ( !sSec.ui32Size || sSec.ui32Rva >= _hHeaders.ui32SizeOfImage ) { continue; }
+				CDisasmSource::MX_SEGMENT sSeg;
+				sSeg.swsName = sSec.swsName;
+				sSeg.ui64First = _ui64Base + sSec.ui32Rva;
+				sSeg.ui64Size = std::min<uint64_t>( sSec.ui32Size, uint64_t( _hHeaders.ui32SizeOfImage ) - sSec.ui32Rva );
+				sSeg.ui32Flags = SegmentFlags( sSec.ui32Characteristics );
+				_vSegments.push_back( sSeg );
+			}
+			std::stable_sort( _vSegments.begin(), _vSegments.end(), []( const CDisasmSource::MX_SEGMENT &_sL, const CDisasmSource::MX_SEGMENT &_sR ) { return _sL.ui64First < _sR.ui64First; } );
+		}
+		catch ( ... ) { _vSegments.clear(); }
+	}
+
+	/**
+	 * Converts import slots to CDisasmSource::MX_IMPORT_INFO.
+	 *
+	 * \param _vImports The import slots.
+	 * \param _ui64Base The address at which the image is seen.
+	 * \param _vInfo Receives the imports, sorted by the address of their slots.
+	 **/
+	void CDisasmPeImage::ImportInfo( const std::vector<MX_IMPORT> &_vImports, uint64_t _ui64Base, std::vector<CDisasmSource::MX_IMPORT_INFO> &_vInfo ) {
+		_vInfo.clear();
+		try {
+			_vInfo.reserve( _vImports.size() );
+			for ( const auto & iImport : _vImports ) {
+				CDisasmSource::MX_IMPORT_INFO iiInfo;
+				iiInfo.swsModule = iImport.swsModule;
+				iiInfo.swsName = iImport.swsName;
+				iiInfo.ui64Slot = _ui64Base + iImport.ui64SlotRva;
+				iiInfo.ui32Ordinal = iImport.ui32Ordinal;
+				iiInfo.bByOrdinal = iImport.bByOrdinal;
+				_vInfo.push_back( iiInfo );
+			}
+			std::stable_sort( _vInfo.begin(), _vInfo.end(), []( const CDisasmSource::MX_IMPORT_INFO &_iL, const CDisasmSource::MX_IMPORT_INFO &_iR ) { return _iL.ui64Slot < _iR.ui64Slot; } );
+		}
+		catch ( ... ) { _vInfo.clear(); }
+	}
+
+	/**
+	 * Converts exports to CDisasmSource::MX_EXPORT_INFO.
+	 *
+	 * \param _hHeaders The headers.
+	 * \param _vExports The exports.
+	 * \param _ui64Base The address at which the image is seen.
+	 * \param _vInfo Receives the exports, sorted by address.
+	 **/
+	void CDisasmPeImage::ExportInfo( const MX_HEADERS &_hHeaders, const std::vector<MX_EXPORT> &_vExports, uint64_t _ui64Base, std::vector<CDisasmSource::MX_EXPORT_INFO> &_vInfo ) {
+		_vInfo.clear();
+		try {
+			_vInfo.reserve( _vExports.size() );
+			for ( const auto & eExport : _vExports ) {
+				if ( eExport.ui64Rva >= _hHeaders.ui32SizeOfImage ) { continue; }
+				CDisasmSource::MX_EXPORT_INFO eiInfo;
+				eiInfo.swsName = eExport.swsName;
+				eiInfo.ui64Address = _ui64Base + eExport.ui64Rva;
+				eiInfo.ui32Ordinal = eExport.ui32Ordinal;
+				eiInfo.bData = !IsExecutable( _hHeaders, eExport.ui64Rva ) || MangledData( eExport.swsName );
+				_vInfo.push_back( eiInfo );
+			}
+			std::stable_sort( _vInfo.begin(), _vInfo.end(), []( const CDisasmSource::MX_EXPORT_INFO &_eL, const CDisasmSource::MX_EXPORT_INFO &_eR ) {
+				if ( _eL.ui64Address != _eR.ui64Address ) { return _eL.ui64Address < _eR.ui64Address; }
+				return _eL.ui32Ordinal < _eR.ui32Ordinal;
+			} );
+		}
+		catch ( ... ) { _vInfo.clear(); }
+	}
+
 }	// namespace mx

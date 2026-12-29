@@ -40,6 +40,19 @@ namespace mx {
 			MX_W_PANEL_REGISTERS,																	/**< The panel of the Registers pane. */
 			MX_W_PANEL_XREFS,																		/**< The panel of the Cross References pane. */
 			MX_W_PANEL_FLOW,																			/**< The panel of the Control Flow pane. */
+			MX_W_OVERVIEW,																			/**< The overview strip. */
+			MX_W_DOCK_NAMES,																			/**< The Names pane. */
+			MX_W_DOCK_IMPORTS,																		/**< The Imports pane. */
+			MX_W_DOCK_EXPORTS,																		/**< The Exports pane. */
+			MX_W_DOCK_SEGMENTS,																		/**< The Segments pane. */
+			MX_W_DOCK_STRINGS,																		/**< The Strings pane. */
+			MX_W_DOCK_RESULTS,																		/**< The Search Results pane. */
+			MX_W_PANEL_NAMES,																		/**< The panel of the Names pane. */
+			MX_W_PANEL_IMPORTS,																		/**< The panel of the Imports pane. */
+			MX_W_PANEL_EXPORTS,																		/**< The panel of the Exports pane. */
+			MX_W_PANEL_SEGMENTS,																		/**< The panel of the Segments pane. */
+			MX_W_PANEL_STRINGS,																		/**< The panel of the Strings pane. */
+			MX_W_PANEL_RESULTS,																		/**< The panel of the Search Results pane. */
 		};
 
 		/** Menu items. */
@@ -50,6 +63,7 @@ namespace mx {
 			MX_M_MENU_VIEW,																			/**< View. */
 			MX_M_MENU_NAVIGATE,																		/**< Navigate. */
 			MX_M_MENU_ANALYZE,																		/**< Analyze. */
+			MX_M_MENU_SEARCH,																		/**< Search. */
 
 			MX_M_FILE														= 7820,					/**< The File menu. */
 			MX_M_FILE_OPEN,																			/**< File > Open ROM. */
@@ -80,6 +94,13 @@ namespace mx {
 			MX_M_VIEW_BYTES,																			/**< View > Show Bytes. */
 			MX_M_VIEW_RESET_LAYOUT,																		/**< View > Reset Pane Layout. */
 			MX_M_VIEW_STACK,																			/**< View > Stack Pointer. */
+			MX_M_VIEW_OVERVIEW,																		/**< View > Overview Strip. */
+			MX_M_VIEW_NAMES,																			/**< View > Names. */
+			MX_M_VIEW_IMPORTS,																		/**< View > Imports. */
+			MX_M_VIEW_EXPORTS,																		/**< View > Exports. */
+			MX_M_VIEW_SEGMENTS,																		/**< View > Segments. */
+			MX_M_VIEW_STRINGS,																		/**< View > Strings. */
+			MX_M_VIEW_RESULTS,																		/**< View > Search Results. */
 
 			MX_M_NAVIGATE													= 7880,					/**< The Navigate menu. */
 			MX_M_NAVIGATE_GOTO,																		/**< Navigate > Go To. */
@@ -93,6 +114,10 @@ namespace mx {
 			MX_M_NAVIGATE_PC,																		/**< Navigate > Program Counter. */
 			MX_M_NAVIGATE_NEXT_FUNCTION,																/**< Navigate > Next Function. */
 			MX_M_NAVIGATE_PREV_FUNCTION,																/**< Navigate > Previous Function. */
+			MX_M_NAVIGATE_JUMP,																		/**< Navigate > Jump Anywhere. */
+			MX_M_NAVIGATE_HISTORY,																	/**< Navigate > History. */
+			MX_M_NAVIGATE_NEXT_USE,																	/**< Navigate > Next Use of the Highlighted Word. */
+			MX_M_NAVIGATE_PREV_USE,																	/**< Navigate > Previous Use of the Highlighted Word. */
 
 			MX_M_ANALYZE													= 7900,					/**< The Analyze menu. */
 			MX_M_ANALYZE_AGAIN,																		/**< Analyze > Analyze Again. */
@@ -128,6 +153,14 @@ namespace mx {
 			MX_M_DATA_UNDEFINE,																		/**< Data > Undefine. */
 
 			MX_M_CONTEXT_BASE												= 7950,					/**< The first ID of context-menu commands. */
+
+			MX_M_SEARCH														= 7960,					/**< The Search menu. */
+			MX_M_SEARCH_FIND,																		/**< Search > Find. */
+			MX_M_SEARCH_BYTES,																		/**< Search > Find Bytes. */
+			MX_M_SEARCH_TEXT,																		/**< Search > Find Text in the Listing. */
+			MX_M_SEARCH_NEXT,																		/**< Search > Find Next. */
+			MX_M_SEARCH_PREVIOUS,																	/**< Search > Find Previous. */
+			MX_M_SEARCH_STOP,																		/**< Search > Stop Searching. */
 		};
 
 
@@ -172,6 +205,8 @@ namespace mx {
 		static LSW_MENU_ITEM												m_miNavigateMenu[];
 		/** The Analyze menu. */
 		static LSW_MENU_ITEM												m_miAnalyzeMenu[];
+		/** The Search menu. */
+		static LSW_MENU_ITEM												m_miSearchMenu[];
 		/** The Operand menu. */
 		static LSW_MENU_ITEM												m_miOperandMenu[];
 		/** The Data menu. */

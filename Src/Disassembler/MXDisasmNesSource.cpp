@@ -167,6 +167,86 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the segments of a space: the memory map of the CPU bus, or the banks of the PRG-ROM and the CHR-ROM.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vSegments Receives the segments, sorted by address.
+	 **/
+	void CDisasmNesSource::Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const {
+		_vSegments.clear();
+		try {
+			auto fHex = []( CSecureWString &_swsDst, uint32_t _ui32Value ) {
+				uint32_t ui32Digits = 2;
+				while ( ui32Digits < 8 && (_ui32Value >> (ui32Digits * 4)) ) { ui32Digits += 2; }
+				for ( uint32_t I = ui32Digits; I--; ) {
+					const uint32_t ui32Digit = (_ui32Value >> (I * 4)) & 0xF;
+					_swsDst.push_back( ui32Digit < 10 ? wchar_t( L'0' + ui32Digit ) : wchar_t( L'A' + (ui32Digit - 10) ) );
+				}
+			};
+			auto fAdd = [&]( const CSecureWString &_swsName, uint64_t _ui64First, uint64_t _ui64Size, uint32_t _ui32Flags, uint32_t _ui32Bank ) {
+				MX_SEGMENT sSeg;
+				sSeg.swsName = _swsName;
+				sSeg.ui64First = _ui64First;
+				sSeg.ui64Size = _ui64Size;
+				sSeg.ui32Flags = _ui32Flags;
+				sSeg.ui32Bank = _ui32Bank;
+				uint64_t ui64Offset = 0;
+				if ( FileOffset( _sSpace, _ui64First, ui64Offset ) ) {
+					sSeg.ui64FileOffset = ui64Offset;
+					sSeg.ui64FileSize = std::min<uint64_t>( _ui64Size, m_vFile.size() - std::min<uint64_t>( ui64Offset, m_vFile.size() ) );
+					sSeg.bFile = true;
+				}
+				_vSegments.push_back( sSeg );
+			};
+			switch ( _sSpace ) {
+				case MX_S_CPU : {
+					fAdd( _DEC_WS_717660A5_RAM, 0x0000, 0x0800, MX_GF_READ | MX_GF_WRITE | MX_GF_DATA, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_FCB62071_RAM_mirrors, 0x0800, 0x1800, MX_GF_READ | MX_GF_WRITE | MX_GF_MIRROR, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_9BB3AFD1_PPU_registers, 0x2000, 0x0008, MX_GF_READ | MX_GF_WRITE | MX_GF_HARDWARE, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_8E2D8B10_PPU_register_mirrors, 0x2008, 0x1FF8, MX_GF_READ | MX_GF_WRITE | MX_GF_HARDWARE | MX_GF_MIRROR, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_97F39AED_APU_and_I_O_registers, 0x4000, 0x0018, MX_GF_READ | MX_GF_WRITE | MX_GF_HARDWARE, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_17F90C87_APU_test_registers, 0x4018, 0x0008, MX_GF_READ | MX_GF_WRITE | MX_GF_HARDWARE, MX_SV_NO_BANK );
+					fAdd( _DEC_WS_7298D9D1_Expansion, 0x4020, 0x1FE0, MX_GF_READ | MX_GF_WRITE, MX_SV_NO_BANK );
+					fAdd( (m_hHeader.ui64PrgRamSize || m_hHeader.bBattery) ? CSecureWString( _DEC_WS_C943D538_PRG_RAM ) : CSecureWString( _DEC_WS_810CE229_Cartridge_space ), 0x6000, 0x2000, MX_GF_READ | MX_GF_WRITE | MX_GF_DATA, MX_SV_NO_BANK );
+					const uint64_t ui64Window = (m_ui32BankSize == 0x8000) ? 0x8000 : 0x4000;
+					const CSecureWString swsBank = _DEC_WS_82415997_PRG_ROM_bank_;
+					for ( uint64_t ui64Addr = 0x8000; ui64Addr < 0x10000; ui64Addr += ui64Window ) {
+						const uint32_t ui32Bank = CpuBankAt( ui64Addr, m_ui32Bank );
+						CSecureWString swsName = swsBank;
+						if ( ui32Bank != MX_SV_NO_BANK ) { fHex( swsName, ui32Bank ); }
+						const bool bSwitch = Switchable( _sSpace, ui64Addr );
+						fAdd( swsName, ui64Addr, ui64Window, MX_GF_READ | MX_GF_EXECUTE | MX_GF_CODE | (bSwitch ? uint32_t( MX_GF_SWITCHABLE ) : uint32_t( 0 )), ui32Bank );
+					}
+					break;
+				}
+				case MX_S_PRG : {
+					const uint64_t ui64Bank = m_ui32BankSize ? m_ui32BankSize : 0x4000;
+					const CSecureWString swsBank = _DEC_WS_98A518DC_Bank_;
+					uint32_t ui32Index = 0;
+					for ( uint64_t ui64Addr = 0; ui64Addr < m_hHeader.ui64PrgSize && ui32Index < 0x10000; ui64Addr += ui64Bank, ++ui32Index ) {
+						CSecureWString swsName = swsBank;
+						fHex( swsName, ui32Index );
+						fAdd( swsName, ui64Addr, std::min( ui64Bank, m_hHeader.ui64PrgSize - ui64Addr ), MX_GF_READ | MX_GF_CODE, MX_SV_NO_BANK );
+					}
+					break;
+				}
+				case MX_S_CHR : {
+					const CSecureWString swsBank = _DEC_WS_D7CECF59_CHR_bank_;
+					uint32_t ui32Index = 0;
+					for ( uint64_t ui64Addr = 0; ui64Addr < m_hHeader.ui64ChrSize && ui32Index < 0x10000; ui64Addr += 0x2000, ++ui32Index ) {
+						CSecureWString swsName = swsBank;
+						fHex( swsName, ui32Index );
+						fAdd( swsName, ui64Addr, std::min<uint64_t>( 0x2000, m_hHeader.ui64ChrSize - ui64Addr ), MX_GF_READ | MX_GF_DATA, MX_SV_NO_BANK );
+					}
+					break;
+				}
+				default : {}
+			}
+		}
+		catch ( ... ) { _vSegments.clear(); }
+	}
+
+	/**
 	 * Gets the state of the mapper in which a bank is selected.
 	 *
 	 * \param _sSpace The index of the space.

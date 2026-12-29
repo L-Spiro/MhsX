@@ -422,6 +422,51 @@ namespace mx {
 			}
 
 			/**
+			 * Gets the register that a register is part of, in lowercase: ax for rax, eax, ax, al, and ah; si for rsi, esi, si, and sil;
+			 *	r8 for r8, r8d, r8w, and r8b; zmm0 for xmm0, ymm0, and zmm0.
+			 *
+			 * \param _wsRegister The name of a register, in any case.
+			 * \return Returns the name of the whole register, in lowercase.
+			 **/
+			virtual std::wstring											RegisterFamily( const std::wstring &_wsRegister ) const override {
+				std::wstring wsName = CDisasmArch::RegisterFamily( _wsRegister );
+				try {
+					const size_t sLen = wsName.size();
+					auto fDigits = [&]( size_t _sFrom, size_t _sTo ) {
+						if ( _sFrom >= _sTo ) { return false; }
+						for ( size_t I = _sFrom; I < _sTo; ++I ) {
+							if ( wsName[I] < L'0' || wsName[I] > L'9' ) { return false; }
+						}
+						return true;
+					};
+					auto fBase = [&]( wchar_t _wcA, wchar_t _wcB ) {
+						return (_wcA == L's' && _wcB == L'i') || (_wcA == L'd' && _wcB == L'i') || (_wcA == L'b' && _wcB == L'p') || (_wcA == L's' && _wcB == L'p') || (_wcA == L'i' && _wcB == L'p');
+					};
+					if ( sLen >= 4 && wsName[1] == L'm' && wsName[2] == L'm' && (wsName[0] == L'x' || wsName[0] == L'y' || wsName[0] == L'z') && fDigits( 3, sLen ) ) {
+						wsName[0] = L'z';
+						return wsName;
+					}
+					if ( sLen >= 2 && wsName[0] == L'r' && wsName[1] >= L'0' && wsName[1] <= L'9' ) {
+						size_t sEnd = sLen;
+						if ( wsName[sLen-1] == L'd' || wsName[sLen-1] == L'w' || wsName[sLen-1] == L'b' || wsName[sLen-1] == L'l' ) { --sEnd; }
+						if ( fDigits( 1, sEnd ) ) { return wsName.substr( 0, sEnd ); }
+						return wsName;
+					}
+					if ( sLen == 2 && wsName[0] >= L'a' && wsName[0] <= L'd' && (wsName[1] == L'x' || wsName[1] == L'l' || wsName[1] == L'h') ) {
+						return std::wstring( { wsName[0], L'x' } );
+					}
+					if ( sLen == 3 && (wsName[0] == L'r' || wsName[0] == L'e') && wsName[1] >= L'a' && wsName[1] <= L'd' && wsName[2] == L'x' ) {
+						return std::wstring( { wsName[1], L'x' } );
+					}
+					if ( sLen == 2 && fBase( wsName[0], wsName[1] ) ) { return wsName; }
+					if ( sLen == 3 && (wsName[0] == L'r' || wsName[0] == L'e') && fBase( wsName[1], wsName[2] ) ) { return wsName.substr( 1 ); }
+					if ( sLen == 3 && wsName[2] == L'l' && fBase( wsName[0], wsName[1] ) && wsName[0] != L'i' ) { return wsName.substr( 0, 2 ); }
+				}
+				catch ( ... ) {}
+				return wsName;
+			}
+
+			/**
 			 * Gets the widths of the columns of the listing.
 			 *
 			 * \return Returns room for 8 bytes, 12-character mnemonics, and 36-character operands.
@@ -566,6 +611,24 @@ namespace mx {
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Gets the register that a register is part of, in lowercase.  By default every register stands alone.
+	 *
+	 * \param _wsRegister The name of a register, in any case.
+	 * \return Returns the name of the whole register, in lowercase.
+	 **/
+	std::wstring CDisasmArch::RegisterFamily( const std::wstring &_wsRegister ) const {
+		std::wstring wsRet;
+		try {
+			wsRet = _wsRegister;
+			for ( auto & wcC : wsRet ) {
+				if ( wcC >= L'A' && wcC <= L'Z' ) { wcC = wchar_t( wcC - L'A' + L'a' ); }
+			}
+		}
+		catch ( ... ) { wsRet.clear(); }
+		return wsRet;
 	}
 
 	/**

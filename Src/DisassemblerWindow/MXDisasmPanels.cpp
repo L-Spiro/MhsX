@@ -180,6 +180,7 @@ namespace mx {
 	void CDisasmPanel::LineRuns( const CDisasmDocument::MX_LINE_TEXT &_ltText, std::vector<MX_RUN> &_vRuns ) {
 		_vRuns.clear();
 		_vRuns.push_back( Run( _ltText.wsMnemonic, MnemonicColor( _ltText.ui8Highlight, _ltText.bUndocumented ) ) );
+		_vRuns.back().ui8Kind = MX_DTK_MNEMONIC;
 		if ( _ltText.wsOperands.empty() ) { return; }
 		_vRuns.push_back( Run( std::wstring( 1, L' ' ), Colors().crText ) );
 		size_t sPos = 0;
@@ -188,6 +189,7 @@ namespace mx {
 			if ( dtTok.ui32Start > sPos ) { _vRuns.push_back( Run( _ltText.wsOperands.substr( sPos, dtTok.ui32Start - sPos ), Colors().crText ) ); }
 			const std::wstring wsTok = _ltText.wsOperands.substr( dtTok.ui32Start, dtTok.ui32Length );
 			_vRuns.push_back( Run( wsTok, TokenColor( dtTok.ui8Kind ) ) );
+			_vRuns.back().ui8Kind = dtTok.ui8Kind;
 			sPos = dtTok.ui32Start + wsTok.size();
 		}
 		if ( sPos < _ltText.wsOperands.size() ) { _vRuns.push_back( Run( _ltText.wsOperands.substr( sPos ), Colors().crText ) ); }
@@ -267,7 +269,7 @@ namespace mx {
 	 * \param _fFont The font.
 	 * \return Returns the right of the text.
 	 **/
-	int CDisasmPanel::DrawRuns( HDC _hDc, const std::vector<MX_RUN> &_vRuns, int _iX, int _iY, int _iH, int _iMaxX, MX_FONTS _fFont ) {
+	int CDisasmPanel::DrawRuns( HDC _hDc, const std::vector<MX_RUN> &_vRuns, int _iX, int _iY, int _iH, int _iMaxX, MX_FONTS _fFont, const CDisasmViewHost * _pdvhMark ) {
 		LSW_SELECTOBJECT soFont( _hDc, Font( _fFont ) );
 		::SetBkMode( _hDc, TRANSPARENT );
 		const int iFontH = FontHeight( _fFont );
@@ -285,6 +287,14 @@ namespace mx {
 				rChip.top = iTextY - Scale( 2 );
 				rChip.bottom = iTextY + iFontH + Scale( 2 );
 				FillRoundRect( _hDc, rChip, Scale( 3 ), rRun.crBack, rRun.crBack, false );
+			}
+			else if ( _pdvhMark && rRun.ui8Kind != MX_DTK_TEXT && _pdvhMark->HighlightMatches( rRun.wsText, rRun.ui8Kind ) ) {
+				LSW_RECT rMark;
+				rMark.left = _iX - 1;
+				rMark.right = std::min( _iX + int( sSize.cx ) + 1, _iMaxX );
+				rMark.top = iTextY - Scale( 1 );
+				rMark.bottom = iTextY + iFontH + Scale( 1 );
+				::FillRect( _hDc, &rMark, lsw::CBase::BrushCache().Brush( HighlightColor() ) );
 			}
 			RECT rClip = { _iX, _iY, _iMaxX, _iY + _iH };
 			::SetTextColor( _hDc, rRun.crColor );
@@ -2062,7 +2072,7 @@ namespace mx {
 			rCell.left = iColType;
 			rCell.right = iColInstr - Scale( 8 );
 			Text( _hDc, rRef.wsKind.c_str(), rCell, MX_F_NORMAL, cColors.crText, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
-			DrawRuns( _hDc, rRef.vInstr, iColInstr, iY, iRh, iColFunc - Scale( 8 ), MX_F_MONO );
+			DrawRuns( _hDc, rRef.vInstr, iColInstr, iY, iRh, iColFunc - Scale( 8 ), MX_F_MONO, m_pdvhHost );
 			rCell.left = iColFunc;
 			rCell.right = iW - Scale( 8 );
 			Text( _hDc, rRef.wsWhere.c_str(), rCell, MX_F_NORMAL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
@@ -2745,7 +2755,7 @@ namespace mx {
 			rRow.bottom = iY + iRowH;
 			if ( I == sCaretRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crSelected, cColors.crSelected, false ); }
 			else if ( _sBlock == m_sHotBlock && I == m_sHotRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crHover, cColors.crHover, false ); }
-			DrawRuns( _hDc, btText.vRows[I], rBlock.left + iPadX, iY, iRowH, iRight, MX_F_MONO );
+			DrawRuns( _hDc, btText.vRows[I], rBlock.left + iPadX, iY, iRowH, iRight, MX_F_MONO, m_pdvhHost );
 		}
 		LSW_RECT rNote = rBlock;
 		rNote.left += iPadX;

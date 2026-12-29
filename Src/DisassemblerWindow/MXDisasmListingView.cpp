@@ -89,6 +89,18 @@ namespace mx {
 	}
 
 	/**
+	 * Moves the caret to a line (without telling the host).
+	 *
+	 * \param _sLine The line.
+	 * \return Returns true if the line exists.
+	 **/
+	bool CDisasmListingView::SetCaretLine( size_t _sLine ) {
+		if ( !m_pdvhHost || _sLine >= TotalLines() ) { return false; }
+		MoveCaret( _sLine, false, false );
+		return true;
+	}
+
+	/**
 	 * Gets the address the line with the caret refers to.
 	 *
 	 * \param _ui64Target Receives the address.
@@ -190,6 +202,80 @@ namespace mx {
 		const uint32_t ui32Func = ddDoc.Analysis().FunctionAt( m_ui64Caret );
 		if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { return CSecureWString(); }
 		return ddDoc.FunctionName( ui32Func );
+	}
+
+	/**
+	 * Gets the addresses of the first and last visible lines.
+	 *
+	 * \param _ui64First Receives the address of the first visible line.
+	 * \param _ui64Last Receives the address of the last byte of the last visible line.
+	 * \return Returns true if any line is visible.
+	 **/
+	bool CDisasmListingView::VisibleRange( uint64_t &_ui64First, uint64_t &_ui64Last ) const {
+		if ( !m_pdvhHost ) { return false; }
+		const auto & vLines = m_pdvhHost->DisasmDocument().Lines();
+		if ( m_sTop >= vLines.size() ) { return false; }
+		const size_t sLast = std::min( vLines.size(), m_sTop + PageLines() ) - 1;
+		_ui64First = vLines[m_sTop].ui64Address;
+		_ui64Last = vLines[sLast].ui64Address + (vLines[sLast].ui64Size ? vLines[sLast].ui64Size - 1 : 0);
+		if ( _ui64Last < _ui64First ) { _ui64Last = _ui64First; }
+		return true;
+	}
+
+	/**
+	 * Moves the caret to the next or previous line that uses the highlighted word, wrapping around at the end.
+	 *
+	 * \param _bNext True for the next line, false for the previous line.
+	 * \return Returns true if a line was found.
+	 **/
+	bool CDisasmListingView::FindHighlight( bool _bNext ) {
+		if ( !m_pdvhHost || m_pdvhHost->HighlightWord().empty() || !m_bHaveCaret ) { return false; }
+		const size_t sTotal = TotalLines();
+		if ( !sTotal ) { return false; }
+		const size_t sLimit = std::min<size_t>( sTotal, 2000000 );
+		size_t sLine = m_sCaret;
+		for ( size_t I = 0; I < sLimit; ++I ) {
+			if ( _bNext ) { sLine = (sLine + 1 < sTotal) ? sLine + 1 : 0; }
+			else { sLine = sLine ? sLine - 1 : sTotal - 1; }
+			if ( sLine == m_sCaret ) { break; }
+			if ( LineUsesHighlight( sLine ) ) {
+				MoveCaret( sLine, false, false );
+				EnsureVisible( sLine, false );
+				m_pdvhHost->CaretMoved( m_ui64Caret );
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Determines whether a line uses the highlighted word.
+	 *
+	 * \param _sLine The line.
+	 * \return Returns true if the line uses the highlighted word.
+	 **/
+	bool CDisasmListingView::LineUsesHighlight( size_t _sLine ) const {
+		if ( !m_pdvhHost ) { return false; }
+		const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+		if ( _sLine >= ddDoc.Lines().size() ) { return false; }
+		try {
+			CDisasmDocument::MX_LINE_TEXT ltText;
+			if ( !ddDoc.LineText( _sLine, ltText, false ) ) { return false; }
+			const uint8_t ui8Kind = ddDoc.Lines()[_sLine].ui8Kind;
+			if ( ui8Kind == CDisasmDocument::MX_LK_SEPARATOR || ui8Kind == CDisasmDocument::MX_LK_GAP ) { return false; }
+			if ( ui8Kind == CDisasmDocument::MX_LK_LABEL ) {
+				std::wstring wsName = ltText.wsMnemonic;
+				if ( !wsName.empty() && wsName.back() == L':' ) { wsName.pop_back(); }
+				return m_pdvhHost->HighlightMatches( wsName, MX_DTK_SYMBOL );
+			}
+			if ( ui8Kind == CDisasmDocument::MX_LK_CODE && m_pdvhHost->HighlightMatches( ltText.wsMnemonic, MX_DTK_MNEMONIC ) ) { return true; }
+			for ( const auto & dtTok : ltText.vTokens ) {
+				if ( dtTok.ui32Start >= ltText.wsOperands.size() ) { break; }
+				if ( m_pdvhHost->HighlightMatches( ltText.wsOperands.substr( dtTok.ui32Start, dtTok.ui32Length ), dtTok.ui8Kind ) ) { return true; }
+			}
+		}
+		catch ( ... ) {}
+		return false;
 	}
 
 	/**
@@ -327,6 +413,7 @@ namespace mx {
 		m_sHot = SIZE_MAX;
 		UpdateScroll();
 		::InvalidateRect( Wnd(), NULL, FALSE );
+		if ( m_pdvhHost ) { m_pdvhHost->ListingScrolled(); }
 	}
 
 	/**
@@ -471,9 +558,11 @@ namespace mx {
 	 *
 	 * \param _iX The horizontal position.
 	 * \param _sLine The line.
+	 * \param _ui8Kind Receives the MX_DIS_TOKEN_KIND of the word.
 	 * \return Returns the word, or an empty string.
 	 **/
-	std::wstring CDisasmListingView::WordAt( int _iX, size_t _sLine ) {
+	std::wstring CDisasmListingView::WordAt( int _iX, size_t _sLine, uint8_t &_ui8Kind ) {
+		_ui8Kind = MX_DTK_TEXT;
 		if ( !m_pdvhHost ) { return std::wstring(); }
 		CDisasmDocument::MX_LINE_TEXT ltText;
 		const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
@@ -484,18 +573,54 @@ namespace mx {
 		if ( ui8Kind == CDisasmDocument::MX_LK_LABEL ) {
 			std::wstring wsName = ltText.wsMnemonic;
 			if ( !wsName.empty() && wsName.back() == L':' ) { wsName.pop_back(); }
-			return (_iX >= cCols.iBytes) ? wsName : std::wstring();
+			if ( _iX >= cCols.iBytes && _iX < cCols.iComment ) {
+				_ui8Kind = MX_DTK_SYMBOL;
+				return wsName;
+			}
+			return std::wstring();
 		}
-		if ( _iX >= cCols.iAddress && _iX < cCols.iAddress + int( ltText.wsAddress.size() ) * iCw ) { return ltText.wsAddress; }
-		if ( _iX >= cCols.iMnemonic && _iX < cCols.iMnemonic + int( ltText.wsMnemonic.size() ) * iCw ) { return ltText.wsMnemonic; }
+		if ( _iX >= cCols.iAddress && _iX < cCols.iAddress + int( ltText.wsAddress.size() ) * iCw ) {
+			_ui8Kind = MX_DTK_ADDRESS_COLUMN;
+			return ltText.wsAddress;
+		}
+		if ( _iX >= cCols.iMnemonic && _iX < cCols.iMnemonic + int( ltText.wsMnemonic.size() ) * iCw ) {
+			if ( ui8Kind != CDisasmDocument::MX_LK_CODE ) { return std::wstring(); }
+			_ui8Kind = MX_DTK_MNEMONIC;
+			return ltText.wsMnemonic;
+		}
 		for ( const auto & dtTok : ltText.vTokens ) {
 			const int iL = cCols.iOperands + int( dtTok.ui32Start ) * iCw, iR = iL + int( dtTok.ui32Length ) * iCw;
 			if ( _iX < iL || _iX >= iR ) { continue; }
 			if ( dtTok.ui8Kind == MX_DTK_SYMBOL || dtTok.ui8Kind == MX_DTK_ADDRESS || dtTok.ui8Kind == MX_DTK_REGISTER || dtTok.ui8Kind == MX_DTK_IMMEDIATE ) {
+				_ui8Kind = dtTok.ui8Kind;
 				return ltText.wsOperands.substr( dtTok.ui32Start, dtTok.ui32Length );
 			}
 		}
+		if ( !ltText.wsComment.empty() ) {
+			const int iComX = std::max( cCols.iComment, cCols.iOperands + int( ltText.wsOperands.size() + 2 ) * iCw ) + 2 * iCw;
+			if ( _iX >= iComX ) {
+				const size_t sAt = size_t( (_iX - iComX) / iCw );
+				if ( sAt < ltText.wsComment.size() && NameChar( ltText.wsComment[sAt] ) ) {
+					size_t sStart = sAt, sEnd = sAt;
+					while ( sStart && NameChar( ltText.wsComment[sStart-1] ) ) { --sStart; }
+					while ( sEnd < ltText.wsComment.size() && NameChar( ltText.wsComment[sEnd] ) ) { ++sEnd; }
+					_ui8Kind = MX_DTK_SYMBOL;
+					return ltText.wsComment.substr( sStart, sEnd - sStart );
+				}
+			}
+		}
 		return std::wstring();
+	}
+
+	/**
+	 * Determines whether a character can be part of a name.
+	 *
+	 * \param _wcChar The character.
+	 * \return Returns true for letters, digits, _, ., @, $, and ?.
+	 **/
+	bool CDisasmListingView::NameChar( wchar_t _wcChar ) {
+		return (_wcChar >= L'a' && _wcChar <= L'z') || (_wcChar >= L'A' && _wcChar <= L'Z') || (_wcChar >= L'0' && _wcChar <= L'9') ||
+			_wcChar == L'_' || _wcChar == L'.' || _wcChar == L'@' || _wcChar == L'$' || _wcChar == L'?' || _wcChar > 0x7F;
 	}
 
 	/**
@@ -674,7 +799,9 @@ namespace mx {
 		if ( m_pdvhHost->CurrentInstruction( ui64Pc, bExact ) ) { sPcLine = ddDoc.LineOf( ui64Pc ); }
 		const size_t sSelLo = std::min( m_sCaret, m_sAnchor ), sSelHi = std::max( m_sCaret, m_sAnchor );
 		const COLORREF crBytes = Blend( cColors.crText, cColors.crBack, 0.5 );
-		const COLORREF crHighlight = RGB( 0xFF, 0xEC, 0x8C );
+		const COLORREF crHighlight = HighlightColor();
+		const std::wstring & wsHighlight = m_pdvhHost->HighlightWord();
+		auto fMatch = [&]( const std::wstring &_wsText, uint8_t _ui8Kind ) { return !wsHighlight.empty() && m_pdvhHost->HighlightMatches( _wsText, _ui8Kind ); };
 
 		LSW_SELECTOBJECT soFont( _hDc, Font( MX_F_MONO ) );
 		auto fOut = [&]( int _iX, int _iY, const std::wstring &_wsText, COLORREF _crColor ) {
@@ -740,7 +867,7 @@ namespace mx {
 					LSW_RECT rLabel = rRow;
 					rLabel.left = cCols.iBytes;
 					rLabel.right = cCols.iComment - Scale( 8 );
-					if ( !m_wsHighlight.empty() && wsName == m_wsHighlight ) {
+					if ( fMatch( wsName, MX_DTK_SYMBOL ) ) {
 						LSW_RECT rMark = rLabel;
 						rMark.right = rMark.left + TextWidth( _hDc, ltText.wsMnemonic.c_str(), MX_F_BOLD ) + 2;
 						rMark.top += 1;
@@ -767,7 +894,7 @@ namespace mx {
 					break;
 				}
 				default : {
-					if ( !m_wsHighlight.empty() && ltText.wsAddress == m_wsHighlight ) { fMark( cCols.iAddress, iY, ltText.wsAddress.size() ); }
+					if ( fMatch( ltText.wsAddress, MX_DTK_ADDRESS_COLUMN ) ) { fMark( cCols.iAddress, iY, ltText.wsAddress.size() ); }
 					fOut( cCols.iAddress, iY, ltText.wsAddress, cColors.crSubtle );
 					if ( cCols.iBytes != cCols.iStack && !ltText.wsStack.empty() ) {
 						LSW_RECT rStack = rRow;
@@ -784,7 +911,7 @@ namespace mx {
 						::SelectObject( _hDc, Font( MX_F_MONO ) );
 					}
 					const bool bDirective = ui8Kind != CDisasmDocument::MX_LK_CODE;
-					if ( !m_wsHighlight.empty() && ltText.wsMnemonic == m_wsHighlight ) { fMark( cCols.iMnemonic, iY, ltText.wsMnemonic.size() ); }
+					if ( !bDirective && fMatch( ltText.wsMnemonic, MX_DTK_MNEMONIC ) ) { fMark( cCols.iMnemonic, iY, ltText.wsMnemonic.size() ); }
 					fOut( cCols.iMnemonic, iY, ltText.wsMnemonic, bDirective ? cColors.crSubtle : MnemonicColor( ltText.ui8Highlight, ltText.bUndocumented ) );
 					size_t sPos = 0;
 					for ( const auto & dtTok : ltText.vTokens ) {
@@ -793,7 +920,7 @@ namespace mx {
 						}
 						if ( dtTok.ui32Start >= ltText.wsOperands.size() ) { break; }
 						const std::wstring wsTok = ltText.wsOperands.substr( dtTok.ui32Start, dtTok.ui32Length );
-						if ( !m_wsHighlight.empty() && wsTok == m_wsHighlight ) { fMark( cCols.iOperands + int( dtTok.ui32Start ) * iCw, iY, wsTok.size() ); }
+						if ( fMatch( wsTok, dtTok.ui8Kind ) ) { fMark( cCols.iOperands + int( dtTok.ui32Start ) * iCw, iY, wsTok.size() ); }
 						fOut( cCols.iOperands + int( dtTok.ui32Start ) * iCw, iY, wsTok, TokenColor( dtTok.ui8Kind ) );
 						sPos = dtTok.ui32Start + wsTok.size();
 					}
@@ -804,6 +931,13 @@ namespace mx {
 						const int iComX = std::max( cCols.iComment, cCols.iOperands + int( ltText.wsOperands.size() + 2 ) * iCw );
 						std::wstring wsCom( { L';', L' ' } );
 						wsCom += ltText.wsComment;
+						if ( !wsHighlight.empty() && wsHighlight.size() <= ltText.wsComment.size() && fMatch( wsHighlight, MX_DTK_SYMBOL ) ) {
+							for ( size_t sAt = ltText.wsComment.find( wsHighlight ); sAt != std::wstring::npos; sAt = ltText.wsComment.find( wsHighlight, sAt + 1 ) ) {
+								const size_t sEnd = sAt + wsHighlight.size();
+								if ( (sAt && NameChar( ltText.wsComment[sAt-1] )) || (sEnd < ltText.wsComment.size() && NameChar( ltText.wsComment[sEnd] )) ) { continue; }
+								fMark( iComX + int( sAt + 2 ) * iCw, iY, wsHighlight.size() );
+							}
+						}
 						fOut( iComX, iY, wsCom, ltText.bUserComment ? CommentColor() : cColors.crSubtle );
 					}
 				}
@@ -888,7 +1022,11 @@ namespace mx {
 		const size_t sLine = LineAt( _pCursorPos.y );
 		if ( sLine == SIZE_MAX ) { return LSW_H_HANDLED; }
 		MoveCaret( sLine, (_dwVirtKeys & MK_SHIFT) != 0, true );
-		m_wsHighlight = WordAt( _pCursorPos.x, sLine );
+		if ( m_pdvhHost ) {
+			uint8_t ui8Kind = MX_DTK_TEXT;
+			const std::wstring wsWord = WordAt( _pCursorPos.x, sLine, ui8Kind );
+			m_pdvhHost->SetHighlight( wsWord, ui8Kind );
+		}
 		::InvalidateRect( Wnd(), NULL, FALSE );
 		return LSW_H_HANDLED;
 	}

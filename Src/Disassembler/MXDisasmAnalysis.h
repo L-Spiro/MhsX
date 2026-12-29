@@ -258,6 +258,20 @@ namespace mx {
 		uint64_t															Size() const { return m_iInput.vBytes.size(); }
 
 		/**
+		 * Gets the snapshot.
+		 *
+		 * \return Returns the bytes, starting at Base().
+		 **/
+		const std::vector<uint8_t> &										Snapshot() const { return m_iInput.vBytes; }
+
+		/**
+		 * Gets the MX_FLAGS of every byte of the snapshot.
+		 *
+		 * \return Returns the flags, starting at Base().
+		 **/
+		const std::vector<uint8_t> &										FlagBytes() const { return m_vFlags; }
+
+		/**
 		 * Determines whether an address is in the snapshot.
 		 *
 		 * \param _ui64Address The address.

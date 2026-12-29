@@ -13,7 +13,9 @@
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
 #include "MXDisasmEnumDialog.h"
+#include "MXDisasmJumpDialog.h"
 #include "MXDisasmRawDialog.h"
+#include "MXDisasmSearchDialog.h"
 
 #include <Base/LSWBase.h>
 #include <Base/LSWWndClassEx.h>
@@ -71,8 +73,16 @@ namespace mx {
 		}
 	}
 	CDisassemblerWindow::~CDisassemblerWindow() {
-		if ( Wnd() ) { ::KillTimer( Wnd(), MX_T_LIVE ); }
+		if ( Wnd() ) {
+			::KillTimer( Wnd(), MX_T_LIVE );
+			::KillTimer( Wnd(), MX_T_SEARCH );
+		}
 		m_bLive = false;
+		m_bScanning = false;
+		if ( m_pdobOverview ) { m_pdobOverview->SetHost( nullptr ); }
+		for ( size_t I = 0; I < MX_D_TABLES; ++I ) {
+			if ( m_pdtpTables[I] ) { m_pdtpTables[I]->SetHost( nullptr ); }
+		}
 		if ( m_pdlvListing ) { m_pdlvListing->SetHost( nullptr ); }
 		if ( m_pdcbContext ) { m_pdcbContext->SetHost( nullptr ); }
 		if ( m_pdwpWorkspace ) { m_pdwpWorkspace->SetHost( nullptr ); }
@@ -143,8 +153,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upSource ) );
-			m_vBack.clear();
-			m_vForward.clear();
+			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
 			uint64_t ui64Entry = 0;
@@ -202,8 +211,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upRaw ) );
-			m_vBack.clear();
-			m_vForward.clear();
+			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
 			uint64_t ui64Entry = 0;
@@ -237,8 +245,7 @@ namespace mx {
 				return false;
 			}
 			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
-			m_vBack.clear();
-			m_vForward.clear();
+			ForgetSource();
 			DescribeSource();
 			ReadCpu();
 			uint64_t ui64Pc = 0;
@@ -271,8 +278,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upSource ) );
-			m_vBack.clear();
-			m_vForward.clear();
+			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
 			uint64_t ui64Entry = 0;
@@ -298,8 +304,8 @@ namespace mx {
 				{ m_iImageMap[MX_I_OPEN],			CDisassemblerLayout::MX_M_FILE_OPEN,				TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_PROCESS],		CDisassemblerLayout::MX_M_FILE_PROCESS,				TBSTATE_ENABLED,	BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 				{ -1,								0,													TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
-				{ m_iImageMap[MX_I_BACK],			CDisassemblerLayout::MX_M_NAVIGATE_BACK,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
-				{ m_iImageMap[MX_I_FORWARD],		CDisassemblerLayout::MX_M_NAVIGATE_FORWARD,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_BACK],			CDisassemblerLayout::MX_M_NAVIGATE_BACK,			0,					BTNS_AUTOSIZE | BTNS_DROPDOWN,	{ 0 },		0,		0 },
+				{ m_iImageMap[MX_I_FORWARD],		CDisassemblerLayout::MX_M_NAVIGATE_FORWARD,			0,					BTNS_AUTOSIZE | BTNS_DROPDOWN,	{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_GOTO],			CDisassemblerLayout::MX_M_NAVIGATE_GOTO,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
 				{ -1,								0,													TBSTATE_ENABLED,	BTNS_SEP,						{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_ANALYZE],		CDisassemblerLayout::MX_M_ANALYZE_AGAIN,			0,					BTNS_AUTOSIZE,					{ 0 },		0,		0 },
@@ -312,6 +318,8 @@ namespace mx {
 				{ m_iImageMap[MX_I_XREFS],			CDisassemblerLayout::MX_M_VIEW_XREFS,				TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
 				{ m_iImageMap[MX_I_FLOW],			CDisassemblerLayout::MX_M_VIEW_FLOW,				TBSTATE_ENABLED,	BTNS_AUTOSIZE | BTNS_CHECK,		{ 0 },		0,		0 },
 			};
+			const LRESULT lrExStyle = ::SendMessageW( ptbToolBar->Wnd(), TB_GETEXTENDEDSTYLE, 0, 0 );
+			::SendMessageW( ptbToolBar->Wnd(), TB_SETEXTENDEDSTYLE, 0, static_cast<LPARAM>(lrExStyle | TBSTYLE_EX_DRAWDDARROWS) );
 			ptbToolBar->AddButtons( bButtons, std::size( bButtons ) );
 			prRebar->SetImageList( m_iImages );
 			LSW_REBARBANDINFO riRebarInfo;
@@ -328,6 +336,8 @@ namespace mx {
 
 		m_pdcbContext = new( std::nothrow ) CDisasmContextBar( CPeControl::ChildLayout( CDisassemblerLayout::MX_W_CONTEXT_BAR, WS_CLIPCHILDREN ), this );
 		if ( m_pdcbContext ) { m_pdcbContext->SetHost( this ); }
+		m_pdobOverview = new( std::nothrow ) CDisasmOverviewBar( CPeControl::ChildLayout( CDisassemblerLayout::MX_W_OVERVIEW, 0 ), this );
+		if ( m_pdobOverview ) { m_pdobOverview->SetHost( this ); }
 
 		CMultiSplitter * pmsSplitter = MultiSplitter();
 		if ( pmsSplitter ) {
@@ -344,7 +354,7 @@ namespace mx {
 		}
 		PlaceContextBar();
 		ForceSizeUpdate();
-		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) { ShowDock( I ); }
+		for ( size_t I = 0; I < MX_D_FIRST_TABLE; ++I ) { ShowDock( I ); }
 		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
 
 		HMENU hMenu = ::GetMenu( Wnd() );
@@ -433,8 +443,7 @@ namespace mx {
 					m_ddDoc.Close();
 					m_bHaveCpu = false;
 					m_cCpu = CDisasmDocument::MX_CPU();
-					m_vBack.clear();
-					m_vForward.clear();
+					ForgetSource();
 					DescribeSource();
 					DocumentChanged();
 					break;
@@ -497,6 +506,54 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_VIEW_REGISTERS : { ToggleDock( MX_D_REGISTERS ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_XREFS : { ToggleDock( MX_D_XREFS ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_FLOW : { ToggleDock( MX_D_FLOW ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_NAMES : {}
+				case CDisassemblerLayout::MX_M_VIEW_IMPORTS : {}
+				case CDisassemblerLayout::MX_M_VIEW_EXPORTS : {}
+				case CDisassemblerLayout::MX_M_VIEW_SEGMENTS : {}
+				case CDisassemblerLayout::MX_M_VIEW_STRINGS : {}
+				case CDisassemblerLayout::MX_M_VIEW_RESULTS : {
+					const size_t sDock = MX_D_FIRST_TABLE + size_t( _wId - CDisassemblerLayout::MX_M_VIEW_NAMES );
+					const bool bWasShown = m_pddDocks[sDock] != nullptr;
+					ToggleDock( sDock );
+					if ( !bWasShown && TablePanel( sDock ) ) { TablePanel( sDock )->FocusFilter(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_VIEW_OVERVIEW : {
+					m_bOverview = !m_bOverview;
+					PlaceContextBar();
+					ForceSizeUpdate();
+					CMultiSplitter * pmsSplitter = MultiSplitter();
+					if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_JUMP : { JumpAnywhere(); break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_HISTORY : {
+					POINT pPt = {};
+					::GetCursorPos( &pPt );
+					ShowHistoryMenu( pPt.x, pPt.y, true, true );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_NAVIGATE_NEXT_USE : {}
+				case CDisassemblerLayout::MX_M_NAVIGATE_PREV_USE : {
+					if ( !m_pdlvListing || m_wsHighlight.empty() ) {
+						ViewStatus( _DEC_WS_FF990E32_Click_a_register_or_a_name_first__every_use_of_it_is_highlighted_, true );
+						break;
+					}
+					if ( !m_pdlvListing->FindHighlight( _wId == CDisassemblerLayout::MX_M_NAVIGATE_NEXT_USE ) ) {
+						CSecureWString swsMsg = _DEC_WS_B3483D2A_Nothing_else_uses_;
+						swsMsg += m_wsHighlight;
+						swsMsg.push_back( L'.' );
+						ViewStatus( swsMsg, true );
+					}
+					else { FocusListing(); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_SEARCH_FIND : { ShowSearch( CDisasmSearch::MX_SK_TOTAL ); break; }
+				case CDisassemblerLayout::MX_M_SEARCH_BYTES : { ShowSearch( CDisasmSearch::MX_SK_BYTES ); break; }
+				case CDisassemblerLayout::MX_M_SEARCH_TEXT : { ShowSearch( CDisasmSearch::MX_SK_LISTING ); break; }
+				case CDisassemblerLayout::MX_M_SEARCH_NEXT : { RunSearch( false ); break; }
+				case CDisassemblerLayout::MX_M_SEARCH_PREVIOUS : { RunSearch( true ); break; }
+				case CDisassemblerLayout::MX_M_SEARCH_STOP : { StopScan( true ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_RESET_LAYOUT : {
 					ResetLayout();
 					break;
@@ -560,19 +617,15 @@ namespace mx {
 					break;
 				}
 				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : {
-					if ( m_vBack.empty() ) { break; }
-					const MX_PLACE pPlace = m_vBack.back();
-					m_vBack.pop_back();
-					m_vForward.push_back( CurrentPlace() );
-					GoToPlace( pPlace );
+					if ( m_bScanning ) {
+						StopScan( true );
+						break;
+					}
+					StepHistory( true, 1 );
 					break;
 				}
 				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : {
-					if ( m_vForward.empty() ) { break; }
-					const MX_PLACE pPlace = m_vForward.back();
-					m_vForward.pop_back();
-					m_vBack.push_back( CurrentPlace() );
-					GoToPlace( pPlace );
+					StepHistory( false, 1 );
 					break;
 				}
 				case CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW : {
@@ -693,6 +746,10 @@ namespace mx {
 	 * \return Returns a LSW_HANDLED code.
 	 **/
 	CWidget::LSW_HANDLED CDisassemblerWindow::Timer( UINT_PTR _uiptrId, TIMERPROC /*_tpProc*/ ) {
+		if ( _uiptrId == MX_T_SEARCH ) {
+			StepScan();
+			return LSW_H_HANDLED;
+		}
 		if ( _uiptrId != MX_T_LIVE ) { return LSW_H_CONTINUE; }
 		try {
 			if ( !m_bLive || !m_ddDoc.Source() || !m_ddDoc.Source()->Live() ) {
@@ -750,6 +807,18 @@ namespace mx {
 		fCheck( CDisassemblerLayout::MX_M_VIEW_ARROWS, m_bArrows );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_BYTES, m_bShowBytes );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_STACK, m_bShowStack );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_OVERVIEW, m_bOverview );
+		for ( size_t I = 0; I < MX_D_TABLES; ++I ) { fCheck( UINT( CDisassemblerLayout::MX_M_VIEW_NAMES + I ), m_pddDocks[MX_D_FIRST_TABLE+I] != nullptr ); }
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_JUMP, bSource );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_HISTORY, !m_vBack.empty() || !m_vForward.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_NEXT_USE, bCaret && !m_wsHighlight.empty() );
+		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_PREV_USE, bCaret && !m_wsHighlight.empty() );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_FIND, bSource );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_BYTES, bSource );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_TEXT, bSource );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_NEXT, bSource && m_bQuery );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_PREVIOUS, bSource && m_bQuery && !m_qQuery.bFindAll );
+		fEnable( CDisassemblerLayout::MX_M_SEARCH_STOP, m_bScanning );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_UNDOCUMENTED, (m_ddDoc.Options() & CDisasmDocument::MX_O_UNDOCUMENTED) != 0 );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, m_bLive );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC, m_bFollowPc );
@@ -811,8 +880,8 @@ namespace mx {
 			switch ( _pgitTip->iItem ) {
 				case CDisassemblerLayout::MX_M_FILE_OPEN : { swsTip = _DEC_WS_1564310D_Open_File__Ctrl_O_; break; }
 				case CDisassemblerLayout::MX_M_FILE_PROCESS : { swsTip = _DEC_WS_F7DA617F_Disassemble_the_Process_MHS_X_Is_Attached_To__Ctrl_Shift_P_; break; }
-				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_38572A2E_Back__Esc_or_Alt_Left_; break; }
-				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_81A09AAB_Forward__Alt_Right_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_BACK : { swsTip = _DEC_WS_C97F70D1_Back__Esc_or_Alt_Left___the_arrow_lists_the_history__Ctrl_H_; break; }
+				case CDisassemblerLayout::MX_M_NAVIGATE_FORWARD : { swsTip = _DEC_WS_847DAB2B_Forward__Alt_Right___the_arrow_lists_the_history__Ctrl_H_; break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : { swsTip = _DEC_WS_C4CD2E9E_Go_To_Address__Symbol__or_Expression__G_or_Ctrl_G_; break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_AGAIN : { swsTip = _DEC_WS_2B20D09A_Analyze_Again__F5_; break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC : { swsTip = _DEC_WS_618D7AF1_Live_Sync_with_the_Emulator__F9_; break; }
@@ -843,6 +912,7 @@ namespace mx {
 		const CStatusBar * psbStatus = StatusBar();
 		if ( psbStatus ) { rTemp.bottom -= psbStatus->ClientRect( this ).Height(); }
 		if ( m_pdcbContext && _pwChild != m_pdcbContext ) { rTemp.top += CDisasmContextBar::PreferredHeight(); }
+		if ( m_pdobOverview && m_bOverview && _pwChild != m_pdobOverview && _pwChild != m_pdcbContext ) { rTemp.top += CDisasmOverviewBar::PreferredHeight(); }
 		if ( rTemp.bottom < rTemp.top ) { rTemp.bottom = rTemp.top; }
 		return rTemp;
 	}
@@ -860,6 +930,10 @@ namespace mx {
 		if ( m_pdrpRegisters && static_cast<const CWidget *>(m_pdrpRegisters) == _pwChild ) { m_pdrpRegisters = nullptr; }
 		if ( m_pdxpXrefs && static_cast<const CWidget *>(m_pdxpXrefs) == _pwChild ) { m_pdxpXrefs = nullptr; }
 		if ( m_pdfpFlow && static_cast<const CWidget *>(m_pdfpFlow) == _pwChild ) { m_pdfpFlow = nullptr; }
+		if ( m_pdobOverview && static_cast<const CWidget *>(m_pdobOverview) == _pwChild ) { m_pdobOverview = nullptr; }
+		for ( size_t I = 0; I < MX_D_TABLES; ++I ) {
+			if ( m_pdtpTables[I] && static_cast<const CWidget *>(m_pdtpTables[I]) == _pwChild ) { m_pdtpTables[I] = nullptr; }
+		}
 		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) {
 			if ( m_pddDocks[I] && static_cast<const CWidget *>(m_pddDocks[I]) == _pwChild ) {
 				m_pddDocks[I] = nullptr;
@@ -869,7 +943,9 @@ namespace mx {
 					case MX_D_REGISTERS : { m_pdrpRegisters = nullptr; break; }
 					case MX_D_XREFS : { m_pdxpXrefs = nullptr; break; }
 					case MX_D_FLOW : { m_pdfpFlow = nullptr; break; }
-					default : {}
+					default : {
+						if ( I >= MX_D_FIRST_TABLE ) { m_pdtpTables[I-MX_D_FIRST_TABLE] = nullptr; }
+					}
 				}
 				UpdateToolbar();
 			}
@@ -1135,7 +1211,13 @@ namespace mx {
 				case MX_D_INSPECTOR : { swsTitle = _DEC_WS_1D24A4E1_Instruction_Inspector; iW = 320; iH = 420; wDockId = CDisassemblerLayout::MX_W_DOCK_INSPECTOR; wPanelId = CDisassemblerLayout::MX_W_PANEL_INSPECTOR; break; }
 				case MX_D_REGISTERS : { swsTitle = _DEC_WS_837A6095_Registers; iW = 320; iH = 210; wDockId = CDisassemblerLayout::MX_W_DOCK_REGISTERS; wPanelId = CDisassemblerLayout::MX_W_PANEL_REGISTERS; break; }
 				case MX_D_XREFS : { swsTitle = _DEC_WS_7E21D31C_Cross_References; iW = 640; iH = 200; wDockId = CDisassemblerLayout::MX_W_DOCK_XREFS; wPanelId = CDisassemblerLayout::MX_W_PANEL_XREFS; break; }
-				default : { swsTitle = _DEC_WS_63AF8B1D_Control_Flow; iW = 360; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_FLOW; wPanelId = CDisassemblerLayout::MX_W_PANEL_FLOW; break; }
+				case MX_D_FLOW : { swsTitle = _DEC_WS_63AF8B1D_Control_Flow; iW = 360; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_FLOW; wPanelId = CDisassemblerLayout::MX_W_PANEL_FLOW; break; }
+				case MX_D_NAMES : { swsTitle = _DEC_WS_33F26644_Names; iW = 560; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_NAMES; wPanelId = CDisassemblerLayout::MX_W_PANEL_NAMES; break; }
+				case MX_D_IMPORTS : { swsTitle = _DEC_WS_B728D480_Imports; iW = 560; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_IMPORTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_IMPORTS; break; }
+				case MX_D_EXPORTS : { swsTitle = _DEC_WS_23932DDC_Exports; iW = 560; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_EXPORTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_EXPORTS; break; }
+				case MX_D_SEGMENTS : { swsTitle = _DEC_WS_DFB8B97F_Segments; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_SEGMENTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_SEGMENTS; break; }
+				case MX_D_STRINGS : { swsTitle = _DEC_WS_7B275369_Strings; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_STRINGS; wPanelId = CDisassemblerLayout::MX_W_PANEL_STRINGS; break; }
+				default : { swsTitle = _DEC_WS_65DBC9F6_Search_Results; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_RESULTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_RESULTS; break; }
 			}
 			CDisasmDock * pddDock = static_cast<CDisasmDock *>(CDisassemblerLayout::CreateDock( pmsSplitter, wDockId, swsTitle, DWORD( CPeControl::Scale( iW ) ), DWORD( CPeControl::Scale( iH ) ) ));
 			if ( !pddDock ) { return; }
@@ -1147,7 +1229,13 @@ namespace mx {
 				case MX_D_INSPECTOR : { pdpPanel = m_pdipInspector = new( std::nothrow ) CDisasmInspectorPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN ), pddDock ); break; }
 				case MX_D_REGISTERS : { pdpPanel = m_pdrpRegisters = new( std::nothrow ) CDisasmRegistersPanel( CPeControl::ChildLayout( wPanelId, 0 ), pddDock ); break; }
 				case MX_D_XREFS : { pdpPanel = m_pdxpXrefs = new( std::nothrow ) CDisasmXrefPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
-				default : { pdpPanel = m_pdfpFlow = new( std::nothrow ) CDisasmFlowPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_HSCROLL | WS_TABSTOP ), pddDock ); break; }
+				case MX_D_FLOW : { pdpPanel = m_pdfpFlow = new( std::nothrow ) CDisasmFlowPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_HSCROLL | WS_TABSTOP ), pddDock ); break; }
+				default : {
+					CDisasmTablePanel * pdtpTable = new( std::nothrow ) CDisasmTablePanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN | WS_TABSTOP ), pddDock );
+					m_pdtpTables[_sDock-MX_D_FIRST_TABLE] = pdtpTable;
+					pdpPanel = pdtpTable;
+					break;
+				}
 			}
 			if ( pdpPanel ) {
 				pdpPanel->SetHost( this );
@@ -1176,11 +1264,27 @@ namespace mx {
 					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
 					break;
 				}
-				default : {
+				case MX_D_XREFS : {
 					if ( m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
 						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
 					}
 					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
+					break;
+				}
+				default : {
+					const size_t sNear[] = { MX_D_XREFS, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS };
+					for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
+						if ( sNear[I] == _sDock || !m_pddDocks[sNear[I]] ) { continue; }
+						if ( pmsSplitter->IsAttached( m_pddDocks[sNear[I]] ) && pmsSplitter->CellIdOf( m_pddDocks[sNear[I]], dwCell ) ) {
+							bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell );
+						}
+					}
+					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
+					}
+					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
+					if ( bDocked && pmsSplitter->IsAttached( pddDock ) ) { pmsSplitter->SelectDocked( pddDock ); }
+					pmsSplitter->ForceSizeUpdate();
 					break;
 				}
 			}
@@ -1190,6 +1294,7 @@ namespace mx {
 				m_pdwpWorkspace->Update( true );
 			}
 			if ( m_pdrpRegisters && _sDock == MX_D_REGISTERS ) { m_pdrpRegisters->SetCpu( m_cCpu, m_ddDoc.Source() && m_ddDoc.Source()->Processors() ); }
+			if ( CDisasmTablePanel * pdtpTable = TablePanel( _sDock ) ) { pdtpTable->SetKind( uint8_t( CDisasmTablePanel::MX_TK_NAMES + (_sDock - MX_D_FIRST_TABLE) ) ); }
 			UpdateCaretPanes();
 		}
 		catch ( ... ) {}
@@ -1219,7 +1324,7 @@ namespace mx {
 		for ( size_t I = MX_D_TOTAL; I--; ) {
 			if ( m_pddDocks[I] && m_pddDocks[I]->Wnd() ) { ::DestroyWindow( m_pddDocks[I]->Wnd() ); }
 		}
-		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) { ShowDock( I ); }
+		for ( size_t I = 0; I < MX_D_FIRST_TABLE; ++I ) { ShowDock( I ); }
 		CMultiSplitter * pmsSplitter = MultiSplitter();
 		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
 		DocumentChanged();
@@ -1240,6 +1345,15 @@ namespace mx {
 			m_pdwpWorkspace->Update( false );
 		}
 		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetCpu( m_cCpu, m_ddDoc.Source() && m_ddDoc.Source()->Processors() ); }
+		for ( size_t I = 0; I < MX_D_TABLES; ++I ) {
+			if ( m_pdtpTables[I] ) { m_pdtpTables[I]->Rebuild( false ); }
+		}
+		if ( m_ui8HighlightKind == MX_DTK_REGISTER && !m_wsHighlight.empty() && m_ddDoc.Arch() ) { m_wsHighlightFamily = m_ddDoc.Arch()->RegisterFamily( m_wsHighlight ); }
+		if ( m_bScanning && m_ddDoc.Revision() != m_ui64ScanRevision ) {
+			StopScan( false );
+			ViewStatus( _DEC_WS_AC6DF1C8_The_listing_changed__so_the_search_stopped_, true );
+		}
+		if ( m_pdobOverview ) { m_pdobOverview->Update(); }
 		UpdateCaretPanes();
 		UpdateToolbar();
 	}
@@ -1254,6 +1368,7 @@ namespace mx {
 		if ( m_pdxpXrefs ) { m_pdxpXrefs->ShowReferencesTo( ui64Caret, bCaret ); }
 		if ( m_pdfpFlow ) { m_pdfpFlow->ShowCaret( ui64Caret, bCaret ); }
 		if ( m_pdwpWorkspace && bCaret ) { m_pdwpWorkspace->SetCaret( ui64Caret ); }
+		if ( m_pdobOverview ) { m_pdobOverview->Update(); }
 		UpdateStatus();
 	}
 
@@ -1382,6 +1497,10 @@ namespace mx {
 		const CRebar * prRebar = static_cast<const CRebar *>(FindChild( CDisassemblerLayout::MX_W_REBAR0 ));
 		const int iTop = prRebar ? int( prRebar->ClientRect( this ).Height() ) : 0;
 		::SetWindowPos( m_pdcbContext->Wnd(), NULL, 0, iTop, int( rClient.Width() ), CDisasmContextBar::PreferredHeight(), SWP_NOZORDER | SWP_NOACTIVATE );
+		if ( m_pdobOverview && m_pdobOverview->Wnd() ) {
+			::SetWindowPos( m_pdobOverview->Wnd(), NULL, 0, iTop + CDisasmContextBar::PreferredHeight(), int( rClient.Width() ), CDisasmOverviewBar::PreferredHeight(),
+				SWP_NOZORDER | SWP_NOACTIVATE | (m_bOverview ? SWP_SHOWWINDOW : SWP_HIDEWINDOW) );
+		}
 	}
 
 	/**
@@ -1481,6 +1600,7 @@ namespace mx {
 		pPlace.sSpace = m_ddDoc.SpaceIndex();
 		pPlace.ui32Bank = m_ddDoc.Source() ? m_ddDoc.Source()->Bank( pPlace.sSpace ) : 0;
 		pPlace.ui64Address = m_pdlvListing ? m_pdlvListing->CaretAddress() : 0;
+		pPlace.sDock = FocusedDock();
 		return pPlace;
 	}
 
@@ -1498,6 +1618,15 @@ namespace mx {
 		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( _pPlace.ui64Address, true ); }
 		m_swsMessage.clear();
 		UpdateCaretPanes();
+		UpdateToolbar();
+		if ( _pPlace.sDock < MX_D_TOTAL && m_pddDocks[_pPlace.sDock] ) {
+			ShowDock( _pPlace.sDock );
+			CDisasmDock * pddDock = m_pddDocks[_pPlace.sDock];
+			if ( pddDock && pddDock->Content() && pddDock->Content()->Wnd() ) {
+				::SetFocus( pddDock->Content()->Wnd() );
+				return;
+			}
+		}
 		FocusListing();
 	}
 
@@ -1799,6 +1928,500 @@ namespace mx {
 		if ( m_pdcbContext ) { m_pdcbContext->Update( m_bLive, m_bFollowPc ); }
 		UpdateToolbar();
 		UpdateStatus();
+	}
+
+	/**
+	 * Handles TBN_DROPDOWN: shows the history under the Back and Forward buttons.
+	 *
+	 * \param _lptbToolBar The notification data.
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisassemblerWindow::TbnDropDown( LPNMTOOLBARW _lptbToolBar ) {
+		if ( !_lptbToolBar ) { return LSW_H_CONTINUE; }
+		const bool bBack = _lptbToolBar->iItem == CDisassemblerLayout::MX_M_NAVIGATE_BACK;
+		const bool bForward = _lptbToolBar->iItem == CDisassemblerLayout::MX_M_NAVIGATE_FORWARD;
+		if ( !bBack && !bForward ) { return LSW_H_CONTINUE; }
+		RECT rButton = _lptbToolBar->rcButton;
+		::MapWindowPoints( _lptbToolBar->hdr.hwndFrom, NULL, reinterpret_cast<POINT *>(&rButton), 2 );
+		ShowHistoryMenu( rButton.left, rButton.bottom, bBack, bForward );
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Shows an address of any space, selecting a bank first if needed, and adds the place being left to the navigation history.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui32Bank The bank to select, or CDisasmSource::MX_SV_NO_BANK to keep the selected bank.
+	 * \param _ui64Address The address.
+	 **/
+	void CDisassemblerWindow::NavigateTo( size_t _sSpace, uint32_t _ui32Bank, uint64_t _ui64Address ) {
+		if ( !m_pdlvListing || !m_ddDoc.Source() || _sSpace >= m_ddDoc.Source()->Spaces() ) { return; }
+		try {
+			if ( m_pdlvListing->HasCaret() ) { Remember( CurrentPlace() ); }
+			bool bChanged = false;
+			if ( _sSpace != m_ddDoc.SpaceIndex() ) {
+				if ( !m_ddDoc.SetSpace( _sSpace ) ) { return; }
+				ReadCpu();
+				bChanged = true;
+			}
+			if ( _ui32Bank != CDisasmSource::MX_SV_NO_BANK && m_ddDoc.Source()->Bank( _sSpace ) != _ui32Bank && m_ddDoc.SetBank( _ui32Bank ) ) { bChanged = true; }
+			if ( bChanged ) { DocumentChanged(); }
+			if ( m_ddDoc.LineOf( _ui64Address ) == SIZE_MAX ) {
+				CSecureWString swsMsg = m_ddDoc.AddressText( _ui64Address, true );
+				swsMsg += CSecureWString( _DEC_WS_054B9A75__is_not_in_this_address_space_ );
+				ViewStatus( swsMsg, true );
+				return;
+			}
+			m_pdlvListing->SetCaretAddress( _ui64Address, true );
+			m_swsMessage.clear();
+			UpdateCaretPanes();
+			UpdateToolbar();
+			FocusListing();
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Highlights every use of a word (a register, a name, a number, or a mnemonic) in the views, or stops highlighting.
+	 *
+	 * \param _wsWord The word (empty to stop highlighting).
+	 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word (registers match every register they are part of or that is part of them).
+	 **/
+	void CDisassemblerWindow::SetHighlight( const std::wstring &_wsWord, uint8_t _ui8Kind ) {
+		try {
+			m_wsHighlight = _wsWord;
+			m_ui8HighlightKind = _wsWord.empty() ? uint8_t( MX_DTK_TEXT ) : _ui8Kind;
+			m_wsHighlightFamily.clear();
+			if ( m_ui8HighlightKind == MX_DTK_REGISTER && m_ddDoc.Arch() ) { m_wsHighlightFamily = m_ddDoc.Arch()->RegisterFamily( _wsWord ); }
+		}
+		catch ( ... ) {
+			m_wsHighlight.clear();
+			m_wsHighlightFamily.clear();
+			m_ui8HighlightKind = MX_DTK_TEXT;
+		}
+		if ( m_pdlvListing && m_pdlvListing->Wnd() ) { ::InvalidateRect( m_pdlvListing->Wnd(), NULL, FALSE ); }
+		if ( m_pdfpFlow && m_pdfpFlow->Wnd() ) { ::InvalidateRect( m_pdfpFlow->Wnd(), NULL, FALSE ); }
+		if ( m_pdxpXrefs && m_pdxpXrefs->Wnd() ) { ::InvalidateRect( m_pdxpXrefs->Wnd(), NULL, FALSE ); }
+	}
+
+	/**
+	 * Determines whether a word is a use of the highlighted word.
+	 *
+	 * \param _wsText The word.
+	 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word.
+	 * \return Returns true if the word should be highlighted.
+	 **/
+	bool CDisassemblerWindow::HighlightMatches( const std::wstring &_wsText, uint8_t _ui8Kind ) const {
+		if ( m_wsHighlight.empty() || _wsText.empty() ) { return false; }
+		if ( m_ui8HighlightKind == MX_DTK_REGISTER || _ui8Kind == MX_DTK_REGISTER ) {
+			if ( m_ui8HighlightKind != _ui8Kind ) { return false; }
+			if ( _wsText == m_wsHighlight ) { return true; }
+			try {
+				const CDisasmArch * pdaArch = m_ddDoc.Arch();
+				return pdaArch && !m_wsHighlightFamily.empty() && pdaArch->RegisterFamily( _wsText ) == m_wsHighlightFamily;
+			}
+			catch ( ... ) { return false; }
+		}
+		return _wsText == m_wsHighlight;
+	}
+
+	/**
+	 * Gets what the listing shows.
+	 *
+	 * \param _ui64First Receives the address of the first visible line.
+	 * \param _ui64Last Receives the last address of the last visible line.
+	 * \param _ui64Caret Receives the address of the caret.
+	 * \return Returns true if the listing shows lines.
+	 **/
+	bool CDisassemblerWindow::ListingView( uint64_t &_ui64First, uint64_t &_ui64Last, uint64_t &_ui64Caret ) const {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_pdlvListing->VisibleRange( _ui64First, _ui64Last ) ) { return false; }
+		_ui64Caret = m_pdlvListing->CaretAddress();
+		return true;
+	}
+
+	/**
+	 * Informs the window that the listing scrolled.
+	 **/
+	void CDisassemblerWindow::ListingScrolled() {
+		if ( m_pdobOverview ) { m_pdobOverview->Update(); }
+	}
+
+	/**
+	 * Forgets everything about the source that was being viewed (the history, the highlighted word, and searches).
+	 **/
+	void CDisassemblerWindow::ForgetSource() {
+		m_vBack.clear();
+		m_vForward.clear();
+		StopScan( false );
+		m_bLastHit = false;
+		SetHighlight( std::wstring(), MX_DTK_TEXT );
+		CDisasmTablePanel * pdtpResults = TablePanel( MX_D_RESULTS );
+		if ( pdtpResults ) {
+			try {
+				pdtpResults->SetResults( CSecureWString( _DEC_WS_65DBC9F6_Search_Results ), std::vector<CDisasmSearch::MX_HIT>(), false );
+			}
+			catch ( ... ) {}
+		}
+	}
+
+	/**
+	 * Gets the pane that has the keyboard focus.
+	 *
+	 * \return Returns the MX_DOCKS value, or SIZE_MAX if no pane has the focus.
+	 **/
+	size_t CDisassemblerWindow::FocusedDock() const {
+		const HWND hFocus = ::GetFocus();
+		if ( !hFocus ) { return SIZE_MAX; }
+		for ( size_t I = 0; I < MX_D_TOTAL; ++I ) {
+			const CDisasmDock * pddDock = m_pddDocks[I];
+			if ( pddDock && pddDock->Wnd() && (pddDock->Wnd() == hFocus || ::IsChild( pddDock->Wnd(), hFocus )) ) { return I; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Adds a place to the history of places to go back to.
+	 *
+	 * \param _pPlace The place.
+	 **/
+	void CDisassemblerWindow::Remember( const MX_PLACE &_pPlace ) {
+		try {
+			if ( m_vBack.size() >= 512 ) { m_vBack.erase( m_vBack.begin() ); }
+			m_vBack.push_back( _pPlace );
+			m_vForward.clear();
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Describes a place of the navigation history.
+	 *
+	 * \param _pPlace The place.
+	 * \return Returns the description.
+	 **/
+	std::wstring CDisassemblerWindow::PlaceText( const MX_PLACE &_pPlace ) const {
+		std::wstring wsRet;
+		try {
+			const CDisasmSource * pdsSource = m_ddDoc.Source();
+			if ( !pdsSource ) { return wsRet; }
+			const std::wstring wsDot( { L' ', wchar_t( 0x00B7 ), L' ' } );
+			const bool bHere = _pPlace.sSpace == m_ddDoc.SpaceIndex() && pdsSource->Bank( _pPlace.sSpace ) == _pPlace.ui32Bank;
+			if ( bHere ) {
+				const uint32_t ui32Func = m_ddDoc.Analysis().FunctionAt( _pPlace.ui64Address );
+				CSecureWString swsName;
+				int64_t i64Off = 0;
+				if ( m_ddDoc.AddressToSymbol( _pPlace.ui64Address, swsName, i64Off ) && !i64Off ) { wsRet = swsName; }
+				else if ( ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION ) {
+					wsRet = m_ddDoc.FunctionName( ui32Func );
+					wsRet.push_back( L'+' );
+					CDisasmDocument::AppendHex( wsRet, _pPlace.ui64Address - m_ddDoc.Analysis().Functions()[ui32Func].ui64Start, 1 );
+				}
+				if ( !wsRet.empty() ) { wsRet += wsDot; }
+				wsRet += m_ddDoc.AddressText( _pPlace.ui64Address, true );
+			}
+			else {
+				CDisasmSource::MX_SPACE sSpace;
+				if ( pdsSource->Space( _pPlace.sSpace, sSpace ) ) {
+					wsRet = sSpace.swsName;
+					wsRet.push_back( L' ' );
+				}
+				wsRet += CDisasmTablePanel::HexText( _pPlace.ui64Address, pdsSource->Space( _pPlace.sSpace, sSpace ) ? sSpace.Last() : _pPlace.ui64Address );
+				if ( pdsSource->Banks( _pPlace.sSpace ) > 1 ) {
+					wsRet += wsDot;
+					wsRet += CSecureWString( _DEC_WS_98A518DC_Bank_ );
+					CDisasmDocument::AppendHex( wsRet, _pPlace.ui32Bank, 2 );
+				}
+			}
+			if ( _pPlace.sDock < MX_D_TOTAL ) {
+				const CSecureWString swsViews[MX_D_TOTAL] = {
+					CSecureWString( _DEC_WS_0F6582BA_Workspace ), CSecureWString( _DEC_WS_1D24A4E1_Instruction_Inspector ), CSecureWString( _DEC_WS_837A6095_Registers ),
+					CSecureWString( _DEC_WS_7E21D31C_Cross_References ), CSecureWString( _DEC_WS_63AF8B1D_Control_Flow ), CSecureWString( _DEC_WS_33F26644_Names ),
+					CSecureWString( _DEC_WS_B728D480_Imports ), CSecureWString( _DEC_WS_23932DDC_Exports ), CSecureWString( _DEC_WS_DFB8B97F_Segments ),
+					CSecureWString( _DEC_WS_7B275369_Strings ), CSecureWString( _DEC_WS_65DBC9F6_Search_Results ),
+				};
+				wsRet += wsDot;
+				wsRet += swsViews[_pPlace.sDock];
+			}
+		}
+		catch ( ... ) {}
+		return wsRet;
+	}
+
+	/**
+	 * Shows a menu of the navigation history and goes to the place chosen.
+	 *
+	 * \param _iX The horizontal position of the menu, in screen coordinates.
+	 * \param _iY The vertical position of the menu, in screen coordinates.
+	 * \param _bBack True to list places to go back to.
+	 * \param _bForward True to list places to go forward to.
+	 **/
+	void CDisassemblerWindow::ShowHistoryMenu( int _iX, int _iY, bool _bBack, bool _bForward ) {
+		if ( (!_bBack || m_vBack.empty()) && (!_bForward || m_vForward.empty()) ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return; }
+		try {
+			constexpr UINT uiBackBase = 1, uiForwardBase = 1001;
+			constexpr size_t sMax = 30;
+			if ( _bForward ) {
+				const size_t sCount = std::min( m_vForward.size(), sMax );
+				for ( size_t I = sCount; I--; ) {
+					const std::wstring wsText = PlaceText( m_vForward[m_vForward.size()-1-I] );
+					::AppendMenuW( hMenu, MF_STRING, uiForwardBase + UINT( I ), wsText.c_str() );
+				}
+			}
+			const std::wstring wsHere = PlaceText( CurrentPlace() );
+			::AppendMenuW( hMenu, MF_STRING | MF_CHECKED | MF_GRAYED, 0, wsHere.c_str() );
+			if ( _bBack ) {
+				const size_t sCount = std::min( m_vBack.size(), sMax );
+				for ( size_t I = 0; I < sCount; ++I ) {
+					const std::wstring wsText = PlaceText( m_vBack[m_vBack.size()-1-I] );
+					::AppendMenuW( hMenu, MF_STRING, uiBackBase + UINT( I ), wsText.c_str() );
+				}
+			}
+			const UINT uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, _iX, _iY, 0, Wnd(), NULL ) );
+			::DestroyMenu( hMenu );
+			hMenu = NULL;
+			if ( uiCmd >= uiForwardBase && uiCmd < uiForwardBase + sMax ) { StepHistory( false, size_t( uiCmd - uiForwardBase ) + 1 ); }
+			else if ( uiCmd >= uiBackBase && uiCmd < uiBackBase + sMax ) { StepHistory( true, size_t( uiCmd - uiBackBase ) + 1 ); }
+		}
+		catch ( ... ) {
+			if ( hMenu ) { ::DestroyMenu( hMenu ); }
+		}
+	}
+
+	/**
+	 * Goes back or forward through the navigation history.
+	 *
+	 * \param _bBack True to go back, false to go forward.
+	 * \param _sSteps The number of places to move.
+	 **/
+	void CDisassemblerWindow::StepHistory( bool _bBack, size_t _sSteps ) {
+		std::vector<MX_PLACE> & vFrom = _bBack ? m_vBack : m_vForward;
+		std::vector<MX_PLACE> & vTo = _bBack ? m_vForward : m_vBack;
+		if ( vFrom.empty() || !_sSteps ) { return; }
+		try {
+			MX_PLACE pHere = CurrentPlace();
+			for ( size_t I = 0; I < _sSteps && !vFrom.empty(); ++I ) {
+				vTo.push_back( pHere );
+				pHere = vFrom.back();
+				vFrom.pop_back();
+			}
+			GoToPlace( pHere );
+		}
+		catch ( ... ) {}
+		UpdateToolbar();
+	}
+
+	/**
+	 * Shows Jump Anywhere and goes to the place chosen.
+	 **/
+	void CDisassemblerWindow::JumpAnywhere() {
+		if ( !m_ddDoc.Source() ) { return; }
+		try {
+			CDisasmJumpDialog::MX_DATA dData;
+			if ( !CDisasmJumpDialog::Show( this, this, dData ) ) { return; }
+			if ( dData.bChosen ) {
+				if ( dData.rChosen.bText ) {
+					GoToText( dData.rChosen.vCells.empty() ? std::wstring() : dData.rChosen.vCells[0] );
+					return;
+				}
+				NavigateTo( dData.rChosen.sSpace == SIZE_MAX ? m_ddDoc.SpaceIndex() : dData.rChosen.sSpace, dData.rChosen.ui32Bank, dData.rChosen.ui64Address );
+				return;
+			}
+			GoToText( dData.wsTyped );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Shows the Find dialog and searches.
+	 *
+	 * \param _ui8Kind The CDisasmSearch::MX_SEARCH_KINDS value to start with, or CDisasmSearch::MX_SK_TOTAL for the last one used.
+	 **/
+	void CDisassemblerWindow::ShowSearch( uint8_t _ui8Kind ) {
+		if ( !m_ddDoc.Source() ) { return; }
+		try {
+			CDisasmSearch::MX_QUERY qQuery = m_qQuery;
+			if ( _ui8Kind < CDisasmSearch::MX_SK_TOTAL ) {
+				if ( qQuery.ui8Kind != _ui8Kind && (_ui8Kind == CDisasmSearch::MX_SK_BYTES || qQuery.ui8Kind == CDisasmSearch::MX_SK_BYTES) ) { qQuery.wsText.clear(); }
+				qQuery.ui8Kind = _ui8Kind;
+			}
+			if ( qQuery.wsText.empty() && !m_wsHighlight.empty() && qQuery.ui8Kind != CDisasmSearch::MX_SK_BYTES ) { qQuery.wsText = m_wsHighlight; }
+			if ( !CDisasmSearchDialog::Show( this, qQuery, m_vSearchHistory, m_ddDoc.Source()->Spaces() > 1 ) ) {
+				FocusListing();
+				return;
+			}
+			m_qQuery = qQuery;
+			m_bQuery = true;
+			m_bLastHit = false;
+			auto aOld = std::find( m_vSearchHistory.begin(), m_vSearchHistory.end(), m_qQuery.wsText );
+			if ( aOld != m_vSearchHistory.end() ) { m_vSearchHistory.erase( aOld ); }
+			m_vSearchHistory.insert( m_vSearchHistory.begin(), m_qQuery.wsText );
+			if ( m_vSearchHistory.size() > 20 ) { m_vSearchHistory.resize( 20 ); }
+			RunSearch( false );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Searches with the last search.
+	 *
+	 * \param _bReverse True to search in the other direction.
+	 **/
+	void CDisassemblerWindow::RunSearch( bool _bReverse ) {
+		if ( !m_ddDoc.Source() || !m_pdlvListing ) { return; }
+		if ( !m_bQuery ) {
+			ShowSearch( CDisasmSearch::MX_SK_TOTAL );
+			return;
+		}
+		StopScan( false );
+		try {
+			const bool bBackward = m_qQuery.bBackward != _bReverse;
+			const bool bFindAll = m_qQuery.bFindAll && !_bReverse;
+			const size_t sCaretLine = m_pdlvListing->HasCaret() ? m_ddDoc.LineOf( m_pdlvListing->CaretAddress() ) : SIZE_MAX;
+			if ( m_qQuery.ui8Kind == CDisasmSearch::MX_SK_LISTING ) {
+				size_t sFrom = 0;
+				if ( sCaretLine != SIZE_MAX ) {
+					const size_t sLine = m_pdlvListing->CaretLine();
+					if ( bBackward ) { sFrom = sLine ? sLine - 1 : SIZE_MAX; }
+					else { sFrom = sLine + 1; }
+				}
+				CDisasmSearch::BeginListingScan( m_ddDoc, m_qQuery.wsText, m_qQuery.bCase, sFrom, bBackward, bFindAll, m_lsScan );
+				m_bScanning = true;
+				m_ui64ScanRevision = m_ddDoc.Revision();
+				StepScan();
+				if ( m_bScanning ) { ::SetTimer( Wnd(), MX_T_SEARCH, 10, NULL ); }
+				return;
+			}
+			std::vector<CDisasmSearch::MX_PATTERN> vPatterns;
+			std::wstring wsError;
+			if ( !CDisasmSearch::Compile( m_qQuery, vPatterns, wsError ) ) {
+				ViewStatus( wsError, true );
+				return;
+			}
+			if ( bFindAll ) {
+				std::vector<CDisasmSearch::MX_HIT> vHits;
+				bool bAll = true;
+				if ( m_qQuery.bAllSpaces ) {
+					for ( size_t S = 0; S < m_ddDoc.Source()->Spaces() && bAll; ++S ) {
+						if ( S == m_ddDoc.SpaceIndex() ) {
+							std::vector<CDisasmSearch::MX_HIT> vHere;
+							bAll = CDisasmSearch::FindAllInDocument( m_ddDoc, vPatterns, CDisasmSearch::MX_SL_MAX_HITS - vHits.size(), vHere );
+							vHits.insert( vHits.end(), vHere.begin(), vHere.end() );
+						}
+						else { bAll = CDisasmSearch::FindAllInSpace( (*m_ddDoc.Source()), S, vPatterns, CDisasmSearch::MX_SL_MAX_HITS, vHits ); }
+					}
+				}
+				else { bAll = CDisasmSearch::FindAllInDocument( m_ddDoc, vPatterns, CDisasmSearch::MX_SL_MAX_HITS, vHits ); }
+				ShowResults( vHits, !bAll );
+				return;
+			}
+			uint64_t ui64From = m_pdlvListing->HasCaret() ? m_pdlvListing->CaretAddress() : m_ddDoc.Analysis().Base();
+			if ( m_bLastHit && m_ddDoc.LineOf( m_ui64LastHit ) == sCaretLine ) { ui64From = m_ui64LastHit; }
+			if ( bBackward ) { ui64From = ui64From ? ui64From - 1 : 0; }
+			else { ++ui64From; }
+			CDisasmSearch::MX_HIT hHit;
+			bool bWrapped = false;
+			if ( !CDisasmSearch::FindInDocument( m_ddDoc, vPatterns, ui64From, bBackward, hHit, bWrapped ) ) {
+				CSecureWString swsMsg = _DEC_WS_317A9AE5_Not_found__;
+				swsMsg += m_qQuery.wsText;
+				ViewStatus( swsMsg, true );
+				return;
+			}
+			GoTo( hHit.ui64Address, true );
+			m_ui64LastHit = hHit.ui64Address;
+			m_bLastHit = true;
+			CSecureWString swsMsg = _DEC_WS_3B4C0E0C_Found_at_;
+			swsMsg += m_ddDoc.AddressText( hHit.ui64Address, true );
+			if ( bWrapped ) { swsMsg += CSecureWString( _DEC_WS_9EC7DCAE___the_search_wrapped_around_ ); }
+			ViewStatus( swsMsg, false );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Reads more of the listing for the search being done a part at a time, and shows what was found once it is done.
+	 **/
+	void CDisassemblerWindow::StepScan() {
+		if ( !m_bScanning ) {
+			if ( Wnd() ) { ::KillTimer( Wnd(), MX_T_SEARCH ); }
+			return;
+		}
+		try {
+			if ( m_ddDoc.Revision() != m_ui64ScanRevision ) {
+				StopScan( false );
+				ViewStatus( _DEC_WS_AC6DF1C8_The_listing_changed__so_the_search_stopped_, true );
+				return;
+			}
+			if ( !CDisasmSearch::StepListingScan( m_ddDoc, m_lsScan, 20000 ) ) {
+				CSecureWString swsMsg = _DEC_WS_B6F018A3_Searching_the_listing;
+				swsMsg.push_back( wchar_t( 0x2026 ) );
+				swsMsg.push_back( L' ' );
+				swsMsg += std::to_wstring( m_lsScan.sTotal ? (m_lsScan.sDone * 100) / m_lsScan.sTotal : 100 );
+				swsMsg += CSecureWString( _DEC_WS_457787BC____Esc_stops_it_ );
+				ViewStatus( swsMsg, false );
+				return;
+			}
+			const bool bFindAll = m_lsScan.bFindAll;
+			StopScan( false );
+			if ( bFindAll ) {
+				ShowResults( m_lsScan.vHits, m_lsScan.bTruncated );
+				return;
+			}
+			if ( m_lsScan.vHits.empty() ) {
+				CSecureWString swsMsg = _DEC_WS_317A9AE5_Not_found__;
+				swsMsg += m_lsScan.wsText;
+				ViewStatus( swsMsg, true );
+				return;
+			}
+			const CDisasmSearch::MX_HIT hHit = m_lsScan.vHits[0];
+			GoTo( hHit.ui64Address, true );
+			if ( m_pdlvListing ) { m_pdlvListing->SetCaretLine( hHit.sLine ); }
+			UpdateCaretPanes();
+			CSecureWString swsMsg = _DEC_WS_3B4C0E0C_Found_at_;
+			swsMsg += m_ddDoc.AddressText( hHit.ui64Address, true );
+			if ( m_lsScan.bWrapped ) { swsMsg += CSecureWString( _DEC_WS_9EC7DCAE___the_search_wrapped_around_ ); }
+			ViewStatus( swsMsg, false );
+		}
+		catch ( ... ) { StopScan( false ); }
+	}
+
+	/**
+	 * Stops searching the listing.
+	 *
+	 * \param _bTell True to say that the search stopped.
+	 **/
+	void CDisassemblerWindow::StopScan( bool _bTell ) {
+		if ( Wnd() ) { ::KillTimer( Wnd(), MX_T_SEARCH ); }
+		if ( !m_bScanning ) { return; }
+		m_bScanning = false;
+		if ( _bTell ) { ViewStatus( _DEC_WS_CE5EEB4C_The_search_was_stopped_, false ); }
+	}
+
+	/**
+	 * Lists matches in the Search Results pane.
+	 *
+	 * \param _vHits The matches.
+	 * \param _bTruncated True if there were more matches than are listed.
+	 **/
+	void CDisassemblerWindow::ShowResults( const std::vector<CDisasmSearch::MX_HIT> &_vHits, bool _bTruncated ) {
+		try {
+			ShowDock( MX_D_RESULTS );
+			CDisasmTablePanel * pdtpResults = TablePanel( MX_D_RESULTS );
+			CSecureWString swsHeading = _DEC_WS_29258625_Search_Results_for_;
+			swsHeading.push_back( wchar_t( 0x201C ) );
+			swsHeading += m_qQuery.wsText;
+			swsHeading.push_back( wchar_t( 0x201D ) );
+			if ( pdtpResults ) { pdtpResults->SetResults( swsHeading, _vHits, _bTruncated ); }
+			CSecureWString swsMsg = std::to_wstring( _vHits.size() );
+			swsMsg += _vHits.size() == 1 ? CSecureWString( _DEC_WS_0A17968D__match ) : CSecureWString( _DEC_WS_071E77FB__matches );
+			if ( _bTruncated ) { swsMsg += CSecureWString( _DEC_WS_F9A55FDC___the_list_is_full_ ); }
+			ViewStatus( swsMsg, _vHits.empty() );
+		}
+		catch ( ... ) {}
 	}
 
 	/**

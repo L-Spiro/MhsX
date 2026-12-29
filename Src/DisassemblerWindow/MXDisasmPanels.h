@@ -116,6 +116,54 @@ namespace mx {
 		 * Gives the keyboard focus back to the listing.
 		 **/
 		virtual void														FocusListing() = 0;
+
+		/**
+		 * Shows an address of any space, selecting a bank first if needed, and adds the place being left to the navigation history.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank to select, or CDisasmSource::MX_SV_NO_BANK to keep the selected bank.
+		 * \param _ui64Address The address.
+		 **/
+		virtual void														NavigateTo( size_t _sSpace, uint32_t _ui32Bank, uint64_t _ui64Address ) = 0;
+
+		/**
+		 * Highlights every use of a word (a register, a name, a number, or a mnemonic) in the views, or stops highlighting.
+		 *
+		 * \param _wsWord The word (empty to stop highlighting).
+		 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word (registers match every register they are part of or that is part of them).
+		 **/
+		virtual void														SetHighlight( const std::wstring &_wsWord, uint8_t _ui8Kind ) = 0;
+
+		/**
+		 * Gets the highlighted word.
+		 *
+		 * \return Returns the word, or an empty string.
+		 **/
+		virtual const std::wstring &										HighlightWord() const = 0;
+
+		/**
+		 * Determines whether a word is a use of the highlighted word.
+		 *
+		 * \param _wsText The word.
+		 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word.
+		 * \return Returns true if the word should be highlighted.
+		 **/
+		virtual bool														HighlightMatches( const std::wstring &_wsText, uint8_t _ui8Kind ) const = 0;
+
+		/**
+		 * Gets what the listing shows.
+		 *
+		 * \param _ui64First Receives the address of the first visible line.
+		 * \param _ui64Last Receives the last address of the last visible line.
+		 * \param _ui64Caret Receives the address of the caret.
+		 * \return Returns true if the listing shows lines.
+		 **/
+		virtual bool														ListingView( uint64_t &_ui64First, uint64_t &_ui64Last, uint64_t &_ui64Caret ) const = 0;
+
+		/**
+		 * Informs the window that the listing scrolled.
+		 **/
+		virtual void														ListingScrolled() = 0;
 	};
 
 
@@ -226,6 +274,7 @@ namespace mx {
 			std::wstring													wsText;													/**< The text. */
 			COLORREF														crColor = 0;											/**< The color. */
 			COLORREF														crBack = CLR_INVALID;									/**< The background (CLR_INVALID for none). */
+			uint8_t															ui8Kind = MX_DTK_TEXT;									/**< The MX_DIS_TOKEN_KIND of the text (for highlighting). */
 		};
 
 		/** A row of a key/value list. */
@@ -346,9 +395,17 @@ namespace mx {
 		 * \param _iH The height of the line.
 		 * \param _iMaxX The right edge.
 		 * \param _fFont The font.
+		 * \param _pdvhMark If not nullptr, runs that are uses of the word the host highlights are marked.
 		 * \return Returns the right of the text.
 		 **/
-		static int															DrawRuns( HDC _hDc, const std::vector<MX_RUN> &_vRuns, int _iX, int _iY, int _iH, int _iMaxX, MX_FONTS _fFont );
+		static int															DrawRuns( HDC _hDc, const std::vector<MX_RUN> &_vRuns, int _iX, int _iY, int _iH, int _iMaxX, MX_FONTS _fFont, const CDisasmViewHost * _pdvhMark = nullptr );
+
+		/**
+		 * Gets the color behind highlighted words.
+		 *
+		 * \return Returns the color.
+		 **/
+		static COLORREF														HighlightColor() { return RGB( 0xFF, 0xEC, 0x8C ); }
 
 		/**
 		 * Creates a native child control.

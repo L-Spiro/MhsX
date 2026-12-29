@@ -2,10 +2,13 @@
 
 #include "../Disassembler/MXDisasmDocument.h"
 #include "../Disassembler/MXDisasmRawSource.h"
+#include "../Disassembler/MXDisasmSearch.h"
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
 #include "MXDisasmListingView.h"
+#include "MXDisasmOverviewBar.h"
 #include "MXDisasmPanels.h"
+#include "MXDisasmTablePanel.h"
 
 #include <ImageList/LSWImageList.h>
 #include <LSWWin.h>
@@ -60,7 +63,15 @@ namespace mx {
 			MX_D_REGISTERS,																			/**< The Registers pane. */
 			MX_D_XREFS,																				/**< The Cross References pane. */
 			MX_D_FLOW,																				/**< The Control Flow pane. */
+			MX_D_NAMES,																				/**< The Names pane. */
+			MX_D_IMPORTS,																			/**< The Imports pane. */
+			MX_D_EXPORTS,																			/**< The Exports pane. */
+			MX_D_SEGMENTS,																			/**< The Segments pane. */
+			MX_D_STRINGS,																			/**< The Strings pane. */
+			MX_D_RESULTS,																			/**< The Search Results pane. */
 			MX_D_TOTAL,																				/**< The number of panes. */
+			MX_D_FIRST_TABLE												= MX_D_NAMES,			/**< The first pane that is a table (shown only when asked for). */
+			MX_D_TABLES														= MX_D_TOTAL - MX_D_FIRST_TABLE,	/**< The number of panes that are tables. */
 		};
 
 		/** Status bar parts. */
@@ -76,6 +87,7 @@ namespace mx {
 		/** Timers. */
 		enum MX_TIMERS : UINT_PTR {
 			MX_T_LIVE														= 0x4D44,				/**< Live Sync. */
+			MX_T_SEARCH														= 0x4D45,				/**< Searching the listing a part at a time. */
 		};
 
 
@@ -192,6 +204,14 @@ namespace mx {
 		virtual LSW_HANDLED													TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) override;
 
 		/**
+		 * Handles TBN_DROPDOWN: shows the history under the Back and Forward buttons.
+		 *
+		 * \param _lptbToolBar The notification data.
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													TbnDropDown( LPNMTOOLBARW _lptbToolBar ) override;
+
+		/**
 		 * Gets the part of the client area left for the splitter.
 		 *
 		 * \param _pwChild The child asking.
@@ -297,6 +317,54 @@ namespace mx {
 		virtual void														FocusListing() override;
 
 		/**
+		 * Shows an address of any space, selecting a bank first if needed, and adds the place being left to the navigation history.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank to select, or CDisasmSource::MX_SV_NO_BANK to keep the selected bank.
+		 * \param _ui64Address The address.
+		 **/
+		virtual void														NavigateTo( size_t _sSpace, uint32_t _ui32Bank, uint64_t _ui64Address ) override;
+
+		/**
+		 * Highlights every use of a word (a register, a name, a number, or a mnemonic) in the views, or stops highlighting.
+		 *
+		 * \param _wsWord The word (empty to stop highlighting).
+		 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word (registers match every register they are part of or that is part of them).
+		 **/
+		virtual void														SetHighlight( const std::wstring &_wsWord, uint8_t _ui8Kind ) override;
+
+		/**
+		 * Gets the highlighted word.
+		 *
+		 * \return Returns the word, or an empty string.
+		 **/
+		virtual const std::wstring &										HighlightWord() const override { return m_wsHighlight; }
+
+		/**
+		 * Determines whether a word is a use of the highlighted word.
+		 *
+		 * \param _wsText The word.
+		 * \param _ui8Kind The MX_DIS_TOKEN_KIND of the word.
+		 * \return Returns true if the word should be highlighted.
+		 **/
+		virtual bool														HighlightMatches( const std::wstring &_wsText, uint8_t _ui8Kind ) const override;
+
+		/**
+		 * Gets what the listing shows.
+		 *
+		 * \param _ui64First Receives the address of the first visible line.
+		 * \param _ui64Last Receives the last address of the last visible line.
+		 * \param _ui64Caret Receives the address of the caret.
+		 * \return Returns true if the listing shows lines.
+		 **/
+		virtual bool														ListingView( uint64_t &_ui64First, uint64_t &_ui64Last, uint64_t &_ui64Caret ) const override;
+
+		/**
+		 * Informs the window that the listing scrolled.
+		 **/
+		virtual void														ListingScrolled() override;
+
+		/**
 		 * Prepares to create the window.  Creates the window class if needed.
 		 **/
 		static void															PrepareWindow();
@@ -309,6 +377,7 @@ namespace mx {
 			size_t															sSpace = 0;												/**< The space. */
 			uint32_t														ui32Bank = 0;											/**< The bank of the space. */
 			uint64_t														ui64Address = 0;										/**< The address. */
+			size_t															sDock = SIZE_MAX;										/**< The pane that had the keyboard focus (SIZE_MAX for the listing). */
 		};
 
 
@@ -337,6 +406,34 @@ namespace mx {
 		CDisasmXrefPanel *													m_pdxpXrefs = nullptr;
 		/** The Control Flow panel. */
 		CDisasmFlowPanel *													m_pdfpFlow = nullptr;
+		/** The panels of the panes that are tables (Names, Imports, Exports, Segments, Strings, Search Results). */
+		CDisasmTablePanel *													m_pdtpTables[MX_D_TABLES] = {};
+		/** The overview strip. */
+		CDisasmOverviewBar *												m_pdobOverview = nullptr;
+		/** True to show the overview strip. */
+		bool																m_bOverview = true;
+		/** The highlighted word. */
+		std::wstring														m_wsHighlight;
+		/** The register the highlighted register is part of (if it is a register). */
+		std::wstring														m_wsHighlightFamily;
+		/** The MX_DIS_TOKEN_KIND of the highlighted word. */
+		uint8_t																m_ui8HighlightKind = MX_DTK_TEXT;
+		/** The last search. */
+		CDisasmSearch::MX_QUERY												m_qQuery;
+		/** True once something was searched for. */
+		bool																m_bQuery = false;
+		/** Recent searches, the most recent first. */
+		std::vector<std::wstring>											m_vSearchHistory;
+		/** The address of the last match (so that Find Next moves past it). */
+		uint64_t															m_ui64LastHit = 0;
+		/** True if m_ui64LastHit is set. */
+		bool																m_bLastHit = false;
+		/** The search of the listing being done a part at a time. */
+		CDisasmSearch::MX_LISTING_SCAN										m_lsScan;
+		/** True while the listing is being searched. */
+		bool																m_bScanning = false;
+		/** The revision of the document being searched. */
+		uint64_t															m_ui64ScanRevision = 0;
 		/** Places to go back to. */
 		std::vector<MX_PLACE>												m_vBack;
 		/** Places to go forward to. */
@@ -541,6 +638,98 @@ namespace mx {
 		 * \param _bOn True to turn it on.
 		 **/
 		void																SetLive( bool _bOn );
+
+		/**
+		 * Forgets everything about the source that was being viewed (the history, the highlighted word, and searches).
+		 **/
+		void																ForgetSource();
+
+		/**
+		 * Gets the pane that has the keyboard focus.
+		 *
+		 * \return Returns the MX_DOCKS value, or SIZE_MAX if no pane has the focus.
+		 **/
+		size_t																FocusedDock() const;
+
+		/**
+		 * Adds a place to the history of places to go back to.
+		 *
+		 * \param _pPlace The place.
+		 **/
+		void																Remember( const MX_PLACE &_pPlace );
+
+		/**
+		 * Describes a place of the navigation history.
+		 *
+		 * \param _pPlace The place.
+		 * \return Returns the description.
+		 **/
+		std::wstring														PlaceText( const MX_PLACE &_pPlace ) const;
+
+		/**
+		 * Shows a menu of the navigation history and goes to the place chosen.
+		 *
+		 * \param _iX The horizontal position of the menu, in screen coordinates.
+		 * \param _iY The vertical position of the menu, in screen coordinates.
+		 * \param _bBack True to list places to go back to.
+		 * \param _bForward True to list places to go forward to.
+		 **/
+		void																ShowHistoryMenu( int _iX, int _iY, bool _bBack, bool _bForward );
+
+		/**
+		 * Goes back or forward through the navigation history.
+		 *
+		 * \param _bBack True to go back, false to go forward.
+		 * \param _sSteps The number of places to move.
+		 **/
+		void																StepHistory( bool _bBack, size_t _sSteps );
+
+		/**
+		 * Shows Jump Anywhere and goes to the place chosen.
+		 **/
+		void																JumpAnywhere();
+
+		/**
+		 * Shows the Find dialog and searches.
+		 *
+		 * \param _ui8Kind The CDisasmSearch::MX_SEARCH_KINDS value to start with, or CDisasmSearch::MX_SK_TOTAL for the last one used.
+		 **/
+		void																ShowSearch( uint8_t _ui8Kind );
+
+		/**
+		 * Searches with the last search.
+		 *
+		 * \param _bReverse True to search in the other direction.
+		 **/
+		void																RunSearch( bool _bReverse );
+
+		/**
+		 * Reads more of the listing for the search being done a part at a time, and shows what was found once it is done.
+		 **/
+		void																StepScan();
+
+		/**
+		 * Stops searching the listing.
+		 *
+		 * \param _bTell True to say that the search stopped.
+		 **/
+		void																StopScan( bool _bTell );
+
+		/**
+		 * Lists matches in the Search Results pane.
+		 *
+		 * \param _vHits The matches.
+		 * \param _bTruncated True if there were more matches than are listed.
+		 **/
+		void																ShowResults( const std::vector<CDisasmSearch::MX_HIT> &_vHits, bool _bTruncated );
+
+		/**
+		 * Gets the panel of a pane that is a table.
+		 *
+		 * \param _sDock The MX_DOCKS value.
+		 * \return Returns the panel, or nullptr.
+		 **/
+		CDisasmTablePanel *													TablePanel( size_t _sDock ) const { return (_sDock >= MX_D_FIRST_TABLE && _sDock < MX_D_TOTAL) ? m_pdtpTables[_sDock-MX_D_FIRST_TABLE] : nullptr; }
 
 		/**
 		 * Appends a shortcut to the text of a menu item.

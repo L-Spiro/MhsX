@@ -587,9 +587,11 @@ namespace mx {
 	 *
 	 * \param _sLine The index of the line.
 	 * \param _ltText Receives the text.
+	 * \param _bFlow If false, nothing found by following the data flow of the function is shown (the height of the stack, targets
+	 *	found by tracking registers, and bank changes), which is much faster when many lines are read.
 	 * \return Returns false if _sLine is invalid.
 	 **/
-	bool CDisasmDocument::LineText( size_t _sLine, MX_LINE_TEXT &_ltText ) const {
+	bool CDisasmDocument::LineText( size_t _sLine, MX_LINE_TEXT &_ltText, bool _bFlow ) const {
 		_ltText = MX_LINE_TEXT();
 		if ( _sLine >= m_vLines.size() ) { return false; }
 		try {
@@ -715,7 +717,7 @@ namespace mx {
 							}
 						}
 					}
-					const CDisasmDataFlow::MX_STEP * psStep = FlowAt( lLine.ui64Address );
+					const CDisasmDataFlow::MX_STEP * psStep = _bFlow ? FlowAt( lLine.ui64Address ) : nullptr;
 					if ( psStep && psStep->bStack ) { _ltText.wsStack = StackText( psStep->i64Stack ); }
 					const MX_FAR_REF * pfrFar = FarRef( lLine.ui64Address );
 					if ( !swsUser.empty() ) {
@@ -3028,6 +3030,175 @@ namespace mx {
 		}
 		std::sort( m_vFarRefs.begin(), m_vFarRefs.end(), []( const MX_FAR_REF &_frL, const MX_FAR_REF &_frR ) { return _frL.ui64From < _frR.ui64From; } );
 		m_vFarRefs.erase( std::unique( m_vFarRefs.begin(), m_vFarRefs.end(), []( const MX_FAR_REF &_frL, const MX_FAR_REF &_frR ) { return _frL.ui64From == _frR.ui64From; } ), m_vFarRefs.end() );
+	}
+
+	/**
+	 * Gets the names in the space being viewed: the user's labels, the names the source knows, entry points, thunks, strings, and
+	 *	hardware registers, and optionally every function.  Automatic names made from addresses (loc_1234) are left out.
+	 *
+	 * \param _vNames Receives the names, sorted by address.
+	 * \param _bAllFunctions If true, functions with automatic names (sub_1234) are included.
+	 **/
+	void CDisasmDocument::Names( std::vector<MX_NAME> &_vNames, bool _bAllFunctions ) const {
+		_vNames.clear();
+		if ( !m_upSource ) { return; }
+		try {
+			std::map<uint64_t, uint8_t> mKinds;
+			auto fAdd = [&]( uint64_t _ui64Address, uint8_t _ui8Kind ) { mKinds.emplace( _ui64Address, _ui8Kind ); };
+			std::vector<std::pair<uint64_t, CSecureWString>> vLabels;
+			UserLabels( vLabels );
+			for ( const auto & pLabel : vLabels ) { fAdd( pLabel.first, MX_NK_LABEL ); }
+			for ( const auto & sSym : m_vSourceSymbols ) {
+				if ( sSym.swsName.empty() || sSym.ui8Kind == CDisasmSource::MX_SK_EXTERNAL || !m_sSpaceInfo.Contains( sSym.ui64Address ) ) { continue; }
+				switch ( sSym.ui8Kind ) {
+					case CDisasmSource::MX_SK_IMPORT : { fAdd( sSym.ui64Address, MX_NK_IMPORT ); break; }
+					case CDisasmSource::MX_SK_DATA : { fAdd( sSym.ui64Address, MX_NK_DATA ); break; }
+					case CDisasmSource::MX_SK_ENTRY : { fAdd( sSym.ui64Address, MX_NK_ENTRY ); break; }
+					default : { fAdd( sSym.ui64Address, MX_NK_FUNCTION ); }
+				}
+			}
+			for ( const auto & eEntry : m_daAnalysis.Entries() ) {
+				if ( eEntry.ui8Kind < CDisasmAnalysis::MX_EK_OTHER ) { fAdd( eEntry.ui64Address, MX_NK_ENTRY ); }
+			}
+			for ( const auto & fFunc : m_daAnalysis.Functions() ) {
+				fAdd( fFunc.ui64Start, fFunc.ui8Thunk != CDisasmAnalysis::MX_TK_NONE ? uint8_t( MX_NK_THUNK ) : uint8_t( MX_NK_FUNCTION ) );
+			}
+			for ( const auto & pString : m_mStringNames ) { fAdd( pString.first, MX_NK_STRING ); }
+			if ( m_bHardware && (m_ui32Options & MX_O_HARDWARE_NAMES) ) {
+				for ( size_t I = 0; I < m_vHardware.size(); ++I ) {
+					if ( m_vHardware[I].empty() ) { continue; }
+					fAdd( I < 8 ? 0x2000 + uint64_t( I ) : 0x4000 + uint64_t( I - 8 ), MX_NK_HARDWARE );
+				}
+			}
+			_vNames.reserve( mKinds.size() );
+			for ( const auto & pKind : mKinds ) {
+				MX_NAME nName;
+				int64_t i64Offset = 0;
+				if ( !AddressToSymbol( pKind.first, nName.swsName, i64Offset ) || i64Offset || nName.swsName.empty() ) { continue; }
+				nName.ui64Address = pKind.first;
+				nName.ui8Kind = pKind.second;
+				if ( nName.ui8Kind != MX_NK_LABEL && AutomaticName( nName.swsName, nName.ui64Address ) ) {
+					if ( !_bAllFunctions || nName.ui8Kind != MX_NK_FUNCTION ) { continue; }
+				}
+				_vNames.push_back( std::move( nName ) );
+			}
+		}
+		catch ( ... ) { _vNames.clear(); }
+	}
+
+	/**
+	 * Determines whether a name is the automatic name of an address (sub_1234, loc_1234, byte_1234, and so on).
+	 *
+	 * \param _swsName The name.
+	 * \param _ui64Address The address.
+	 * \return Returns true if the name is made from the address.
+	 **/
+	bool CDisasmDocument::AutomaticName( const CSecureWString &_swsName, uint64_t _ui64Address ) const {
+		try {
+			std::wstring wsHex;
+			AppendHex( wsHex, _ui64Address, std::min<uint32_t>( AddressDigits(), 8 ) );
+			if ( _swsName.size() <= wsHex.size() || _swsName.compare( _swsName.size() - wsHex.size(), wsHex.size(), wsHex ) != 0 ) { return false; }
+			const size_t sPrefix = _swsName.size() - wsHex.size();
+			for ( const auto & swsPrefix : m_swsPrefixes ) {
+				if ( swsPrefix.size() == sPrefix && _swsName.compare( 0, sPrefix, swsPrefix ) == 0 ) { return true; }
+			}
+		}
+		catch ( ... ) {}
+		return false;
+	}
+
+	/**
+	 * Summarizes the space being viewed for an overview: divides the bytes of the snapshot into parts and finds what most of the
+	 *	bytes of each part are.
+	 *
+	 * \param _sParts The number of parts (at most 65,536).
+	 * \param _vClasses Receives an MX_OVERVIEW_CLASSES value for each part.
+	 * \param _ui64First Receives the first address summarized.
+	 * \param _ui64Size Receives the number of addresses summarized.
+	 **/
+	void CDisasmDocument::Overview( size_t _sParts, std::vector<uint8_t> &_vClasses, uint64_t &_ui64First, uint64_t &_ui64Size ) const {
+		_vClasses.clear();
+		_ui64First = m_daAnalysis.Size() ? m_daAnalysis.Base() : m_sSpaceInfo.ui64First;
+		_ui64Size = m_daAnalysis.Size() ? m_daAnalysis.Size() : m_sSpaceInfo.ui64Size;
+		_sParts = std::min<size_t>( _sParts, 65536 );
+		if ( !_sParts || !m_upSource ) { return; }
+		try {
+			_vClasses.assign( _sParts, uint8_t( MX_OC_UNREADABLE ) );
+			const std::vector<uint8_t> & vFlags = m_daAnalysis.FlagBytes();
+			const uint64_t ui64Size = std::min<uint64_t>( m_daAnalysis.Size(), vFlags.size() );
+			if ( !ui64Size ) { return; }
+			const uint64_t ui64Base = m_daAnalysis.Base();
+			const auto & vStrings = m_daAnalysis.Strings();
+			const uint32_t ui32Ptr = std::max<uint32_t>( m_daAnalysis.PointerBytes(), 1 );
+			std::vector<uint32_t> vCounts( _sParts * MX_OC_TOTAL, 0 );
+			size_t sString = 0;
+			bool bInFunction = false;
+			uint32_t ui32PtrLeft = 0;
+			uint32_t ui32DataLeft = 0;
+			for ( uint64_t I = 0; I < ui64Size; ++I ) {
+				const uint8_t ui8Flags = vFlags[size_t( I )];
+				const uint64_t ui64Addr = ui64Base + I;
+				uint8_t ui8Class;
+				if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) {
+					ui8Class = MX_OC_UNREADABLE;
+					ui32PtrLeft = ui32DataLeft = 0;
+				}
+				else if ( ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE) ) {
+					if ( ui8Flags & CDisasmAnalysis::MX_F_CODE_START ) { bInFunction = m_daAnalysis.FunctionAt( ui64Addr ) != CDisasmAnalysis::MX_AV_NO_FUNCTION; }
+					ui8Class = bInFunction ? MX_OC_FUNCTION : MX_OC_CODE;
+					ui32PtrLeft = ui32DataLeft = 0;
+				}
+				else {
+					while ( sString < vStrings.size() && vStrings[sString].ui64Address + vStrings[sString].ui32Bytes <= ui64Addr ) { ++sString; }
+					if ( ui8Flags & CDisasmAnalysis::MX_F_POINTER ) { ui32PtrLeft = ui32Ptr; }
+					if ( ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_DATA) ) { ui32DataLeft = 4096; }
+					if ( sString < vStrings.size() && vStrings[sString].ui64Address <= ui64Addr ) { ui8Class = MX_OC_STRING; }
+					else if ( ui32PtrLeft ) { ui8Class = MX_OC_POINTER; }
+					else if ( ui32DataLeft || (ui8Flags & CDisasmAnalysis::MX_F_DATA) ) { ui8Class = MX_OC_DATA; }
+					else { ui8Class = MX_OC_UNEXPLORED; }
+					if ( ui32PtrLeft ) { --ui32PtrLeft; }
+					if ( ui32DataLeft ) { --ui32DataLeft; }
+				}
+				const size_t sPart = size_t( (I * uint64_t( _sParts )) / ui64Size );
+				++vCounts[std::min( sPart, _sParts - 1 )*MX_OC_TOTAL+ui8Class];
+			}
+			for ( size_t I = 0; I < _sParts; ++I ) {
+				uint8_t ui8Best = MX_OC_UNREADABLE;
+				uint32_t ui32Best = 0;
+				for ( uint8_t J = 0; J < MX_OC_TOTAL; ++J ) {
+					const uint32_t ui32Count = vCounts[I*MX_OC_TOTAL+J];
+					if ( ui32Count && ui32Count >= ui32Best ) {
+						ui32Best = ui32Count;
+						ui8Best = J;
+					}
+				}
+				_vClasses[I] = ui8Best;
+			}
+		}
+		catch ( ... ) { _vClasses.clear(); }
+	}
+
+	/**
+	 * Gets the overview class of one byte.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns an MX_OVERVIEW_CLASSES value.
+	 **/
+	uint8_t CDisasmDocument::OverviewClass( uint64_t _ui64Address ) const {
+		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) ) { return MX_OC_UNREADABLE; }
+		if ( ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE) ) {
+			return m_daAnalysis.FunctionAt( _ui64Address ) != CDisasmAnalysis::MX_AV_NO_FUNCTION ? uint8_t( MX_OC_FUNCTION ) : uint8_t( MX_OC_CODE );
+		}
+		if ( m_daAnalysis.StringAt( _ui64Address ) ) { return MX_OC_STRING; }
+		const uint32_t ui32Ptr = std::max<uint32_t>( m_daAnalysis.PointerBytes(), 1 );
+		for ( uint32_t I = 0; I < ui32Ptr && I <= _ui64Address; ++I ) {
+			if ( m_daAnalysis.Flags( _ui64Address - I ) & CDisasmAnalysis::MX_F_POINTER ) { return MX_OC_POINTER; }
+		}
+		uint64_t ui64Start = 0;
+		MX_DATA_DEF ddDef;
+		if ( (ui8Flags & (CDisasmAnalysis::MX_F_DATA | CDisasmAnalysis::MX_F_LABEL)) || (!m_mData.empty() && DataDefAt( _ui64Address, ui64Start, ddDef )) ) { return MX_OC_DATA; }
+		return MX_OC_UNEXPLORED;
 	}
 
 }	// namespace mx

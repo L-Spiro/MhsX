@@ -24,6 +24,8 @@ namespace mx {
 		m_vFile.clear();
 		m_vSections.clear();
 		m_vSymbols.clear();
+		m_vImports.clear();
+		m_vExports.clear();
 		m_hHeaders = MX_HEADERS();
 		try {
 			std::vector<uint8_t> vFile = std::move( _vFile );
@@ -115,13 +117,15 @@ namespace mx {
 			}
 			m_hHeaders = hMapped;
 			m_swsName = _swsName;
-			CDisasmPeImage::Symbols( m_hHeaders, m_hHeaders.ui64ImageBase, m_vSymbols );
+			CDisasmPeImage::Symbols( m_hHeaders, m_hHeaders.ui64ImageBase, m_vSymbols, &m_vImports, &m_vExports );
 			return MX_LR_OK;
 		}
 		catch ( ... ) {
 			m_vFile.clear();
 			m_vSections.clear();
 			m_vSymbols.clear();
+			m_vImports.clear();
+			m_vExports.clear();
 			return MX_LR_OUT_OF_MEMORY;
 		}
 	}
@@ -209,6 +213,59 @@ namespace mx {
 			_vSymbols = m_vSymbols;
 		}
 		catch ( ... ) { _vSymbols.clear(); }
+	}
+
+	/**
+	 * Gets the segments of the image: its headers and its sections.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vSegments Receives the segments, sorted by address.
+	 **/
+	void CDisasmPeSource::Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const {
+		_vSegments.clear();
+		if ( _sSpace != 0 || m_vFile.empty() ) { return; }
+		try {
+			const CSecureWString swsHeader = _DEC_WS_9E8A6F47_HEADER;
+			for ( const auto & sSec : m_vSections ) {
+				if ( !sSec.ui32MappedSize ) { continue; }
+				MX_SEGMENT sSeg;
+				sSeg.swsName = sSec.swsName.empty() ? swsHeader : sSec.swsName;
+				sSeg.ui64First = m_hHeaders.ui64ImageBase + sSec.ui32Rva;
+				sSeg.ui64Size = sSec.ui32MappedSize;
+				sSeg.ui32Flags = sSec.ui32Rva ? CDisasmPeImage::SegmentFlags( sSec.ui32Characteristics ) : uint32_t( MX_GF_READ | MX_GF_DATA );
+				if ( sSec.ui32FileSize ) {
+					sSeg.ui64FileOffset = sSec.ui32FileOffset;
+					sSeg.ui64FileSize = sSec.ui32FileSize;
+					sSeg.bFile = true;
+				}
+				_vSegments.push_back( sSeg );
+			}
+		}
+		catch ( ... ) { _vSegments.clear(); }
+	}
+
+	/**
+	 * Gets what the image imports.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vImports Receives the imports, sorted by the address of their slots.
+	 **/
+	void CDisasmPeSource::Imports( size_t _sSpace, std::vector<MX_IMPORT_INFO> &_vImports ) const {
+		_vImports.clear();
+		if ( _sSpace != 0 ) { return; }
+		CDisasmPeImage::ImportInfo( m_vImports, m_hHeaders.ui64ImageBase, _vImports );
+	}
+
+	/**
+	 * Gets what the image exports.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vExports Receives the exports, sorted by address.
+	 **/
+	void CDisasmPeSource::Exports( size_t _sSpace, std::vector<MX_EXPORT_INFO> &_vExports ) const {
+		_vExports.clear();
+		if ( _sSpace != 0 ) { return; }
+		CDisasmPeImage::ExportInfo( m_hHeaders, m_vExports, m_hHeaders.ui64ImageBase, _vExports );
 	}
 
 	/**

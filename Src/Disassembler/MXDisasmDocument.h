@@ -100,7 +100,40 @@ namespace mx {
 		};
 
 
+		/** Kinds of names (MX_NAME::ui8Kind). */
+		enum MX_NAME_KINDS : uint8_t {
+			MX_NK_LABEL,																			/**< A name the user gave. */
+			MX_NK_FUNCTION,																			/**< A function. */
+			MX_NK_THUNK,																			/**< A function that only jumps to another. */
+			MX_NK_ENTRY,																			/**< An entry point. */
+			MX_NK_IMPORT,																			/**< An import slot. */
+			MX_NK_DATA,																				/**< Data the source names. */
+			MX_NK_STRING,																			/**< A string. */
+			MX_NK_HARDWARE,																			/**< A hardware register. */
+			MX_NK_TOTAL,																			/**< The number of kinds. */
+		};
+
+		/** What the bytes of a part of the overview are (see Overview()). */
+		enum MX_OVERVIEW_CLASSES : uint8_t {
+			MX_OC_UNREADABLE,																		/**< Bytes that could not be read. */
+			MX_OC_UNEXPLORED,																		/**< Bytes nothing is known about. */
+			MX_OC_DATA,																				/**< Data (defined, or referred to). */
+			MX_OC_STRING,																			/**< Strings. */
+			MX_OC_POINTER,																			/**< Code pointers (vectors and import slots). */
+			MX_OC_CODE,																				/**< Instructions outside functions. */
+			MX_OC_FUNCTION,																			/**< Instructions of functions. */
+			MX_OC_TOTAL,																			/**< The number of classes. */
+		};
+
+
 		// == Types.
+		/** A name in the space being viewed (see Names()). */
+		struct MX_NAME {
+			CSecureWString													swsName;												/**< The name. */
+			uint64_t														ui64Address = 0;										/**< The address. */
+			uint8_t															ui8Kind = MX_NK_LABEL;									/**< MX_NAME_KINDS. */
+		};
+
 		/** A line of the listing. */
 		struct MX_LINE {
 			uint64_t														ui64Address = 0;										/**< The first address. */
@@ -331,9 +364,11 @@ namespace mx {
 		 *
 		 * \param _sLine The index of the line.
 		 * \param _ltText Receives the text.
+		 * \param _bFlow If false, nothing found by following the data flow of the function is shown (the height of the stack, targets
+		 *	found by tracking registers, and bank changes), which is much faster when many lines are read.
 		 * \return Returns false if _sLine is invalid.
 		 **/
-		bool																LineText( size_t _sLine, MX_LINE_TEXT &_ltText ) const;
+		bool																LineText( size_t _sLine, MX_LINE_TEXT &_ltText, bool _bFlow = true ) const;
 
 		/**
 		 * Decodes the instruction at an address (from the snapshot).
@@ -781,6 +816,54 @@ namespace mx {
 		 * \return Returns true if banks are tracked.
 		 **/
 		bool																TracksBanks() const { return m_bMapper; }
+
+		/**
+		 * Gets the names in the space being viewed: the user's labels, the names the source knows, entry points, thunks, strings, and
+		 *	hardware registers, and optionally every function.  Automatic names made from addresses (loc_1234) are left out.
+		 *
+		 * \param _vNames Receives the names, sorted by address.
+		 * \param _bAllFunctions If true, functions with automatic names (sub_1234) are included.
+		 **/
+		void																Names( std::vector<MX_NAME> &_vNames, bool _bAllFunctions ) const;
+
+		/**
+		 * Determines whether a name is the automatic name of an address (sub_1234, loc_1234, byte_1234, and so on).
+		 *
+		 * \param _swsName The name.
+		 * \param _ui64Address The address.
+		 * \return Returns true if the name is made from the address.
+		 **/
+		bool																AutomaticName( const CSecureWString &_swsName, uint64_t _ui64Address ) const;
+
+		/**
+		 * Summarizes the space being viewed for an overview: divides the bytes of the snapshot into parts and finds what most of the
+		 *	bytes of each part are.
+		 *
+		 * \param _sParts The number of parts (at most 65,536).
+		 * \param _vClasses Receives an MX_OVERVIEW_CLASSES value for each part.
+		 * \param _ui64First Receives the first address summarized.
+		 * \param _ui64Size Receives the number of addresses summarized.
+		 **/
+		void																Overview( size_t _sParts, std::vector<uint8_t> &_vClasses, uint64_t &_ui64First, uint64_t &_ui64Size ) const;
+
+		/**
+		 * Gets the overview class of one byte.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns an MX_OVERVIEW_CLASSES value.
+		 **/
+		uint8_t																OverviewClass( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the text of the characters of a string as they are written between quotes.
+		 *
+		 * \param _ui64Address The first byte.
+		 * \param _ui64Bytes The number of bytes (a terminator at the end is left out).
+		 * \param _bUtf16 True for UTF-16.
+		 * \param _sMaxChars The most characters (an ellipsis follows if there are more).
+		 * \return Returns the text.
+		 **/
+		std::wstring														StringText( uint64_t _ui64Address, uint64_t _ui64Bytes, bool _bUtf16, size_t _sMaxChars ) const { return StringLiteral( _ui64Address, _ui64Bytes, _bUtf16, _sMaxChars ); }
 
 		/**
 		 * Gets how an operand is shown (implements CDisasmSymbols).

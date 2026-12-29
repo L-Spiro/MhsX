@@ -133,6 +133,30 @@ namespace mx {
 		 **/
 		virtual void														Symbols( size_t _sSpace, std::vector<MX_SYMBOL> &_vSymbols ) const override;
 
+		/**
+		 * Gets the segments of the image: its headers and its sections.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSegments Receives the segments, sorted by address.
+		 **/
+		virtual void														Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const override;
+
+		/**
+		 * Gets what the image imports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vImports Receives the imports, sorted by the address of their slots.
+		 **/
+		virtual void														Imports( size_t _sSpace, std::vector<MX_IMPORT_INFO> &_vImports ) const override;
+
+		/**
+		 * Gets what the image exports.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vExports Receives the exports, sorted by address.
+		 **/
+		virtual void														Exports( size_t _sSpace, std::vector<MX_EXPORT_INFO> &_vExports ) const override;
+
 
 	protected :
 		// == Members.
@@ -146,6 +170,10 @@ namespace mx {
 		std::vector<MX_SECTION>												m_vSections;
 		/** The symbols. */
 		std::vector<MX_SYMBOL>												m_vSymbols;
+		/** The import slots. */
+		std::vector<CDisasmPeImage::MX_IMPORT>								m_vImports;
+		/** The exports. */
+		std::vector<CDisasmPeImage::MX_EXPORT>								m_vExports;
 
 
 		// == Functions.

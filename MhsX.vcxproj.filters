@@ -838,6 +838,9 @@
     <ClCompile Include="Src\Disassembler\MXDisasmEnums.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmSearch.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXLsCode.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -901,6 +904,18 @@
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmEnumDialog.cpp">
       <Filter>Source Files\DisassemblerWindow</Filter>
     </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmJumpDialog.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmOverviewBar.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmSearchDialog.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmTablePanel.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Layouts\MXDisassemblerLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
@@ -908,6 +923,12 @@
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\Layouts\MXDisasmEnumLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXDisasmJumpLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXDisasmSearchLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp">
@@ -1607,6 +1628,9 @@
     <ClInclude Include="Src\Disassembler\MXDisasmEnums.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmSearch.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Disassembler\MXLsCode.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
@@ -1667,6 +1691,18 @@
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmEnumDialog.h">
       <Filter>Header Files\DisassemblerWindow</Filter>
     </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmJumpDialog.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmOverviewBar.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmSearchDialog.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmTablePanel.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisassemblerLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
@@ -1674,6 +1710,12 @@
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisasmEnumLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXDisasmJumpLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXDisasmSearchLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h">

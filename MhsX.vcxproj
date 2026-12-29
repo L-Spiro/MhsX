@@ -277,6 +277,7 @@
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmDataFlow.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmEnums.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmSearch.cpp" />
     <ClCompile Include="Src\Disassembler\MXLsCode.cpp" />
     <ClCompile Include="Src\Disassembler\MXLsCode6502.cpp" />
     <ClCompile Include="Src\Disassembler\MXLsCodeInterpreter.cpp" />
@@ -298,9 +299,15 @@
     <ClCompile Include="Src\DisassemblerWindow\MXDisassemblerWindow.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmRawDialog.cpp" />
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmEnumDialog.cpp" />
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmJumpDialog.cpp" />
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmOverviewBar.cpp" />
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmSearchDialog.cpp" />
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmTablePanel.cpp" />
     <ClCompile Include="Src\Layouts\MXDisassemblerLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXDisasmRawLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXDisasmEnumLayout.cpp" />
+    <ClCompile Include="Src\Layouts\MXDisasmJumpLayout.cpp" />
+    <ClCompile Include="Src\Layouts\MXDisasmSearchLayout.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp" />
     <ClCompile Include="Src\Disassembler x86_x64\MXDisassemGen.cpp" />
     <ClCompile Include="Src\ExpEval\MXExpEvalWindow.cpp" />
@@ -568,6 +575,7 @@
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmDataFlow.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmEnums.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmSearch.h" />
     <ClInclude Include="Src\Disassembler\MXLsCode.h" />
     <ClInclude Include="Src\Disassembler\MXLsCode6502.h" />
     <ClInclude Include="Src\Disassembler\MXLsCodeInterpreter.h" />
@@ -588,9 +596,15 @@
     <ClInclude Include="Src\DisassemblerWindow\MXDisassemblerWindow.h" />
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmRawDialog.h" />
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmEnumDialog.h" />
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmJumpDialog.h" />
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmOverviewBar.h" />
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmSearchDialog.h" />
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmTablePanel.h" />
     <ClInclude Include="Src\Layouts\MXDisassemblerLayout.h" />
     <ClInclude Include="Src\Layouts\MXDisasmRawLayout.h" />
     <ClInclude Include="Src\Layouts\MXDisasmEnumLayout.h" />
+    <ClInclude Include="Src\Layouts\MXDisasmJumpLayout.h" />
+    <ClInclude Include="Src\Layouts\MXDisasmSearchLayout.h" />
     <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h" />
     <ClInclude Include="Src\Disassembler x86_x64\MXDisassem.h" />
     <ClInclude Include="Src\Disassembler x86_x64\MXDisassemGen.h" />

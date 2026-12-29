@@ -43,6 +43,21 @@ namespace mx {
 		uint64_t															CaretAddress() const { return m_ui64Caret; }
 
 		/**
+		 * Gets the line with the caret.
+		 *
+		 * \return Returns the index of the line with the caret.
+		 **/
+		size_t																CaretLine() const { return m_sCaret; }
+
+		/**
+		 * Moves the caret to a line (without telling the host).
+		 *
+		 * \param _sLine The line.
+		 * \return Returns true if the line exists.
+		 **/
+		bool																SetCaretLine( size_t _sLine );
+
+		/**
 		 * Determines whether the caret is on a line.
 		 *
 		 * \return Returns true if the listing has lines.
@@ -89,6 +104,31 @@ namespace mx {
 		 **/
 		CSecureWString														CaretFunction() const;
 
+		/**
+		 * Gets the addresses of the first and last visible lines.
+		 *
+		 * \param _ui64First Receives the address of the first visible line.
+		 * \param _ui64Last Receives the address of the last byte of the last visible line.
+		 * \return Returns true if any line is visible.
+		 **/
+		bool																VisibleRange( uint64_t &_ui64First, uint64_t &_ui64Last ) const;
+
+		/**
+		 * Moves the caret to the next or previous line that uses the highlighted word, wrapping around at the end.
+		 *
+		 * \param _bNext True for the next line, false for the previous line.
+		 * \return Returns true if a line was found.
+		 **/
+		bool																FindHighlight( bool _bNext );
+
+		/**
+		 * Determines whether a line uses the highlighted word.
+		 *
+		 * \param _sLine The line.
+		 * \return Returns true if the line uses the highlighted word.
+		 **/
+		bool																LineUsesHighlight( size_t _sLine ) const;
+
 
 	protected :
 		// == Types.
@@ -133,8 +173,6 @@ namespace mx {
 		bool																m_bArrows = true;
 		/** True to show the height of the stack. */
 		bool																m_bStack = true;
-		/** The highlighted word. */
-		std::wstring														m_wsHighlight;
 		/** The width of a character of the monospaced font. */
 		int																	m_iCharW = 0;
 		/** Header texts (Disassembly, Address, Bytes, Instruction, Comment, Stack). */
@@ -240,9 +278,18 @@ namespace mx {
 		 *
 		 * \param _iX The horizontal position.
 		 * \param _sLine The line.
+		 * \param _ui8Kind Receives the MX_DIS_TOKEN_KIND of the word.
 		 * \return Returns the word, or an empty string.
 		 **/
-		std::wstring														WordAt( int _iX, size_t _sLine );
+		std::wstring														WordAt( int _iX, size_t _sLine, uint8_t &_ui8Kind );
+
+		/**
+		 * Determines whether a character can be part of a name.
+		 *
+		 * \param _wcChar The character.
+		 * \return Returns true for letters, digits, _, ., @, $, and ?.
+		 **/
+		static bool															NameChar( wchar_t _wcChar );
 
 		/**
 		 * Shows the context menu.
