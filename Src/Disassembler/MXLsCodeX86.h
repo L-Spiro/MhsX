@@ -83,6 +83,22 @@ namespace mx {
 		virtual std::wstring												RegisterName( const CLsCode::MX_VARNODE &_vVar ) const override;
 
 		/**
+		 * Gets the size of the return address a near call pushes.
+		 *
+		 * \return Returns 2, 4, or 8.
+		 **/
+		virtual uint32_t													ReturnAddressBytes() const override { return m_ui32Architecture == MX_DA_X86_16 ? 2 : (m_ui32Architecture == MX_DA_X86_32 ? 4 : 8); }
+
+		/**
+		 * Determines whether a called function leaves a register as it was (RBX, RBP, RSI, RDI, and R12 to R15 in the Microsoft conventions,
+		 *	and the stack pointer and segment registers).
+		 *
+		 * \param _rReg The register.
+		 * \return Returns true if calls preserve the register.
+		 **/
+		virtual bool														CalleeSaved( const CLsCode::MX_REGISTER &_rReg ) const override;
+
+		/**
 		 * Gets the varnode of a register of the decoder.
 		 *
 		 * \param _drReg The register.

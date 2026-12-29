@@ -322,6 +322,23 @@ namespace mx {
 		virtual bool														FlagsLiveAcrossCalls() const { return false; }
 
 		/**
+		 * Gets the size of the return address a call pushes.
+		 *
+		 * \return Returns the size, in bytes.
+		 **/
+		virtual uint32_t													ReturnAddressBytes() const { return AddressBytes(); }
+
+		/**
+		 * Determines whether a called function leaves a register as it was (a callee-saved register of the usual calling convention).
+		 *
+		 * \param _rReg The register.
+		 * \return Returns true if calls preserve the register (the stack pointer and segment registers by default).
+		 **/
+		virtual bool														CalleeSaved( const CLsCode::MX_REGISTER &_rReg ) const {
+			return _rReg.ui8Role == CLsCode::MX_RR_STACK_POINTER || _rReg.ui8Role == CLsCode::MX_RR_SEGMENT;
+		}
+
+		/**
 		 * Gets the size of the register space.
 		 *
 		 * \return Returns the size, in bytes.

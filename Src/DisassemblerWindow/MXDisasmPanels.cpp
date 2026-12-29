@@ -1304,6 +1304,63 @@ namespace mx {
 					if ( diInstr.ui32Effects & MX_DEF_MEMORY_WRITE ) { m_vChips.emplace_back( _DEC_WS_C7FE1B0D_Writes_memory, RGB( 0xB2, 0x5E, 0x00 ) ); }
 					else if ( diInstr.ui32Effects & MX_DEF_MEMORY_READ ) { m_vChips.emplace_back( _DEC_WS_0371BD19_Reads_memory, RGB( 0x0B, 0x5C, 0x9E ) ); }
 
+					const CDisasmDataFlow::MX_STEP * psStep = ddDoc.FlowAt( _ui64Address );
+					if ( psStep && ddDoc.Arch() && ddDoc.Arch()->Lifter() ) {
+						const CLsLifter * pllLifter = ddDoc.Arch()->Lifter();
+						fHeading( _DEC_WS_B0CE4711_Data_Flow );
+						std::vector<MX_RUN> vStack;
+						if ( psStep->bStack ) { vStack.push_back( Run( ddDoc.StackText( psStep->i64Stack ), cColors.crText ) ); }
+						else { vStack.push_back( Run( CSecureWString( _DEC_WS_629B9E5B_Unknown ), cColors.crSubtle ) ); }
+						const CDisasmDataFlow::MX_RESULT * prFlow = ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION ? ddDoc.FunctionFlow( ui32Func ) : nullptr;
+						if ( prFlow && prFlow->i64Lowest < 0 ) {
+							vStack.push_back( Run( CSecureWString( _DEC_WS_EE27AC74___frame_ ), cColors.crSubtle ) );
+							vStack.push_back( Run( ddDoc.StackText( -prFlow->i64Lowest ).substr( 1 ), cColors.crSubtle ) );
+						}
+						if ( prFlow && prFlow->ui32Purge && pllLifter->ReturnAddressBytes() < 8 ) {
+							vStack.push_back( Run( CSecureWString( _DEC_WS_55937957___returns_removing_ ), cColors.crSubtle ) );
+							vStack.push_back( Run( std::to_wstring( prFlow->ui32Purge ), cColors.crSubtle ) );
+						}
+						fRow( _DEC_WS_8069546E_Stack, vStack );
+						const auto & vRegs = pllLifter->Registers();
+						size_t sShown = 0;
+						for ( const auto & kKnown : psStep->vKnown ) {
+							if ( kKnown.ui32Register >= vRegs.size() || sShown++ >= MX_L_KNOWN ) { continue; }
+							const CLsCode::MX_REGISTER & rReg = vRegs[kKnown.ui32Register];
+							const std::wstring wsName = pllLifter->RegisterName( CLsCode::Reg( rReg.ui64Offset, std::max<uint32_t>( kKnown.ui8Bytes, 1 ) ) );
+							std::vector<MX_RUN> vValue = { Run( Hex( ddDoc, kKnown.ui64Value, uint32_t( kKnown.ui8Bytes ) * 2 ), cColors.crText ) };
+							CSecureWString swsSym;
+							int64_t i64Off = 0;
+							if ( kKnown.ui64Value > 0xFF && ddDoc.Space().Contains( kKnown.ui64Value ) && ddDoc.AddressToSymbol( kKnown.ui64Value, swsSym, i64Off ) && !i64Off ) {
+								vValue.push_back( Run( std::wstring( 2, L' ' ), cColors.crText ) );
+								vValue.push_back( Run( std::wstring( swsSym ), LabelColor() ) );
+							}
+							fRow( CSecureWString( wsName ), vValue );
+						}
+						if ( psStep->vKnown.empty() ) { fText( _DEC_WS_837A6095_Registers, CSecureWString( _DEC_WS_47842CF2_None_known ), false ); }
+						if ( ddDoc.TracksBanks() ) {
+							const uint32_t ui32Mapped = ddDoc.FlowBank( psStep->bBankBefore );
+							if ( ui32Mapped != CDisasmSource::MX_SV_NO_BANK ) {
+								std::wstring wsMapped;
+								CDisasmDocument::AppendHex( wsMapped, ui32Mapped, 2 );
+								fText( _DEC_WS_70B811DD_Bank_mapped, wsMapped );
+							}
+							else { fText( _DEC_WS_70B811DD_Bank_mapped, CSecureWString( _DEC_WS_629B9E5B_Unknown ), false ); }
+							const CDisasmDocument::MX_FAR_REF * pfrFar = ddDoc.FarRef( _ui64Address );
+							if ( pfrFar ) {
+								std::wstring wsFar = ddDoc.AddressText( pfrFar->ui64To, true );
+								wsFar += CSecureWString( _DEC_WS_E83FDFD6__in_bank_ );
+								CDisasmDocument::AppendHex( wsFar, pfrFar->ui32Bank, 2 );
+								fText( _DEC_WS_6B9C9AE5_Reaches, wsFar );
+								m_vChips.emplace_back( _DEC_WS_85FB9D66_Other_bank, cColors.crWarning );
+							}
+						}
+						if ( psStep->ui8Target != CDisasmDataFlow::MX_TK_NONE ) {
+							fRow( _DEC_WS_4EA2B199_Resolved, { Run( ddDoc.AddressName( psStep->ui64Target ), LabelColor() ), Run( std::wstring( 1, L' ' ), cColors.crText ),
+								Run( ddDoc.AddressText( psStep->ui64Target, true ), cColors.crSubtle ) } );
+						}
+					}
+					if ( ddDoc.Analysis().TailCall( _ui64Address ) ) { m_vChips.emplace_back( _DEC_WS_98E5BDC0_Tail_call, RGB( 0x0B, 0x5C, 0x9E ) ); }
+
 					CLsCode::MX_TRANSLATION tTrans;
 					if ( ddDoc.Arch() && ddDoc.Lift( _ui64Address, tTrans ) ) {
 						fHeading( _DEC_WS_FBDDBE1B_LS_code );
@@ -1327,6 +1384,38 @@ namespace mx {
 							m_vRows.push_back( rRow );
 						}
 						if ( !tTrans.bExact ) { fText( _DEC_WS_6F8F552A_Note, CSecureWString( _DEC_WS_0C568C72_Some_effects_are_approximated ), false ); }
+					}
+				}
+				else if ( ui8Kind == CDisasmDocument::MX_LK_DEFINED || ui8Kind == CDisasmDocument::MX_LK_STRING ) {
+					uint64_t ui64Item = 0;
+					uint32_t ui32Count = 0;
+					const uint8_t ui8Type = ddDoc.DataTypeAt( _ui64Address, ui64Item, ui32Count );
+					const CSecureWString swsTypes[CDisasmDocument::MX_DT_TOTAL] = { _DEC_WS_7C2DB2EC_Undefined, _DEC_WS_3DF23550_Byte, _DEC_WS_63C3DA2F_Word, _DEC_WS_325B9851_Double_word, _DEC_WS_FA40517B_Quad_word,
+						_DEC_WS_08647191_Float, _DEC_WS_DD4BF7D9_Double, _DEC_WS_FDB95134_Pointer, _DEC_WS_9912B79F_String, _DEC_WS_3ADB5CA2_UTF_16_string };
+					fHeading( _DEC_WS_FD15B47F_Data_Item );
+					std::wstring wsType = ui8Type < CDisasmDocument::MX_DT_TOTAL ? std::wstring( swsTypes[ui8Type] ) : std::wstring();
+					if ( ui8Type == CDisasmDocument::MX_DT_STRING || ui8Type == CDisasmDocument::MX_DT_STRING16 ) {
+						wsType += CSecureWString( _DEC_WS_43865999___ );
+						wsType += std::to_wstring( ui32Count ? ui32Count - 1 : 0 );
+						wsType += CSecureWString( _DEC_WS_34B81743__characters );
+					}
+					else if ( ui32Count > 1 ) {
+						wsType.push_back( L' ' );
+						wsType.push_back( wchar_t( 0x00D7 ) );
+						wsType.push_back( L' ' );
+						wsType += std::to_wstring( ui32Count );
+					}
+					fText( _DEC_WS_2CECF817_Type, wsType, false );
+					uint64_t ui64DefStart = 0;
+					CDisasmDocument::MX_DATA_DEF ddDef;
+					fText( _DEC_WS_FBB2DB53_Defined_by, ddDoc.DataDefAt( _ui64Address, ui64DefStart, ddDef ) ? CSecureWString( _DEC_WS_5E263EF6_You ) :
+						(ui8Kind == CDisasmDocument::MX_LK_STRING ? CSecureWString( _DEC_WS_93C4D332_String_search ) : CSecureWString( _DEC_WS_D832197C_The_size_the_code_reads_it_with )), false );
+					if ( ui64Item != _ui64Address ) { fRow( _DEC_WS_BF298A20_Item, { Run( ddDoc.AddressName( ui64Item ), LabelColor() ) } ); }
+					if ( ui8Kind == CDisasmDocument::MX_LK_STRING ) {
+						MX_ROW rRow;
+						rRow.vValue = { Run( ltText.wsOperands, TokenColor( MX_DTK_STRING ) ) };
+						rRow.bWide = true;
+						m_vRows.push_back( rRow );
 					}
 				}
 				else if ( ui8Kind == CDisasmDocument::MX_LK_DATA || ui8Kind == CDisasmDocument::MX_LK_FILL || ui8Kind == CDisasmDocument::MX_LK_POINTER ) {

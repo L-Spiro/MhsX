@@ -832,6 +832,12 @@
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmDataFlow.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmEnums.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXLsCode.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -892,10 +898,16 @@
     <ClCompile Include="Src\DisassemblerWindow\MXDisasmRawDialog.cpp">
       <Filter>Source Files\DisassemblerWindow</Filter>
     </ClCompile>
+    <ClCompile Include="Src\DisassemblerWindow\MXDisasmEnumDialog.cpp">
+      <Filter>Source Files\DisassemblerWindow</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Layouts\MXDisassemblerLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\Layouts\MXDisasmRawLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Layouts\MXDisasmEnumLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp">
@@ -1589,6 +1601,12 @@
     <ClInclude Include="Src\Disassembler\MXDisasmSource.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmDataFlow.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmEnums.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Disassembler\MXLsCode.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
@@ -1646,10 +1664,16 @@
     <ClInclude Include="Src\DisassemblerWindow\MXDisasmRawDialog.h">
       <Filter>Header Files\DisassemblerWindow</Filter>
     </ClInclude>
+    <ClInclude Include="Src\DisassemblerWindow\MXDisasmEnumDialog.h">
+      <Filter>Header Files\DisassemblerWindow</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisassemblerLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisasmRawLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXDisasmEnumLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h">

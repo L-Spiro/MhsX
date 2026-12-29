@@ -62,8 +62,9 @@ namespace mx {
 		 *
 		 * \param _bBytes True to show the bytes column.
 		 * \param _bArrows True to show branch arrows.
+		 * \param _bStack True to show the height of the stack.
 		 **/
-		void																SetOptions( bool _bBytes, bool _bArrows );
+		void																SetOptions( bool _bBytes, bool _bArrows, bool _bStack );
 
 		/**
 		 * Gets the selected lines as text.
@@ -95,6 +96,7 @@ namespace mx {
 		struct MX_COLUMNS {
 			int																iGutter = 0;											/**< The right of the arrow gutter. */
 			int																iAddress = 0;											/**< The address. */
+			int																iStack = 0;												/**< The height of the stack. */
 			int																iBytes = 0;												/**< The bytes. */
 			int																iMnemonic = 0;											/**< The mnemonic. */
 			int																iOperands = 0;											/**< The operands. */
@@ -129,12 +131,14 @@ namespace mx {
 		bool																m_bBytes = true;
 		/** True to show branch arrows. */
 		bool																m_bArrows = true;
+		/** True to show the height of the stack. */
+		bool																m_bStack = true;
 		/** The highlighted word. */
 		std::wstring														m_wsHighlight;
 		/** The width of a character of the monospaced font. */
 		int																	m_iCharW = 0;
-		/** Header texts (Disassembly, Address, Bytes, Instruction, Comment). */
-		CSecureWString														m_swsHeader[5];
+		/** Header texts (Disassembly, Address, Bytes, Instruction, Comment, Stack). */
+		CSecureWString														m_swsHeader[6];
 		/** The empty-state texts. */
 		CSecureWString														m_swsEmpty[2];
 		/** The arrows of the visible lines. */

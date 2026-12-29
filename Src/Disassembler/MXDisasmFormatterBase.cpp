@@ -353,4 +353,101 @@ namespace mx {
 		return MX_DHL_PLAIN;
 	}
 
+	/**
+	 * Gets the text of an operand the user chose to show another way.
+	 *
+	 * \param _diInstruction The instruction.
+	 * \param _ui8Operand The index of the operand.
+	 * \param _ui64Value The value shown (an immediate or a displacement).
+	 * \param _ui32Bits The size of the value, in bits.
+	 * \param _dfoOptions The options.
+	 * \param _pdsSymbols Names of addresses, or nullptr.
+	 * \param _wsText Receives the text (numbers without an immediate mark).
+	 * \param _ui8Token Receives the kind of token (MX_DIS_TOKEN_KIND).
+	 * \param _bAddress Receives true if the text names an address.
+	 * \return Returns false if the operand is shown the default way.
+	 **/
+	bool CDisasmFormatterBase::OperandOverride( const MX_DIS_INSTRUCTION &_diInstruction, uint8_t _ui8Operand, uint64_t _ui64Value, uint32_t _ui32Bits,
+		const MX_DIS_FORMAT_OPTIONS &_dfoOptions, const CDisasmSymbols * _pdsSymbols, std::wstring &_wsText, uint8_t &_ui8Token, bool &_bAddress ) {
+		_wsText.clear();
+		_ui8Token = MX_DTK_IMMEDIATE;
+		_bAddress = false;
+		if ( !_pdsSymbols ) { return false; }
+		MX_DIS_OPERAND_FORMAT dofFormat;
+		if ( !_pdsSymbols->OperandFormat( _diInstruction.ui64Address, _ui8Operand, _ui64Value, _ui32Bits, dofFormat ) ) { return false; }
+		MX_DIS_FORMAT_OPTIONS dfoCopy = _dfoOptions;
+		switch ( dofFormat.ui8Kind ) {
+			case MX_DOFK_HEX : {
+				dfoCopy.ui8Radix = MX_DRX_HEX;
+				if ( dfoCopy.ui8HexStyle == MX_DHS_HASH_DOLLAR ) { dfoCopy.ui8HexStyle = MX_DHS_DOLLAR; }
+				FormatNumber( _ui64Value, _ui32Bits, false, false, dfoCopy, _wsText );
+				return true;
+			}
+			case MX_DOFK_DECIMAL : {
+				dfoCopy.ui8Radix = MX_DRX_DECIMAL;
+				dfoCopy.i32NegativeLimit = INT32_MIN;
+				FormatNumber( _ui64Value, _ui32Bits, _ui32Bits >= 16, false, dfoCopy, _wsText );
+				return true;
+			}
+			case MX_DOFK_BINARY : {
+				dfoCopy.ui8Radix = MX_DRX_BINARY;
+				if ( _ui32Bits <= 8 ) { dfoCopy.ui64Flags |= MX_DFO_LEADING_ZEROS; }
+				FormatNumber( _ui64Value, _ui32Bits, false, false, dfoCopy, _wsText );
+				return true;
+			}
+			case MX_DOFK_OCTAL : {
+				dfoCopy.ui8Radix = MX_DRX_OCTAL;
+				FormatNumber( _ui64Value, _ui32Bits, false, false, dfoCopy, _wsText );
+				return true;
+			}
+			case MX_DOFK_CHAR : {
+				FormatChars( _ui64Value, _ui32Bits, _wsText );
+				_ui8Token = MX_DTK_STRING;
+				return true;
+			}
+			case MX_DOFK_TEXT : {
+				if ( dofFormat.wsText.empty() ) { return false; }
+				_wsText = dofFormat.wsText;
+				_ui8Token = dofFormat.ui8Token;
+				_bAddress = dofFormat.bAddress;
+				return true;
+			}
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Appends a character constant ('A', 'ABCD' with the first character in the highest byte).
+	 *
+	 * \param _ui64Value The value.
+	 * \param _ui32Bits The size of the value, in bits.
+	 * \param _wsText The string to which to append.
+	 **/
+	void CDisasmFormatterBase::FormatChars( uint64_t _ui64Value, uint32_t _ui32Bits, std::wstring &_wsText ) {
+		const uint32_t ui32Bytes = std::clamp<uint32_t>( (_ui32Bits + 7) / 8, 1, 8 );
+		uint32_t ui32First = ui32Bytes;
+		while ( ui32First > 1 && !((_ui64Value >> ((ui32First - 1) * 8)) & 0xFF) ) { --ui32First; }
+		_wsText.push_back( L'\'' );
+		for ( uint32_t I = ui32First; I--; ) {
+			const uint8_t ui8C = uint8_t( _ui64Value >> (I * 8) );
+			switch ( ui8C ) {
+				case 0x00 : { _wsText.push_back( L'\\' ); _wsText.push_back( L'0' ); break; }
+				case 0x09 : { _wsText.push_back( L'\\' ); _wsText.push_back( L't' ); break; }
+				case 0x0A : { _wsText.push_back( L'\\' ); _wsText.push_back( L'n' ); break; }
+				case 0x0D : { _wsText.push_back( L'\\' ); _wsText.push_back( L'r' ); break; }
+				case 0x27 : {}
+				case 0x5C : { _wsText.push_back( L'\\' ); _wsText.push_back( wchar_t( ui8C ) ); break; }
+				default : {
+					if ( ui8C >= 0x20 && ui8C < 0x7F ) { _wsText.push_back( wchar_t( ui8C ) ); }
+					else {
+						_wsText.push_back( L'\\' );
+						_wsText.push_back( L'x' );
+						AppendDigits( ui8C, 16, 2, true, 0, 0, _wsText );
+					}
+				}
+			}
+		}
+		_wsText.push_back( L'\'' );
+	}
+
 }	// namespace mx

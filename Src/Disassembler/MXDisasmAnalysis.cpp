@@ -18,6 +18,7 @@ namespace mx {
 		Clear();
 		try {
 			m_iInput = std::move( _iInput );
+			std::sort( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end() );
 			if ( !m_iInput.ui8PointerBytes || m_iInput.ui8PointerBytes > 8 ) { m_iInput.ui8PointerBytes = 2; }
 			if ( m_iInput.vBytes.size() > MX_AV_MAX_SIZE ) {
 				m_iInput = MX_INPUT();
@@ -57,6 +58,8 @@ namespace mx {
 			for ( auto & fFunc : m_vFunctions ) {
 				if ( NoReturn( fFunc.ui64Start ) ) { fFunc.bNoReturn = true; }
 			}
+			FindThunks( _dbDecoder );
+			FindStrings();
 			return true;
 		}
 		catch ( ... ) {
@@ -80,6 +83,8 @@ namespace mx {
 		m_vNoReturn.clear();
 		m_vTables.clear();
 		m_vTableJumps.clear();
+		m_vStrings.clear();
+		m_vTailCalls.clear();
 		m_sStats = MX_STATS();
 	}
 
@@ -161,6 +166,8 @@ namespace mx {
 		m_vChunks.clear();
 		m_vTables.clear();
 		m_vTableJumps.clear();
+		m_vStrings.clear();
+		m_vTailCalls.clear();
 	}
 
 	/**
@@ -440,6 +447,10 @@ namespace mx {
 		for ( const auto & oOver : m_iInput.mOverrides ) {
 			if ( oOver.second == MX_O_DATA ) { AddFlag( oOver.first, MX_F_DATA ); }
 		}
+		for ( const auto & pRange : m_iInput.vData ) {
+			for ( uint64_t I = 0; I < pRange.second && I < MX_AV_MAX_SIZE; ++I ) { AddFlag( pRange.first + I, MX_F_DATA ); }
+		}
+		auto fFollow = [&]( uint64_t _ui64From ) { return !std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), _ui64From ); };
 		auto fMarkPointer = [&]( uint64_t _ui64Address ) {
 			for ( uint32_t I = 0; I < m_iInput.ui8PointerBytes; ++I ) {
 				if ( !Readable( _ui64Address + I ) || (Flags( _ui64Address + I ) & (MX_F_CODE_START | MX_F_CODE)) ) { return false; }
@@ -595,7 +606,7 @@ namespace mx {
 					case MX_DFL_LOOP : {}
 					case MX_DFL_JUMP_COND : {
 						bTrusted = false;
-						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
+						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_BRANCH, false );
 							dQueue.push_back( diInstr.ui64Targets[I] );
 						}
@@ -604,7 +615,7 @@ namespace mx {
 					}
 					case MX_DFL_JUMP : {
 						if ( diInstr.ui8TargetCount ) {
-							for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
+							for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 								fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_JUMP, false );
 								dQueue.push_back( diInstr.ui64Targets[I] );
 							}
@@ -649,7 +660,7 @@ namespace mx {
 					}
 					case MX_DFL_CALL : {
 						bTrusted = false;
-						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
+						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_CALL, false );
 							AddFlag( diInstr.ui64Targets[I], MX_F_FUNCTION );
 							dQueue.push_back( diInstr.ui64Targets[I] );
@@ -751,6 +762,14 @@ namespace mx {
 					}
 					Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
 					if ( !diInstr.ui8Size ) { continue; }
+					if ( std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64Addr ) ) {
+						if ( diInstr.ui8Flow == MX_DFL_CALL ) { vStack.push_back( diInstr.ui64NextAddress ); }
+						else {
+							bReturns = true;
+							break;
+						}
+						continue;
+					}
 					switch ( diInstr.ui8Flow ) {
 						case MX_DFL_RETURN : {}
 						case MX_DFL_RETURN_INTERRUPT : {
@@ -827,6 +846,24 @@ namespace mx {
 	 * \param _dbDecoder The decoder.
 	 **/
 	void CDisasmAnalysis::BuildFunctions( const CDisassemblerBase &_dbDecoder ) {
+		std::vector<uint64_t> vPromote;
+		for ( uint32_t P = 0; P < MX_AV_PROMOTE_PASSES; ++P ) {
+			m_vFunctions.clear();
+			m_vChunks.clear();
+			vPromote.clear();
+			BuildFunctionsOnce( _dbDecoder, vPromote );
+			if ( vPromote.empty() || P + 1 == MX_AV_PROMOTE_PASSES ) { break; }
+			for ( uint64_t ui64Addr : vPromote ) { AddFlag( ui64Addr, MX_F_FUNCTION | MX_F_LABEL ); }
+		}
+	}
+
+	/**
+	 * Finds the instructions of each function once, and gets the shared tails that should become functions.
+	 *
+	 * \param _dbDecoder The decoder.
+	 * \param _vPromote Receives the addresses of code that is only jumped to, by more than one function.
+	 **/
+	void CDisasmAnalysis::BuildFunctionsOnce( const CDisassemblerBase &_dbDecoder, std::vector<uint64_t> &_vPromote ) {
 		for ( size_t I = 0; I < m_vFlags.size(); ++I ) {
 			if ( (m_vFlags[I] & (MX_F_FUNCTION | MX_F_CODE_START)) == (MX_F_FUNCTION | MX_F_CODE_START) ) {
 				MX_FUNCTION fFunc;
@@ -842,23 +879,39 @@ namespace mx {
 			if ( m_vFlags[I] & MX_F_CODE_START ) { vStarts.push_back( Base() + I ); }
 		}
 		std::vector<uint32_t> vOwner( vStarts.size(), MX_AV_NO_FUNCTION );
+		std::vector<uint32_t> vJumper( vStarts.size(), MX_AV_NO_FUNCTION );
+		std::vector<uint8_t> vEdge( vStarts.size(), 0 );
 		std::vector<uint8_t> vSize( vStarts.size(), 0 );
+		enum MX_EDGE : uint8_t {
+			MX_E_FLOW														= (1U << 0),
+			MX_E_JUMP														= (1U << 1),
+			MX_E_SHARED														= (1U << 2),
+		};
 		auto fIndex = [&]( uint64_t _ui64Address ) {
 			auto aIt = std::lower_bound( vStarts.begin(), vStarts.end(), _ui64Address );
 			return (aIt != vStarts.end() && (*aIt) == _ui64Address) ? size_t( aIt - vStarts.begin() ) : SIZE_MAX;
 		};
-		std::vector<uint64_t> vStack;
+		std::vector<std::pair<uint64_t, uint8_t>> vStack;
 		MX_DIS_INSTRUCTION diInstr;
 		for ( uint32_t F = 0; F < uint32_t( m_vFunctions.size() ); ++F ) {
 			MX_FUNCTION & fFunc = m_vFunctions[F];
 			vStack.clear();
-			vStack.push_back( fFunc.ui64Start );
+			vStack.emplace_back( fFunc.ui64Start, uint8_t( 0 ) );
 			while ( !vStack.empty() ) {
-				const uint64_t ui64Addr = vStack.back();
+				const uint64_t ui64Addr = vStack.back().first;
+				const uint8_t ui8Kind = vStack.back().second;
 				vStack.pop_back();
 				if ( !(Flags( ui64Addr ) & MX_F_CODE_START) ) { continue; }
 				const size_t sIdx = fIndex( ui64Addr );
-				if ( sIdx == SIZE_MAX || vOwner[sIdx] != MX_AV_NO_FUNCTION ) { continue; }
+				if ( sIdx == SIZE_MAX ) { continue; }
+				if ( ui8Kind ) {
+					vEdge[sIdx] |= ui8Kind;
+					if ( ui8Kind == MX_E_JUMP ) {
+						if ( vJumper[sIdx] == MX_AV_NO_FUNCTION ) { vJumper[sIdx] = F; }
+						else if ( vJumper[sIdx] != F ) { vEdge[sIdx] |= MX_E_SHARED; }
+					}
+				}
+				if ( vOwner[sIdx] != MX_AV_NO_FUNCTION ) { continue; }
 				if ( ui64Addr != fFunc.ui64Start && (Flags( ui64Addr ) & MX_F_FUNCTION) ) { continue; }
 				Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
 				if ( !diInstr.ui8Size ) { continue; }
@@ -866,45 +919,49 @@ namespace mx {
 				vSize[sIdx] = diInstr.ui8Size;
 				++fFunc.ui32Instructions;
 				fFunc.ui64End = std::max( fFunc.ui64End, ui64Addr + diInstr.ui8Size );
+				const bool bFollow = !std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64Addr );
 				switch ( diInstr.ui8Flow ) {
 					case MX_DFL_CALL : {
 						bool bNoRet = false;
-						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { bNoRet = bNoRet || NoReturn( diInstr.ui64Targets[I] ); }
+						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && bFollow; ++I ) { bNoRet = bNoRet || NoReturn( diInstr.ui64Targets[I] ); }
 						if ( !diInstr.ui8TargetCount && diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY &&
 							(diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_ADDRESS_KNOWN) ) { bNoRet = NoReturn( diInstr.oOperands[0].mMemory.ui64Address ); }
-						if ( !bNoRet ) { vStack.push_back( diInstr.ui64NextAddress ); }
+						if ( !bNoRet ) { vStack.emplace_back( diInstr.ui64NextAddress, uint8_t( MX_E_FLOW ) ); }
 						break;
 					}
 					case MX_DFL_NONE : {}
 					case MX_DFL_REPEAT : {
-						vStack.push_back( diInstr.ui64NextAddress );
+						vStack.emplace_back( diInstr.ui64NextAddress, uint8_t( MX_E_FLOW ) );
 						break;
 					}
 					case MX_DFL_LOOP : {}
 					case MX_DFL_JUMP_COND : {
-						vStack.push_back( diInstr.ui64NextAddress );
-						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
+						vStack.emplace_back( diInstr.ui64NextAddress, uint8_t( MX_E_FLOW ) );
+						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && bFollow; ++I ) { vStack.emplace_back( diInstr.ui64Targets[I], uint8_t( MX_E_FLOW ) ); }
 						break;
 					}
 					case MX_DFL_JUMP : {
-						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
+						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && bFollow; ++I ) { vStack.emplace_back( diInstr.ui64Targets[I], uint8_t( MX_E_JUMP ) ); }
 						if ( !diInstr.ui8TargetCount ) {
 							const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64Addr );
 							if ( pjtTable ) {
 								for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
 									uint64_t ui64T;
-									if ( TableTarget( (*pjtTable), I, ui64T ) ) { vStack.push_back( ui64T ); }
+									if ( TableTarget( (*pjtTable), I, ui64T ) ) { vStack.emplace_back( ui64T, uint8_t( MX_E_FLOW ) ); }
 								}
 							}
 						}
 						break;
 					}
 					default : {
-						if ( diInstr.ui32FlowFlags & MX_DFF_FALLS_THROUGH ) { vStack.push_back( diInstr.ui64NextAddress ); }
+						if ( diInstr.ui32FlowFlags & MX_DFF_FALLS_THROUGH ) { vStack.emplace_back( diInstr.ui64NextAddress, uint8_t( MX_E_FLOW ) ); }
 						break;
 					}
 				}
 			}
+		}
+		for ( size_t I = 0; I < vStarts.size(); ++I ) {
+			if ( (vEdge[I] & (MX_E_SHARED | MX_E_FLOW)) == MX_E_SHARED && !(Flags( vStarts[I] ) & MX_F_FUNCTION) ) { _vPromote.push_back( vStarts[I] ); }
 		}
 		for ( const auto & xRef : m_vXrefs ) {
 			if ( xRef.ui8Kind != MX_XK_CALL ) { continue; }
@@ -926,6 +983,283 @@ namespace mx {
 				m_vChunks.push_back( cChunk );
 			}
 		}
+	}
+
+	/**
+	 * Marks thunks and tail calls.
+	 *
+	 * \param _dbDecoder The decoder.
+	 **/
+	void CDisasmAnalysis::FindThunks( const CDisassemblerBase &_dbDecoder ) {
+		m_vTailCalls.clear();
+		MX_DIS_INSTRUCTION diInstr;
+		for ( auto & xRef : m_vXrefs ) {
+			if ( xRef.ui8Kind != MX_XK_JUMP ) { continue; }
+			const uint32_t ui32To = FunctionStartingAt( xRef.ui64To );
+			if ( ui32To == MX_AV_NO_FUNCTION ) { continue; }
+			const uint32_t ui32From = FunctionAt( xRef.ui64From );
+			if ( ui32From == ui32To ) { continue; }
+			xRef.ui8Kind = MX_XK_TAIL_CALL;
+			m_vTailCalls.push_back( xRef.ui64From );
+		}
+		for ( const auto & xRef : m_vXrefs ) {
+			if ( xRef.ui8Kind != MX_XK_POINTER || !(Flags( xRef.ui64To ) & MX_F_POINTER) ) { continue; }
+			Decode( _dbDecoder, xRef.ui64From, MX_DDL_INFO, diInstr );
+			if ( diInstr.ui8Flow == MX_DFL_JUMP && !diInstr.ui8TargetCount ) { m_vTailCalls.push_back( xRef.ui64From ); }
+		}
+		std::sort( m_vTailCalls.begin(), m_vTailCalls.end() );
+		m_vTailCalls.erase( std::unique( m_vTailCalls.begin(), m_vTailCalls.end() ), m_vTailCalls.end() );
+		m_sStats.ui64TailCalls = m_vTailCalls.size();
+		m_sStats.ui64Thunks = 0;
+		for ( auto & fFunc : m_vFunctions ) {
+			if ( fFunc.ui32Instructions != 1 ) { continue; }
+			Decode( _dbDecoder, fFunc.ui64Start, MX_DDL_INFO, diInstr );
+			if ( diInstr.ui8Flow != MX_DFL_JUMP ) { continue; }
+			if ( diInstr.ui8TargetCount ) {
+				if ( !(Flags( diInstr.ui64Targets[0] ) & MX_F_CODE_START) ) { continue; }
+				fFunc.ui8Thunk = MX_TK_DIRECT;
+				fFunc.ui64Thunk = diInstr.ui64Targets[0];
+			}
+			else if ( diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY && (diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_ADDRESS_KNOWN) &&
+				!(diInstr.oOperands[0].mMemory.ui32Flags & (MX_DMF_BASE | MX_DMF_INDEX)) && (Flags( diInstr.oOperands[0].mMemory.ui64Address ) & MX_F_POINTER) ) {
+				fFunc.ui8Thunk = MX_TK_POINTER;
+				fFunc.ui64Thunk = diInstr.oOperands[0].mMemory.ui64Address;
+			}
+			else { continue; }
+			++m_sStats.ui64Thunks;
+		}
+	}
+
+	/**
+	 * Finds strings in data.
+	 **/
+	void CDisasmAnalysis::FindStrings() {
+		m_vStrings.clear();
+		if ( m_iInput.ui8Strings == MX_SS_NONE ) { return; }
+		const uint32_t ui32Min = std::max<uint32_t>( m_iInput.ui8MinString, 2 );
+		std::vector<uint64_t> vCandidates;
+		for ( const auto & xRef : m_vXrefs ) {
+			switch ( xRef.ui8Kind ) {
+				case MX_XK_READ : {}
+				case MX_XK_READ_WRITE : {}
+				case MX_XK_POINTER : {}
+				case MX_XK_OFFSET : {
+					vCandidates.push_back( xRef.ui64To );
+					break;
+				}
+				default : {}
+			}
+		}
+		std::sort( vCandidates.begin(), vCandidates.end() );
+		vCandidates.erase( std::unique( vCandidates.begin(), vCandidates.end() ), vCandidates.end() );
+		MX_STRING sStr;
+		uint64_t ui64Covered = 0;
+		bool bAny = false;
+		for ( uint64_t ui64Addr : vCandidates ) {
+			if ( bAny && ui64Addr < ui64Covered ) { continue; }
+			if ( !ProbeString( ui64Addr, ui32Min, false, sStr ) ) { continue; }
+			m_vStrings.push_back( sStr );
+			ui64Covered = sStr.ui64Address + sStr.ui32Bytes;
+			bAny = true;
+		}
+		if ( m_iInput.ui8Strings == MX_SS_ALL ) {
+			std::vector<MX_STRING> vFound;
+			size_t sNext = 0;
+			const uint64_t ui64End = Base() + Size();
+			for ( uint64_t ui64Addr = Base(); ui64Addr < ui64End; ) {
+				while ( sNext < m_vStrings.size() && m_vStrings[sNext].ui64Address + m_vStrings[sNext].ui32Bytes <= ui64Addr ) { ++sNext; }
+				if ( sNext < m_vStrings.size() && m_vStrings[sNext].ui64Address <= ui64Addr ) {
+					ui64Addr = m_vStrings[sNext].ui64Address + m_vStrings[sNext].ui32Bytes;
+					continue;
+				}
+				const uint8_t ui8F = Flags( ui64Addr );
+				if ( !(ui8F & MX_F_READABLE) || (ui8F & (MX_F_CODE_START | MX_F_CODE | MX_F_POINTER)) || !m_iInput.vBytes[size_t( ui64Addr - Base() )] ) {
+					++ui64Addr;
+					continue;
+				}
+				if ( ProbeString( ui64Addr, ui32Min + 1, true, sStr ) ) {
+					const uint64_t ui64Stop = sNext < m_vStrings.size() ? m_vStrings[sNext].ui64Address : ui64End;
+					if ( sStr.ui64Address + sStr.ui32Bytes <= ui64Stop ) {
+						vFound.push_back( sStr );
+						ui64Addr += sStr.ui32Bytes;
+						continue;
+					}
+				}
+				++ui64Addr;
+			}
+			if ( !vFound.empty() ) {
+				m_vStrings.insert( m_vStrings.end(), vFound.begin(), vFound.end() );
+				std::sort( m_vStrings.begin(), m_vStrings.end(), []( const MX_STRING &_sL, const MX_STRING &_sR ) { return _sL.ui64Address < _sR.ui64Address; } );
+			}
+		}
+		m_sStats.ui64Strings = m_vStrings.size();
+	}
+
+	/**
+	 * Gets the string that holds an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the string, or nullptr.
+	 **/
+	const CDisasmAnalysis::MX_STRING * CDisasmAnalysis::StringAt( uint64_t _ui64Address ) const {
+		auto aIt = std::upper_bound( m_vStrings.begin(), m_vStrings.end(), _ui64Address, []( uint64_t _ui64A, const MX_STRING &_sS ) { return _ui64A < _sS.ui64Address; } );
+		if ( aIt == m_vStrings.begin() ) { return nullptr; }
+		--aIt;
+		return (_ui64Address - aIt->ui64Address < aIt->ui32Bytes) ? &(*aIt) : nullptr;
+	}
+
+	/**
+	 * Gets a character of a string candidate.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _bUtf16 True for UTF-16.
+	 * \param _ui32Char Receives the character.
+	 * \param _ui32Bytes Receives the number of bytes it takes.
+	 * \return Returns false if the bytes cannot be part of a string (a terminator returns true with _ui32Char 0).
+	 **/
+	bool CDisasmAnalysis::StringChar( uint64_t _ui64Address, bool _bUtf16, uint32_t &_ui32Char, uint32_t &_ui32Bytes ) const {
+		auto fByte = [&]( uint64_t _ui64A, uint8_t &_ui8B ) {
+			const uint8_t ui8F = Flags( _ui64A );
+			if ( !(ui8F & MX_F_READABLE) || (ui8F & (MX_F_CODE_START | MX_F_CODE | MX_F_POINTER | MX_F_DATA)) ) { return false; }
+			_ui8B = m_iInput.vBytes[size_t( _ui64A - Base() )];
+			return true;
+		};
+		auto fPrintable = []( uint32_t _ui32C ) {
+			if ( _ui32C == 0x09 || _ui32C == 0x0A || _ui32C == 0x0D ) { return true; }
+			if ( _ui32C >= 0x20 && _ui32C < 0x7F ) { return true; }
+			return (_ui32C >= 0xA0 && _ui32C <= 0x24F) || (_ui32C >= 0x370 && _ui32C <= 0x52F) || (_ui32C >= 0x2010 && _ui32C <= 0x206F) ||
+				(_ui32C >= 0x3000 && _ui32C <= 0x9FFF) || (_ui32C >= 0xAC00 && _ui32C <= 0xD7A3) || (_ui32C >= 0xFF00 && _ui32C <= 0xFFEF);
+		};
+		uint8_t ui8A = 0, ui8B = 0;
+		if ( !fByte( _ui64Address, ui8A ) ) { return false; }
+		if ( _bUtf16 ) {
+			if ( !fByte( _ui64Address + 1, ui8B ) ) { return false; }
+			_ui32Char = uint32_t( ui8A ) | (uint32_t( ui8B ) << 8);
+			_ui32Bytes = 2;
+			return _ui32Char == 0 || fPrintable( _ui32Char );
+		}
+		_ui32Bytes = 1;
+		if ( ui8A < 0x80 ) {
+			_ui32Char = ui8A;
+			return ui8A == 0 || fPrintable( ui8A );
+		}
+		uint32_t ui32Len = 0;
+		if ( ui8A >= 0xC2 && ui8A <= 0xDF ) { ui32Len = 2; _ui32Char = ui8A & 0x1F; }
+		else if ( ui8A >= 0xE0 && ui8A <= 0xEF ) { ui32Len = 3; _ui32Char = ui8A & 0x0F; }
+		else if ( ui8A >= 0xF0 && ui8A <= 0xF4 ) { ui32Len = 4; _ui32Char = ui8A & 0x07; }
+		else { return false; }
+		for ( uint32_t I = 1; I < ui32Len; ++I ) {
+			if ( !fByte( _ui64Address + I, ui8B ) || (ui8B & 0xC0) != 0x80 ) { return false; }
+			_ui32Char = (_ui32Char << 6) | (ui8B & 0x3F);
+		}
+		const uint32_t ui32Min = ui32Len == 2 ? 0x80 : (ui32Len == 3 ? 0x800 : 0x10000);
+		if ( _ui32Char < ui32Min || _ui32Char > 0x10FFFF || (_ui32Char >= 0xD800 && _ui32Char <= 0xDFFF) ) { return false; }
+		_ui32Bytes = ui32Len;
+		return true;
+	}
+
+	/**
+	 * Examines bytes for a string.
+	 *
+	 * \param _ui64Address The first byte.
+	 * \param _ui32MinChars The fewest characters.
+		 * \param _bAligned True for a string nothing refers to: UTF-16 strings must start at an even address, and only Latin
+		 *	characters are accepted (referenced strings may use one other script).
+	 * \param _sString Receives the string.
+	 * \return Returns true if a terminated string of at least _ui32MinChars characters starts at _ui64Address.
+	 **/
+	bool CDisasmAnalysis::ProbeString( uint64_t _ui64Address, uint32_t _ui32MinChars, bool _bAligned, MX_STRING &_sString ) const {
+		for ( uint32_t E = 0; E < 2; ++E ) {
+			const bool bUtf16 = E == 0;
+			if ( bUtf16 && _bAligned && (_ui64Address & 1) ) { continue; }
+			uint64_t ui64Addr = _ui64Address;
+			uint32_t ui32Chars = 0, ui32Words = 0, ui32Ascii = 0, ui32Scripts = 0, ui32Letters = 0, ui32Run = 0, ui32AsciiAlnum = 0, ui32Repeat = 0, ui32MaxRepeat = 0, ui32Prev = 0;
+			bool bMulti = false, bDone = false, bForeign = false;
+			while ( ui64Addr - _ui64Address < MX_AV_MAX_STRING ) {
+				uint32_t ui32C = 0, ui32B = 0;
+				if ( !StringChar( ui64Addr, bUtf16, ui32C, ui32B ) ) { break; }
+				ui64Addr += ui32B;
+				if ( !ui32C ) {
+					bDone = true;
+					break;
+				}
+				++ui32Chars;
+				if ( ui32B > 1 && !bUtf16 ) { bMulti = true; }
+				const bool bLetter = (ui32C >= 0x41 && ui32C <= 0x5A) || (ui32C >= 0x61 && ui32C <= 0x7A) || ui32C >= 0xC0;
+				ui32Repeat = (ui32C == ui32Prev) ? ui32Repeat + 1 : 1;
+				ui32MaxRepeat = std::max( ui32MaxRepeat, ui32Repeat );
+				ui32Prev = ui32C;
+				if ( (ui32C >= 0x30 && ui32C <= 0x39) || (ui32C >= 0x41 && ui32C <= 0x5A) || (ui32C >= 0x61 && ui32C <= 0x7A) ) { ++ui32AsciiAlnum; }
+				ui32Run = bLetter ? ui32Run + 1 : 0;
+				ui32Letters = std::max( ui32Letters, ui32Run );
+				if ( ui32C < 0x80 ) {
+					++ui32Ascii;
+					if ( (ui32C >= 0x30 && ui32C <= 0x39) || (ui32C >= 0x41 && ui32C <= 0x5A) || (ui32C >= 0x61 && ui32C <= 0x7A) || ui32C == 0x20 ) { ++ui32Words; }
+				}
+				else {
+					++ui32Words;
+					if ( ui32C >= 0x100 ) {
+						bForeign = true;
+						if ( ui32C >= 0x370 && ui32C <= 0x52F ) { ui32Scripts |= 1; }
+						else if ( ui32C >= 0x3000 && ui32C <= 0x9FFF ) { ui32Scripts |= 2; }
+						else if ( ui32C >= 0xAC00 && ui32C <= 0xD7A3 ) { ui32Scripts |= 4; }
+						else if ( ui32C >= 0xFF00 && ui32C <= 0xFFEF ) { ui32Scripts |= 2; }
+						else if ( ui32C < 0x2010 || ui32C > 0x206F ) { ui32Scripts |= 8; }
+					}
+				}
+			}
+			if ( !bDone || ui32Chars < _ui32MinChars ) { continue; }
+			if ( ui32Words * 2 < ui32Chars ) { continue; }
+			if ( bForeign && (_bAligned || (ui32Scripts & (ui32Scripts - 1)) || ui32AsciiAlnum || ui32MaxRepeat >= 3) ) { continue; }
+			if ( _bAligned && ui32Letters < 4 ) { continue; }
+			if ( bUtf16 && ui32Ascii * 4 < ui32Chars && ui32Chars < 8 ) { continue; }
+			_sString.ui64Address = _ui64Address;
+			_sString.ui32Bytes = uint32_t( ui64Addr - _ui64Address );
+			_sString.ui32Chars = ui32Chars;
+			_sString.ui8Encoding = bUtf16 ? uint8_t( MX_SE_UTF16 ) : (bMulti ? uint8_t( MX_SE_UTF8 ) : uint8_t( MX_SE_ASCII ));
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Reads a string as text (control characters are written as C escapes).
+	 *
+	 * \param _sString The string.
+	 * \param _sMaxChars The most characters returned (an ellipsis follows if the string is longer).
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmAnalysis::StringText( const MX_STRING &_sString, size_t _sMaxChars ) const {
+		std::wstring wsRet;
+		const bool bUtf16 = _sString.ui8Encoding == MX_SE_UTF16;
+		uint64_t ui64Addr = _sString.ui64Address;
+		const uint64_t ui64End = _sString.ui64Address + _sString.ui32Bytes;
+		size_t sChars = 0;
+		while ( ui64Addr < ui64End ) {
+			uint32_t ui32C = 0, ui32B = 0;
+			if ( !StringChar( ui64Addr, bUtf16, ui32C, ui32B ) || !ui32C ) { break; }
+			ui64Addr += ui32B;
+			if ( sChars++ == _sMaxChars ) {
+				wsRet.push_back( wchar_t( 0x2026 ) );
+				break;
+			}
+			switch ( ui32C ) {
+				case 0x09 : { wsRet.push_back( L'\\' ); wsRet.push_back( L't' ); break; }
+				case 0x0A : { wsRet.push_back( L'\\' ); wsRet.push_back( L'n' ); break; }
+				case 0x0D : { wsRet.push_back( L'\\' ); wsRet.push_back( L'r' ); break; }
+				case 0x22 : {}
+				case 0x5C : { wsRet.push_back( L'\\' ); wsRet.push_back( wchar_t( ui32C ) ); break; }
+				default : {
+					if ( ui32C >= 0x10000 && sizeof( wchar_t ) == 2 ) {
+						ui32C -= 0x10000;
+						wsRet.push_back( wchar_t( 0xD800 + (ui32C >> 10) ) );
+						wsRet.push_back( wchar_t( 0xDC00 + (ui32C & 0x3FF) ) );
+					}
+					else { wsRet.push_back( wchar_t( ui32C ) ); }
+				}
+			}
+		}
+		return wsRet;
 	}
 
 }	// namespace mx

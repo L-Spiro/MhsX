@@ -4,8 +4,10 @@
 #include "MXDisasmTypes.h"
 #include "MXDisassemblerBase.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -49,6 +51,7 @@ namespace mx {
 			MX_XK_VECTOR,																			/**< A vector. */
 			MX_XK_OFFSET,																			/**< The address is used as a number (LEA, PUSH OFFSET). */
 			MX_XK_CASE,																				/**< A case of a jump table (switch). */
+			MX_XK_TAIL_CALL,																		/**< A jump to the start of another function (a tail call). */
 			MX_XK_TOTAL																				/**< The number of kinds. */
 		};
 
@@ -69,12 +72,35 @@ namespace mx {
 			MX_EK_NONE														= 0xFF,					/**< Not an entry point. */
 		};
 
+		/** Kinds of thunks. */
+		enum MX_THUNK_KINDS : uint8_t {
+			MX_TK_NONE,																				/**< Not a thunk. */
+			MX_TK_DIRECT,																			/**< A jump to an address. */
+			MX_TK_POINTER,																			/**< A jump through a pointer (an import slot). */
+		};
+
+		/** Encodings of strings. */
+		enum MX_STRING_ENCODINGS : uint8_t {
+			MX_SE_ASCII,																			/**< 7-bit ASCII. */
+			MX_SE_UTF8,																				/**< UTF-8 (with at least one multi-byte character). */
+			MX_SE_UTF16,																			/**< Little-endian UTF-16. */
+		};
+
+		/** Where strings are searched for. */
+		enum MX_STRING_SEARCH : uint8_t {
+			MX_SS_NONE,																				/**< Strings are not searched for. */
+			MX_SS_REFERENCED,																		/**< Only where something refers. */
+			MX_SS_ALL,																				/**< Everywhere outside code (unreferenced strings must be longer). */
+		};
+
 		/** Special values. */
 		enum MX_ANALYSIS_VALUES : uint32_t {
 			MX_AV_NO_FUNCTION												= 0xFFFFFFFFU,			/**< No function. */
 			MX_AV_MAX_SIZE													= 64 * 1024 * 1024,		/**< The largest space that is analyzed. */
 			MX_AV_HISTORY													= 16,					/**< The instructions before an indirect jump given to CHelper::JumpTable(). */
 			MX_AV_MAX_CASES													= 4096,					/**< The most entries of a jump table. */
+			MX_AV_MAX_STRING												= 4096,					/**< The most bytes of a string. */
+			MX_AV_PROMOTE_PASSES											= 4,					/**< The most times functions are rebuilt after shared tails become functions. */
 		};
 
 
@@ -101,8 +127,18 @@ namespace mx {
 			uint64_t														ui64End = 0;											/**< One past the last byte of its last instruction. */
 			uint32_t														ui32Instructions = 0;									/**< The number of instructions. */
 			uint32_t														ui32Callers = 0;										/**< The number of calls to the function. */
+			uint64_t														ui64Thunk = 0;											/**< The target of a thunk (or the pointer it jumps through). */
 			uint8_t															ui8Entry = MX_EK_NONE;									/**< MX_ENTRY_KINDS if the function is an entry point. */
+			uint8_t															ui8Thunk = MX_TK_NONE;									/**< MX_THUNK_KINDS. */
 			bool															bNoReturn = false;										/**< The function never returns. */
+		};
+
+		/** A string found in data. */
+		struct MX_STRING {
+			uint64_t														ui64Address = 0;										/**< The first byte. */
+			uint32_t														ui32Bytes = 0;											/**< The size in bytes, including the terminator. */
+			uint32_t														ui32Chars = 0;											/**< The number of characters, without the terminator. */
+			uint8_t															ui8Encoding = MX_SE_ASCII;								/**< MX_STRING_ENCODINGS. */
 		};
 
 		/** A jump table (the targets of a switch). */
@@ -154,8 +190,12 @@ namespace mx {
 			std::vector<uint64_t>											vExecuted;												/**< Addresses known to have been executed (such as the program counter of a running CPU).  Every instruction from each of them up to the first change of flow is decoded whatever it is, but only where nothing else has been decoded. */
 			uint64_t														ui64TrustFirst = 0;										/**< The first address whose pointers are trusted (ROM). */
 			uint64_t														ui64TrustEnd = 0;										/**< One past the last address whose pointers are trusted. */
+			std::vector<std::pair<uint64_t, uint64_t>>						vData;													/**< Ranges the user defined as data (first address, size), which are never decoded. */
+			std::vector<uint64_t>											vNoFollow;												/**< Calls and jumps whose targets are not followed (they reach code in another bank). */
 			uint32_t														ui32Accept = MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE);	/**< MX_DIS_ACCEPT of instructions followed. */
 			uint8_t															ui8PointerBytes = 2;									/**< The size of a code pointer (vectors and pointers read by indirect jumps), in bytes (1 to 8). */
+			uint8_t															ui8Strings = MX_SS_REFERENCED;							/**< MX_STRING_SEARCH. */
+			uint8_t															ui8MinString = 4;										/**< The fewest characters of a referenced string (unreferenced strings need one more). */
 		};
 
 		/** Totals. */
@@ -166,6 +206,9 @@ namespace mx {
 			uint64_t														ui64Conflicts = 0;										/**< Paths that ran into the middle of an instruction or into data. */
 			uint64_t														ui64Tables = 0;											/**< Jump tables found. */
 			uint64_t														ui64NoReturn = 0;										/**< Functions found never to return (besides those named in the input). */
+			uint64_t														ui64Strings = 0;										/**< Strings found. */
+			uint64_t														ui64Thunks = 0;											/**< Thunks found. */
+			uint64_t														ui64TailCalls = 0;										/**< Tail calls found. */
 		};
 
 
@@ -421,6 +464,50 @@ namespace mx {
 		 **/
 		static uint64_t														TableBytes( const MX_JUMP_TABLE &_jtTable ) { return uint64_t( _jtTable.ui32Count ) * _jtTable.ui8EntryBytes; }
 
+		/**
+		 * Gets the strings found, sorted by address.
+		 *
+		 * \return Returns the strings.
+		 **/
+		const std::vector<MX_STRING> &										Strings() const { return m_vStrings; }
+
+		/**
+		 * Gets the string that holds an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the string, or nullptr.
+		 **/
+		const MX_STRING *													StringAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Determines whether a jump is a tail call (a jump to the start of another function, or through an import slot).
+		 *
+		 * \param _ui64Address The address of the jump.
+		 * \return Returns true if the jump is a tail call.
+		 **/
+		bool																TailCall( uint64_t _ui64Address ) const { return std::binary_search( m_vTailCalls.begin(), m_vTailCalls.end(), _ui64Address ); }
+
+		/**
+		 * Reads a string as text (control characters are written as C escapes).
+		 *
+		 * \param _sString The string.
+		 * \param _sMaxChars The most characters returned (an ellipsis follows if the string is longer).
+		 * \return Returns the text.
+		 **/
+		std::wstring														StringText( const MX_STRING &_sString, size_t _sMaxChars ) const;
+
+		/**
+		 * Examines bytes for a string.
+		 *
+		 * \param _ui64Address The first byte.
+		 * \param _ui32MinChars The fewest characters.
+		 * \param _bAligned True for a string nothing refers to: UTF-16 strings must start at an even address, and only Latin
+		 *	characters are accepted (referenced strings may use one other script).
+		 * \param _sString Receives the string.
+		 * \return Returns true if a terminated string of at least _ui32MinChars characters starts at _ui64Address.
+		 **/
+		bool																ProbeString( uint64_t _ui64Address, uint32_t _ui32MinChars, bool _bAligned, MX_STRING &_sString ) const;
+
 
 	protected :
 		// == Types.
@@ -457,6 +544,10 @@ namespace mx {
 		std::vector<MX_JUMP_TABLE>											m_vTables;
 		/** The addresses of the jumps through tables and the indices of their tables, sorted by address. */
 		std::vector<std::pair<uint64_t, uint32_t>>							m_vTableJumps;
+		/** The strings, sorted by address. */
+		std::vector<MX_STRING>												m_vStrings;
+		/** The addresses of tail calls, sorted. */
+		std::vector<uint64_t>												m_vTailCalls;
 
 
 		// == Functions.
@@ -489,6 +580,37 @@ namespace mx {
 		 * \param _dbDecoder The decoder.
 		 **/
 		void																BuildFunctions( const CDisassemblerBase &_dbDecoder );
+
+		/**
+		 * Finds the instructions of each function once, and gets the shared tails that should become functions.
+		 *
+		 * \param _dbDecoder The decoder.
+		 * \param _vPromote Receives the addresses of code that is only jumped to, by more than one function.
+		 **/
+		void																BuildFunctionsOnce( const CDisassemblerBase &_dbDecoder, std::vector<uint64_t> &_vPromote );
+
+		/**
+		 * Marks thunks and tail calls.
+		 *
+		 * \param _dbDecoder The decoder.
+		 **/
+		void																FindThunks( const CDisassemblerBase &_dbDecoder );
+
+		/**
+		 * Finds strings in data.
+		 **/
+		void																FindStrings();
+
+		/**
+		 * Gets a character of a string candidate.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _bUtf16 True for UTF-16.
+		 * \param _ui32Char Receives the character.
+		 * \param _ui32Bytes Receives the number of bytes it takes.
+		 * \return Returns false if the bytes cannot be part of a string (a terminator returns true with _ui32Char 0).
+		 **/
+		bool																StringChar( uint64_t _ui64Address, bool _bUtf16, uint32_t &_ui32Char, uint32_t &_ui32Bytes ) const;
 
 		/**
 		 * Forgets what traversal found, keeping the input and the readable bytes.

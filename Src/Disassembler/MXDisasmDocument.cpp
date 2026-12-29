@@ -1,8 +1,11 @@
 #include "MXDisasmDocument.h"
 #include "../Strings/MXStringDecoder.h"
 #include "MXDisasmExpression.h"
+#include "MXDisasmFormatterBase.h"
+#include "MXLsCodeInterpreter.h"
 
 #include <algorithm>
+#include <cstring>
 #include <cwctype>
 
 
@@ -123,6 +126,238 @@ namespace mx {
 			const CDisasmDocument::MX_CPU *									m_pcCpu;
 		};
 
+		/**
+		 * Class CDocFlowContext
+		 * \brief Gives the data flow of one function of a document what it needs.
+		 **/
+		class CDocFlowContext : public CDisasmDataFlow::CContext {
+		public :
+			CDocFlowContext( const CDisasmDocument &_ddDoc, uint32_t _ui32Function ) :
+				m_ddDoc( _ddDoc ),
+				m_ui32Function( _ui32Function ) {
+			}
+
+
+			// == Functions.
+			/**
+			 * Translates an instruction into LS-code.
+			 *
+			 * \param _ui64Address The address.
+			 * \param _tTranslation Receives the translation.
+			 * \return Returns true if the instruction was translated.
+			 **/
+			virtual bool													Lift( uint64_t _ui64Address, CLsCode::MX_TRANSLATION &_tTranslation ) const override { return m_ddDoc.Lift( _ui64Address, _tTranslation ); }
+
+			/**
+			 * Determines whether an address is an instruction of the function.
+			 *
+			 * \param _ui64Address The address.
+			 * \return Returns true if the address starts an instruction of the function.
+			 **/
+			virtual bool													Member( uint64_t _ui64Address ) const override {
+				const CDisasmAnalysis & daAnalysis = m_ddDoc.Analysis();
+				return (daAnalysis.Flags( _ui64Address ) & CDisasmAnalysis::MX_F_CODE_START) && daAnalysis.FunctionAt( _ui64Address ) == m_ui32Function;
+			}
+
+			/**
+			 * Reads memory that does not change.
+			 *
+			 * \param _ui64Address The address.
+			 * \param _ui32Size The size, in bytes.
+			 * \param _bBank The mapper.
+			 * \param _ui64Value Receives the little-endian value.
+			 * \return Returns true if the memory is constant and was read.
+			 **/
+			virtual bool													ReadConstant( uint64_t _ui64Address, uint32_t _ui32Size, const CDisasmDataFlow::MX_BANK &_bBank, uint64_t &_ui64Value ) const override {
+				return m_ddDoc.ReadConstant( _ui64Address, _ui32Size, _bBank, _ui64Value );
+			}
+
+			/**
+			 * Applies a write to a register of the mapper.
+			 *
+			 * \param _ui64Address The address written.
+			 * \param _vValue The value written.
+			 * \param _bBank The mapper, updated.
+			 * \return Returns true if the address belongs to the mapper.
+			 **/
+			virtual bool													MapperWrite( uint64_t _ui64Address, const CDisasmDataFlow::MX_VALUE &_vValue, CDisasmDataFlow::MX_BANK &_bBank ) const override {
+				if ( !m_ddDoc.TracksBanks() || !m_ddDoc.Source() ) { return false; }
+				return m_ddDoc.Source()->MapperWrite( m_ddDoc.SpaceIndex(), _ui64Address, uint8_t( _vValue.ui64Value ), _vValue.ui8Kind == CDisasmDataFlow::MX_VK_CONSTANT,
+					_bBank.ui64State, _bBank.bKnown );
+			}
+
+			/**
+			 * Applies the effect of a call on the mapper.
+			 *
+			 * \param _ui64Callee The function called.
+			 * \param _vRegisters The registers at the call.
+			 * \param _bBank The mapper, updated.
+			 * \return Returns true if the effect is known.
+			 **/
+			virtual bool													CallMapper( uint64_t _ui64Callee, const std::vector<CDisasmDataFlow::MX_VALUE> &_vRegisters, CDisasmDataFlow::MX_BANK &_bBank ) const override {
+				return m_ddDoc.CallBankEffect( _ui64Callee, _vRegisters, _bBank );
+			}
+
+			/**
+			 * Gets the bytes of arguments a function removes from the stack when it returns.
+			 *
+			 * \param _ui64Callee The function.
+			 * \param _ui32Purge Receives the bytes.
+			 * \return Returns true if the function is known.
+			 **/
+			virtual bool													Purge( uint64_t _ui64Callee, uint32_t &_ui32Purge ) const override { return m_ddDoc.FunctionPurge( _ui64Callee, _ui32Purge ); }
+
+			/**
+			 * Determines whether the caller removes the arguments of a function of unknown cleanup (it adds to the stack pointer right
+			 *	after the call).
+			 *
+			 * \param _ui64Next The instruction after the call.
+			 * \return Returns true if the caller removes the arguments.
+			 **/
+			virtual bool													CallerCleans( uint64_t _ui64Next ) const override {
+				const CDisasmArch * pdaArch = m_ddDoc.Arch();
+				if ( !pdaArch || !pdaArch->Lifter() || pdaArch->Lifter()->ReturnAddressBytes() >= 8 ) { return true; }
+				CLsCode::MX_TRANSLATION tTrans;
+				if ( !m_ddDoc.Lift( _ui64Next, tTrans ) ) { return true; }
+				const auto & vRegs = pdaArch->Lifter()->Registers();
+				for ( const auto & oOp : tTrans.vOps ) {
+					if ( oOp.ui8Opcode != CLsCode::MX_LO_INT_ADD || oOp.ui8Inputs < 2 || oOp.vIn[0].ui8Space != CLsCode::MX_LS_REGISTER || !oOp.vIn[1].IsConstant() ) { continue; }
+					const size_t sIdx = pdaArch->Lifter()->ParentOf( oOp.vIn[0] );
+					if ( sIdx < vRegs.size() && vRegs[sIdx].ui8Role == CLsCode::MX_RR_STACK_POINTER && oOp.vIn[1].ui64Offset && oOp.vIn[1].ui64Offset < 0x10000 ) { return true; }
+				}
+				return false;
+			}
+
+			/**
+			 * Determines whether a call never returns.
+			 *
+			 * \param _ui64Call The address of the call.
+			 * \return Returns true if the code after the call is not reached through it.
+			 **/
+			virtual bool													NoReturn( uint64_t _ui64Call ) const override {
+				MX_DIS_INSTRUCTION diInstr;
+				if ( !m_ddDoc.Decode( _ui64Call, diInstr ) || diInstr.ui8Flow != MX_DFL_CALL ) { return false; }
+				const CDisasmAnalysis & daAnalysis = m_ddDoc.Analysis();
+				for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
+					if ( daAnalysis.NoReturn( diInstr.ui64Targets[I] ) ) { return true; }
+				}
+				return !diInstr.ui8TargetCount && diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY &&
+					(diInstr.oOperands[0].mMemory.ui32Flags & MX_DMF_ADDRESS_KNOWN) && daAnalysis.NoReturn( diInstr.oOperands[0].mMemory.ui64Address );
+			}
+
+			/**
+			 * Gets the targets of an indirect jump through a table.
+			 *
+			 * \param _ui64Jump The jump.
+			 * \param _vTargets Receives the targets.
+			 **/
+			virtual void													IndirectTargets( uint64_t _ui64Jump, std::vector<uint64_t> &_vTargets ) const override {
+				const CDisasmAnalysis & daAnalysis = m_ddDoc.Analysis();
+				const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = daAnalysis.TableOfJump( _ui64Jump );
+				if ( !pjtTable ) { return; }
+				for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
+					uint64_t ui64T;
+					if ( daAnalysis.TableTarget( (*pjtTable), I, ui64T ) ) { _vTargets.push_back( ui64T ); }
+				}
+			}
+
+
+		protected :
+			// == Members.
+			/** The document. */
+			const CDisasmDocument &											m_ddDoc;
+			/** The function. */
+			uint32_t														m_ui32Function;
+		};
+
+		/**
+		 * Class CBankEnvironment
+		 * \brief Memory for running a function to find how it changes the mapper.
+		 **/
+		class CBankEnvironment : public CLsInterpreter::CEnvironment {
+		public :
+			CBankEnvironment( const CDisasmDocument &_ddDoc, uint8_t _ui8Fill, const CDisasmDataFlow::MX_BANK &_bBank ) :
+				m_ddDoc( _ddDoc ),
+				m_bBank( _bBank ),
+				m_ui8Fill( _ui8Fill ) {
+			}
+
+
+			// == Functions.
+			/**
+			 * Reads memory.
+			 *
+			 * \param _ui8Space The space.
+			 * \param _ui64Address The address of the first byte.
+			 * \param _pui8Dst Receives the bytes.
+			 * \param _sSize The number of bytes.
+			 * \return Returns true.
+			 **/
+			virtual bool													Read( uint8_t /*_ui8Space*/, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) override {
+				for ( size_t I = 0; I < _sSize; ++I ) {
+					const uint64_t ui64Addr = (_ui64Address + I) & 0xFFFF;
+					auto aIt = m_mRam.find( ui64Addr );
+					if ( aIt != m_mRam.end() ) {
+						_pui8Dst[I] = aIt->second;
+						continue;
+					}
+					uint64_t ui64Value = 0;
+					_pui8Dst[I] = m_ddDoc.ReadConstant( ui64Addr, 1, m_bBank, ui64Value ) ? uint8_t( ui64Value ) : m_ui8Fill;
+				}
+				return true;
+			}
+
+			/**
+			 * Writes memory.
+			 *
+			 * \param _ui8Space The space.
+			 * \param _ui64Address The address of the first byte.
+			 * \param _pui8Src The bytes.
+			 * \param _sSize The number of bytes.
+			 * \return Returns true.
+			 **/
+			virtual bool													Write( uint8_t /*_ui8Space*/, uint64_t _ui64Address, const uint8_t * _pui8Src, size_t _sSize ) override {
+				for ( size_t I = 0; I < _sSize; ++I ) {
+					const uint64_t ui64Addr = (_ui64Address + I) & 0xFFFF;
+					if ( m_ddDoc.Source() && m_ddDoc.Source()->MapperWrite( m_ddDoc.SpaceIndex(), ui64Addr, _pui8Src[I], true, m_bBank.ui64State, m_bBank.bKnown ) ) { continue; }
+					m_mRam[ui64Addr] = _pui8Src[I];
+				}
+				return true;
+			}
+
+			/**
+			 * Runs an intrinsic (undefined results become 0).
+			 *
+			 * \param _oOp The operation.
+			 * \param _iInterpreter The interpreter.
+			 * \return Returns true if the intrinsic ran.
+			 **/
+			virtual bool													Intrinsic( const CLsCode::MX_OP &_oOp, CLsInterpreter &_iInterpreter ) override {
+				if ( _oOp.ui32Intrinsic != CLsCode::MX_LI_UNDEFINED ) { return false; }
+				if ( _oOp.vOut.Valid() ) { _iInterpreter.Set( _oOp.vOut, CLsValue() ); }
+				return true;
+			}
+
+			/**
+			 * Gets the mapper.
+			 *
+			 * \return Returns the state of the mapper.
+			 **/
+			const CDisasmDataFlow::MX_BANK &								Bank() const { return m_bBank; }
+
+
+		protected :
+			// == Members.
+			/** The document. */
+			const CDisasmDocument &											m_ddDoc;
+			/** The mapper. */
+			CDisasmDataFlow::MX_BANK										m_bBank;
+			/** Memory written. */
+			std::map<uint64_t, uint8_t>										m_mRam;
+			/** The value of memory never written that is not constant. */
+			uint8_t															m_ui8Fill;
+		};
+
 	}	// namespace
 
 	CDisasmDocument::CDisasmDocument() {
@@ -134,6 +369,12 @@ namespace mx {
 			m_swsPrefixes[4] = _DEC_WS_A720699D_dword_;
 			m_swsPrefixes[5] = _DEC_WS_F43BFAB5_qword_;
 			m_swsPrefixes[6] = _DEC_WS_91A950BC_jpt_;
+			m_swsPrefixes[7] = _DEC_WS_CE43B510_flt_;
+			m_swsPrefixes[8] = _DEC_WS_ECCFC8C8_dbl_;
+			m_swsPrefixes[9] = _DEC_WS_C6280F9F_off_;
+			m_swsPrefixes[10] = _DEC_WS_416DED72_asc_;
+			m_swsDataPrefixes[0] = _DEC_WS_251FDDB7_j_;
+			m_swsDataPrefixes[1] = _DEC_WS_E8B7BE43_a;
 			m_swsEntries[0] = _DEC_WS_915C9049_Reset;
 			m_swsEntries[1] = _DEC_WS_CF92B1A4_NMI;
 			m_swsEntries[2] = _DEC_WS_14EB31E9_IRQ;
@@ -148,7 +389,10 @@ namespace mx {
 			m_swsCommentText[7] = _DEC_WS_6C575003__cases;
 			m_swsCommentText[8] = _DEC_WS_EE7903C5_case_;
 			m_swsCommentText[9] = _DEC_WS_B9429FE4_entry_;
-			Split( _DEC_WS_BEE906D4_Call_Jump_Branch_Read_Write_Read_Write_Pointer_Indirect_Jump_Vector_Offset_Switch, m_vXrefKinds );
+			m_swsCommentText[10] = _DEC_WS_1A143F63_tail_call;
+			m_swsCommentText[11] = _DEC_WS_596437D8_bank_;
+			m_swsCommentText[12] = _DEC_WS_47C63ABC_thunk;
+			Split( _DEC_WS_1814573E_Call_Jump_Branch_Read_Write_Read_Write_Pointer_Indirect_Jump_Vector_Offset_Switch_Tail_Call, m_vXrefKinds );
 			Split( _DEC_WS_D1AFBDBA_ExitProcess_ExitThread_FreeLibraryAndExitThread_FreeLibraryAndExitThreadStub_RtlExitUserProcess_RtlExitUserThread_RaiseFailFastException_FatalExit_FatalAppExitA_FatalAppExitW_exit_Exit_quick_exit_abort_amsg_exit_invalid_parameter_noinfo_noreturn_invoke_watson_report_gsfailure_report_rangecheckfailure_report_securityfailure_std_terminate_terminate_purecall_CxxThrowException_longjmp_siglongjmp_longjmp_chk_stack_chk_fail_chk_fail_fortify_fail_assert_fail_assert_rtn_err_errx_verr_verrx_pthread_exit_cxa_throw_cxa_rethrow_cxa_bad_cast_cxa_bad_typeid_cxa_pure_virtual_cxa_deleted_virtual_cxa_call_unexpected_Unwind_Resume_libc_start_main, m_vNoReturnNames );
 			Split( _DEC_WS_377EE2A6___imp____X__std____terminate____unexpected__, m_vNoReturnMangled );
 			Split( _DEC_WS_E07262C7_PPUCTRL_PPUMASK_PPUSTATUS_OAMADDR_OAMDATA_PPUSCROLL_PPUADDR_PPUDATA_SQ1_VOL_SQ1_SWEEP_SQ1_LO_SQ1_HI_SQ2_VOL_SQ2_SWEEP_SQ2_LO_SQ2_HI_TRI_LINEAR___TRI_LO_TRI_HI_NOISE_VOL___NOISE_LO_NOISE_HI_DMC_FREQ_DMC_RAW_DMC_START_DMC_LEN_OAMDMA_SND_CHN_JOY1_JOY2, m_vHardware );
@@ -191,6 +435,15 @@ namespace mx {
 		m_mOverrides.clear();
 		m_sKnownCode.clear();
 		m_sHintCode.clear();
+		m_mData.clear();
+		m_mOperands.clear();
+		m_mStringNames.clear();
+		m_mStringAddresses.clear();
+		m_mFlows.clear();
+		m_mPurges.clear();
+		m_vFarRefs.clear();
+		m_vBankers.clear();
+		m_bMapper = false;
 		++m_ui64Revision;
 	}
 
@@ -450,10 +703,30 @@ namespace mx {
 								break;
 							}
 						}
+						for ( uint8_t I = 0; I < diInstr.ui8ExplicitOperands && I < MX_DL_MAX_OPERANDS && !_ltText.bTarget; ++I ) {
+							const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
+							if ( doOp.ui8Kind != MX_DOK_IMMEDIATE || doOp.ui8ValueBytes < 4 || !m_sSpaceInfo.Contains( doOp.ui64Value ) ) { continue; }
+							if ( !(m_daAnalysis.Flags( doOp.ui64Value ) & CDisasmAnalysis::MX_F_READABLE) ) { continue; }
+							CSecureWString swsImm;
+							int64_t i64ImmOff = 0;
+							if ( AddressToSymbol( doOp.ui64Value, swsImm, i64ImmOff ) && !i64ImmOff ) {
+								_ltText.ui64Target = doOp.ui64Value;
+								_ltText.bTarget = true;
+							}
+						}
 					}
+					const CDisasmDataFlow::MX_STEP * psStep = FlowAt( lLine.ui64Address );
+					if ( psStep && psStep->bStack ) { _ltText.wsStack = StackText( psStep->i64Stack ); }
+					const MX_FAR_REF * pfrFar = FarRef( lLine.ui64Address );
 					if ( !swsUser.empty() ) {
 						_ltText.wsComment = swsUser;
 						_ltText.bUserComment = true;
+					}
+					else if ( pfrFar ) {
+						_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
+						_ltText.wsComment.push_back( L' ' );
+						_ltText.wsComment += m_swsCommentText[11];
+						AppendHex( _ltText.wsComment, pfrFar->ui32Bank, 2 );
 					}
 					else if ( diInstr.ui8Flow == MX_DFL_JUMP && !diInstr.ui8TargetCount && m_daAnalysis.TableOfJump( lLine.ui64Address ) ) {
 						const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = m_daAnalysis.TableOfJump( lLine.ui64Address );
@@ -486,8 +759,100 @@ namespace mx {
 							}
 						}
 					}
-					else if ( _ltText.bUndocumented ) {
+					if ( _ltText.wsComment.empty() && psStep && psStep->ui8Target != CDisasmDataFlow::MX_TK_NONE && m_sSpaceInfo.Contains( psStep->ui64Target ) ) {
+						_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
+						_ltText.wsComment.push_back( L' ' );
+						_ltText.wsComment += AddressName( psStep->ui64Target );
+						_ltText.ui64Target = psStep->ui64Target;
+						_ltText.bTarget = true;
+					}
+					if ( _ltText.wsComment.empty() && psStep && (psStep->bMapper || (psStep->bBankOut.bKnown && !(psStep->bBankOut == psStep->bBankBefore))) ) {
+						const uint32_t ui32Bank = FlowBank( psStep->bBankOut );
+						if ( ui32Bank != CDisasmSource::MX_SV_NO_BANK ) {
+							_ltText.wsComment = m_swsCommentText[11];
+							AppendHex( _ltText.wsComment, ui32Bank, 2 );
+						}
+					}
+					if ( _ltText.wsComment.empty() && m_daAnalysis.TailCall( lLine.ui64Address ) ) {
+						const uint32_t ui32Func = m_daAnalysis.FunctionStartingAt( lLine.ui64Address );
+						_ltText.wsComment = (ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION && m_daAnalysis.Functions()[ui32Func].ui8Thunk != CDisasmAnalysis::MX_TK_NONE) ?
+							m_swsCommentText[12] : m_swsCommentText[10];
+					}
+					if ( _ltText.wsComment.empty() && _ltText.bTarget ) {
+						uint64_t ui64Item = 0;
+						uint32_t ui32Count = 0;
+						const uint8_t ui8Type = DataTypeAt( _ltText.ui64Target, ui64Item, ui32Count );
+						if ( (ui8Type == MX_DT_STRING || ui8Type == MX_DT_STRING16) && ui64Item == _ltText.ui64Target ) {
+							_ltText.wsComment.push_back( L'"' );
+							_ltText.wsComment += StringLiteral( ui64Item, uint64_t( ui32Count ) * DataTypeSize( ui8Type, 1 ), ui8Type == MX_DT_STRING16, MX_DL_COMMENT_CHARS );
+							_ltText.wsComment.push_back( L'"' );
+						}
+					}
+					if ( _ltText.wsComment.empty() && _ltText.bUndocumented ) {
 						_ltText.wsComment = m_swsCommentText[1];
+					}
+					break;
+				}
+				case MX_LK_DEFINED : {
+					const uint32_t ui32Elem = std::max<uint32_t>( DataTypeSize( lLine.ui8Type, m_daAnalysis.PointerBytes() ), 1 );
+					_ltText.wsBytes = BytesText( lLine.ui64Address, size_t( std::min<uint64_t>( lLine.ui64Size, 8 ) ) );
+					if ( m_upArch ) { _ltText.wsMnemonic = m_upArch->DataDirective( ui32Elem ); }
+					for ( uint64_t I = 0; I + ui32Elem <= lLine.ui64Size; I += ui32Elem ) {
+						if ( I ) {
+							_ltText.wsOperands.push_back( L',' );
+							_ltText.wsOperands.push_back( L' ' );
+						}
+						AppendElement( _ltText, lLine.ui8Type, lLine.ui64Address + I );
+					}
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
+					}
+					break;
+				}
+				case MX_LK_STRING : {
+					const bool bUtf16 = lLine.ui8Type == CDisasmAnalysis::MX_SE_UTF16;
+					_ltText.wsBytes = BytesText( lLine.ui64Address, size_t( std::min<uint64_t>( lLine.ui64Size, 8 ) ) );
+					if ( m_upArch ) { _ltText.wsMnemonic = m_upArch->DataDirective( bUtf16 ? 2 : 1 ); }
+					const uint32_t ui32Unit = bUtf16 ? 2 : 1;
+					bool bTerminated = false;
+					if ( lLine.ui64Size >= ui32Unit ) {
+						uint8_t ui8Lo = 1, ui8Hi = 0;
+						ReadByte( lLine.ui64Address + lLine.ui64Size - ui32Unit, ui8Lo );
+						if ( bUtf16 ) { ReadByte( lLine.ui64Address + lLine.ui64Size - 1, ui8Hi ); }
+						bTerminated = !ui8Lo && !ui8Hi;
+					}
+					MX_DIS_TOKEN dtTok;
+					if ( bUtf16 ) { _ltText.wsOperands.push_back( L'L' ); }
+					else if ( lLine.ui8Type == CDisasmAnalysis::MX_SE_UTF8 ) {
+						for ( uint64_t I = 0; I < lLine.ui64Size; ++I ) {
+							uint8_t ui8B = 0;
+							if ( ReadByte( lLine.ui64Address + I, ui8B ) && ui8B >= 0x80 ) {
+								_ltText.wsOperands.push_back( L'u' );
+								_ltText.wsOperands.push_back( L'8' );
+								break;
+							}
+						}
+					}
+					_ltText.wsOperands.push_back( L'"' );
+					_ltText.wsOperands += StringLiteral( lLine.ui64Address, lLine.ui64Size - (bTerminated ? ui32Unit : 0), bUtf16, MX_DL_STRING_CHARS );
+					_ltText.wsOperands.push_back( L'"' );
+					dtTok.ui32Start = 0;
+					dtTok.ui32Length = uint32_t( _ltText.wsOperands.size() );
+					dtTok.ui8Kind = MX_DTK_STRING;
+					_ltText.vTokens.push_back( dtTok );
+					if ( bTerminated ) {
+						_ltText.wsOperands.push_back( L',' );
+						_ltText.wsOperands.push_back( L' ' );
+						dtTok.ui32Start = uint32_t( _ltText.wsOperands.size() );
+						_ltText.wsOperands.push_back( L'0' );
+						dtTok.ui32Length = 1;
+						dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+						_ltText.vTokens.push_back( dtTok );
+					}
+					if ( !swsUser.empty() ) {
+						_ltText.wsComment = swsUser;
+						_ltText.bUserComment = true;
 					}
 					break;
 				}
@@ -1100,6 +1465,18 @@ namespace mx {
 				return true;
 			}
 			if ( AutoName( _ui64Address, _swsName ) ) { return true; }
+			uint64_t ui64Item = _ui64Address;
+			const CDisasmAnalysis::MX_STRING * psString = m_daAnalysis.StringAt( _ui64Address );
+			MX_DATA_DEF ddDef;
+			if ( psString ) { ui64Item = psString->ui64Address; }
+			else if ( !m_mData.empty() && DataDefAt( _ui64Address, ui64Item, ddDef ) ) {}
+			if ( ui64Item != _ui64Address ) {
+				int64_t i64ItemOff = 0;
+				if ( AddressToSymbol( ui64Item, _swsName, i64ItemOff ) && !i64ItemOff ) {
+					_i64Offset = int64_t( _ui64Address - ui64Item );
+					return true;
+				}
+			}
 			if ( m_bHardware && (m_ui32Options & MX_O_HARDWARE_NAMES) ) {
 				const CSecureWString * pswsHw = HardwareName( _ui64Address );
 				if ( pswsHw ) {
@@ -1160,6 +1537,22 @@ namespace mx {
 				if ( EntryName( eEntry.ui8Kind ) == _swsName && UserLabel( eEntry.ui64Address ).empty() ) {
 					_ui64Address = eEntry.ui64Address;
 					return true;
+				}
+			}
+			auto aStr = m_mStringAddresses.find( _swsName );
+			if ( aStr != m_mStringAddresses.end() && UserLabel( aStr->second ).empty() ) {
+				_ui64Address = aStr->second;
+				return true;
+			}
+			if ( _swsName.size() > m_swsDataPrefixes[0].size() && _swsName.compare( 0, m_swsDataPrefixes[0].size(), m_swsDataPrefixes[0] ) == 0 ) {
+				const auto & vFuncs = m_daAnalysis.Functions();
+				for ( uint32_t F = 0; F < uint32_t( vFuncs.size() ); ++F ) {
+					if ( vFuncs[F].ui8Thunk == CDisasmAnalysis::MX_TK_NONE || !UserLabel( vFuncs[F].ui64Start ).empty() ) { continue; }
+					CSecureWString swsThunk;
+					if ( ThunkName( F, 0, swsThunk ) && swsThunk == _swsName ) {
+						_ui64Address = vFuncs[F].ui64Start;
+						return true;
+					}
 				}
 			}
 			for ( const auto & swsPrefix : m_swsPrefixes ) {
@@ -1242,11 +1635,20 @@ namespace mx {
 			const uint64_t ui64PerLine = m_bCode ? 8 : 16;
 			uint64_t ui64Addr = ui64Base;
 			const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = nullptr;
+			const CDisasmAnalysis::MX_STRING * psString = nullptr;
+			std::map<MX_KEY, MX_DATA_DEF>::const_iterator aDef;
+			uint32_t ui32Access = 0;
 			auto fReadable = [&]( uint64_t _ui64Address, uint64_t _ui64Size ) {
 				for ( uint64_t I = 0; I < _ui64Size; ++I ) {
 					if ( !(m_daAnalysis.Flags( _ui64Address + I ) & CDisasmAnalysis::MX_F_READABLE) ) { return false; }
 				}
 				return true;
+			};
+			auto fWhole = [&]( uint64_t _ui64Address, uint64_t _ui64Size ) {
+				for ( uint64_t I = 1; I < _ui64Size; ++I ) {
+					if ( BreaksData( _ui64Address + I ) || (m_daAnalysis.Flags( _ui64Address + I ) & CDisasmAnalysis::MX_F_LABEL) ) { return false; }
+				}
+				return !m_daAnalysis.StringAt( _ui64Address );
 			};
 			while ( ui64Addr < ui64End && ui64Addr >= ui64Base ) {
 				const uint8_t ui8Flags = m_daAnalysis.Flags( ui64Addr );
@@ -1268,7 +1670,8 @@ namespace mx {
 				}
 				CSecureWString swsName;
 				int64_t i64Off = 0;
-				if ( (ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY)) || m_mLabels.count( KeyOf( ui64Addr ) ) ) {
+				if ( (ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY)) || m_mLabels.count( KeyOf( ui64Addr ) ) ||
+					(!m_mStringNames.empty() && m_mStringNames.count( ui64Addr )) ) {
 					if ( AddressToSymbol( ui64Addr, swsName, i64Off ) && !i64Off ) {
 						MX_LINE lLabel;
 						lLabel.ui64Address = ui64Addr;
@@ -1291,6 +1694,44 @@ namespace mx {
 					fReadable( ui64Addr, pjtTable->ui8EntryBytes ) ) {
 					lLine.ui8Kind = MX_LK_TABLE;
 					lLine.ui64Size = pjtTable->ui8EntryBytes;
+				}
+				else if ( !m_mData.empty() && (aDef = m_mData.find( KeyOf( ui64Addr ) )) != m_mData.end() && DataTypeSize( aDef->second.ui8Type, m_daAnalysis.PointerBytes() ) ) {
+					const uint8_t ui8Type = aDef->second.ui8Type;
+					const uint64_t ui64Elem = DataTypeSize( ui8Type, m_daAnalysis.PointerBytes() );
+					uint64_t ui64Count = aDef->second.ui32Count;
+					while ( ui64Count && (ui64Addr + ui64Count * ui64Elem > ui64End || !fReadable( ui64Addr, ui64Count * ui64Elem )) ) { --ui64Count; }
+					if ( !ui64Count ) { ui64Count = 1; }
+					if ( ui8Type == MX_DT_STRING || ui8Type == MX_DT_STRING16 ) {
+						lLine.ui8Kind = MX_LK_STRING;
+						lLine.ui8Type = ui8Type == MX_DT_STRING16 ? uint8_t( CDisasmAnalysis::MX_SE_UTF16 ) : uint8_t( CDisasmAnalysis::MX_SE_UTF8 );
+						lLine.ui64Size = ui64Count * ui64Elem;
+					}
+					else {
+						const uint64_t ui64PerElem = std::max<uint64_t>( ui64PerLine / ui64Elem, 1 );
+						lLine.ui8Kind = MX_LK_DEFINED;
+						lLine.ui8Type = ui8Type;
+						while ( ui64Count > ui64PerElem ) {
+							lLine.ui64Size = ui64PerElem * ui64Elem;
+							m_vLines.push_back( lLine );
+							lLine.ui64Address += lLine.ui64Size;
+							ui64Count -= ui64PerElem;
+						}
+						lLine.ui64Size = ui64Count * ui64Elem;
+					}
+					m_vLines.push_back( lLine );
+					ui64Addr = lLine.ui64Address + lLine.ui64Size;
+					continue;
+				}
+				else if ( (psString = m_daAnalysis.StringAt( ui64Addr )) != nullptr && psString->ui64Address == ui64Addr ) {
+					lLine.ui8Kind = MX_LK_STRING;
+					lLine.ui8Type = psString->ui8Encoding;
+					lLine.ui64Size = psString->ui32Bytes;
+				}
+				else if ( (ui8Flags & CDisasmAnalysis::MX_F_LABEL) && (ui32Access = m_daAnalysis.AccessSize( ui64Addr )) >= 2 && ui32Access <= 8 && !(ui32Access & (ui32Access - 1)) &&
+					ui64Addr + ui32Access <= ui64End && fReadable( ui64Addr, ui32Access ) && fWhole( ui64Addr, ui32Access ) ) {
+					lLine.ui8Kind = MX_LK_DEFINED;
+					lLine.ui8Type = ui32Access == 2 ? uint8_t( MX_DT_WORD ) : (ui32Access == 4 ? uint8_t( MX_DT_DWORD ) : uint8_t( MX_DT_QWORD ));
+					lLine.ui64Size = ui32Access;
 				}
 				else {
 					lLine.ui8Kind = MX_LK_DATA;
@@ -1423,12 +1864,58 @@ namespace mx {
 					if ( KeyOf( oOver.first.ui64Address ).ui32Bank != oOver.first.ui32Bank ) { continue; }
 					iInput.mOverrides[oOver.first.ui64Address] = oOver.second;
 				}
+				iInput.ui8Strings = iInput.ui8PointerBytes >= 4 ? uint8_t( CDisasmAnalysis::MX_SS_ALL ) : uint8_t( CDisasmAnalysis::MX_SS_REFERENCED );
 			}
-			if ( m_upArch ) { m_daAnalysis.Analyze( m_upArch->Decoder(), std::move( iInput ) ); }
+			for ( const auto & dDef : m_mData ) {
+				if ( dDef.first.ui32Space != m_sSpaceInfo.ui32Region || !m_sSpaceInfo.Contains( dDef.first.ui64Address ) ) { continue; }
+				if ( KeyOf( dDef.first.ui64Address ).ui32Bank != dDef.first.ui32Bank ) { continue; }
+				const uint64_t ui64Size = uint64_t( dDef.second.ui32Count ) * DataTypeSize( dDef.second.ui8Type, iInput.ui8PointerBytes );
+				if ( ui64Size ) { iInput.vData.emplace_back( dDef.first.ui64Address, ui64Size ); }
+			}
+			m_mFlows.clear();
+			m_mPurges.clear();
+			m_vFarRefs.clear();
+			m_vBankers.clear();
+			uint64_t ui64State = 0;
+			m_bMapper = m_bCode && m_upSource && m_upArch && m_upArch->Lifter() && m_upSource->MapperState( m_sSpace, 0, ui64State );
+			if ( m_upArch ) {
+				const bool bEager = m_bCode && m_upArch->Lifter() && iInput.vBytes.size() <= 0x100000;
+				CDisasmAnalysis::MX_INPUT iCopy;
+				if ( bEager ) { iCopy = iInput; }
+				m_daAnalysis.Analyze( m_upArch->Decoder(), std::move( iInput ) );
+				if ( bEager && m_daAnalysis.Stats().ui64Instructions <= MX_DL_FLOW_EAGER ) {
+					FindBankers();
+					std::vector<uint64_t> vNoFollow;
+					std::vector<std::pair<uint64_t, uint8_t>> vCode;
+					FindFarRefs( vNoFollow, vCode );
+					if ( !vNoFollow.empty() || !vCode.empty() ) {
+						iCopy.vNoFollow = std::move( vNoFollow );
+						for ( const auto & pCode : vCode ) {
+							if ( !iCopy.mOverrides.count( pCode.first ) ) { iCopy.mOverrides[pCode.first] = pCode.second; }
+						}
+						const std::vector<MX_FAR_REF> vFar = m_vFarRefs;
+						m_daAnalysis.Analyze( m_upArch->Decoder(), std::move( iCopy ) );
+						m_mFlows.clear();
+						m_mPurges.clear();
+						FindBankers();
+						std::vector<uint64_t> vIgnore;
+						std::vector<std::pair<uint64_t, uint8_t>> vIgnoreCode;
+						FindFarRefs( vIgnore, vIgnoreCode );
+						for ( const auto & frRef : vFar ) {
+							if ( !FarRef( frRef.ui64From ) ) { m_vFarRefs.push_back( frRef ); }
+						}
+						std::sort( m_vFarRefs.begin(), m_vFarRefs.end(), []( const MX_FAR_REF &_frL, const MX_FAR_REF &_frR ) { return _frL.ui64From < _frR.ui64From; } );
+					}
+				}
+			}
 			else { m_daAnalysis.Clear(); }
+			NameStrings();
 		}
 		catch ( ... ) {
 			m_daAnalysis.Clear();
+			m_vFarRefs.clear();
+			m_mStringNames.clear();
+			m_mStringAddresses.clear();
 		}
 		BuildLines();
 	}
@@ -1442,6 +1929,13 @@ namespace mx {
 	 **/
 	bool CDisasmDocument::AutoName( uint64_t _ui64Address, CSecureWString &_swsName ) const {
 		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( !m_mStringNames.empty() && !(ui8Flags & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START)) ) {
+			auto aStr = m_mStringNames.find( _ui64Address );
+			if ( aStr != m_mStringNames.end() ) {
+				_swsName = aStr->second;
+				return true;
+			}
+		}
 		if ( !(ui8Flags & (CDisasmAnalysis::MX_F_LABEL | CDisasmAnalysis::MX_F_FUNCTION | CDisasmAnalysis::MX_F_ENTRY)) ) { return false; }
 		if ( ui8Flags & CDisasmAnalysis::MX_F_ENTRY ) {
 			const uint8_t ui8Entry = m_daAnalysis.EntryAt( _ui64Address );
@@ -1455,11 +1949,31 @@ namespace mx {
 		if ( !(ui8Flags & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_FUNCTION)) ) {
 			if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) || _ui64Address < m_ui64DataNamesFirst ) { return false; }
 		}
+		if ( ui8Flags & CDisasmAnalysis::MX_F_FUNCTION ) {
+			const uint32_t ui32Func = m_daAnalysis.FunctionStartingAt( _ui64Address );
+			if ( ui32Func != CDisasmAnalysis::MX_AV_NO_FUNCTION && m_daAnalysis.Functions()[ui32Func].ui8Thunk != CDisasmAnalysis::MX_TK_NONE &&
+				ThunkName( ui32Func, 0, _swsName ) ) { return true; }
+		}
 		size_t sPrefix;
 		const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = m_daAnalysis.TableAt( _ui64Address );
+		MX_DATA_DEF ddDef;
+		uint64_t ui64DefStart = 0;
 		if ( ui8Flags & CDisasmAnalysis::MX_F_FUNCTION ) { sPrefix = 0; }
 		else if ( ui8Flags & CDisasmAnalysis::MX_F_CODE_START ) { sPrefix = 1; }
 		else if ( pjtTable && pjtTable->ui64Table == _ui64Address ) { sPrefix = 6; }
+		else if ( !m_mData.empty() && DataDefAt( _ui64Address, ui64DefStart, ddDef ) && ui64DefStart == _ui64Address ) {
+			switch ( ddDef.ui8Type ) {
+				case MX_DT_WORD : { sPrefix = 3; break; }
+				case MX_DT_DWORD : { sPrefix = 4; break; }
+				case MX_DT_QWORD : { sPrefix = 5; break; }
+				case MX_DT_FLOAT : { sPrefix = 7; break; }
+				case MX_DT_DOUBLE : { sPrefix = 8; break; }
+				case MX_DT_POINTER : { sPrefix = 9; break; }
+				case MX_DT_STRING : {}
+				case MX_DT_STRING16 : { sPrefix = 10; break; }
+				default : { sPrefix = 2; }
+			}
+		}
 		else {
 			const uint32_t ui32Size = (ui8Flags & CDisasmAnalysis::MX_F_POINTER) ? m_daAnalysis.PointerBytes() : m_daAnalysis.AccessSize( _ui64Address );
 			sPrefix = ui32Size >= 8 ? 5 : (ui32Size >= 4 ? 4 : (ui32Size >= 2 ? 3 : 2));
@@ -1505,6 +2019,9 @@ namespace mx {
 		}
 		if ( !m_mLabels.empty() && m_mLabels.count( KeyOf( _ui64Address ) ) ) { return true; }
 		if ( !m_mComments.empty() && m_mComments.count( KeyOf( _ui64Address ) ) ) { return true; }
+		if ( !m_mData.empty() && m_mData.count( KeyOf( _ui64Address ) ) ) { return true; }
+		const CDisasmAnalysis::MX_STRING * psString = m_daAnalysis.StringAt( _ui64Address );
+		if ( psString && psString->ui64Address == _ui64Address ) { return true; }
 		return false;
 	}
 
@@ -1641,6 +2158,876 @@ namespace mx {
 			}
 			else { swsCur.push_back( _swsText[I] ); }
 		}
+	}
+
+	/**
+	 * Gets the size of an element of defined data.
+	 *
+	 * \param _ui8Type The MX_DATA_TYPES value.
+	 * \param _ui32PointerBytes The size of a pointer.
+	 * \return Returns the size, in bytes (0 for MX_DT_NONE).
+	 **/
+	uint32_t CDisasmDocument::DataTypeSize( uint8_t _ui8Type, uint32_t _ui32PointerBytes ) {
+		switch ( _ui8Type ) {
+			case MX_DT_BYTE : {}
+			case MX_DT_STRING : { return 1; }
+			case MX_DT_WORD : {}
+			case MX_DT_STRING16 : { return 2; }
+			case MX_DT_DWORD : {}
+			case MX_DT_FLOAT : { return 4; }
+			case MX_DT_QWORD : {}
+			case MX_DT_DOUBLE : { return 8; }
+			case MX_DT_POINTER : { return std::clamp<uint32_t>( _ui32PointerBytes, 1, 8 ); }
+			default : { return 0; }
+		}
+	}
+
+	/**
+	 * Defines data (replacing definitions it overlaps) and analyzes again.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _ui8Type The MX_DATA_TYPES value.
+	 * \param _ui32Count The number of elements, or 0 for one element (or, for strings, up to and including the terminator).
+	 * \return Returns true if the data was defined.
+	 **/
+	bool CDisasmDocument::SetDataDef( uint64_t _ui64Address, uint8_t _ui8Type, uint32_t _ui32Count ) {
+		if ( _ui8Type == MX_DT_NONE ) { return RemoveDataDef( _ui64Address ); }
+		const uint32_t ui32Elem = DataTypeSize( _ui8Type, m_daAnalysis.PointerBytes() );
+		if ( !ui32Elem || !m_sSpaceInfo.Contains( _ui64Address ) ) { return false; }
+		try {
+			uint32_t ui32Count = _ui32Count;
+			if ( !ui32Count ) {
+				ui32Count = 1;
+				if ( _ui8Type == MX_DT_STRING || _ui8Type == MX_DT_STRING16 ) {
+					ui32Count = StringLength( _ui64Address, _ui8Type == MX_DT_STRING16 );
+					if ( !ui32Count ) {
+						const uint64_t ui64Run = std::min<uint64_t>( m_daAnalysis.ReadableRun( _ui64Address ) / ui32Elem, 32 );
+						ui32Count = uint32_t( std::max<uint64_t>( ui64Run, 1 ) );
+					}
+				}
+			}
+			const uint64_t ui64Readable = m_daAnalysis.ReadableRun( _ui64Address ) / ui32Elem;
+			ui32Count = uint32_t( std::min<uint64_t>( ui32Count, std::max<uint64_t>( ui64Readable, 1 ) ) );
+			const MX_KEY kKey = KeyOf( _ui64Address );
+			const uint64_t ui64End = _ui64Address + uint64_t( ui32Count ) * ui32Elem;
+			for ( auto aIt = m_mData.begin(); aIt != m_mData.end(); ) {
+				const MX_KEY & kOther = aIt->first;
+				const uint64_t ui64OtherEnd = kOther.ui64Address + uint64_t( aIt->second.ui32Count ) * DataTypeSize( aIt->second.ui8Type, m_daAnalysis.PointerBytes() );
+				if ( kOther.ui32Space == kKey.ui32Space && kOther.ui32Bank == kKey.ui32Bank && kOther.ui64Address < ui64End && _ui64Address < ui64OtherEnd ) { aIt = m_mData.erase( aIt ); }
+				else { ++aIt; }
+			}
+			MX_DATA_DEF ddDef;
+			ddDef.ui8Type = _ui8Type;
+			ddDef.ui32Count = ui32Count;
+			m_mData[kKey] = ddDef;
+			if ( m_mOverrides.count( kKey ) && m_mOverrides[kKey] == CDisasmAnalysis::MX_O_CODE ) { m_mOverrides.erase( kKey ); }
+		}
+		catch ( ... ) { return false; }
+		Reanalyze();
+		return true;
+	}
+
+	/**
+	 * Removes the definition that holds an address and analyzes again.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns true if a definition was removed.
+	 **/
+	bool CDisasmDocument::RemoveDataDef( uint64_t _ui64Address ) {
+		uint64_t ui64Start = 0;
+		MX_DATA_DEF ddDef;
+		if ( !DataDefAt( _ui64Address, ui64Start, ddDef ) ) { return false; }
+		m_mData.erase( KeyOf( ui64Start ) );
+		Reanalyze();
+		return true;
+	}
+
+	/**
+	 * Gets the definition the user made that holds an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui64Start Receives the first address of the definition.
+	 * \param _ddDef Receives the definition.
+	 * \return Returns true if the address is in a definition.
+	 **/
+	bool CDisasmDocument::DataDefAt( uint64_t _ui64Address, uint64_t &_ui64Start, MX_DATA_DEF &_ddDef ) const {
+		if ( m_mData.empty() ) { return false; }
+		const MX_KEY kKey = KeyOf( _ui64Address );
+		auto aIt = m_mData.upper_bound( kKey );
+		if ( aIt == m_mData.begin() ) { return false; }
+		--aIt;
+		if ( aIt->first.ui32Space != kKey.ui32Space || aIt->first.ui32Bank != kKey.ui32Bank ) { return false; }
+		const uint64_t ui64Size = uint64_t( aIt->second.ui32Count ) * DataTypeSize( aIt->second.ui8Type, m_daAnalysis.PointerBytes() );
+		if ( _ui64Address - aIt->first.ui64Address >= ui64Size ) { return false; }
+		_ui64Start = aIt->first.ui64Address;
+		_ddDef = aIt->second;
+		return true;
+	}
+
+	/**
+	 * Gets the type of the data item that holds an address: the user's definition, a string found by the analysis, or the size the code
+	 *	reads it with.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui64Start Receives the first address of the item.
+	 * \param _ui32Count Receives the number of elements.
+	 * \return Returns an MX_DATA_TYPES value (MX_DT_NONE if the address is not a data item).
+	 **/
+	uint8_t CDisasmDocument::DataTypeAt( uint64_t _ui64Address, uint64_t &_ui64Start, uint32_t &_ui32Count ) const {
+		MX_DATA_DEF ddDef;
+		if ( DataDefAt( _ui64Address, _ui64Start, ddDef ) ) {
+			_ui32Count = ddDef.ui32Count;
+			return ddDef.ui8Type;
+		}
+		const CDisasmAnalysis::MX_STRING * psString = m_daAnalysis.StringAt( _ui64Address );
+		if ( psString ) {
+			_ui64Start = psString->ui64Address;
+			if ( psString->ui8Encoding == CDisasmAnalysis::MX_SE_UTF16 ) {
+				_ui32Count = psString->ui32Bytes / 2;
+				return MX_DT_STRING16;
+			}
+			_ui32Count = psString->ui32Bytes;
+			return MX_DT_STRING;
+		}
+		const uint8_t ui8Flags = m_daAnalysis.Flags( _ui64Address );
+		if ( !(ui8Flags & CDisasmAnalysis::MX_F_READABLE) || (ui8Flags & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START)) ) { return MX_DT_NONE; }
+		_ui64Start = _ui64Address;
+		_ui32Count = 1;
+		switch ( m_daAnalysis.AccessSize( _ui64Address ) ) {
+			case 2 : { return MX_DT_WORD; }
+			case 4 : { return MX_DT_DWORD; }
+			case 8 : { return MX_DT_QWORD; }
+			default : { return MX_DT_BYTE; }
+		}
+	}
+
+	/**
+	 * Sets how an operand is shown.
+	 *
+	 * \param _ui64Instruction The address of the instruction.
+	 * \param _ui8Operand The index of the operand.
+	 * \param _ui8Kind The MX_OPERAND_KINDS value.
+	 * \param _swsEnum The enumeration (MX_OK_ENUM).
+	 **/
+	void CDisasmDocument::SetOperandFormat( uint64_t _ui64Instruction, uint8_t _ui8Operand, uint8_t _ui8Kind, const CSecureWString &_swsEnum ) {
+		try {
+			const auto kKey = std::make_pair( KeyOf( _ui64Instruction ), _ui8Operand );
+			if ( _ui8Kind == MX_OK_DEFAULT ) { m_mOperands.erase( kKey ); }
+			else {
+				MX_OPERAND_FORMAT ofFormat;
+				ofFormat.ui8Kind = _ui8Kind;
+				ofFormat.swsEnum = _swsEnum;
+				m_mOperands[kKey] = ofFormat;
+			}
+		}
+		catch ( ... ) {}
+		++m_ui64Revision;
+	}
+
+	/**
+	 * Gets how an operand is shown.
+	 *
+	 * \param _ui64Instruction The address of the instruction.
+	 * \param _ui8Operand The index of the operand.
+	 * \return Returns the format.
+	 **/
+	CDisasmDocument::MX_OPERAND_FORMAT CDisasmDocument::OperandFormatAt( uint64_t _ui64Instruction, uint8_t _ui8Operand ) const {
+		if ( m_mOperands.empty() ) { return MX_OPERAND_FORMAT(); }
+		auto aIt = m_mOperands.find( std::make_pair( KeyOf( _ui64Instruction ), _ui8Operand ) );
+		return aIt == m_mOperands.end() ? MX_OPERAND_FORMAT() : aIt->second;
+	}
+
+	/**
+	 * Finds the operand of an instruction whose display can be changed (the first immediate, else the first displacement).
+	 *
+	 * \param _ui64Instruction The address of the instruction.
+	 * \param _ui8Operand Receives the index of the operand.
+	 * \param _ui64Value Receives the value shown.
+	 * \param _ui32Bits Receives the size of the value, in bits.
+	 * \return Returns false if the instruction has no such operand.
+	 **/
+	bool CDisasmDocument::FormattableOperand( uint64_t _ui64Instruction, uint8_t &_ui8Operand, uint64_t &_ui64Value, uint32_t &_ui32Bits ) const {
+		if ( !(m_daAnalysis.Flags( _ui64Instruction ) & CDisasmAnalysis::MX_F_CODE_START) ) { return false; }
+		MX_DIS_INSTRUCTION diInstr;
+		if ( !Decode( _ui64Instruction, diInstr ) ) { return false; }
+		for ( uint8_t I = 0; I < diInstr.ui8ExplicitOperands && I < MX_DL_MAX_OPERANDS; ++I ) {
+			const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
+			if ( doOp.ui8Kind != MX_DOK_IMMEDIATE ) { continue; }
+			_ui8Operand = I;
+			_ui64Value = doOp.ui64Value;
+			_ui32Bits = doOp.ui32SizeBits ? doOp.ui32SizeBits : 8;
+			return true;
+		}
+		if ( m_daAnalysis.PointerBytes() < 4 ) { return false; }
+		for ( uint8_t I = 0; I < diInstr.ui8ExplicitOperands && I < MX_DL_MAX_OPERANDS; ++I ) {
+			const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
+			if ( doOp.ui8Kind != MX_DOK_MEMORY ) { continue; }
+			const MX_DIS_MEMORY & dmMem = doOp.mMemory;
+			if ( !(dmMem.ui32Flags & MX_DMF_DISPLACEMENT) || !(dmMem.rBase.Valid() || dmMem.rIndex.Valid()) || (dmMem.ui32Flags & MX_DMF_PC_RELATIVE) || !dmMem.i64Displacement ) { continue; }
+			_ui8Operand = I;
+			_ui64Value = uint64_t( dmMem.i64Displacement < 0 ? -dmMem.i64Displacement : dmMem.i64Displacement );
+			_ui32Bits = dmMem.ui16AddressBits ? dmMem.ui16AddressBits : 64;
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Replaces the enumerations.
+	 *
+	 * \param _vEnums The enumerations.
+	 **/
+	void CDisasmDocument::SetEnums( std::vector<CDisasmEnums::MX_ENUM> &&_vEnums ) {
+		m_vEnums = std::move( _vEnums );
+		++m_ui64Revision;
+	}
+
+	/**
+	 * Gets how an operand is shown (implements CDisasmSymbols).
+	 *
+	 * \param _ui64Instruction The address of the instruction.
+	 * \param _ui8Operand The index of the operand.
+	 * \param _ui64Value The value shown.
+	 * \param _ui32Bits The size of the value, in bits.
+	 * \param _dofFormat Receives the format.
+	 * \return Returns true if the operand is not shown the default way.
+	 **/
+	bool CDisasmDocument::OperandFormat( uint64_t _ui64Instruction, uint8_t _ui8Operand, uint64_t _ui64Value, uint32_t _ui32Bits, MX_DIS_OPERAND_FORMAT &_dofFormat ) const {
+		if ( m_mOperands.empty() ) { return false; }
+		try {
+			const MX_OPERAND_FORMAT ofFormat = OperandFormatAt( _ui64Instruction, _ui8Operand );
+			switch ( ofFormat.ui8Kind ) {
+				case MX_OK_HEX : { _dofFormat.ui8Kind = MX_DOFK_HEX; return true; }
+				case MX_OK_DECIMAL : { _dofFormat.ui8Kind = MX_DOFK_DECIMAL; return true; }
+				case MX_OK_BINARY : { _dofFormat.ui8Kind = MX_DOFK_BINARY; return true; }
+				case MX_OK_OCTAL : { _dofFormat.ui8Kind = MX_DOFK_OCTAL; return true; }
+				case MX_OK_CHAR : { _dofFormat.ui8Kind = MX_DOFK_CHAR; return true; }
+				case MX_OK_OFFSET : {
+					CSecureWString swsName;
+					int64_t i64Off = 0;
+					if ( !AddressToSymbol( _ui64Value, swsName, i64Off ) ) {
+						_dofFormat.ui8Kind = MX_DOFK_HEX;
+						return true;
+					}
+					_dofFormat.ui8Kind = MX_DOFK_TEXT;
+					_dofFormat.wsText = swsName;
+					if ( i64Off ) {
+						_dofFormat.wsText.push_back( L'+' );
+						AppendNumber( _dofFormat.wsText, uint64_t( i64Off ), 1 );
+					}
+					_dofFormat.ui8Token = MX_DTK_SYMBOL;
+					_dofFormat.bAddress = true;
+					return true;
+				}
+				case MX_OK_ENUM : {
+					const size_t sEnum = CDisasmEnums::Find( m_vEnums, ofFormat.swsEnum );
+					if ( sEnum == SIZE_MAX ) { return false; }
+					std::wstring wsText;
+					if ( !CDisasmEnums::Format( m_vEnums[sEnum], _ui64Value, _ui32Bits, wsText ) ) { return false; }
+					_dofFormat.ui8Kind = MX_DOFK_TEXT;
+					_dofFormat.wsText = wsText;
+					_dofFormat.ui8Token = MX_DTK_SYMBOL;
+					return true;
+				}
+				default : { return false; }
+			}
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the data flow of a function (found when first asked for and kept until the analysis changes).
+	 *
+	 * \param _ui32Function The index of the function.
+	 * \return Returns the results, or nullptr if the instruction set has no translation into LS-code.
+	 **/
+	const CDisasmDataFlow::MX_RESULT * CDisasmDocument::FunctionFlow( uint32_t _ui32Function ) const {
+		if ( !m_bCode || !m_upArch || !m_upArch->Lifter() || _ui32Function >= m_daAnalysis.Functions().size() ) { return nullptr; }
+		try {
+			auto aIt = m_mFlows.find( _ui32Function );
+			if ( aIt != m_mFlows.end() ) { return &aIt->second; }
+			if ( m_mFlows.size() >= MX_DL_FLOW_CACHE ) { m_mFlows.clear(); }
+			const uint64_t ui64Start = m_daAnalysis.Functions()[_ui32Function].ui64Start;
+			CDocFlowContext dfcContext( (*this), _ui32Function );
+			CDisasmDataFlow::MX_RESULT rResult;
+			if ( !CDisasmDataFlow::Run( (*m_upArch->Lifter()), dfcContext, ui64Start, EntryBank( ui64Start ), rResult ) ) { return nullptr; }
+			return &m_mFlows.emplace( _ui32Function, std::move( rResult ) ).first->second;
+		}
+		catch ( ... ) { return nullptr; }
+	}
+
+	/**
+	 * Gets what the data flow knows before an instruction.
+	 *
+	 * \param _ui64Address The address of the instruction.
+	 * \return Returns the step, or nullptr.
+	 **/
+	const CDisasmDataFlow::MX_STEP * CDisasmDocument::FlowAt( uint64_t _ui64Address ) const {
+		const uint32_t ui32Func = m_daAnalysis.FunctionAt( _ui64Address );
+		if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { return nullptr; }
+		const CDisasmDataFlow::MX_RESULT * prResult = FunctionFlow( ui32Func );
+		return prResult ? prResult->Step( _ui64Address ) : nullptr;
+	}
+
+	/**
+	 * Gets the bank a state of the mapper selects.
+	 *
+	 * \param _bBank The state.
+	 * \return Returns the bank, or CDisasmSource::MX_SV_NO_BANK if it is unknown.
+	 **/
+	uint32_t CDisasmDocument::FlowBank( const CDisasmDataFlow::MX_BANK &_bBank ) const {
+		if ( !m_bMapper || !_bBank.bKnown || !m_upSource ) { return CDisasmSource::MX_SV_NO_BANK; }
+		return m_upSource->MapperBank( m_sSpace, _bBank.ui64State );
+	}
+
+	/**
+	 * Finds a call or jump that reaches code in another bank.
+	 *
+	 * \param _ui64From The address of the call or jump.
+	 * \return Returns the reference, or nullptr.
+	 **/
+	const CDisasmDocument::MX_FAR_REF * CDisasmDocument::FarRef( uint64_t _ui64From ) const {
+		auto aIt = std::lower_bound( m_vFarRefs.begin(), m_vFarRefs.end(), _ui64From, []( const MX_FAR_REF &_frR, uint64_t _ui64A ) { return _frR.ui64From < _ui64A; } );
+		return (aIt != m_vFarRefs.end() && aIt->ui64From == _ui64From) ? &(*aIt) : nullptr;
+	}
+
+	/**
+	 * Gets a stack height as text (the way the instruction set writes numbers, with a sign).
+	 *
+	 * \param _i64Stack The height.
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmDocument::StackText( int64_t _i64Stack ) const {
+		std::wstring wsRet;
+		if ( !_i64Stack ) {
+			wsRet.push_back( L'0' );
+			return wsRet;
+		}
+		wsRet.push_back( _i64Stack < 0 ? wchar_t( 0x2212 ) : L'+' );
+		AppendNumber( wsRet, _i64Stack < 0 ? uint64_t( -_i64Stack ) : uint64_t( _i64Stack ), 1 );
+		return wsRet;
+	}
+
+	/**
+	 * Gets the bytes of arguments a function removes from the stack when it returns (from its returns).
+	 *
+	 * \param _ui64Function The address of the function.
+	 * \param _ui32Purge Receives the bytes.
+	 * \return Returns true if the address is a function of the analysis.
+	 **/
+	bool CDisasmDocument::FunctionPurge( uint64_t _ui64Function, uint32_t &_ui32Purge ) const {
+		_ui32Purge = 0;
+		const uint32_t ui32Func = m_daAnalysis.FunctionStartingAt( _ui64Function );
+		if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION || !m_upArch ) { return false; }
+		try {
+			auto aIt = m_mPurges.find( _ui64Function );
+			if ( aIt != m_mPurges.end() ) {
+				_ui32Purge = aIt->second;
+				return true;
+			}
+			const CDisasmAnalysis::MX_FUNCTION & fFunc = m_daAnalysis.Functions()[ui32Func];
+			uint64_t ui64Target = fFunc.ui64Start;
+			uint32_t ui32Depth = 0;
+			const CDisasmAnalysis::MX_FUNCTION * pfFunc = &fFunc;
+			while ( pfFunc->ui8Thunk == CDisasmAnalysis::MX_TK_DIRECT && ui32Depth++ < 4 ) {
+				ui64Target = pfFunc->ui64Thunk;
+				const uint32_t ui32Next = m_daAnalysis.FunctionStartingAt( ui64Target );
+				if ( ui32Next == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { break; }
+				pfFunc = &m_daAnalysis.Functions()[ui32Next];
+			}
+			const uint32_t ui32Owner = m_daAnalysis.FunctionStartingAt( pfFunc->ui64Start );
+			uint32_t ui32Purge = 0;
+			MX_DIS_INSTRUCTION diInstr;
+			for ( uint64_t ui64Addr = pfFunc->ui64Start; ui64Addr < pfFunc->ui64End; ++ui64Addr ) {
+				if ( !(m_daAnalysis.Flags( ui64Addr ) & CDisasmAnalysis::MX_F_CODE_START) || m_daAnalysis.FunctionAt( ui64Addr ) != ui32Owner ) { continue; }
+				m_daAnalysis.Decode( m_upArch->Decoder(), ui64Addr, MX_DDL_INFO, diInstr );
+				if ( diInstr.ui8Flow != MX_DFL_RETURN ) { continue; }
+				for ( uint8_t I = 0; I < diInstr.ui8OperandCount && I < MX_DL_MAX_OPERANDS; ++I ) {
+					if ( diInstr.oOperands[I].ui8Kind == MX_DOK_IMMEDIATE ) { ui32Purge = std::max<uint32_t>( ui32Purge, uint32_t( diInstr.oOperands[I].ui64Value & 0xFFFF ) ); }
+				}
+			}
+			m_mPurges[_ui64Function] = ui32Purge;
+			_ui32Purge = ui32Purge;
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Finds the effect of a call on the mapper by running the function called with the values known at the call (twice, with the
+	 *	unknown values filled differently; the effect is known only if both runs agree).
+	 *
+	 * \param _ui64Callee The function called.
+	 * \param _vRegisters The registers at the call.
+	 * \param _bBank The mapper, updated.
+	 * \return Returns true if the effect is known.
+	 **/
+	bool CDisasmDocument::CallBankEffect( uint64_t _ui64Callee, const std::vector<CDisasmDataFlow::MX_VALUE> &_vRegisters, CDisasmDataFlow::MX_BANK &_bBank ) const {
+		if ( !m_bMapper ) { return true; }
+		if ( _ui64Callee == UINT64_MAX ) { return false; }
+		if ( !std::binary_search( m_vBankers.begin(), m_vBankers.end(), _ui64Callee ) ) { return true; }
+		if ( !m_upArch || !m_upArch->Lifter() || !m_upSource ) { return false; }
+		try {
+			const CLsLifter & llLifter = (*m_upArch->Lifter());
+			const auto & vRegs = llLifter.Registers();
+			const uint32_t ui32Viewed = m_upSource->Bank( m_sSpace );
+			CDisasmDataFlow::MX_BANK bResults[2];
+			for ( uint32_t R = 0; R < 2; ++R ) {
+				const uint8_t ui8Fill = R ? 0xFF : 0x00;
+				CBankEnvironment beEnv( (*this), ui8Fill, _bBank );
+				CLsInterpreter liInterp( llLifter );
+				std::vector<uint8_t> & vBytes = liInterp.Registers();
+				std::fill( vBytes.begin(), vBytes.end(), ui8Fill );
+				for ( size_t I = 0; I < vRegs.size() && I < _vRegisters.size(); ++I ) {
+					const CLsCode::MX_REGISTER & rReg = vRegs[I];
+					uint64_t ui64Value = 0;
+					if ( _vRegisters[I].ui8Kind == CDisasmDataFlow::MX_VK_CONSTANT ) { ui64Value = _vRegisters[I].ui64Value; }
+					else if ( rReg.ui8Role == CLsCode::MX_RR_STACK_POINTER ) { ui64Value = 0xF0; }
+					else { continue; }
+					for ( uint32_t B = 0; B < rReg.ui32Size && B < 8 && rReg.ui64Offset + B < vBytes.size(); ++B ) { vBytes[size_t( rReg.ui64Offset + B )] = uint8_t( ui64Value >> (B * 8) ); }
+				}
+				uint64_t ui64Pc = _ui64Callee;
+				int32_t i32Depth = 0;
+				bool bDone = false;
+				for ( uint32_t S = 0; S < 4096 && !bDone; ++S ) {
+					if ( m_upSource->Switchable( m_sSpace, ui64Pc ) ) {
+						const CDisasmDataFlow::MX_BANK & bNow = beEnv.Bank();
+						if ( !bNow.bKnown || m_upSource->MapperBank( m_sSpace, bNow.ui64State ) != ui32Viewed ) { return false; }
+					}
+					CLsCode::MX_TRANSLATION tTrans;
+					if ( !Lift( ui64Pc, tTrans ) ) { return false; }
+					uint64_t ui64Next = 0;
+					switch ( liInterp.Execute( tTrans, beEnv, ui64Next ) ) {
+						case CLsInterpreter::MX_IR_NEXT : {}
+						case CLsInterpreter::MX_IR_BRANCH : {
+							ui64Pc = ui64Next;
+							break;
+						}
+						case CLsInterpreter::MX_IR_CALL : {
+							++i32Depth;
+							ui64Pc = ui64Next;
+							break;
+						}
+						case CLsInterpreter::MX_IR_RETURN : {
+							if ( !i32Depth ) {
+								bDone = true;
+								break;
+							}
+							--i32Depth;
+							ui64Pc = ui64Next;
+							break;
+						}
+						default : { return false; }
+					}
+				}
+				if ( !bDone || !beEnv.Bank().bKnown ) { return false; }
+				bResults[R] = beEnv.Bank();
+			}
+			if ( !(bResults[0] == bResults[1]) ) { return false; }
+			_bBank = bResults[0];
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Reads memory that does not change while the program runs (ROM), as seen with a state of the mapper.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui32Size The size, in bytes (1 to 8).
+	 * \param _bBank The mapper.
+	 * \param _ui64Value Receives the little-endian value.
+	 * \return Returns false if the memory may change, depends on an unknown bank, or cannot be read.
+	 **/
+	bool CDisasmDocument::ReadConstant( uint64_t _ui64Address, uint32_t _ui32Size, const CDisasmDataFlow::MX_BANK &_bBank, uint64_t &_ui64Value ) const {
+		if ( !_ui32Size || _ui32Size > 8 || m_daAnalysis.PointerBytes() > 2 ) { return false; }
+		uint64_t ui64Value = 0;
+		for ( uint32_t I = 0; I < _ui32Size; ++I ) {
+			const uint64_t ui64Addr = _ui64Address + I;
+			uint8_t ui8B = 0;
+			if ( m_upSource && m_upSource->Switchable( m_sSpace, ui64Addr ) ) {
+				if ( !m_bMapper || !_bBank.bKnown ) { return false; }
+				const uint32_t ui32Bank = m_upSource->MapperBank( m_sSpace, _bBank.ui64State );
+				if ( ui32Bank == m_upSource->BankAt( m_sSpace, ui64Addr ) ) {
+					if ( !ReadByte( ui64Addr, ui8B ) ) { return false; }
+				}
+				else if ( m_upSource->ReadBank( m_sSpace, ui32Bank, ui64Addr, &ui8B, 1 ) != 1 ) { return false; }
+			}
+			else {
+				if ( ui64Addr < m_sSpaceInfo.ui64TrustFirst || ui64Addr >= m_sSpaceInfo.ui64TrustEnd ) { return false; }
+				if ( !ReadByte( ui64Addr, ui8B ) ) { return false; }
+			}
+			ui64Value |= uint64_t( ui8B ) << (I * 8);
+		}
+		_ui64Value = ui64Value;
+		return true;
+	}
+
+	/**
+	 * Makes the automatic names of strings.
+	 **/
+	void CDisasmDocument::NameStrings() {
+		m_mStringNames.clear();
+		m_mStringAddresses.clear();
+		std::map<std::wstring, uint32_t> mUsed;
+		auto fAdd = [&]( uint64_t _ui64Address, uint64_t _ui64Bytes, bool _bUtf16 ) {
+			if ( m_mStringNames.count( _ui64Address ) ) { return; }
+			std::wstring wsBase = StringName( StringLiteral( _ui64Address, _ui64Bytes, _bUtf16, MX_DL_NAME_CHARS * 2 ) );
+			std::wstring wsName;
+			if ( wsBase.empty() ) {
+				wsName = m_swsPrefixes[10];
+				AppendHex( wsName, _ui64Address, std::min<uint32_t>( AddressDigits(), 8 ) );
+			}
+			else {
+				wsName = wsBase;
+				uint32_t & ui32Count = mUsed[wsBase];
+				if ( ui32Count ) {
+					wsName.push_back( L'_' );
+					wsName += std::to_wstring( ui32Count - 1 );
+				}
+				++ui32Count;
+			}
+			m_mStringNames[_ui64Address] = wsName;
+			m_mStringAddresses[wsName] = _ui64Address;
+		};
+		for ( const auto & dDef : m_mData ) {
+			if ( dDef.second.ui8Type != MX_DT_STRING && dDef.second.ui8Type != MX_DT_STRING16 ) { continue; }
+			if ( dDef.first.ui32Space != m_sSpaceInfo.ui32Region || !m_sSpaceInfo.Contains( dDef.first.ui64Address ) ) { continue; }
+			if ( KeyOf( dDef.first.ui64Address ).ui32Bank != dDef.first.ui32Bank ) { continue; }
+			fAdd( dDef.first.ui64Address, uint64_t( dDef.second.ui32Count ) * DataTypeSize( dDef.second.ui8Type, 1 ), dDef.second.ui8Type == MX_DT_STRING16 );
+		}
+		for ( const auto & sString : m_daAnalysis.Strings() ) {
+			fAdd( sString.ui64Address, sString.ui32Bytes, sString.ui8Encoding == CDisasmAnalysis::MX_SE_UTF16 );
+		}
+	}
+
+	/**
+	 * Makes a name for a string from its text ("aHelloWorld").
+	 *
+	 * \param _wsText The text.
+	 * \return Returns the name, or an empty string if the text has no letters or digits.
+	 **/
+	std::wstring CDisasmDocument::StringName( const std::wstring &_wsText ) const {
+		std::wstring wsRet = m_swsDataPrefixes[1];
+		bool bNewWord = true, bAny = false;
+		for ( size_t I = 0; I < _wsText.size() && wsRet.size() < MX_DL_NAME_CHARS + m_swsDataPrefixes[1].size(); ++I ) {
+			wchar_t wcC = _wsText[I];
+			if ( wcC == L'\\' && I + 1 < _wsText.size() ) {
+				++I;
+				bNewWord = true;
+				continue;
+			}
+			const bool bAlnum = (wcC >= L'0' && wcC <= L'9') || (wcC >= L'A' && wcC <= L'Z') || (wcC >= L'a' && wcC <= L'z');
+			if ( !bAlnum ) {
+				bNewWord = true;
+				continue;
+			}
+			if ( bNewWord && wcC >= L'a' && wcC <= L'z' ) { wcC = wchar_t( wcC - L'a' + L'A' ); }
+			bNewWord = false;
+			wsRet.push_back( wcC );
+			bAny = true;
+		}
+		return bAny ? wsRet : std::wstring();
+	}
+
+	/**
+	 * Gets the text of the characters of a string as they are written between quotes.
+	 *
+	 * \param _ui64Address The first byte.
+	 * \param _ui64Bytes The number of bytes (a terminator at the end is left out).
+	 * \param _bUtf16 True for UTF-16.
+	 * \param _sMaxChars The most characters (an ellipsis follows if there are more).
+	 * \return Returns the text.
+	 **/
+	std::wstring CDisasmDocument::StringLiteral( uint64_t _ui64Address, uint64_t _ui64Bytes, bool _bUtf16, size_t _sMaxChars ) const {
+		std::wstring wsRet;
+		size_t sChars = 0;
+		const uint64_t ui64End = _ui64Address + _ui64Bytes;
+		auto fHex = [&]( uint32_t _ui32V, uint32_t _ui32Digits ) {
+			wsRet.push_back( L'\\' );
+			wsRet.push_back( L'x' );
+			AppendHex( wsRet, _ui32V, _ui32Digits );
+		};
+		for ( uint64_t ui64Addr = _ui64Address; ui64Addr < ui64End; ) {
+			if ( sChars++ == _sMaxChars ) {
+				wsRet.push_back( wchar_t( 0x2026 ) );
+				break;
+			}
+			uint32_t ui32C = 0;
+			uint8_t ui8A = 0, ui8B = 0;
+			if ( !ReadByte( ui64Addr, ui8A ) ) { break; }
+			if ( _bUtf16 ) {
+				if ( ui64Addr + 1 >= ui64End || !ReadByte( ui64Addr + 1, ui8B ) ) { break; }
+				ui32C = uint32_t( ui8A ) | (uint32_t( ui8B ) << 8);
+				ui64Addr += 2;
+				if ( ui32C >= 0xD800 && ui32C <= 0xDBFF && ui64Addr + 1 < ui64End ) {
+					uint8_t ui8C = 0, ui8D = 0;
+					if ( ReadByte( ui64Addr, ui8C ) && ReadByte( ui64Addr + 1, ui8D ) ) {
+						const uint32_t ui32Lo = uint32_t( ui8C ) | (uint32_t( ui8D ) << 8);
+						if ( ui32Lo >= 0xDC00 && ui32Lo <= 0xDFFF ) {
+							ui32C = 0x10000 + ((ui32C - 0xD800) << 10) + (ui32Lo - 0xDC00);
+							ui64Addr += 2;
+						}
+					}
+				}
+				if ( ui32C >= 0xD800 && ui32C <= 0xDFFF ) {
+					fHex( ui32C, 4 );
+					continue;
+				}
+			}
+			else {
+				++ui64Addr;
+				ui32C = ui8A;
+				if ( ui8A >= 0x80 ) {
+					uint32_t ui32Len = 0;
+					if ( ui8A >= 0xC2 && ui8A <= 0xDF ) { ui32Len = 2; ui32C = ui8A & 0x1F; }
+					else if ( ui8A >= 0xE0 && ui8A <= 0xEF ) { ui32Len = 3; ui32C = ui8A & 0x0F; }
+					else if ( ui8A >= 0xF0 && ui8A <= 0xF4 ) { ui32Len = 4; ui32C = ui8A & 0x07; }
+					bool bOk = ui32Len != 0 && ui64Addr + (ui32Len - 1) <= ui64End;
+					for ( uint32_t I = 1; I < ui32Len && bOk; ++I ) {
+						bOk = ReadByte( ui64Addr + I - 1, ui8B ) && (ui8B & 0xC0) == 0x80;
+						ui32C = (ui32C << 6) | (ui8B & 0x3F);
+					}
+					if ( !bOk || ui32C < 0x80 || (ui32C >= 0xD800 && ui32C <= 0xDFFF) || ui32C > 0x10FFFF ) {
+						fHex( ui8A, 2 );
+						continue;
+					}
+					ui64Addr += ui32Len - 1;
+				}
+			}
+			if ( !ui32C && ui64Addr >= ui64End ) { break; }
+			switch ( ui32C ) {
+				case 0x00 : { wsRet.push_back( L'\\' ); wsRet.push_back( L'0' ); break; }
+				case 0x09 : { wsRet.push_back( L'\\' ); wsRet.push_back( L't' ); break; }
+				case 0x0A : { wsRet.push_back( L'\\' ); wsRet.push_back( L'n' ); break; }
+				case 0x0D : { wsRet.push_back( L'\\' ); wsRet.push_back( L'r' ); break; }
+				case 0x22 : {}
+				case 0x5C : { wsRet.push_back( L'\\' ); wsRet.push_back( wchar_t( ui32C ) ); break; }
+				default : {
+					if ( ui32C < 0x20 || ui32C == 0x7F ) { fHex( ui32C, 2 ); }
+					else if ( ui32C >= 0x10000 && sizeof( wchar_t ) == 2 ) {
+						ui32C -= 0x10000;
+						wsRet.push_back( wchar_t( 0xD800 + (ui32C >> 10) ) );
+						wsRet.push_back( wchar_t( 0xDC00 + (ui32C & 0x3FF) ) );
+					}
+					else { wsRet.push_back( wchar_t( ui32C ) ); }
+				}
+			}
+		}
+		return wsRet;
+	}
+
+	/**
+	 * Gets the bytes a defined string takes, up to and including its terminator.
+	 *
+	 * \param _ui64Address The first byte.
+	 * \param _bUtf16 True for UTF-16.
+	 * \return Returns the number of characters, including the terminator (0 if no terminator is found).
+	 **/
+	uint32_t CDisasmDocument::StringLength( uint64_t _ui64Address, bool _bUtf16 ) const {
+		const uint32_t ui32Unit = _bUtf16 ? 2 : 1;
+		for ( uint32_t I = 0; I < MX_DL_STRING_CHARS; ++I ) {
+			uint8_t ui8A = 1, ui8B = 0;
+			if ( !ReadByte( _ui64Address + uint64_t( I ) * ui32Unit, ui8A ) ) { return 0; }
+			if ( _bUtf16 && !ReadByte( _ui64Address + uint64_t( I ) * ui32Unit + 1, ui8B ) ) { return 0; }
+			if ( !ui8A && !ui8B ) { return I + 1; }
+		}
+		return 0;
+	}
+
+	/**
+	 * Appends one element of defined data to the operands of a line.
+	 *
+	 * \param _ltText The text of the line.
+	 * \param _ui8Type The MX_DATA_TYPES value.
+	 * \param _ui64Address The address of the element.
+	 **/
+	void CDisasmDocument::AppendElement( MX_LINE_TEXT &_ltText, uint8_t _ui8Type, uint64_t _ui64Address ) const {
+		const uint32_t ui32Size = DataTypeSize( _ui8Type, m_daAnalysis.PointerBytes() );
+		uint64_t ui64Value = 0;
+		for ( uint32_t I = 0; I < ui32Size && I < 8; ++I ) {
+			uint8_t ui8B = 0;
+			ReadByte( _ui64Address + I, ui8B );
+			ui64Value |= uint64_t( ui8B ) << (I * 8);
+		}
+		MX_DIS_TOKEN dtTok;
+		dtTok.ui32Start = uint32_t( _ltText.wsOperands.size() );
+		switch ( _ui8Type ) {
+			case MX_DT_FLOAT : {
+				float fValue;
+				const uint32_t ui32Bits = uint32_t( ui64Value );
+				std::memcpy( &fValue, &ui32Bits, sizeof( fValue ) );
+				CDisasmFormatterBase::FormatFloat( fValue, _ltText.wsOperands );
+				dtTok.ui8Kind = MX_DTK_FLOAT;
+				break;
+			}
+			case MX_DT_DOUBLE : {
+				double dValue;
+				std::memcpy( &dValue, &ui64Value, sizeof( dValue ) );
+				CDisasmFormatterBase::FormatFloat( dValue, _ltText.wsOperands );
+				dtTok.ui8Kind = MX_DTK_FLOAT;
+				break;
+			}
+			case MX_DT_POINTER : {
+				CSecureWString swsName;
+				int64_t i64Off = 0;
+				const bool bNamed = AddressToSymbol( ui64Value, swsName, i64Off );
+				_ltText.wsOperands += AddressName( ui64Value );
+				dtTok.ui8Kind = bNamed ? uint8_t( MX_DTK_SYMBOL ) : uint8_t( MX_DTK_ADDRESS );
+				if ( !_ltText.bTarget ) {
+					_ltText.ui64Target = ui64Value;
+					_ltText.bTarget = true;
+				}
+				break;
+			}
+			default : {
+				AppendNumber( _ltText.wsOperands, ui64Value, ui32Size * 2 );
+				dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+			}
+		}
+		dtTok.ui32Length = uint32_t( _ltText.wsOperands.size() ) - dtTok.ui32Start;
+		_ltText.vTokens.push_back( dtTok );
+	}
+
+	/**
+	 * Gets the name of the thunk function that starts at an address.
+	 *
+	 * \param _ui32Function The index of the function.
+	 * \param _ui32Depth The number of thunks already followed.
+	 * \param _swsName Receives the name.
+	 * \return Returns true if the function is a thunk whose target has a name.
+	 **/
+	bool CDisasmDocument::ThunkName( uint32_t _ui32Function, uint32_t _ui32Depth, CSecureWString &_swsName ) const {
+		if ( _ui32Depth > 4 || _ui32Function >= m_daAnalysis.Functions().size() ) { return false; }
+		const CDisasmAnalysis::MX_FUNCTION & fFunc = m_daAnalysis.Functions()[_ui32Function];
+		CSecureWString swsTarget;
+		int64_t i64Off = 0;
+		switch ( fFunc.ui8Thunk ) {
+			case CDisasmAnalysis::MX_TK_DIRECT : {
+				const uint32_t ui32Target = m_daAnalysis.FunctionStartingAt( fFunc.ui64Thunk );
+				if ( ui32Target == _ui32Function ) { return false; }
+				if ( ui32Target != CDisasmAnalysis::MX_AV_NO_FUNCTION && m_daAnalysis.Functions()[ui32Target].ui8Thunk != CDisasmAnalysis::MX_TK_NONE ) {
+					const CSecureWString swsUser = UserLabel( fFunc.ui64Thunk );
+					if ( !swsUser.empty() ) { swsTarget = swsUser; }
+					else if ( !m_mSourceNames.count( fFunc.ui64Thunk ) ) {
+						if ( !ThunkName( ui32Target, _ui32Depth + 1, swsTarget ) ) { return false; }
+					}
+					else { swsTarget = m_mSourceNames.find( fFunc.ui64Thunk )->second; }
+				}
+				else if ( !AddressToSymbol( fFunc.ui64Thunk, swsTarget, i64Off ) || i64Off ) { return false; }
+				break;
+			}
+			case CDisasmAnalysis::MX_TK_POINTER : {
+				auto aSrc = m_mSourceNames.find( fFunc.ui64Thunk );
+				if ( aSrc == m_mSourceNames.end() ) { return false; }
+				swsTarget = aSrc->second;
+				if ( !m_vNoReturnMangled.empty() && swsTarget.size() > m_vNoReturnMangled[0].size() && swsTarget.compare( 0, m_vNoReturnMangled[0].size(), m_vNoReturnMangled[0] ) == 0 ) {
+					swsTarget.erase( 0, m_vNoReturnMangled[0].size() );
+				}
+				break;
+			}
+			default : { return false; }
+		}
+		_swsName = m_swsDataPrefixes[0];
+		_swsName += swsTarget;
+		return true;
+	}
+
+	/**
+	 * Gets the state of the mapper at the entry of a function (the bank being viewed if the function is in switchable memory).
+	 *
+	 * \param _ui64Entry The entry.
+	 * \return Returns the state.
+	 **/
+	CDisasmDataFlow::MX_BANK CDisasmDocument::EntryBank( uint64_t _ui64Entry ) const {
+		CDisasmDataFlow::MX_BANK bRet;
+		if ( !m_bMapper || !m_upSource || !m_upSource->Switchable( m_sSpace, _ui64Entry ) ) { return bRet; }
+		bRet.bKnown = m_upSource->MapperState( m_sSpace, m_upSource->BankAt( m_sSpace, _ui64Entry ), bRet.ui64State );
+		return bRet;
+	}
+
+	/**
+	 * Finds the functions that write to the mapper (or call functions that do).
+	 **/
+	void CDisasmDocument::FindBankers() {
+		m_vBankers.clear();
+		if ( !m_bMapper || !m_upSource ) { return; }
+		const auto & vFuncs = m_daAnalysis.Functions();
+		std::vector<uint8_t> vBanker( vFuncs.size(), 0 );
+		for ( const auto & xRef : m_daAnalysis.Xrefs() ) {
+			if ( xRef.ui8Kind != CDisasmAnalysis::MX_XK_WRITE && xRef.ui8Kind != CDisasmAnalysis::MX_XK_READ_WRITE ) { continue; }
+			uint64_t ui64State = 0;
+			bool bKnown = true;
+			if ( !m_upSource->MapperWrite( m_sSpace, xRef.ui64To, 0, true, ui64State, bKnown ) ) { continue; }
+			const uint32_t ui32F = m_daAnalysis.FunctionAt( xRef.ui64From );
+			if ( ui32F < vBanker.size() ) { vBanker[ui32F] = 1; }
+		}
+		for ( uint32_t R = 0; R < 16; ++R ) {
+			bool bChanged = false;
+			for ( const auto & xRef : m_daAnalysis.Xrefs() ) {
+				if ( xRef.ui8Kind != CDisasmAnalysis::MX_XK_CALL && xRef.ui8Kind != CDisasmAnalysis::MX_XK_TAIL_CALL ) { continue; }
+				const uint32_t ui32To = m_daAnalysis.FunctionStartingAt( xRef.ui64To );
+				if ( ui32To >= vBanker.size() || !vBanker[ui32To] ) { continue; }
+				const uint32_t ui32From = m_daAnalysis.FunctionAt( xRef.ui64From );
+				if ( ui32From < vBanker.size() && !vBanker[ui32From] ) {
+					vBanker[ui32From] = 1;
+					bChanged = true;
+				}
+			}
+			if ( !bChanged ) { break; }
+		}
+		for ( size_t I = 0; I < vFuncs.size(); ++I ) {
+			if ( vBanker[I] ) { m_vBankers.push_back( vFuncs[I].ui64Start ); }
+		}
+	}
+
+	/**
+	 * Runs the data flow of every function of a banked space and finds the calls and jumps that reach other banks, and the targets of
+	 *	indirect jumps and calls that become known.
+	 *
+	 * \param _vNoFollow Receives the calls and jumps whose targets are in another bank.
+	 * \param _vCode Receives the newly known targets that should be decoded, with the CDisasmAnalysis::MX_OVERRIDES value to give each.
+	 **/
+	void CDisasmDocument::FindFarRefs( std::vector<uint64_t> &_vNoFollow, std::vector<std::pair<uint64_t, uint8_t>> &_vCode ) {
+		m_vFarRefs.clear();
+		if ( !m_upArch || !m_upArch->Lifter() ) { return; }
+		const uint32_t ui32Funcs = uint32_t( m_daAnalysis.Functions().size() );
+		MX_DIS_INSTRUCTION diInstr;
+		auto fFar = [&]( uint64_t _ui64From, uint64_t _ui64To, const CDisasmDataFlow::MX_BANK &_bBank ) {
+			if ( !m_bMapper || !m_upSource->Switchable( m_sSpace, _ui64To ) ) { return false; }
+			const uint32_t ui32Bank = FlowBank( _bBank );
+			if ( ui32Bank == CDisasmSource::MX_SV_NO_BANK || ui32Bank == m_upSource->BankAt( m_sSpace, _ui64To ) ) { return false; }
+			MX_FAR_REF frRef;
+			frRef.ui64From = _ui64From;
+			frRef.ui64To = _ui64To;
+			frRef.ui32Bank = ui32Bank;
+			m_vFarRefs.push_back( frRef );
+			return true;
+		};
+		for ( uint32_t F = 0; F < ui32Funcs; ++F ) {
+			const CDisasmDataFlow::MX_RESULT * prResult = FunctionFlow( F );
+			if ( !prResult ) { continue; }
+			for ( const auto & sStep : prResult->vSteps ) {
+				m_daAnalysis.Decode( m_upArch->Decoder(), sStep.ui64Address, MX_DDL_INFO, diInstr );
+				bool bFar = false;
+				if ( diInstr.ui8Flow == MX_DFL_CALL || diInstr.ui8Flow == MX_DFL_JUMP || diInstr.ui8Flow == MX_DFL_JUMP_COND ) {
+					for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && !bFar; ++I ) {
+						if ( fFar( sStep.ui64Address, diInstr.ui64Targets[I], sStep.bBankAfter ) ) {
+							_vNoFollow.push_back( sStep.ui64Address );
+							bFar = true;
+						}
+					}
+				}
+				if ( bFar || sStep.ui8Target == CDisasmDataFlow::MX_TK_NONE ) { continue; }
+				const uint64_t ui64T = sStep.ui64Target;
+				if ( !m_sSpaceInfo.Contains( ui64T ) || !(m_daAnalysis.Flags( ui64T ) & CDisasmAnalysis::MX_F_READABLE) ) { continue; }
+				if ( fFar( sStep.ui64Address, ui64T, sStep.bBankAfter ) ) { continue; }
+				if ( m_daAnalysis.Flags( ui64T ) & (CDisasmAnalysis::MX_F_CODE_START | CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_DATA) ) { continue; }
+				_vCode.emplace_back( ui64T, sStep.ui8Target == CDisasmDataFlow::MX_TK_CALL ? uint8_t( CDisasmAnalysis::MX_O_FUNCTION ) : uint8_t( CDisasmAnalysis::MX_O_CODE ) );
+			}
+		}
+		std::sort( m_vFarRefs.begin(), m_vFarRefs.end(), []( const MX_FAR_REF &_frL, const MX_FAR_REF &_frR ) { return _frL.ui64From < _frR.ui64From; } );
+		m_vFarRefs.erase( std::unique( m_vFarRefs.begin(), m_vFarRefs.end(), []( const MX_FAR_REF &_frL, const MX_FAR_REF &_frR ) { return _frL.ui64From == _frR.ui64From; } ), m_vFarRefs.end() );
 	}
 
 }	// namespace mx

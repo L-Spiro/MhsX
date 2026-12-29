@@ -349,6 +349,8 @@ namespace mx {
 		bool																m_bShowBytes = true;
 		/** True to show branch arrows. */
 		bool																m_bArrows = true;
+		/** True to show the height of the stack. */
+		bool																m_bShowStack = true;
 		/** The registers. */
 		CDisasmDocument::MX_CPU												m_cCpu;
 		/** True if m_cCpu was read. */
@@ -491,6 +493,47 @@ namespace mx {
 		 * \param _ui8Override The CDisasmAnalysis::MX_OVERRIDES value.
 		 **/
 		void																OverrideCaret( uint8_t _ui8Override );
+
+		/**
+		 * Updates everything after the user changed how the caret line is shown, keeping the caret where it was.
+		 *
+		 * \param _ui64Caret The address of the caret.
+		 **/
+		void																AfterEdit( uint64_t _ui64Caret );
+
+		/**
+		 * Defines data at the caret.
+		 *
+		 * \param _ui8Type The CDisasmDocument::MX_DATA_TYPES value.
+		 **/
+		void																DefineCaret( uint8_t _ui8Type );
+
+		/**
+		 * Marks the caret line as data, or, if it already is data, cycles its size (byte, word, double word, quad word).
+		 **/
+		void																CycleData();
+
+		/**
+		 * Asks for the number of elements of an array and makes the data at the caret an array.
+		 **/
+		void																ArrayCaret();
+
+		/**
+		 * Sets how the operand of the instruction at the caret is shown.
+		 *
+		 * \param _ui8Kind The CDisasmDocument::MX_OPERAND_KINDS value.
+		 **/
+		void																FormatCaretOperand( uint8_t _ui8Kind );
+
+		/**
+		 * Shows a menu of enumerations for the operand of the instruction at the caret.
+		 **/
+		void																ChooseEnum();
+
+		/**
+		 * Shows the Enumerations dialog.
+		 **/
+		void																EditEnums();
 
 		/**
 		 * Turns Live Sync on or off.

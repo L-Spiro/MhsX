@@ -263,7 +263,8 @@ namespace mx {
 	}
 
 	/**
-	 * Reads the starts of the functions of the exception directory (64-bit).
+	 * Reads the starts of the functions of the exception directory (64-bit), leaving out entries that continue another function (chained
+	 *	unwind information).
 	 *
 	 * \param _hHeaders The headers.
 	 * \param _vRvas Receives the addresses of the functions, relative to the image base.
@@ -280,6 +281,10 @@ namespace mx {
 			for ( size_t I = 0; I + 12 <= sGot; I += 12 ) {
 				const uint64_t ui64Begin = uint64_t( vTable[I] ) | (uint64_t( vTable[I+1] ) << 8) | (uint64_t( vTable[I+2] ) << 16) | (uint64_t( vTable[I+3] ) << 24);
 				if ( !ui64Begin || !IsExecutable( _hHeaders, ui64Begin ) ) { continue; }
+				const uint64_t ui64Unwind = uint64_t( vTable[I+8] ) | (uint64_t( vTable[I+9] ) << 8) | (uint64_t( vTable[I+10] ) << 16) | (uint64_t( vTable[I+11] ) << 24);
+				if ( ui64Unwind & 1 ) { continue; }
+				uint8_t ui8Header = 0;
+				if ( ReadRva( ui64Unwind, &ui8Header, 1 ) == 1 && ((ui8Header >> 3) & 0x04) ) { continue; }
 				_vRvas.push_back( ui64Begin );
 			}
 		}
@@ -321,7 +326,7 @@ namespace mx {
 					swsName = swsOrdinal;
 					swsName += std::to_wstring( eExport.ui32Ordinal );
 				}
-				fAdd( eExport.ui64Rva, swsName, IsExecutable( _hHeaders, eExport.ui64Rva ) ? uint8_t( CDisasmSource::MX_SK_FUNCTION ) : uint8_t( CDisasmSource::MX_SK_DATA ) );
+				fAdd( eExport.ui64Rva, swsName, (IsExecutable( _hHeaders, eExport.ui64Rva ) && !MangledData( swsName )) ? uint8_t( CDisasmSource::MX_SK_FUNCTION ) : uint8_t( CDisasmSource::MX_SK_DATA ) );
 			}
 			std::vector<MX_IMPORT> vImports;
 			Imports( _hHeaders, vImports );
@@ -402,6 +407,24 @@ namespace mx {
 		const size_t sDot = swsRet.rfind( L'.' );
 		if ( sDot != CSecureWString::npos && sDot ) { swsRet.resize( sDot ); }
 		return swsRet;
+	}
+
+	/**
+	 * Determines whether an MSVC decorated name names data (a vftable, vbtable, RTTI descriptor, string literal, or variable).
+	 *
+	 * \param _swsName The name.
+	 * \return Returns true if the name is decorated and names data.
+	 **/
+	bool CDisasmPeImage::MangledData( const CSecureWString &_swsName ) {
+		if ( _swsName.size() < 4 || _swsName[0] != L'?' ) { return false; }
+		if ( _swsName[1] == L'?' && _swsName[2] == L'_' && (_swsName[3] == L'7' || _swsName[3] == L'8' || _swsName[3] == L'R' || _swsName[3] == L'C') ) { return true; }
+		for ( size_t I = 1; I + 2 < _swsName.size(); ++I ) {
+			if ( _swsName[I] == L'@' && _swsName[I+1] == L'@' ) {
+				const wchar_t wcCode = _swsName[I+2];
+				return wcCode >= L'0' && wcCode <= L'4';
+			}
+		}
+		return false;
 	}
 
 }	// namespace mx

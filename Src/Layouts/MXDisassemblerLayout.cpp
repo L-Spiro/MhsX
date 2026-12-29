@@ -202,6 +202,40 @@ namespace mx {
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_EDIT_RENAME,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F51FEC4D__Rename___, _LEN_F51FEC4D ) },
 		{ FALSE,		MX_M_EDIT_COMMENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2BC1FD9E_Co_mment___, _LEN_2BC1FD9E ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_EDIT_OPERAND,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5A80DC1A_O_perand, _LEN_5A80DC1A ) },
+		{ FALSE,		MX_M_EDIT_DATA,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A426AEF8__Data, _LEN_A426AEF8 ) },
+		{ FALSE,		MX_M_EDIT_ENUMS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EA329C5E__Enumerations___, _LEN_EA329C5E ) },
+	};
+
+	/** The Operand menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miOperandMenu[] = {
+		{ FALSE,		MX_M_OPERAND_DEFAULT,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EBB45285__Default, _LEN_EBB45285 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_OPERAND_HEX,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_473722EC__Hexadecimal, _LEN_473722EC ) },
+		{ FALSE,		MX_M_OPERAND_DECIMAL,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_DCF01BC3_D_ecimal, _LEN_DCF01BC3 ) },
+		{ FALSE,		MX_M_OPERAND_BINARY,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_418F9E48__Binary, _LEN_418F9E48 ) },
+		{ FALSE,		MX_M_OPERAND_CHAR,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_564B3DD8__Character, _LEN_564B3DD8 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_OPERAND_OFFSET,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_DE65BD9D__Offset, _LEN_DE65BD9D ) },
+		{ FALSE,		MX_M_OPERAND_ENUM,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2F2A2F07_E_numeration___, _LEN_2F2A2F07 ) },
+	};
+
+	/** The Data menu. */
+	LSW_MENU_ITEM CDisassemblerLayout::m_miDataMenu[] = {
+		{ FALSE,		MX_M_DATA_BYTE,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9415C7F5__Byte, _LEN_9415C7F5 ) },
+		{ FALSE,		MX_M_DATA_WORD,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CA24288A__Word, _LEN_CA24288A ) },
+		{ FALSE,		MX_M_DATA_DWORD,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_75373EF4__Double_Word, _LEN_75373EF4 ) },
+		{ FALSE,		MX_M_DATA_QWORD,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1DB2F10A__Quad_Word, _LEN_1DB2F10A ) },
+		{ FALSE,		MX_M_DATA_FLOAT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_AE71C104__Float, _LEN_AE71C104 ) },
+		{ FALSE,		MX_M_DATA_DOUBLE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_049D763F_D_ouble, _LEN_049D763F ) },
+		{ FALSE,		MX_M_DATA_POINTER,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3AEE3AF2__Pointer, _LEN_3AEE3AF2 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_DATA_STRING,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_19D1C5E4__String, _LEN_19D1C5E4 ) },
+		{ FALSE,		MX_M_DATA_STRING16,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D61E55BF__UTF_16_String, _LEN_D61E55BF ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_DATA_ARRAY,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_98AF9EDE__Array___, _LEN_98AF9EDE ) },
+		{ FALSE,		MX_M_DATA_UNDEFINE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F9019B2D_U_ndefine_Data, _LEN_F9019B2D ) },
 	};
 
 	/** The View menu. */
@@ -217,6 +251,7 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_ARROWS,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_FE38ADE9_Branch__Arrows, _LEN_FE38ADE9 ) },
 		{ FALSE,		MX_M_VIEW_LOWERCASE,		TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D512DC9__Lowercase_Mnemonics, _LEN_1D512DC9 ) },
 		{ FALSE,		MX_M_VIEW_HARDWARE_NAMES,	TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_5227F1E4__Hardware_Register_Names, _LEN_5227F1E4 ) },
+		{ FALSE,		MX_M_VIEW_STACK,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_9B0EAE73__Stack_Pointer, _LEN_9B0EAE73 ) },
 	};
 
 	/** The Navigate menu. */
@@ -273,6 +308,20 @@ namespace mx {
 			MX_M_MENU_EDIT,
 			std::size( m_miEditMenu ),
 			m_miEditMenu
+		},
+		{
+			MX_M_OPERAND,
+			MX_M_EDIT,
+			MX_M_EDIT_OPERAND,
+			std::size( m_miOperandMenu ),
+			m_miOperandMenu
+		},
+		{
+			MX_M_DATA,
+			MX_M_EDIT,
+			MX_M_EDIT_DATA,
+			std::size( m_miDataMenu ),
+			m_miDataMenu
 		},
 		{
 			MX_M_VIEW,

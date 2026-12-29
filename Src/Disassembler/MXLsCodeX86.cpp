@@ -1292,6 +1292,29 @@ namespace mx {
 	}
 
 	/**
+	 * Determines whether a called function leaves a register as it was (RBX, RBP, RSI, RDI, and R12 to R15 in the Microsoft conventions,
+	 *	and the stack pointer and segment registers).
+	 *
+	 * \param _rReg The register.
+	 * \return Returns true if calls preserve the register.
+	 **/
+	bool CLsLifterX86::CalleeSaved( const CLsCode::MX_REGISTER &_rReg ) const {
+		if ( CLsLifter::CalleeSaved( _rReg ) ) { return true; }
+		if ( _rReg.ui8Role != CLsCode::MX_RR_GENERAL || _rReg.ui64Offset >= m_ui64FlagBase ) { return false; }
+		switch ( _rReg.ui32Id ) {
+			case CDisasmX86::MX_R_RAX + 3 : {}
+			case CDisasmX86::MX_R_RAX + 5 : {}
+			case CDisasmX86::MX_R_RAX + 6 : {}
+			case CDisasmX86::MX_R_RAX + 7 : {}
+			case CDisasmX86::MX_R_RAX + 12 : {}
+			case CDisasmX86::MX_R_RAX + 13 : {}
+			case CDisasmX86::MX_R_RAX + 14 : {}
+			case CDisasmX86::MX_R_RAX + 15 : { return true; }
+			default : { return false; }
+		}
+	}
+
+	/**
 	 * Gets the name of an intrinsic (the mnemonic it stands for).
 	 *
 	 * \param _ui32Intrinsic The intrinsic.

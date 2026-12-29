@@ -64,6 +64,9 @@ namespace mx {
 			MX_M_EDIT_COPY_LS_CODE,																	/**< Edit > Copy Function as LS-code. */
 			MX_M_EDIT_RENAME,																		/**< Edit > Rename. */
 			MX_M_EDIT_COMMENT,																		/**< Edit > Comment. */
+			MX_M_EDIT_OPERAND,																		/**< Edit > Operand (a submenu). */
+			MX_M_EDIT_DATA,																			/**< Edit > Data (a submenu). */
+			MX_M_EDIT_ENUMS,																		/**< Edit > Enumerations. */
 
 			MX_M_VIEW														= 7860,					/**< The View menu. */
 			MX_M_VIEW_WORKSPACE,																		/**< View > Workspace. */
@@ -76,6 +79,7 @@ namespace mx {
 			MX_M_VIEW_ARROWS,																		/**< View > Branch Arrows. */
 			MX_M_VIEW_BYTES,																			/**< View > Show Bytes. */
 			MX_M_VIEW_RESET_LAYOUT,																		/**< View > Reset Pane Layout. */
+			MX_M_VIEW_STACK,																			/**< View > Stack Pointer. */
 
 			MX_M_NAVIGATE													= 7880,					/**< The Navigate menu. */
 			MX_M_NAVIGATE_GOTO,																		/**< Navigate > Go To. */
@@ -99,6 +103,29 @@ namespace mx {
 			MX_M_ANALYZE_UNDOCUMENTED,																/**< Analyze > Follow Undocumented Opcodes. */
 			MX_M_ANALYZE_LIVE_SYNC,																	/**< Analyze > Live Sync. */
 			MX_M_ANALYZE_FOLLOW_PC,																	/**< Analyze > Follow Program Counter. */
+
+			MX_M_OPERAND													= 7920,					/**< The Operand menu. */
+			MX_M_OPERAND_DEFAULT,																	/**< Operand > Default. */
+			MX_M_OPERAND_HEX,																		/**< Operand > Hexadecimal. */
+			MX_M_OPERAND_DECIMAL,																	/**< Operand > Decimal. */
+			MX_M_OPERAND_BINARY,																		/**< Operand > Binary. */
+			MX_M_OPERAND_CHAR,																		/**< Operand > Character. */
+			MX_M_OPERAND_OFFSET,																		/**< Operand > Offset. */
+			MX_M_OPERAND_ENUM,																		/**< Operand > Enumeration. */
+			MX_M_OPERAND_TOGGLE,																		/**< Switches an operand between hexadecimal and decimal (H). */
+
+			MX_M_DATA														= 7935,					/**< The Data menu. */
+			MX_M_DATA_BYTE,																			/**< Data > Byte. */
+			MX_M_DATA_WORD,																			/**< Data > Word. */
+			MX_M_DATA_DWORD,																			/**< Data > Double Word. */
+			MX_M_DATA_QWORD,																			/**< Data > Quad Word. */
+			MX_M_DATA_FLOAT,																			/**< Data > Float. */
+			MX_M_DATA_DOUBLE,																		/**< Data > Double. */
+			MX_M_DATA_POINTER,																		/**< Data > Pointer. */
+			MX_M_DATA_STRING,																		/**< Data > String. */
+			MX_M_DATA_STRING16,																		/**< Data > UTF-16 String. */
+			MX_M_DATA_ARRAY,																			/**< Data > Array. */
+			MX_M_DATA_UNDEFINE,																		/**< Data > Undefine. */
 
 			MX_M_CONTEXT_BASE												= 7950,					/**< The first ID of context-menu commands. */
 		};
@@ -145,6 +172,10 @@ namespace mx {
 		static LSW_MENU_ITEM												m_miNavigateMenu[];
 		/** The Analyze menu. */
 		static LSW_MENU_ITEM												m_miAnalyzeMenu[];
+		/** The Operand menu. */
+		static LSW_MENU_ITEM												m_miOperandMenu[];
+		/** The Data menu. */
+		static LSW_MENU_ITEM												m_miDataMenu[];
 		/** The menus. */
 		static LSW_MENU_LAYOUT												m_miMenus[];
 	};

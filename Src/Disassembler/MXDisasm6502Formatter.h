@@ -67,7 +67,7 @@ namespace mx {
 		static std::wstring											RegisterName( uint32_t _ui32Register, uint8_t _ui8Case );
 
 		/**
-		 * Gets the options that give the conventional 6502 look ($1F, #$1F, uppercase mnemonics).
+		 * Gets the options that give the conventional 6502 look ($1F, #$1F, %00011111, uppercase mnemonics).
 		 *
 		 * \return Returns the options.
 		 **/

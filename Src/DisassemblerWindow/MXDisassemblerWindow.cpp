@@ -7,10 +7,12 @@
 #include "../Disassembler/MXLsCodeSsa.h"
 #include "../Layouts/MXDisassemblerLayout.h"
 #include "../Layouts/MXLayoutManager.h"
+#include "../Layouts/MXNumberInputLayout.h"
 #include "../MemHack/MXWindowMemHack.h"
 #include "../PE/MXPeWorksWindow.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXDisasmEnumDialog.h"
 #include "MXDisasmRawDialog.h"
 
 #include <Base/LSWBase.h>
@@ -356,6 +358,14 @@ namespace mx {
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_DATA, 0, 'D' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, 0, 'P' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, 0, 'U' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_HEX, 0, 'H' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_DECIMAL, 0, 'H' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_BINARY, 0, 'B' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_CHAR, 0, 'R' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_OFFSET, 0, 'O' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_ENUM, 0, 'M' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_DATA_STRING, 0, 'A' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_DATA_ARRAY, 0, VK_MULTIPLY );
 		}
 
 		UpdateStatusParts();
@@ -503,14 +513,48 @@ namespace mx {
 				}
 				case CDisassemblerLayout::MX_M_VIEW_ARROWS : {
 					m_bArrows = !m_bArrows;
-					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows ); }
+					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows, m_bShowStack ); }
 					break;
 				}
 				case CDisassemblerLayout::MX_M_VIEW_BYTES : {
 					m_bShowBytes = !m_bShowBytes;
-					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows ); }
+					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows, m_bShowStack ); }
 					break;
 				}
+				case CDisassemblerLayout::MX_M_VIEW_STACK : {
+					m_bShowStack = !m_bShowStack;
+					if ( m_pdlvListing ) { m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows, m_bShowStack ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_OPERAND_DEFAULT : { FormatCaretOperand( CDisasmDocument::MX_OK_DEFAULT ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_HEX : { FormatCaretOperand( CDisasmDocument::MX_OK_HEX ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_DECIMAL : { FormatCaretOperand( CDisasmDocument::MX_OK_DECIMAL ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_BINARY : { FormatCaretOperand( CDisasmDocument::MX_OK_BINARY ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_CHAR : { FormatCaretOperand( CDisasmDocument::MX_OK_CHAR ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_OFFSET : { FormatCaretOperand( CDisasmDocument::MX_OK_OFFSET ); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_ENUM : { ChooseEnum(); break; }
+				case CDisassemblerLayout::MX_M_OPERAND_TOGGLE : {
+					if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { break; }
+					uint8_t ui8Op = 0;
+					uint64_t ui64Value = 0;
+					uint32_t ui32Bits = 0;
+					if ( !m_ddDoc.FormattableOperand( m_pdlvListing->CaretAddress(), ui8Op, ui64Value, ui32Bits ) ) { break; }
+					FormatCaretOperand( m_ddDoc.OperandFormatAt( m_pdlvListing->CaretAddress(), ui8Op ).ui8Kind == CDisasmDocument::MX_OK_DECIMAL ?
+						uint8_t( CDisasmDocument::MX_OK_HEX ) : uint8_t( CDisasmDocument::MX_OK_DECIMAL ) );
+					break;
+				}
+				case CDisassemblerLayout::MX_M_DATA_BYTE : { DefineCaret( CDisasmDocument::MX_DT_BYTE ); break; }
+				case CDisassemblerLayout::MX_M_DATA_WORD : { DefineCaret( CDisasmDocument::MX_DT_WORD ); break; }
+				case CDisassemblerLayout::MX_M_DATA_DWORD : { DefineCaret( CDisasmDocument::MX_DT_DWORD ); break; }
+				case CDisassemblerLayout::MX_M_DATA_QWORD : { DefineCaret( CDisasmDocument::MX_DT_QWORD ); break; }
+				case CDisassemblerLayout::MX_M_DATA_FLOAT : { DefineCaret( CDisasmDocument::MX_DT_FLOAT ); break; }
+				case CDisassemblerLayout::MX_M_DATA_DOUBLE : { DefineCaret( CDisasmDocument::MX_DT_DOUBLE ); break; }
+				case CDisassemblerLayout::MX_M_DATA_POINTER : { DefineCaret( CDisasmDocument::MX_DT_POINTER ); break; }
+				case CDisassemblerLayout::MX_M_DATA_STRING : { DefineCaret( CDisasmDocument::MX_DT_STRING ); break; }
+				case CDisassemblerLayout::MX_M_DATA_STRING16 : { DefineCaret( CDisasmDocument::MX_DT_STRING16 ); break; }
+				case CDisassemblerLayout::MX_M_DATA_ARRAY : { ArrayCaret(); break; }
+				case CDisassemblerLayout::MX_M_DATA_UNDEFINE : { DefineCaret( CDisasmDocument::MX_DT_NONE ); break; }
+				case CDisassemblerLayout::MX_M_EDIT_ENUMS : { EditEnums(); break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : {
 					if ( m_pdcbContext && bSource ) { m_pdcbContext->FocusGoTo(); }
 					break;
@@ -533,7 +577,14 @@ namespace mx {
 				}
 				case CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW : {
 					uint64_t ui64Target = 0;
-					if ( m_pdlvListing && m_pdlvListing->CaretTarget( ui64Target ) ) { GoTo( ui64Target, true ); }
+					if ( m_pdlvListing && m_pdlvListing->CaretTarget( ui64Target ) ) {
+						const CDisasmDocument::MX_FAR_REF * pfrFar = m_ddDoc.FarRef( m_pdlvListing->CaretAddress() );
+						if ( pfrFar && pfrFar->ui64To == ui64Target ) {
+							const uint32_t ui32Bank = pfrFar->ui32Bank;
+							BankChosen( ui32Bank );
+						}
+						GoTo( ui64Target, true );
+					}
 					break;
 				}
 				case CDisassemblerLayout::MX_M_NAVIGATE_XREFS : {
@@ -567,9 +618,15 @@ namespace mx {
 					break;
 				}
 				case CDisassemblerLayout::MX_M_ANALYZE_CODE : { OverrideCaret( CDisasmAnalysis::MX_O_CODE ); break; }
-				case CDisassemblerLayout::MX_M_ANALYZE_DATA : { OverrideCaret( CDisasmAnalysis::MX_O_DATA ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_DATA : { CycleData(); break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_FUNCTION : { OverrideCaret( CDisasmAnalysis::MX_O_FUNCTION ); break; }
-				case CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE : { OverrideCaret( CDisasmAnalysis::MX_O_NONE ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE : {
+					uint64_t ui64DefStart = 0;
+					CDisasmDocument::MX_DATA_DEF ddDef;
+					if ( m_pdlvListing && m_pdlvListing->HasCaret() && m_ddDoc.DataDefAt( m_pdlvListing->CaretAddress(), ui64DefStart, ddDef ) ) { DefineCaret( CDisasmDocument::MX_DT_NONE ); }
+					else { OverrideCaret( CDisasmAnalysis::MX_O_NONE ); }
+					break;
+				}
 				case CDisassemblerLayout::MX_M_ANALYZE_UNDOCUMENTED : {
 					m_ddDoc.SetOptions( m_ddDoc.Options() ^ CDisasmDocument::MX_O_UNDOCUMENTED );
 					DocumentChanged();
@@ -692,6 +749,7 @@ namespace mx {
 		fCheck( CDisassemblerLayout::MX_M_VIEW_HARDWARE_NAMES, (m_ddDoc.Options() & CDisasmDocument::MX_O_HARDWARE_NAMES) != 0 );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_ARROWS, m_bArrows );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_BYTES, m_bShowBytes );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_STACK, m_bShowStack );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_UNDOCUMENTED, (m_ddDoc.Options() & CDisasmDocument::MX_O_UNDOCUMENTED) != 0 );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, m_bLive );
 		fCheck( CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC, m_bFollowPc );
@@ -702,6 +760,19 @@ namespace mx {
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COPY_LS_CODE, bCaret && m_ddDoc.Arch() && m_ddDoc.Arch()->Lifter() && m_ddDoc.Analysis().FunctionAt( m_pdlvListing->CaretAddress() ) != CDisasmAnalysis::MX_AV_NO_FUNCTION );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_RENAME, bCaret );
 		fEnable( CDisassemblerLayout::MX_M_EDIT_COMMENT, bCaret );
+		uint8_t ui8FmtOp = 0;
+		uint64_t ui64FmtValue = 0;
+		uint32_t ui32FmtBits = 0;
+		const bool bOperand = bCaret && m_ddDoc.FormattableOperand( m_pdlvListing->CaretAddress(), ui8FmtOp, ui64FmtValue, ui32FmtBits );
+		const bool bData = bCaret && bSource && !(m_ddDoc.Analysis().Flags( m_pdlvListing->CaretAddress() ) & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START));
+		uint64_t ui64DefStart = 0;
+		CDisasmDocument::MX_DATA_DEF ddDef;
+		const bool bDefined = bCaret && m_ddDoc.DataDefAt( m_pdlvListing->CaretAddress(), ui64DefStart, ddDef );
+		for ( UINT uiId = CDisassemblerLayout::MX_M_OPERAND_DEFAULT; uiId <= CDisassemblerLayout::MX_M_OPERAND_ENUM; ++uiId ) { fEnable( uiId, bOperand ); }
+		if ( bOperand && ui32FmtBits < 16 ) { fEnable( CDisassemblerLayout::MX_M_OPERAND_OFFSET, false ); }
+		for ( UINT uiId = CDisassemblerLayout::MX_M_DATA_BYTE; uiId <= CDisassemblerLayout::MX_M_DATA_ARRAY; ++uiId ) { fEnable( uiId, bData ); }
+		fEnable( CDisassemblerLayout::MX_M_DATA_UNDEFINE, bDefined );
+		fEnable( CDisassemblerLayout::MX_M_EDIT_ENUMS, true );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_GOTO, bSource );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_BACK, !m_vBack.empty() );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_FORWARD, !m_vForward.empty() );
@@ -1160,7 +1231,7 @@ namespace mx {
 	 **/
 	void CDisassemblerWindow::DocumentChanged() {
 		if ( m_pdlvListing ) {
-			m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows );
+			m_pdlvListing->SetOptions( m_bShowBytes, m_bArrows, m_bShowStack );
 			m_pdlvListing->Refresh();
 		}
 		if ( m_pdcbContext ) { m_pdcbContext->Update( m_bLive, m_bFollowPc ); }
@@ -1497,6 +1568,220 @@ namespace mx {
 		DocumentChanged();
 		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( ui64Caret, false ); }
 		UpdateCaretPanes();
+	}
+
+	/**
+	 * Updates everything after the user changed how the caret line is shown, keeping the caret where it was.
+	 *
+	 * \param _ui64Caret The address of the caret.
+	 **/
+	void CDisassemblerWindow::AfterEdit( uint64_t _ui64Caret ) {
+		DocumentChanged();
+		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( _ui64Caret, false ); }
+		UpdateCaretPanes();
+	}
+
+	/**
+	 * Defines data at the caret.
+	 *
+	 * \param _ui8Type The CDisasmDocument::MX_DATA_TYPES value.
+	 **/
+	void CDisassemblerWindow::DefineCaret( uint8_t _ui8Type ) {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.Source() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( _ui8Type == CDisasmDocument::MX_DT_NONE ) {
+			if ( !m_ddDoc.RemoveDataDef( ui64Caret ) ) { return; }
+		}
+		else {
+			if ( m_ddDoc.Analysis().Flags( ui64Caret ) & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START) ) {
+				::MessageBeep( MB_ICONWARNING );
+				return;
+			}
+			uint64_t ui64Start = ui64Caret;
+			CDisasmDocument::MX_DATA_DEF ddDef;
+			if ( !m_ddDoc.DataDefAt( ui64Caret, ui64Start, ddDef ) ) { ui64Start = ui64Caret; }
+			if ( !m_ddDoc.SetDataDef( ui64Start, _ui8Type, 0 ) ) {
+				::MessageBeep( MB_ICONWARNING );
+				return;
+			}
+		}
+		AfterEdit( ui64Caret );
+	}
+
+	/**
+	 * Marks the caret line as data, or, if it already is data, cycles its size (byte, word, double word, quad word).
+	 **/
+	void CDisassemblerWindow::CycleData() {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.IsCodeSpace() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( m_ddDoc.Analysis().Flags( ui64Caret ) & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START) ) {
+			OverrideCaret( CDisasmAnalysis::MX_O_DATA );
+			return;
+		}
+		uint64_t ui64Start = ui64Caret;
+		uint32_t ui32Count = 0;
+		uint8_t ui8Type = m_ddDoc.DataTypeAt( ui64Caret, ui64Start, ui32Count );
+		CDisasmDocument::MX_DATA_DEF ddDef;
+		const bool bDefined = m_ddDoc.DataDefAt( ui64Caret, ui64Start, ddDef );
+		if ( !bDefined ) {
+			ui64Start = ui64Caret;
+			switch ( ui8Type ) {
+				case CDisasmDocument::MX_DT_WORD : { ui8Type = CDisasmDocument::MX_DT_DWORD; break; }
+				case CDisasmDocument::MX_DT_DWORD : { ui8Type = CDisasmDocument::MX_DT_QWORD; break; }
+				default : { ui8Type = CDisasmDocument::MX_DT_BYTE; }
+			}
+		}
+		else {
+			switch ( ddDef.ui8Type ) {
+				case CDisasmDocument::MX_DT_BYTE : { ui8Type = CDisasmDocument::MX_DT_WORD; break; }
+				case CDisasmDocument::MX_DT_WORD : { ui8Type = CDisasmDocument::MX_DT_DWORD; break; }
+				case CDisasmDocument::MX_DT_DWORD : { ui8Type = m_ddDoc.Analysis().PointerBytes() >= 4 ? uint8_t( CDisasmDocument::MX_DT_QWORD ) : uint8_t( CDisasmDocument::MX_DT_BYTE ); break; }
+				default : { ui8Type = CDisasmDocument::MX_DT_BYTE; }
+			}
+		}
+		if ( !m_ddDoc.SetDataDef( ui64Start, ui8Type, 1 ) ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		AfterEdit( ui64Caret );
+	}
+
+	/**
+	 * Asks for the number of elements of an array and makes the data at the caret an array.
+	 **/
+	void CDisassemblerWindow::ArrayCaret() {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.Source() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( m_ddDoc.Analysis().Flags( ui64Caret ) & (CDisasmAnalysis::MX_F_CODE | CDisasmAnalysis::MX_F_CODE_START) ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		try {
+			uint64_t ui64Start = ui64Caret;
+			uint32_t ui32Count = 0;
+			uint8_t ui8Type = m_ddDoc.DataTypeAt( ui64Caret, ui64Start, ui32Count );
+			if ( ui8Type == CDisasmDocument::MX_DT_NONE || ui8Type == CDisasmDocument::MX_DT_STRING || ui8Type == CDisasmDocument::MX_DT_STRING16 ) {
+				ui8Type = CDisasmDocument::MX_DT_BYTE;
+				ui64Start = ui64Caret;
+			}
+			const uint32_t ui32Elem = std::max<uint32_t>( CDisasmDocument::DataTypeSize( ui8Type, m_ddDoc.Analysis().PointerBytes() ), 1 );
+			uint64_t ui64Room = 0;
+			const auto & vLines = m_ddDoc.Lines();
+			for ( size_t I = m_ddDoc.FirstLineOf( ui64Start ); I < vLines.size(); ++I ) {
+				const CDisasmDocument::MX_LINE & lLine = vLines[I];
+				if ( lLine.ui64Address > ui64Start && lLine.ui8Kind == CDisasmDocument::MX_LK_LABEL ) { break; }
+				if ( lLine.ui8Kind != CDisasmDocument::MX_LK_DATA && lLine.ui8Kind != CDisasmDocument::MX_LK_DEFINED && lLine.ui8Kind != CDisasmDocument::MX_LK_FILL ) {
+					if ( lLine.ui8Kind == CDisasmDocument::MX_LK_LABEL || lLine.ui8Kind == CDisasmDocument::MX_LK_SEPARATOR ) { continue; }
+					break;
+				}
+				if ( lLine.ui64Address + lLine.ui64Size <= ui64Start ) { continue; }
+				ui64Room = lLine.ui64Address + lLine.ui64Size - ui64Start;
+				if ( ui64Room >= 0x100000 ) { break; }
+			}
+			const uint64_t ui64Suggest = std::max<uint64_t>( ui64Room / ui32Elem, std::max<uint32_t>( ui32Count, 1 ) );
+			CNumberInputLayout::MX_NUMBER_DIALOG_PARMS ndpParms;
+			ndpParms.swsHeaderText = _DEC_WS_60CDC1B3_Array;
+			ndpParms.swsLabelText = _DEC_WS_72F0B4FE_Number_of_elements_;
+			ndpParms.swsDefaultText = std::to_wstring( ui64Suggest );
+			if ( TRUE != CNumberInputLayout::CreateNumberInputDialog( this, ndpParms ) ) { return; }
+			const auto rCast = ee::CExpEvalContainer::ConvertResult( ndpParms.rResult, ee::EE_NC_UNSIGNED );
+			const uint64_t ui64Count = rCast.u.ui64Val;
+			if ( !ui64Count || ui64Count > 0x1000000 ) {
+				::MessageBeep( MB_ICONWARNING );
+				return;
+			}
+			if ( !m_ddDoc.SetDataDef( ui64Start, ui8Type, uint32_t( ui64Count ) ) ) {
+				::MessageBeep( MB_ICONWARNING );
+				return;
+			}
+			AfterEdit( ui64Caret );
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Sets how the operand of the instruction at the caret is shown.
+	 *
+	 * \param _ui8Kind The CDisasmDocument::MX_OPERAND_KINDS value.
+	 **/
+	void CDisassemblerWindow::FormatCaretOperand( uint8_t _ui8Kind ) {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		uint8_t ui8Op = 0;
+		uint64_t ui64Value = 0;
+		uint32_t ui32Bits = 0;
+		if ( !m_ddDoc.FormattableOperand( ui64Caret, ui8Op, ui64Value, ui32Bits ) ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		m_ddDoc.SetOperandFormat( ui64Caret, ui8Op, _ui8Kind );
+		AfterEdit( ui64Caret );
+	}
+
+	/**
+	 * Shows a menu of enumerations for the operand of the instruction at the caret.
+	 **/
+	void CDisassemblerWindow::ChooseEnum() {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		uint8_t ui8Op = 0;
+		uint64_t ui64Value = 0;
+		uint32_t ui32Bits = 0;
+		if ( !m_ddDoc.FormattableOperand( ui64Caret, ui8Op, ui64Value, ui32Bits ) ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return; }
+		UINT uiCmd = 0;
+		try {
+			const auto & vEnums = m_ddDoc.Enums();
+			const CDisasmDocument::MX_OPERAND_FORMAT ofNow = m_ddDoc.OperandFormatAt( ui64Caret, ui8Op );
+			const UINT uiFirst = CDisassemblerLayout::MX_M_CONTEXT_BASE + 1;
+			for ( size_t I = 0; I < vEnums.size() && I < 4000; ++I ) {
+				std::wstring wsItem = vEnums[I].swsName;
+				std::wstring wsShown;
+				if ( CDisasmEnums::Format( vEnums[I], ui64Value, ui32Bits, wsShown ) ) {
+					wsItem.push_back( L'\t' );
+					wsItem += wsShown;
+				}
+				const bool bNow = ofNow.ui8Kind == CDisasmDocument::MX_OK_ENUM && ofNow.swsEnum == vEnums[I].swsName;
+				::AppendMenuW( hMenu, MF_STRING | (bNow ? MF_CHECKED : MF_UNCHECKED), uiFirst + UINT( I ), wsItem.c_str() );
+			}
+			if ( !vEnums.empty() ) { ::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL ); }
+			::AppendMenuW( hMenu, MF_STRING, CDisassemblerLayout::MX_M_CONTEXT_BASE, CSecureWString( _DEC_WS_D737B0F0__Define_Enumerations___ ).c_str() );
+			POINT pPt = {};
+			::GetCursorPos( &pPt );
+			uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, pPt.x, pPt.y, 0, Wnd(), NULL ) );
+			::DestroyMenu( hMenu );
+			hMenu = NULL;
+			if ( uiCmd == CDisassemblerLayout::MX_M_CONTEXT_BASE ) {
+				EditEnums();
+				return;
+			}
+			if ( uiCmd >= uiFirst && uiCmd - uiFirst < vEnums.size() ) {
+				const CSecureWString swsEnum = vEnums[uiCmd-uiFirst].swsName;
+				m_ddDoc.SetOperandFormat( ui64Caret, ui8Op, CDisasmDocument::MX_OK_ENUM, swsEnum );
+				AfterEdit( ui64Caret );
+			}
+		}
+		catch ( ... ) {
+			if ( hMenu ) { ::DestroyMenu( hMenu ); }
+		}
+	}
+
+	/**
+	 * Shows the Enumerations dialog.
+	 **/
+	void CDisassemblerWindow::EditEnums() {
+		try {
+			std::vector<CDisasmEnums::MX_ENUM> vEnums = m_ddDoc.Enums();
+			if ( !CDisasmEnumDialog::Show( this, vEnums ) ) { return; }
+			m_ddDoc.SetEnums( std::move( vEnums ) );
+			if ( m_pdlvListing && m_pdlvListing->HasCaret() ) { AfterEdit( m_pdlvListing->CaretAddress() ); }
+			else { DocumentChanged(); }
+		}
+		catch ( ... ) {}
 	}
 
 	/**

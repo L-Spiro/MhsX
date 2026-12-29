@@ -172,6 +172,59 @@ namespace mx {
 		virtual uint32_t													BankAt( size_t /*_sSpace*/, uint64_t /*_ui64Address*/ ) const { return MX_SV_NO_BANK; }
 
 		/**
+		 * Determines whether the program can switch the bank seen at an address (a mapper).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address.
+		 * \return Returns true if the bytes at the address depend on the state of the mapper.
+		 **/
+		virtual bool														Switchable( size_t /*_sSpace*/, uint64_t /*_ui64Address*/ ) const { return false; }
+
+		/**
+		 * Gets the state of the mapper in which a bank is selected (and nothing is half-written).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank.
+		 * \param _ui64State Receives the state.
+		 * \return Returns false if the space has no mapper that is modeled.
+		 **/
+		virtual bool														MapperState( size_t /*_sSpace*/, uint32_t /*_ui32Bank*/, uint64_t &/*_ui64State*/ ) const { return false; }
+
+		/**
+		 * Gets the bank a state of the mapper selects.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64State The state.
+		 * \return Returns the bank, or MX_SV_NO_BANK.
+		 **/
+		virtual uint32_t													MapperBank( size_t /*_sSpace*/, uint64_t /*_ui64State*/ ) const { return MX_SV_NO_BANK; }
+
+		/**
+		 * Applies a write by the program to the state of the mapper.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address written.
+		 * \param _ui8Value The value written (if _bValueKnown).
+		 * \param _bValueKnown True if the value is known.
+		 * \param _ui64State The state, updated.
+		 * \param _bKnown True if the state is known, updated.
+		 * \return Returns true if the address is a register of the mapper.
+		 **/
+		virtual bool														MapperWrite( size_t /*_sSpace*/, uint64_t /*_ui64Address*/, uint8_t /*_ui8Value*/, bool /*_bValueKnown*/, uint64_t &/*_ui64State*/, bool &/*_bKnown*/ ) const { return false; }
+
+		/**
+		 * Reads the bytes seen at addresses when a bank is selected.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank.
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes read.
+		 **/
+		virtual size_t														ReadBank( size_t /*_sSpace*/, uint32_t /*_ui32Bank*/, uint64_t /*_ui64Address*/, uint8_t * /*_pui8Dst*/, size_t /*_sSize*/ ) const { return 0; }
+
+		/**
 		 * Gets the offset in the file of the byte seen at an address.
 		 *
 		 * \param _sSpace The index of the space.

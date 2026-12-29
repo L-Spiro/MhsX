@@ -135,11 +135,189 @@ namespace mx {
 	 * \return Returns the bank, or MX_SV_NO_BANK if the address is not banked.
 	 **/
 	uint32_t CDisasmNesSource::BankAt( size_t _sSpace, uint64_t _ui64Address ) const {
-		if ( _sSpace != MX_S_CPU || _ui64Address < 0x8000 || _ui64Address > 0xFFFF || !m_hHeader.ui64PrgSize ) { return MX_SV_NO_BANK; }
+		if ( _sSpace != MX_S_CPU ) { return MX_SV_NO_BANK; }
+		return CpuBankAt( _ui64Address, m_ui32Bank );
+	}
+
+	/**
+	 * Gets the bank whose bytes are seen at an address of the CPU bus when a bank is selected.
+	 *
+	 * \param _ui64Address The address.
+	 * \param _ui32Bank The selected bank.
+	 * \return Returns the bank, or MX_SV_NO_BANK if the address is not in PRG-ROM.
+	 **/
+	uint32_t CDisasmNesSource::CpuBankAt( uint64_t _ui64Address, uint32_t _ui32Bank ) const {
+		if ( _ui64Address < 0x8000 || _ui64Address > 0xFFFF || !m_hHeader.ui64PrgSize ) { return MX_SV_NO_BANK; }
 		const uint32_t ui32Banks = uint32_t( std::max<uint64_t>( m_hHeader.ui64PrgSize / m_ui32BankSize, 1 ) );
-		if ( m_ui32BankSize == 0x8000 ) { return std::min( m_ui32Bank, ui32Banks - 1 ); }
+		if ( m_ui32BankSize == 0x8000 ) { return std::min( _ui32Bank, ui32Banks - 1 ); }
 		if ( _ui64Address >= 0xC000 ) { return ui32Banks - 1; }
-		return PrgBanks() > 1 ? std::min( m_ui32Bank, ui32Banks - 1 ) : 0;
+		return PrgBanks() > 1 ? std::min( _ui32Bank, ui32Banks - 1 ) : 0;
+	}
+
+	/**
+	 * Determines whether the program can switch the bank seen at an address.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address.
+	 * \return Returns true for the switchable PRG window of the CPU bus.
+	 **/
+	bool CDisasmNesSource::Switchable( size_t _sSpace, uint64_t _ui64Address ) const {
+		if ( _sSpace != MX_S_CPU || PrgBanks() < 2 || _ui64Address < 0x8000 || _ui64Address > 0xFFFF ) { return false; }
+		return m_ui32BankSize == 0x8000 || _ui64Address < 0xC000;
+	}
+
+	/**
+	 * Gets the state of the mapper in which a bank is selected.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui32Bank The bank.
+	 * \param _ui64State Receives the state.
+	 * \return Returns false if the mapper is not modeled.
+	 **/
+	bool CDisasmNesSource::MapperState( size_t _sSpace, uint32_t _ui32Bank, uint64_t &_ui64State ) const {
+		if ( _sSpace != MX_S_CPU || PrgBanks() < 2 ) { return false; }
+		switch ( m_hHeader.ui32Mapper ) {
+			case 1 : {}
+			case 2 : {}
+			case 4 : {}
+			case 7 : {}
+			case 11 : {}
+			case 34 : {}
+			case 38 : {}
+			case 66 : {}
+			case 71 : {}
+			case 140 : {}
+			case 241 : {
+				_ui64State = _ui32Bank & 0xFFFF;
+				return true;
+			}
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Gets the bank a state of the mapper selects.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64State The state.
+	 * \return Returns the bank, or MX_SV_NO_BANK.
+	 **/
+	uint32_t CDisasmNesSource::MapperBank( size_t _sSpace, uint64_t _ui64State ) const {
+		if ( _sSpace != MX_S_CPU || PrgBanks() < 2 || (_ui64State & MX_MS_BANK_UNKNOWN) ) { return MX_SV_NO_BANK; }
+		return uint32_t( _ui64State & 0xFFFF ) % PrgBanks();
+	}
+
+	/**
+	 * Applies a write by the program to the state of the mapper (UxROM, MMC1, MMC3, AxROM, BNROM, Color Dreams, GxROM, Camerica, and
+	 *	similar boards; MMC3 is approximated by its 8 KiB bank at $8000).
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address written.
+	 * \param _ui8Value The value written (if _bValueKnown).
+	 * \param _bValueKnown True if the value is known.
+	 * \param _ui64State The state, updated.
+	 * \param _bKnown True if the state is known, updated.
+	 * \return Returns true if the address is a register of the mapper.
+	 **/
+	bool CDisasmNesSource::MapperWrite( size_t _sSpace, uint64_t _ui64Address, uint8_t _ui8Value, bool _bValueKnown, uint64_t &_ui64State, bool &_bKnown ) const {
+		if ( _sSpace != MX_S_CPU || PrgBanks() < 2 || _ui64Address > 0xFFFF ) { return false; }
+		const bool bRom = _ui64Address >= 0x8000;
+		auto fSet = [&]( uint32_t _ui32Bank ) {
+			if ( !_bValueKnown ) {
+				_bKnown = false;
+				return true;
+			}
+			if ( !_bKnown ) {
+				_ui64State = 0;
+				_bKnown = true;
+			}
+			_ui64State = (_ui64State & ~(0xFFFFULL | MX_MS_BANK_UNKNOWN)) | (_ui32Bank & 0xFFFF);
+			return true;
+		};
+		switch ( m_hHeader.ui32Mapper ) {
+			case 2 : { return bRom ? fSet( _ui8Value ) : false; }
+			case 71 : {
+				if ( !bRom ) { return false; }
+				return _ui64Address >= 0xC000 ? fSet( _ui8Value & 0x0F ) : true;
+			}
+			case 7 : { return bRom ? fSet( _ui8Value & 0x07 ) : false; }
+			case 11 : { return bRom ? fSet( _ui8Value & 0x03 ) : false; }
+			case 34 : {}
+			case 241 : { return bRom ? fSet( _ui8Value ) : false; }
+			case 66 : { return bRom ? fSet( (_ui8Value >> 4) & 0x03 ) : false; }
+			case 140 : { return (_ui64Address >= 0x6000 && _ui64Address < 0x8000) ? fSet( (_ui8Value >> 4) & 0x03 ) : false; }
+			case 38 : { return (_ui64Address >= 0x7000 && _ui64Address < 0x8000) ? fSet( _ui8Value & 0x03 ) : false; }
+			case 1 : {
+				if ( !bRom ) { return false; }
+				if ( !_bValueKnown ) {
+					_bKnown = false;
+					return true;
+				}
+				if ( _ui8Value & 0x80 ) {
+					if ( !_bKnown ) {
+						_ui64State = MX_MS_BANK_UNKNOWN;
+						_bKnown = true;
+					}
+					_ui64State &= 0xFFFF | MX_MS_BANK_UNKNOWN;
+					return true;
+				}
+				if ( !_bKnown ) { return true; }
+				uint32_t ui32Shift = uint32_t( (_ui64State >> 16) & 0x1F );
+				uint32_t ui32Count = uint32_t( (_ui64State >> 24) & 0x07 );
+				ui32Shift = (ui32Shift >> 1) | (uint32_t( _ui8Value & 1 ) << 4);
+				if ( ++ui32Count == 5 ) {
+					if ( _ui64Address >= 0xE000 ) { _ui64State = (_ui64State & ~(0xFFFFULL | MX_MS_BANK_UNKNOWN)) | (ui32Shift & 0x0F); }
+					_ui64State &= 0xFFFF | MX_MS_BANK_UNKNOWN;
+					return true;
+				}
+				_ui64State = (_ui64State & (0xFFFF | MX_MS_BANK_UNKNOWN)) | (uint64_t( ui32Shift ) << 16) | (uint64_t( ui32Count ) << 24);
+				return true;
+			}
+			case 4 : {
+				if ( !bRom ) { return false; }
+				if ( _ui64Address >= 0xA000 ) { return true; }
+				if ( !(_ui64Address & 1) ) {
+					if ( !_bValueKnown ) {
+						_bKnown = false;
+						return true;
+					}
+					if ( !_bKnown ) {
+						_ui64State = MX_MS_BANK_UNKNOWN;
+						_bKnown = true;
+					}
+					_ui64State = (_ui64State & ~0xFF0000ULL) | (uint64_t( _ui8Value ) << 16);
+					return true;
+				}
+				if ( !_bKnown ) { return true; }
+				if ( ((_ui64State >> 16) & 0x47) == 0x06 ) { return fSet( uint32_t( _ui8Value >> 1 ) ); }
+				return true;
+			}
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Reads the bytes seen at addresses when a bank is selected.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui32Bank The bank.
+	 * \param _ui64Address The first address.
+	 * \param _pui8Dst Receives the bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes read.
+	 **/
+	size_t CDisasmNesSource::ReadBank( size_t _sSpace, uint32_t _ui32Bank, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
+		if ( _sSpace != MX_S_CPU || !_pui8Dst ) { return 0; }
+		size_t sDone = 0;
+		for ( ; sDone < _sSize; ++sDone ) {
+			const uint64_t ui64Addr = _ui64Address + sDone;
+			const uint32_t ui32Bank = CpuBankAt( ui64Addr, _ui32Bank );
+			if ( ui32Bank == MX_SV_NO_BANK ) { break; }
+			uint64_t ui64InPrg = uint64_t( ui32Bank ) * m_ui32BankSize + (ui64Addr & (m_ui32BankSize - 1));
+			if ( m_hHeader.ui64PrgSize ) { ui64InPrg %= m_hHeader.ui64PrgSize; }
+			if ( !FileByte( m_ui64PrgOffset + ui64InPrg, _pui8Dst[sDone] ) ) { break; }
+		}
+		return sDone;
 	}
 
 	/**

@@ -298,6 +298,14 @@ namespace mx {
 				break;
 			}
 			case MX_DOK_IMMEDIATE : {
+				uint8_t ui8OverToken = MX_DTK_IMMEDIATE;
+				bool bOverAddress = false;
+				if ( OperandOverride( _diInstruction, _ui8Index, doOp.ui64Value, doOp.ui32SizeBits, _dfoOptions, _pdsSymbols, wsPart, ui8OverToken, bOverAddress ) ) {
+					if ( bOverAddress ) { AppendToken( _dtText, Keyword( MX_K_OFFSET, _dfoOptions.ui8KeywordCase ) + L' ', MX_DTK_KEYWORD, MX_DHL_PLAIN, _ui8Index ); }
+					AppendToken( _dtText, wsPart, ui8OverToken, MX_DHL_PLAIN, _ui8Index );
+					break;
+				}
+				wsPart.clear();
 				const bool bSigned = (_dfoOptions.ui64Flags & MX_DFO_SIGNED_IMMEDIATES) && (doOp.ui32Flags & MX_DOF_SIGN_EXTENDED);
 				CSecureWString swsSym;
 				int64_t i64Off = 0;
@@ -457,8 +465,16 @@ namespace mx {
 					AppendToken( _dtText, bNeg ? wsMinus : wsPlus, MX_DTK_OPERATOR, MX_DHL_MEMORY, _ui8Index );
 					uint64_t ui64Mag = bNeg ? uint64_t( -i64Disp ) : uint64_t( i64Disp );
 					if ( !bNeg && ui32Bits < 64 ) { ui64Mag &= (uint64_t( 1 ) << ui32Bits) - 1; }
-					FormatNumber( ui64Mag, bNeg ? 64 : ui32Bits, false, false, _dfoOptions, wsPart );
-					AppendToken( _dtText, wsPart, MX_DTK_IMMEDIATE, MX_DHL_MEMORY, _ui8Index );
+					uint8_t ui8OverToken = MX_DTK_IMMEDIATE;
+					bool bOverAddress = false;
+					if ( OperandOverride( _diInstruction, _ui8Index, ui64Mag, bNeg ? 64 : ui32Bits, _dfoOptions, _pdsSymbols, wsPart, ui8OverToken, bOverAddress ) ) {
+						AppendToken( _dtText, wsPart, ui8OverToken, MX_DHL_MEMORY, _ui8Index );
+					}
+					else {
+						wsPart.clear();
+						FormatNumber( ui64Mag, bNeg ? 64 : ui32Bits, false, false, _dfoOptions, wsPart );
+						AppendToken( _dtText, wsPart, MX_DTK_IMMEDIATE, MX_DHL_MEMORY, _ui8Index );
+					}
 				}
 			}
 		}

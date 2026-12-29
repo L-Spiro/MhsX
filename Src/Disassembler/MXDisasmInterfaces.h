@@ -37,6 +37,26 @@ namespace mx {
 	};
 
 
+	/** How the user chose to show an operand. */
+	enum MX_DIS_OPERAND_FORMAT_KINDS : uint8_t {
+		MX_DOFK_DEFAULT,																	/**< As the options say. */
+		MX_DOFK_HEX,																		/**< Hexadecimal. */
+		MX_DOFK_DECIMAL,																	/**< Decimal (negative values signed). */
+		MX_DOFK_BINARY,																		/**< Binary. */
+		MX_DOFK_OCTAL,																		/**< Octal. */
+		MX_DOFK_CHAR,																		/**< A character constant ('A', 'ABCD'). */
+		MX_DOFK_TEXT,																		/**< Text given by the symbols (a name with an offset, or members of an enumeration). */
+	};
+
+	/** How to show an operand. */
+	struct MX_DIS_OPERAND_FORMAT {
+		std::wstring												wsText;					/**< The text (MX_DOFK_TEXT). */
+		uint8_t														ui8Kind = MX_DOFK_DEFAULT;	/**< MX_DIS_OPERAND_FORMAT_KINDS. */
+		uint8_t														ui8Token = MX_DTK_SYMBOL;	/**< The kind of token of the text (MX_DIS_TOKEN_KIND). */
+		bool														bAddress = false;		/**< True if the text names an address (x86 shows OFFSET before it). */
+	};
+
+
 	/**
 	 * Class CDisasmSymbols
 	 * \brief Gives formatters and assemblers names for addresses (OllyDbg Decodeaddress()) and addresses for names.
@@ -74,6 +94,18 @@ namespace mx {
 		 * \return Returns true if the symbol was found.
 		 **/
 		virtual bool												SymbolToAddress( const CSecureWString &/*_swsName*/, uint64_t &/*_ui64Address*/ ) const { return false; }
+
+		/**
+		 * Gets how the user chose to show an operand (as a number in another radix, a character, an offset, or an enumeration).
+		 *
+		 * \param _ui64Instruction The address of the instruction.
+		 * \param _ui8Operand The index of the operand.
+		 * \param _ui64Value The value shown (an immediate or a displacement).
+		 * \param _ui32Bits The size of the value, in bits.
+		 * \param _dofFormat Receives the format.
+		 * \return Returns true if the operand is not shown the default way.
+		 **/
+		virtual bool												OperandFormat( uint64_t /*_ui64Instruction*/, uint8_t /*_ui8Operand*/, uint64_t /*_ui64Value*/, uint32_t /*_ui32Bits*/, MX_DIS_OPERAND_FORMAT &/*_dofFormat*/ ) const { return false; }
 	};
 
 }	// namespace mx

@@ -4,6 +4,8 @@
 #include "../Strings/MXSecureWString.h"
 #include "MXDisasmAnalysis.h"
 #include "MXDisasmArch.h"
+#include "MXDisasmDataFlow.h"
+#include "MXDisasmEnums.h"
 #include "MXDisasmInterfaces.h"
 #include "MXDisasmSource.h"
 
@@ -12,6 +14,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 
@@ -41,6 +44,35 @@ namespace mx {
 			MX_LK_POINTER,																			/**< A code pointer (a vector or an import slot). */
 			MX_LK_FILL,																				/**< A run of one repeated byte. */
 			MX_LK_TABLE,																			/**< An entry of a jump table. */
+			MX_LK_DEFINED,																			/**< Defined data (MX_LINE::ui8Type is an MX_DATA_TYPES value). */
+			MX_LK_STRING,																			/**< A string (MX_LINE::ui8Type is a CDisasmAnalysis::MX_STRING_ENCODINGS value). */
+		};
+
+		/** Types of defined data. */
+		enum MX_DATA_TYPES : uint8_t {
+			MX_DT_NONE,																				/**< Not defined. */
+			MX_DT_BYTE,																				/**< Bytes. */
+			MX_DT_WORD,																				/**< 16-bit words. */
+			MX_DT_DWORD,																			/**< 32-bit words. */
+			MX_DT_QWORD,																			/**< 64-bit words. */
+			MX_DT_FLOAT,																			/**< Single-precision floats. */
+			MX_DT_DOUBLE,																			/**< Double-precision floats. */
+			MX_DT_POINTER,																			/**< Pointers (the size of a code pointer). */
+			MX_DT_STRING,																			/**< A string of bytes (ASCII or UTF-8). */
+			MX_DT_STRING16,																			/**< A little-endian UTF-16 string. */
+			MX_DT_TOTAL,																			/**< The number of types. */
+		};
+
+		/** Ways to show an operand. */
+		enum MX_OPERAND_KINDS : uint8_t {
+			MX_OK_DEFAULT,																			/**< As the options say. */
+			MX_OK_HEX,																				/**< Hexadecimal. */
+			MX_OK_DECIMAL,																			/**< Decimal. */
+			MX_OK_BINARY,																			/**< Binary. */
+			MX_OK_OCTAL,																			/**< Octal. */
+			MX_OK_CHAR,																				/**< A character constant. */
+			MX_OK_OFFSET,																			/**< The name of the address it holds. */
+			MX_OK_ENUM,																				/**< Members of an enumeration. */
 		};
 
 		/** Analysis options. */
@@ -60,6 +92,11 @@ namespace mx {
 		/** Limits. */
 		enum MX_DOCUMENT_LIMITS : uint32_t {
 			MX_DL_CPU_REGISTERS												= 48,					/**< The most registers MX_CPU holds. */
+			MX_DL_FLOW_CACHE												= 1024,					/**< The most functions whose data flow is kept. */
+			MX_DL_FLOW_EAGER												= 200000,				/**< The most instructions for which every function's data flow is found when analyzing (banked spaces). */
+			MX_DL_STRING_CHARS												= 4096,					/**< The most characters of a defined string. */
+			MX_DL_COMMENT_CHARS												= 60,					/**< The most characters of a string shown in a comment. */
+			MX_DL_NAME_CHARS												= 24,					/**< The most characters of a string used in its name. */
 		};
 
 
@@ -69,6 +106,7 @@ namespace mx {
 			uint64_t														ui64Address = 0;										/**< The first address. */
 			uint64_t														ui64Size = 0;											/**< The number of addresses (0 for labels and separators). */
 			uint8_t															ui8Kind = MX_LK_DATA;									/**< MX_LINE_KINDS. */
+			uint8_t															ui8Type = 0;											/**< The data type or encoding of MX_LK_DEFINED and MX_LK_STRING lines. */
 		};
 
 		/** The text of a line. */
@@ -79,6 +117,7 @@ namespace mx {
 			std::wstring													wsOperands;												/**< The operands. */
 			std::vector<MX_DIS_TOKEN>										vTokens;												/**< The tokens of wsOperands. */
 			std::wstring													wsComment;												/**< The comment. */
+			std::wstring													wsStack;												/**< The stack height before an instruction (empty if unknown). */
 			uint64_t														ui64Target = 0;											/**< The address the line refers to (if bTarget). */
 			uint8_t															ui8Highlight = MX_DHL_PLAIN;							/**< MX_DIS_HIGHLIGHT of the mnemonic. */
 			uint8_t															ui8Flow = MX_DFL_NONE;									/**< MX_DIS_FLOW of an instruction. */
@@ -106,6 +145,25 @@ namespace mx {
 				if ( ui32Bank != _kOther.ui32Bank ) { return ui32Bank < _kOther.ui32Bank; }
 				return ui64Address < _kOther.ui64Address;
 			}
+		};
+
+		/** Data the user defined. */
+		struct MX_DATA_DEF {
+			uint32_t														ui32Count = 1;											/**< The number of elements (characters, including the terminator, for strings). */
+			uint8_t															ui8Type = MX_DT_BYTE;									/**< MX_DATA_TYPES. */
+		};
+
+		/** How the user chose to show an operand. */
+		struct MX_OPERAND_FORMAT {
+			CSecureWString													swsEnum;												/**< The enumeration (MX_OK_ENUM). */
+			uint8_t															ui8Kind = MX_OK_DEFAULT;								/**< MX_OPERAND_KINDS. */
+		};
+
+		/** A call or jump that reaches code in another bank (found by tracking the mapper). */
+		struct MX_FAR_REF {
+			uint64_t														ui64From = 0;											/**< The call or jump. */
+			uint64_t														ui64To = 0;												/**< The target. */
+			uint32_t														ui32Bank = 0;											/**< The bank mapped when it is reached. */
 		};
 
 		/** The registers of the CPU (for the Registers pane), in the order of CDisasmArch::Registers(). */
@@ -547,6 +605,195 @@ namespace mx {
 		 **/
 		static bool															ValidLabel( const std::wstring &_wsName );
 
+		/**
+		 * Gets the size of an element of defined data.
+		 *
+		 * \param _ui8Type The MX_DATA_TYPES value.
+		 * \param _ui32PointerBytes The size of a pointer.
+		 * \return Returns the size, in bytes (0 for MX_DT_NONE).
+		 **/
+		static uint32_t														DataTypeSize( uint8_t _ui8Type, uint32_t _ui32PointerBytes );
+
+		/**
+		 * Defines data (replacing definitions it overlaps) and analyzes again.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _ui8Type The MX_DATA_TYPES value.
+		 * \param _ui32Count The number of elements, or 0 for one element (or, for strings, up to and including the terminator).
+		 * \return Returns true if the data was defined.
+		 **/
+		bool																SetDataDef( uint64_t _ui64Address, uint8_t _ui8Type, uint32_t _ui32Count );
+
+		/**
+		 * Removes the definition that holds an address and analyzes again.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns true if a definition was removed.
+		 **/
+		bool																RemoveDataDef( uint64_t _ui64Address );
+
+		/**
+		 * Gets the definition the user made that holds an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui64Start Receives the first address of the definition.
+		 * \param _ddDef Receives the definition.
+		 * \return Returns true if the address is in a definition.
+		 **/
+		bool																DataDefAt( uint64_t _ui64Address, uint64_t &_ui64Start, MX_DATA_DEF &_ddDef ) const;
+
+		/**
+		 * Gets the type of the data item that holds an address: the user's definition, a string found by the analysis, or the size the
+		 *	code reads it with.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui64Start Receives the first address of the item.
+		 * \param _ui32Count Receives the number of elements.
+		 * \return Returns an MX_DATA_TYPES value (MX_DT_NONE if the address is not a data item).
+		 **/
+		uint8_t																DataTypeAt( uint64_t _ui64Address, uint64_t &_ui64Start, uint32_t &_ui32Count ) const;
+
+		/**
+		 * Sets how an operand is shown.
+		 *
+		 * \param _ui64Instruction The address of the instruction.
+		 * \param _ui8Operand The index of the operand.
+		 * \param _ui8Kind The MX_OPERAND_KINDS value.
+		 * \param _swsEnum The enumeration (MX_OK_ENUM).
+		 **/
+		void																SetOperandFormat( uint64_t _ui64Instruction, uint8_t _ui8Operand, uint8_t _ui8Kind, const CSecureWString &_swsEnum = CSecureWString() );
+
+		/**
+		 * Gets how an operand is shown.
+		 *
+		 * \param _ui64Instruction The address of the instruction.
+		 * \param _ui8Operand The index of the operand.
+		 * \return Returns the format.
+		 **/
+		MX_OPERAND_FORMAT													OperandFormatAt( uint64_t _ui64Instruction, uint8_t _ui8Operand ) const;
+
+		/**
+		 * Finds the operand of an instruction whose display can be changed (the first immediate, else the first displacement).
+		 *
+		 * \param _ui64Instruction The address of the instruction.
+		 * \param _ui8Operand Receives the index of the operand.
+		 * \param _ui64Value Receives the value shown.
+		 * \param _ui32Bits Receives the size of the value, in bits.
+		 * \return Returns false if the instruction has no such operand.
+		 **/
+		bool																FormattableOperand( uint64_t _ui64Instruction, uint8_t &_ui8Operand, uint64_t &_ui64Value, uint32_t &_ui32Bits ) const;
+
+		/**
+		 * Gets the enumerations.
+		 *
+		 * \return Returns the enumerations.
+		 **/
+		const std::vector<CDisasmEnums::MX_ENUM> &							Enums() const { return m_vEnums; }
+
+		/**
+		 * Replaces the enumerations.
+		 *
+		 * \param _vEnums The enumerations.
+		 **/
+		void																SetEnums( std::vector<CDisasmEnums::MX_ENUM> &&_vEnums );
+
+		/**
+		 * Gets the data flow of a function (found when first asked for and kept until the analysis changes).
+		 *
+		 * \param _ui32Function The index of the function.
+		 * \return Returns the results, or nullptr if the instruction set has no translation into LS-code.
+		 **/
+		const CDisasmDataFlow::MX_RESULT *									FunctionFlow( uint32_t _ui32Function ) const;
+
+		/**
+		 * Gets what the data flow knows before an instruction.
+		 *
+		 * \param _ui64Address The address of the instruction.
+		 * \return Returns the step, or nullptr.
+		 **/
+		const CDisasmDataFlow::MX_STEP *									FlowAt( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the bank a state of the mapper selects.
+		 *
+		 * \param _bBank The state.
+		 * \return Returns the bank, or CDisasmSource::MX_SV_NO_BANK if it is unknown.
+		 **/
+		uint32_t															FlowBank( const CDisasmDataFlow::MX_BANK &_bBank ) const;
+
+		/**
+		 * Gets the calls and jumps found to reach code in other banks.
+		 *
+		 * \return Returns them, sorted by the address of the call or jump.
+		 **/
+		const std::vector<MX_FAR_REF> &										FarRefs() const { return m_vFarRefs; }
+
+		/**
+		 * Finds a call or jump that reaches code in another bank.
+		 *
+		 * \param _ui64From The address of the call or jump.
+		 * \return Returns the reference, or nullptr.
+		 **/
+		const MX_FAR_REF *													FarRef( uint64_t _ui64From ) const;
+
+		/**
+		 * Gets a stack height as text (the way the instruction set writes numbers, with a sign).
+		 *
+		 * \param _i64Stack The height.
+		 * \return Returns the text.
+		 **/
+		std::wstring														StackText( int64_t _i64Stack ) const;
+
+		/**
+		 * Gets the bytes of arguments a function removes from the stack when it returns (from its returns).
+		 *
+		 * \param _ui64Function The address of the function.
+		 * \param _ui32Purge Receives the bytes.
+		 * \return Returns true if the address is a function of the analysis.
+		 **/
+		bool																FunctionPurge( uint64_t _ui64Function, uint32_t &_ui32Purge ) const;
+
+		/**
+		 * Finds the effect of a call on the mapper by running the function called with the values known at the call (twice, with the
+		 *	unknown values filled differently; the effect is known only if both runs agree).
+		 *
+		 * \param _ui64Callee The function called.
+		 * \param _vRegisters The registers at the call.
+		 * \param _bBank The mapper, updated.
+		 * \return Returns true if the effect is known.
+		 **/
+		bool																CallBankEffect( uint64_t _ui64Callee, const std::vector<CDisasmDataFlow::MX_VALUE> &_vRegisters, CDisasmDataFlow::MX_BANK &_bBank ) const;
+
+		/**
+		 * Reads memory that does not change while the program runs (ROM), as seen with a state of the mapper.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui32Size The size, in bytes (1 to 8).
+		 * \param _bBank The mapper.
+		 * \param _ui64Value Receives the little-endian value.
+		 * \return Returns false if the memory may change, depends on an unknown bank, or cannot be read.
+		 **/
+		bool																ReadConstant( uint64_t _ui64Address, uint32_t _ui32Size, const CDisasmDataFlow::MX_BANK &_bBank, uint64_t &_ui64Value ) const;
+
+		/**
+		 * Determines whether the space being viewed has a mapper whose writes are modeled.
+		 *
+		 * \return Returns true if banks are tracked.
+		 **/
+		bool																TracksBanks() const { return m_bMapper; }
+
+		/**
+		 * Gets how an operand is shown (implements CDisasmSymbols).
+		 *
+		 * \param _ui64Instruction The address of the instruction.
+		 * \param _ui8Operand The index of the operand.
+		 * \param _ui64Value The value shown.
+		 * \param _ui32Bits The size of the value, in bits.
+		 * \param _dofFormat Receives the format.
+		 * \return Returns true if the operand is not shown the default way.
+		 **/
+		virtual bool														OperandFormat( uint64_t _ui64Instruction, uint8_t _ui8Operand, uint64_t _ui64Value, uint32_t _ui32Bits, MX_DIS_OPERAND_FORMAT &_dofFormat ) const override;
+
 
 	protected :
 		// == Members.
@@ -584,16 +831,39 @@ namespace mx {
 		std::set<MX_KEY>													m_sKnownCode;
 		/** Addresses that are probably code from watching the CPU, with the banks they were in (cleared when the space changes). */
 		std::set<MX_KEY>													m_sHintCode;
-		/** The prefixes of automatic names (sub_, loc_, byte_, word_, dword_, qword_, jpt_). */
-		CSecureWString														m_swsPrefixes[7];
+		/** The prefixes of automatic names (sub_, loc_, byte_, word_, dword_, qword_, jpt_, flt_, dbl_, off_, asc_). */
+		CSecureWString														m_swsPrefixes[11];
+		/** The prefix of the names of thunks (j_) and of strings (a). */
+		CSecureWString														m_swsDataPrefixes[2];
+		/** The user's data definitions. */
+		std::map<MX_KEY, MX_DATA_DEF>										m_mData;
+		/** How the user chose to show operands, by instruction and operand. */
+		std::map<std::pair<MX_KEY, uint8_t>, MX_OPERAND_FORMAT>				m_mOperands;
+		/** The enumerations. */
+		std::vector<CDisasmEnums::MX_ENUM>									m_vEnums;
+		/** The automatic names of strings, by address. */
+		std::map<uint64_t, CSecureWString>									m_mStringNames;
+		/** The addresses of the automatic names of strings. */
+		std::map<CSecureWString, uint64_t>									m_mStringAddresses;
+		/** The data flow of functions, by index. */
+		mutable std::map<uint32_t, CDisasmDataFlow::MX_RESULT>				m_mFlows;
+		/** The bytes of arguments functions remove, by address. */
+		mutable std::map<uint64_t, uint32_t>								m_mPurges;
+		/** Calls and jumps that reach code in other banks, sorted by ui64From. */
+		std::vector<MX_FAR_REF>												m_vFarRefs;
+		/** Functions that write to the mapper (or call functions that do), sorted. */
+		std::vector<uint64_t>												m_vBankers;
+		/** True if the space being viewed has a mapper whose writes are modeled. */
+		bool																m_bMapper = false;
 		/** The names of the entry points (Reset, NMI, IRQ, Entry). */
 		CSecureWString														m_swsEntries[4];
 		/** The names of the kinds of cross references. */
 		std::vector<CSecureWString>											m_vXrefKinds;
 		/** The names of the NES hardware registers ($2000-$2007 then $4000-$4017; empty where unused). */
 		std::vector<CSecureWString>											m_vHardware;
-		/** Text used in comments (vector, undocumented, unreadable, more, import, does not return, switch, cases, case, entry). */
-		CSecureWString														m_swsCommentText[10];
+		/** Text used in comments (vector, undocumented, unreadable, more, import, does not return, switch, cases, case, entry, tail call,
+		 *	bank, thunk). */
+		CSecureWString														m_swsCommentText[13];
 		/** The names of functions that never return. */
 		std::vector<CSecureWString>											m_vNoReturnNames;
 		/** The import prefix (__imp_) and the parts of MSVC decorated names of functions that never return. */
@@ -706,6 +976,80 @@ namespace mx {
 		 * \return Returns true if the function never returns.
 		 **/
 		bool																NoReturnName( const CSecureWString &_swsName ) const;
+
+		/**
+		 * Makes the automatic names of strings.
+		 **/
+		void																NameStrings();
+
+		/**
+		 * Makes a name for a string from its text ("aHelloWorld").
+		 *
+		 * \param _wsText The text.
+		 * \return Returns the name, or an empty string if the text has no letters or digits.
+		 **/
+		std::wstring														StringName( const std::wstring &_wsText ) const;
+
+		/**
+		 * Gets the text of the characters of a string as they are written between quotes.
+		 *
+		 * \param _ui64Address The first byte.
+		 * \param _ui64Bytes The number of bytes (a terminator at the end is left out).
+		 * \param _bUtf16 True for UTF-16.
+		 * \param _sMaxChars The most characters (an ellipsis follows if there are more).
+		 * \return Returns the text.
+		 **/
+		std::wstring														StringLiteral( uint64_t _ui64Address, uint64_t _ui64Bytes, bool _bUtf16, size_t _sMaxChars ) const;
+
+		/**
+		 * Gets the bytes a defined string takes, up to and including its terminator.
+		 *
+		 * \param _ui64Address The first byte.
+		 * \param _bUtf16 True for UTF-16.
+		 * \return Returns the number of characters, including the terminator (0 if no terminator is found).
+		 **/
+		uint32_t															StringLength( uint64_t _ui64Address, bool _bUtf16 ) const;
+
+		/**
+		 * Appends one element of defined data to the operands of a line.
+		 *
+		 * \param _ltText The text of the line.
+		 * \param _ui8Type The MX_DATA_TYPES value.
+		 * \param _ui64Address The address of the element.
+		 **/
+		void																AppendElement( MX_LINE_TEXT &_ltText, uint8_t _ui8Type, uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the name of the thunk function that starts at an address.
+		 *
+		 * \param _ui32Function The index of the function.
+		 * \param _ui32Depth The number of thunks already followed.
+		 * \param _swsName Receives the name.
+		 * \return Returns true if the function is a thunk whose target has a name.
+		 **/
+		bool																ThunkName( uint32_t _ui32Function, uint32_t _ui32Depth, CSecureWString &_swsName ) const;
+
+		/**
+		 * Gets the state of the mapper at the entry of a function (the bank being viewed if the function is in switchable memory).
+		 *
+		 * \param _ui64Entry The entry.
+		 * \return Returns the state.
+		 **/
+		CDisasmDataFlow::MX_BANK											EntryBank( uint64_t _ui64Entry ) const;
+
+		/**
+		 * Finds the functions that write to the mapper (or call functions that do).
+		 **/
+		void																FindBankers();
+
+		/**
+		 * Runs the data flow of every function of a banked space and finds the calls and jumps that reach other banks, and the targets of
+		 *	indirect jumps and calls that become known.
+		 *
+		 * \param _vNoFollow Receives the calls and jumps whose targets are in another bank.
+		 * \param _vCode Receives the newly known targets that should be decoded, with the CDisasmAnalysis::MX_OVERRIDES value to give each.
+		 **/
+		void																FindFarRefs( std::vector<uint64_t> &_vNoFollow, std::vector<std::pair<uint64_t, uint8_t>> &_vCode );
 	};
 
 }	// namespace mx

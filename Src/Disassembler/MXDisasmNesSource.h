@@ -37,6 +37,11 @@ namespace mx {
 			MX_S_CHR,																				/**< The CHR-ROM. */
 		};
 
+		/** Parts of the state of a mapper. */
+		enum MX_MAPPER_STATE : uint64_t {
+			MX_MS_BANK_UNKNOWN												= (1ULL << 32),			/**< The registers being written are known but the bank is not. */
+		};
+
 		/** Nametable arrangements. */
 		enum MX_MIRRORING : uint8_t {
 			MX_M_HORIZONTAL,																		/**< Vertical arrangement (horizontal mirroring). */
@@ -164,6 +169,60 @@ namespace mx {
 		virtual bool														FileOffset( size_t _sSpace, uint64_t _ui64Address, uint64_t &_ui64Offset ) const override;
 
 		/**
+		 * Determines whether the program can switch the bank seen at an address.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address.
+		 * \return Returns true for the switchable PRG window of the CPU bus.
+		 **/
+		virtual bool														Switchable( size_t _sSpace, uint64_t _ui64Address ) const override;
+
+		/**
+		 * Gets the state of the mapper in which a bank is selected.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank.
+		 * \param _ui64State Receives the state.
+		 * \return Returns false if the mapper is not modeled.
+		 **/
+		virtual bool														MapperState( size_t _sSpace, uint32_t _ui32Bank, uint64_t &_ui64State ) const override;
+
+		/**
+		 * Gets the bank a state of the mapper selects.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64State The state.
+		 * \return Returns the bank, or MX_SV_NO_BANK.
+		 **/
+		virtual uint32_t													MapperBank( size_t _sSpace, uint64_t _ui64State ) const override;
+
+		/**
+		 * Applies a write by the program to the state of the mapper (UxROM, MMC1, MMC3, AxROM, BNROM, Color Dreams, GxROM, Camerica, and
+		 *	similar boards; MMC3 is approximated by its 8 KiB bank at $8000).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address written.
+		 * \param _ui8Value The value written (if _bValueKnown).
+		 * \param _bValueKnown True if the value is known.
+		 * \param _ui64State The state, updated.
+		 * \param _bKnown True if the state is known, updated.
+		 * \return Returns true if the address is a register of the mapper.
+		 **/
+		virtual bool														MapperWrite( size_t _sSpace, uint64_t _ui64Address, uint8_t _ui8Value, bool _bValueKnown, uint64_t &_ui64State, bool &_bKnown ) const override;
+
+		/**
+		 * Reads the bytes seen at addresses when a bank is selected.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank.
+		 * \param _ui64Address The first address.
+		 * \param _pui8Dst Receives the bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes read.
+		 **/
+		virtual size_t														ReadBank( size_t _sSpace, uint32_t _ui32Bank, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const override;
+
+		/**
 		 * Parses an iNES or NES 2.0 header.
 		 *
 		 * \param _pui8Header The 16 bytes of the header.
@@ -215,6 +274,15 @@ namespace mx {
 		 * \return Returns the number of banks (at least 1).
 		 **/
 		uint32_t															PrgBanks() const;
+
+		/**
+		 * Gets the bank whose bytes are seen at an address of the CPU bus when a bank is selected.
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui32Bank The selected bank.
+		 * \return Returns the bank, or MX_SV_NO_BANK if the address is not in PRG-ROM.
+		 **/
+		uint32_t															CpuBankAt( uint64_t _ui64Address, uint32_t _ui32Bank ) const;
 	};
 
 }	// namespace mx

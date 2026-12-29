@@ -170,7 +170,8 @@ namespace mx {
 		void																TlsCallbacks( const MX_HEADERS &_hHeaders, std::vector<uint64_t> &_vRvas ) const;
 
 		/**
-		 * Reads the starts of the functions of the exception directory (64-bit).
+		 * Reads the starts of the functions of the exception directory (64-bit), leaving out entries that continue another function
+		 *	(chained unwind information).
 		 *
 		 * \param _hHeaders The headers.
 		 * \param _vRvas Receives the addresses of the functions, relative to the image base.
@@ -198,6 +199,14 @@ namespace mx {
 		 * \return Returns true if the section is executable (or holds code).
 		 **/
 		static bool															IsExecutable( const MX_HEADERS &_hHeaders, uint64_t _ui64Rva );
+
+		/**
+		 * Determines whether an MSVC decorated name names data (a vftable, vbtable, RTTI descriptor, string literal, or variable).
+		 *
+		 * \param _swsName The name.
+		 * \return Returns true if the name is decorated and names data.
+		 **/
+		static bool															MangledData( const CSecureWString &_swsName );
 
 		/**
 		 * Makes the name of an import slot (__imp_Name, or __imp_Module_Ordinal).

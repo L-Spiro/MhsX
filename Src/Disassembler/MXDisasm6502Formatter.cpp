@@ -62,6 +62,16 @@ namespace mx {
 					break;
 				}
 				case CDisasm6502::MX_A_IMM : {
+					std::wstring wsOver;
+					uint8_t ui8OverToken = MX_DTK_IMMEDIATE;
+					bool bOverAddress = false;
+					if ( OperandOverride( _diInstruction, 0, doOp.ui64Value, 8, _dfoOptions, _pdsSymbols, wsOver, ui8OverToken, bOverAddress ) ) {
+						wsPart.clear();
+						if ( (_dfoOptions.ui64Flags & MX_DFO_IMMEDIATE_MARK) || _dfoOptions.ui8HexStyle == MX_DHS_HASH_DOLLAR ) { wsPart.push_back( L'#' ); }
+						wsPart += wsOver;
+						AppendToken( _dtText, wsPart, ui8OverToken, MX_DHL_PLAIN, 0 );
+						break;
+					}
 					wsPart.clear();
 					if ( _dfoOptions.ui8HexStyle != MX_DHS_HASH_DOLLAR && (_dfoOptions.ui64Flags & MX_DFO_IMMEDIATE_MARK) ) { wsPart.push_back( L'#' ); }
 					MX_DIS_FORMAT_OPTIONS dfoCopy = _dfoOptions;
@@ -172,13 +182,14 @@ namespace mx {
 	}
 
 	/**
-	 * Gets the options that give the conventional 6502 look ($1F, #$1F, uppercase mnemonics).
+	 * Gets the options that give the conventional 6502 look ($1F, #$1F, %00011111, uppercase mnemonics).
 	 *
 	 * \return Returns the options.
 	 **/
 	MX_DIS_FORMAT_OPTIONS CDisasm6502Formatter::DefaultOptions() {
 		MX_DIS_FORMAT_OPTIONS dfoRet;
 		dfoRet.ui8HexStyle = MX_DHS_HASH_DOLLAR;
+		dfoRet.ui8BinaryStyle = MX_DBS_PERCENT;
 		dfoRet.ui32Syntax = MX_DSY_MOS;
 		dfoRet.ui64Flags |= MX_DFO_IMMEDIATE_MARK | MX_DFO_SYMBOLS;
 		dfoRet.ui64Flags &= ~uint64_t( MX_DFO_TAB_ARGUMENTS );

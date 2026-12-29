@@ -798,6 +798,7 @@ namespace mx {
 		/** Limits. */
 		enum MX_LIMITS : size_t {
 			MX_L_LS_LINES													= 48,					/**< The most lines of LS-code shown. */
+			MX_L_KNOWN														= 16,					/**< The most registers with known values shown. */
 		};
 
 

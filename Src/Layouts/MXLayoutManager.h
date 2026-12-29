@@ -68,6 +68,7 @@ namespace mx {
 		MX_DISASSEMBLER_DOCK,
 		MX_DISASSEMBLER_LISTING,
 		MX_DISASSEMBLER_RAW,
+		MX_DISASSEMBLER_ENUMS,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

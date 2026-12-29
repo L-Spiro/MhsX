@@ -141,6 +141,32 @@ namespace mx {
 		 * \return Returns an MX_DIS_HIGHLIGHT value.
 		 **/
 		static uint8_t												HighlightOf( const MX_DIS_INSTRUCTION &_diInstruction );
+
+		/**
+		 * Gets the text of an operand the user chose to show another way.
+		 *
+		 * \param _diInstruction The instruction.
+		 * \param _ui8Operand The index of the operand.
+		 * \param _ui64Value The value shown (an immediate or a displacement).
+		 * \param _ui32Bits The size of the value, in bits.
+		 * \param _dfoOptions The options.
+		 * \param _pdsSymbols Names of addresses, or nullptr.
+		 * \param _wsText Receives the text (numbers without an immediate mark).
+		 * \param _ui8Token Receives the kind of token (MX_DIS_TOKEN_KIND).
+		 * \param _bAddress Receives true if the text names an address.
+		 * \return Returns false if the operand is shown the default way.
+		 **/
+		static bool													OperandOverride( const MX_DIS_INSTRUCTION &_diInstruction, uint8_t _ui8Operand, uint64_t _ui64Value, uint32_t _ui32Bits,
+			const MX_DIS_FORMAT_OPTIONS &_dfoOptions, const CDisasmSymbols * _pdsSymbols, std::wstring &_wsText, uint8_t &_ui8Token, bool &_bAddress );
+
+		/**
+		 * Appends a character constant ('A', 'ABCD' with the first character in the highest byte).
+		 *
+		 * \param _ui64Value The value.
+		 * \param _ui32Bits The size of the value, in bits.
+		 * \param _wsText The string to which to append.
+		 **/
+		static void													FormatChars( uint64_t _ui64Value, uint32_t _ui32Bits, std::wstring &_wsText );
 	};
 
 }	// namespace mx

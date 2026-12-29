@@ -18,6 +18,7 @@ namespace mx {
 			m_swsHeader[2] = _DEC_WS_70586CCA_Bytes;
 			m_swsHeader[3] = _DEC_WS_FD266E81_Instruction;
 			m_swsHeader[4] = _DEC_WS_5BC96BF0_Comment;
+			m_swsHeader[5] = _DEC_WS_8069546E_Stack;
 			m_swsEmpty[0] = _DEC_WS_0AF16CF0_Nothing_to_disassemble_yet;
 			m_swsEmpty[1] = _DEC_WS_61A21684_Open_an_executable__a_NES_ROM__or_any_other_file__Ctrl_O___or_disassemble_the_process_MHS_X_is_attached_to__Ctrl_Shift_P__;
 		}
@@ -106,10 +107,12 @@ namespace mx {
 	 *
 	 * \param _bBytes True to show the bytes column.
 	 * \param _bArrows True to show branch arrows.
+	 * \param _bStack True to show the height of the stack.
 	 **/
-	void CDisasmListingView::SetOptions( bool _bBytes, bool _bArrows ) {
+	void CDisasmListingView::SetOptions( bool _bBytes, bool _bArrows, bool _bStack ) {
 		m_bBytes = _bBytes;
 		m_bArrows = _bArrows;
+		m_bStack = _bStack;
 		::InvalidateRect( Wnd(), NULL, FALSE );
 	}
 
@@ -262,7 +265,9 @@ namespace mx {
 		MX_COLUMNS cCols;
 		cCols.iGutter = m_bArrows ? Scale( 56 ) : Scale( 12 );
 		cCols.iAddress = cCols.iGutter + Scale( 6 );
-		cCols.iBytes = cCols.iAddress + (iDigits + 3) * iCw;
+		cCols.iStack = cCols.iAddress + (iDigits + 3) * iCw;
+		const bool bStack = m_bStack && pdaArch && pdaArch->Lifter() && m_pdvhHost && m_pdvhHost->DisasmDocument().IsCodeSpace();
+		cCols.iBytes = cCols.iStack + (bStack ? 8 * iCw : 0);
 		cCols.iMnemonic = m_bBytes ? cCols.iBytes + int( cWidths.ui32Bytes ) * iCw : cCols.iBytes;
 		cCols.iOperands = cCols.iMnemonic + int( cWidths.ui32Mnemonic ) * iCw;
 		cCols.iComment = cCols.iOperands + int( cWidths.ui32Operands ) * iCw;
@@ -527,6 +532,44 @@ namespace mx {
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, _DEC_WS_704F53F5_Create__Function, 0, 'P', true );
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, _DEC_WS_8CF71B62__Undefine, 0, 'U', true );
 			fSep();
+			HMENU hOperand = ::CreatePopupMenu();
+			if ( hOperand ) {
+				auto fSub = [&]( HMENU _hSub, WORD _wId, const CSecureWString &_swsText, WORD _wKey ) {
+					std::wstring wsText = _swsText;
+					if ( _wKey ) {
+						ACCEL aAccel = { BYTE( FVIRTKEY ), _wKey, 0 };
+						wsText.push_back( L'\t' );
+						wsText += CHelpers::AccelToPrintable( aAccel, true );
+					}
+					::AppendMenuW( _hSub, MF_STRING, _wId, wsText.c_str() );
+				};
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_DEFAULT, _DEC_WS_EBB45285__Default, 0 );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_HEX, _DEC_WS_473722EC__Hexadecimal, 'H' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_DECIMAL, _DEC_WS_DCF01BC3_D_ecimal, 'H' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_BINARY, _DEC_WS_418F9E48__Binary, 'B' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_CHAR, _DEC_WS_564B3DD8__Character, 'R' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_OFFSET, _DEC_WS_DE65BD9D__Offset, 'O' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_ENUM, _DEC_WS_2F2A2F07_E_numeration___, 'M' );
+				::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hOperand), CSecureWString( _DEC_WS_5A80DC1A_O_perand ).c_str() );
+				HMENU hData = ::CreatePopupMenu();
+				if ( hData ) {
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_BYTE, _DEC_WS_9415C7F5__Byte, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_WORD, _DEC_WS_CA24288A__Word, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_DWORD, _DEC_WS_75373EF4__Double_Word, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_QWORD, _DEC_WS_1DB2F10A__Quad_Word, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_FLOAT, _DEC_WS_AE71C104__Float, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_DOUBLE, _DEC_WS_049D763F_D_ouble, 0 );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_POINTER, _DEC_WS_3AEE3AF2__Pointer, 0 );
+					::AppendMenuW( hData, MF_SEPARATOR, 0, NULL );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_STRING, _DEC_WS_19D1C5E4__String, 'A' );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_STRING16, _DEC_WS_D61E55BF__UTF_16_String, 0 );
+					::AppendMenuW( hData, MF_SEPARATOR, 0, NULL );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_ARRAY, _DEC_WS_98AF9EDE__Array___, VK_MULTIPLY );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_UNDEFINE, _DEC_WS_F9019B2D_U_ndefine_Data, 0 );
+					::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hData), CSecureWString( _DEC_WS_D6FBB55D_D_ata ).c_str() );
+				}
+				fSep();
+			}
 			fItem( CDisassemblerLayout::MX_M_EDIT_COPY, _DEC_WS_7F5AA631_C_opy_Lines, FCONTROL, 'C', true );
 			fItem( CDisassemblerLayout::MX_M_EDIT_COPY_ADDRESS, _DEC_WS_43FCD42E_Copy__Address, 0, 0, true );
 			const UINT uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, _iX, _iY, 0, Wnd(), NULL ) );
@@ -594,6 +637,7 @@ namespace mx {
 			Text( _hDc, _swsText.c_str(), rHead, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX );
 		};
 		fHead( m_swsHeader[1], cCols.iAddress );
+		if ( cCols.iBytes != cCols.iStack ) { fHead( m_swsHeader[5], cCols.iStack ); }
 		if ( m_bBytes ) { fHead( m_swsHeader[2], cCols.iBytes ); }
 		fHead( m_swsHeader[3], cCols.iMnemonic );
 		fHead( m_swsHeader[4], cCols.iComment );
@@ -725,6 +769,13 @@ namespace mx {
 				default : {
 					if ( !m_wsHighlight.empty() && ltText.wsAddress == m_wsHighlight ) { fMark( cCols.iAddress, iY, ltText.wsAddress.size() ); }
 					fOut( cCols.iAddress, iY, ltText.wsAddress, cColors.crSubtle );
+					if ( cCols.iBytes != cCols.iStack && !ltText.wsStack.empty() ) {
+						LSW_RECT rStack = rRow;
+						rStack.left = cCols.iStack;
+						rStack.right = cCols.iBytes - iCw;
+						Text( _hDc, ltText.wsStack.c_str(), rStack, MX_F_MONO, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
+						::SelectObject( _hDc, Font( MX_F_MONO ) );
+					}
 					if ( m_bBytes && !ltText.wsBytes.empty() ) {
 						LSW_RECT rBytes = rRow;
 						rBytes.left = cCols.iBytes;
@@ -935,11 +986,22 @@ namespace mx {
 			case 'N' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_RENAME ); } return LSW_H_HANDLED; }
 			case 'G' : { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_NAVIGATE_GOTO ); return LSW_H_HANDLED; }
 			case 'X' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_NAVIGATE_XREFS ); } return LSW_H_HANDLED; }
+			case 'H' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_TOGGLE ); } return LSW_H_HANDLED; }
+			case 'B' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_BINARY ); } return LSW_H_HANDLED; }
+			case 'R' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_CHAR ); } return LSW_H_HANDLED; }
+			case 'O' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_OFFSET ); } return LSW_H_HANDLED; }
+			case 'M' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_ENUM ); } return LSW_H_HANDLED; }
+			case VK_MULTIPLY : { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_DATA_ARRAY ); return LSW_H_HANDLED; }
+			case '8' : {
+				if ( bShift && !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_DATA_ARRAY ); }
+				return LSW_H_HANDLED;
+			}
 			case 'A' : {
 				if ( bCtrl && sTotal ) {
 					m_sAnchor = 0;
 					MoveCaret( sTotal - 1, true, true );
 				}
+				else if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_DATA_STRING ); }
 				return LSW_H_HANDLED;
 			}
 			default : { return LSW_H_CONTINUE; }
