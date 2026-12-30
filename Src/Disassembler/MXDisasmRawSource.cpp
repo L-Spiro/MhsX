@@ -26,7 +26,10 @@ namespace mx {
 				case MX_DA_2A03 : {}
 				case MX_DA_X86_16 : {}
 				case MX_DA_X86_32 : {}
-				case MX_DA_X86_64 : { break; }
+				case MX_DA_X86_64 : {}
+				case MX_DA_MIPS_I : {}
+				case MX_DA_R5900 : {}
+				case MX_DA_PS2_VU : { break; }
 				default : { return MX_LR_BAD_ARCHITECTURE; }
 			}
 			if ( _oOptions.ui64Offset >= _vFile.size() ) { return MX_LR_EMPTY; }
@@ -142,7 +145,10 @@ namespace mx {
 			case MX_DA_6502 : {}
 			case MX_DA_2A03 : { return 0x10000ULL; }
 			case MX_DA_X86_16 : { return 0x100000ULL; }
-			case MX_DA_X86_32 : { return 0x100000000ULL; }
+			case MX_DA_X86_32 : {}
+			case MX_DA_MIPS_I : {}
+			case MX_DA_R5900 : { return 0x100000000ULL; }
+			case MX_DA_PS2_VU : { return 0x4000ULL; }
 			default : { return 0; }
 		}
 	}

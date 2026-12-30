@@ -407,6 +407,49 @@ namespace mx {
 	}
 
 	/**
+	 * Decodes the instruction at an address for following control flow through delay slots: a branch with delay slots is made to
+	 *	continue to its slot, and the last instruction of the slot takes the branch's flow (its destinations, condition, and
+	 *	fall-through), so walking instruction by instruction visits the slot as part of the branch.
+	 *
+	 * \param _dbDecoder The decoder.
+	 * \param _ui64Address The address.
+	 * \param _ui8Level The MX_DIS_DECODE_LEVEL.
+	 * \param _diInstruction Receives the instruction.
+	 * \param _ui64FlowFrom Receives the address of the instruction whose flow _diInstruction has (the branch, for a delay slot).
+	 * \return Returns true if the instruction was decoded without errors.
+	 **/
+	bool CDisasmAnalysis::DecodeFlow( const CDisassemblerBase &_dbDecoder, uint64_t _ui64Address, uint8_t _ui8Level, MX_DIS_INSTRUCTION &_diInstruction,
+		uint64_t &_ui64FlowFrom ) const {
+		const bool bRet = Decode( _dbDecoder, _ui64Address, _ui8Level, _diInstruction );
+		_ui64FlowFrom = _ui64Address;
+		if ( !_diInstruction.ui8Size || !_dbDecoder.IsaInfo().ui8DelaySlots ) { return bRet; }
+		if ( _diInstruction.ui8DelaySlots && _diInstruction.ui8Flow != MX_DFL_NONE ) {
+			_diInstruction.ui8Flow = MX_DFL_NONE;
+			_diInstruction.ui8Condition = MX_DC_ALWAYS;
+			_diInstruction.ui8TargetCount = 0;
+			_diInstruction.ui32FlowFlags = MX_DFF_FALLS_THROUGH;
+			_diInstruction.ui8DelaySlots = 0;
+			return bRet;
+		}
+		const uint64_t ui64Size = _diInstruction.ui8Size;
+		if ( _ui64Address < ui64Size || (Flags( _ui64Address ) & MX_F_FUNCTION) ) { return bRet; }
+		const uint64_t ui64Prev = _ui64Address - ui64Size;
+		if ( !(Flags( ui64Prev ) & MX_F_CODE_START) ) { return bRet; }
+		MX_DIS_INSTRUCTION diBranch;
+		Decode( _dbDecoder, ui64Prev, _ui8Level, diBranch );
+		if ( diBranch.ui8DelaySlots != 1 || diBranch.ui8Flow == MX_DFL_NONE || diBranch.ui64NextAddress != _ui64Address ) { return bRet; }
+		_diInstruction.ui8Flow = diBranch.ui8Flow;
+		_diInstruction.ui8Condition = diBranch.ui8Condition;
+		_diInstruction.ui8RawCondition = diBranch.ui8RawCondition;
+		_diInstruction.ui32FlowFlags = diBranch.ui32FlowFlags;
+		_diInstruction.ui8TargetCount = diBranch.ui8TargetCount;
+		for ( uint8_t I = 0; I < MX_DL_MAX_TARGETS; ++I ) { _diInstruction.ui64Targets[I] = diBranch.ui64Targets[I]; }
+		_diInstruction.ui64TableAddress = diBranch.ui64TableAddress;
+		_ui64FlowFrom = ui64Prev;
+		return bRet;
+	}
+
+	/**
 	 * Gets the cross references to an address.
 	 *
 	 * \param _ui64Address The address.
@@ -605,11 +648,73 @@ namespace mx {
 			return false;
 		};
 
+		auto fOperands = [&]( const MX_DIS_INSTRUCTION &_diI, uint64_t _ui64At ) {
+			for ( uint8_t I = 0; I < _diI.ui8OperandCount && I < MX_DL_MAX_OPERANDS; ++I ) {
+				const MX_DIS_OPERAND & doOp = _diI.oOperands[I];
+				if ( doOp.ui8Kind == MX_DOK_IMMEDIATE && doOp.ui8ValueBytes >= 4 && doOp.ui8DataKind != MX_DDK_FLOAT32 && Readable( doOp.ui64Value ) && _diI.ui8Flow == MX_DFL_NONE ) {
+					fXref( _ui64At, doOp.ui64Value, MX_XK_OFFSET, false );
+					continue;
+				}
+				if ( doOp.ui8Kind != MX_DOK_MEMORY ) { continue; }
+				const MX_DIS_MEMORY & dmMem = doOp.mMemory;
+				const bool bIndexed = (dmMem.ui32Flags & MX_DMF_INDEX) != 0;
+				const bool bKnown = (dmMem.ui32Flags & MX_DMF_ADDRESS_KNOWN) != 0;
+				const uint64_t ui64Target = bKnown ? dmMem.ui64Address : uint64_t( dmMem.i64Displacement );
+				if ( !(dmMem.ui32Flags & (MX_DMF_ADDRESS_KNOWN | MX_DMF_DISPLACEMENT)) ) { continue; }
+				if ( !bKnown && (dmMem.ui32Flags & MX_DMF_BASE) ) { continue; }
+				if ( !bKnown && (dmMem.ui32Flags & MX_DMF_SEGMENT_OVERRIDE) && !(dmMem.ui32Flags & MX_DMF_DEFAULT_SEGMENT) ) { continue; }
+				if ( doOp.ui32Flags & MX_DOF_ADDRESS_ONLY ) {
+					if ( bKnown ) { fXref( _ui64At, ui64Target, MX_XK_OFFSET, bIndexed ); }
+					continue;
+				}
+				uint8_t ui8Kind = MX_XK_READ;
+				if ( (dmMem.ui32Flags & MX_DMF_INDIRECT) || _diI.ui8Flow == MX_DFL_JUMP || (_diI.ui8Flow == MX_DFL_CALL && I == 0) ) { ui8Kind = MX_XK_POINTER; }
+				else if ( doOp.ui8Access == MX_DAS_WRITE ) { ui8Kind = MX_XK_WRITE; }
+				else if ( doOp.ui8Access == MX_DAS_READ_WRITE ) { ui8Kind = MX_XK_READ_WRITE; }
+				fXref( _ui64At, ui64Target, ui8Kind, bIndexed, (ui8Kind == MX_XK_POINTER) ? 0 : doOp.ui32SizeBits / 8 );
+			}
+		};
+		MX_TRACK tTrack;
+		auto fSlot = [&]( uint64_t _ui64At, uint64_t &_ui64Next ) {
+			if ( !Readable( _ui64At ) ) { return false; }
+			const uint8_t ui8F = Flags( _ui64At );
+			MX_DIS_INSTRUCTION diSlot;
+			Decode( _dbDecoder, _ui64At, MX_DDL_INFO, diSlot );
+			if ( !diSlot.ui8Size ) { return false; }
+			_ui64Next = diSlot.ui64NextAddress;
+			if ( ui8F & MX_F_CODE_START ) { return true; }
+			if ( ui8F & (MX_F_CODE | MX_F_DATA) ) {
+				++m_sStats.ui64Conflicts;
+				return false;
+			}
+			if ( !fAccepted( diSlot ) ) { return false; }
+			for ( uint32_t I = 1; I < diSlot.ui8Size; ++I ) {
+				const uint8_t ui8Fi = Flags( _ui64At + I );
+				if ( !(ui8Fi & MX_F_READABLE) || (ui8Fi & (MX_F_CODE_START | MX_F_CODE | MX_F_DATA)) ) {
+					++m_sStats.ui64Conflicts;
+					return false;
+				}
+			}
+			AddFlag( _ui64At, MX_F_CODE_START );
+			for ( uint32_t I = 1; I < diSlot.ui8Size; ++I ) { AddFlag( _ui64At + I, MX_F_CODE ); }
+			++m_sStats.ui64Instructions;
+			m_sStats.ui64Code += diSlot.ui8Size;
+			if ( m_iInput.pHelper ) { m_iInput.pHelper->Track( (*this), tTrack, diSlot ); }
+			fOperands( diSlot, _ui64At );
+			return true;
+		};
 		MX_DIS_INSTRUCTION diInstr;
 		uint64_t ui64History[MX_AV_HISTORY];
 		size_t sHistory = 0;
 		std::vector<MX_DIS_INSTRUCTION> vHistory;
 		std::vector<uint64_t> vTargets;
+		auto fRemember = [&]( uint64_t _ui64At ) {
+			if ( sHistory == MX_AV_HISTORY ) {
+				for ( size_t I = 1; I < MX_AV_HISTORY; ++I ) { ui64History[I-1] = ui64History[I]; }
+				--sHistory;
+			}
+			ui64History[sHistory++] = _ui64At;
+		};
 		while ( !dQueue.empty() || !dExecuted.empty() ) {
 			uint64_t ui64Addr;
 			if ( !dQueue.empty() ) {
@@ -623,6 +728,7 @@ namespace mx {
 				bTrusted = true;
 			}
 			sHistory = 0;
+			if ( m_iInput.pHelper ) { m_iInput.pHelper->Begin( tTrack ); }
 			while ( true ) {
 				if ( !Readable( ui64Addr ) ) { break; }
 				const uint8_t ui8Flags = Flags( ui64Addr );
@@ -649,35 +755,8 @@ namespace mx {
 				for ( uint32_t I = 1; I < diInstr.ui8Size; ++I ) { AddFlag( ui64Addr + I, MX_F_CODE ); }
 				++m_sStats.ui64Instructions;
 				m_sStats.ui64Code += diInstr.ui8Size;
-				if ( sHistory == MX_AV_HISTORY ) {
-					for ( size_t I = 1; I < MX_AV_HISTORY; ++I ) { ui64History[I-1] = ui64History[I]; }
-					--sHistory;
-				}
-
-				for ( uint8_t I = 0; I < diInstr.ui8OperandCount && I < MX_DL_MAX_OPERANDS; ++I ) {
-					const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
-					if ( doOp.ui8Kind == MX_DOK_IMMEDIATE && doOp.ui8ValueBytes >= 4 && Readable( doOp.ui64Value ) && diInstr.ui8Flow == MX_DFL_NONE ) {
-						fXref( ui64Addr, doOp.ui64Value, MX_XK_OFFSET, false );
-						continue;
-					}
-					if ( doOp.ui8Kind != MX_DOK_MEMORY ) { continue; }
-					const MX_DIS_MEMORY & dmMem = doOp.mMemory;
-					const bool bIndexed = (dmMem.ui32Flags & MX_DMF_INDEX) != 0;
-					const bool bKnown = (dmMem.ui32Flags & MX_DMF_ADDRESS_KNOWN) != 0;
-					const uint64_t ui64Target = bKnown ? dmMem.ui64Address : uint64_t( dmMem.i64Displacement );
-					if ( !(dmMem.ui32Flags & (MX_DMF_ADDRESS_KNOWN | MX_DMF_DISPLACEMENT)) ) { continue; }
-					if ( !bKnown && (dmMem.ui32Flags & MX_DMF_BASE) ) { continue; }
-					if ( !bKnown && (dmMem.ui32Flags & MX_DMF_SEGMENT_OVERRIDE) && !(dmMem.ui32Flags & MX_DMF_DEFAULT_SEGMENT) ) { continue; }
-					if ( doOp.ui32Flags & MX_DOF_ADDRESS_ONLY ) {
-						if ( bKnown ) { fXref( ui64Addr, ui64Target, MX_XK_OFFSET, bIndexed ); }
-						continue;
-					}
-					uint8_t ui8Kind = MX_XK_READ;
-					if ( (dmMem.ui32Flags & MX_DMF_INDIRECT) || diInstr.ui8Flow == MX_DFL_JUMP || (diInstr.ui8Flow == MX_DFL_CALL && I == 0) ) { ui8Kind = MX_XK_POINTER; }
-					else if ( doOp.ui8Access == MX_DAS_WRITE ) { ui8Kind = MX_XK_WRITE; }
-					else if ( doOp.ui8Access == MX_DAS_READ_WRITE ) { ui8Kind = MX_XK_READ_WRITE; }
-					fXref( ui64Addr, ui64Target, ui8Kind, bIndexed, (ui8Kind == MX_XK_POINTER) ? 0 : doOp.ui32SizeBits / 8 );
-				}
+				if ( m_iInput.pHelper ) { m_iInput.pHelper->Track( (*this), tTrack, diInstr ); }
+				fOperands( diInstr, ui64Addr );
 
 				const uint64_t ui64Next = diInstr.ui64NextAddress;
 				bool bContinue = false;
@@ -760,9 +839,21 @@ namespace mx {
 						break;
 					}
 				}
-				if ( !bContinue || ui64Next <= ui64Addr ) { break; }
-				ui64History[sHistory++] = ui64Addr;
-				ui64Addr = ui64Next;
+				uint64_t ui64After = ui64Next;
+				fRemember( ui64Addr );
+				if ( diInstr.ui8DelaySlots && diInstr.ui8Flow != MX_DFL_NONE ) {
+					for ( uint8_t S = 0; S < diInstr.ui8DelaySlots; ++S ) {
+						uint64_t ui64SlotNext = ui64After;
+						if ( !fSlot( ui64After, ui64SlotNext ) || ui64SlotNext <= ui64After ) {
+							bContinue = false;
+							break;
+						}
+						fRemember( ui64After );
+						ui64After = ui64SlotNext;
+					}
+				}
+				if ( !bContinue || ui64After <= ui64Addr ) { break; }
+				ui64Addr = ui64After;
 			}
 		}
 		for ( size_t I = 0; I < m_vFlags.size(); ++I ) {
@@ -807,6 +898,7 @@ namespace mx {
 		std::vector<uint64_t> vNew;
 		std::vector<uint64_t> vStack;
 		MX_DIS_INSTRUCTION diInstr;
+		uint64_t ui64From = 0;
 		uint32_t ui32Stamp = 0;
 		auto fIndex = [&]( uint64_t _ui64Address ) {
 			auto aIt = std::lower_bound( vStarts.begin(), vStarts.end(), _ui64Address );
@@ -843,9 +935,9 @@ namespace mx {
 						if ( !NoReturn( ui64Addr ) ) { bReturns = true; }
 						continue;
 					}
-					Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
+					DecodeFlow( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr, ui64From );
 					if ( !diInstr.ui8Size ) { continue; }
-					if ( std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64Addr ) ) {
+					if ( std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64From ) ) {
 						if ( diInstr.ui8Flow == MX_DFL_CALL ) { vStack.push_back( diInstr.ui64NextAddress ); }
 						else {
 							bReturns = true;
@@ -874,7 +966,7 @@ namespace mx {
 							if ( diInstr.ui8TargetCount ) {
 								for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
 							}
-							else if ( const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64Addr ) ) {
+							else if ( const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64From ) ) {
 								for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
 									uint64_t ui64T;
 									if ( TableTarget( (*pjtTable), I, ui64T ) ) { vStack.push_back( ui64T ); }
@@ -976,6 +1068,7 @@ namespace mx {
 		};
 		std::vector<std::pair<uint64_t, uint8_t>> vStack;
 		MX_DIS_INSTRUCTION diInstr;
+		uint64_t ui64From = 0;
 		for ( uint32_t F = 0; F < uint32_t( m_vFunctions.size() ); ++F ) {
 			MX_FUNCTION & fFunc = m_vFunctions[F];
 			vStack.clear();
@@ -996,13 +1089,13 @@ namespace mx {
 				}
 				if ( vOwner[sIdx] != MX_AV_NO_FUNCTION ) { continue; }
 				if ( ui64Addr != fFunc.ui64Start && (Flags( ui64Addr ) & MX_F_FUNCTION) ) { continue; }
-				Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
+				DecodeFlow( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr, ui64From );
 				if ( !diInstr.ui8Size ) { continue; }
 				vOwner[sIdx] = F;
 				vSize[sIdx] = diInstr.ui8Size;
 				++fFunc.ui32Instructions;
 				fFunc.ui64End = std::max( fFunc.ui64End, ui64Addr + diInstr.ui8Size );
-				const bool bFollow = !std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64Addr );
+				const bool bFollow = !std::binary_search( m_iInput.vNoFollow.begin(), m_iInput.vNoFollow.end(), ui64From );
 				switch ( diInstr.ui8Flow ) {
 					case MX_DFL_CALL : {
 						bool bNoRet = false;
@@ -1026,7 +1119,7 @@ namespace mx {
 					case MX_DFL_JUMP : {
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && bFollow; ++I ) { vStack.emplace_back( diInstr.ui64Targets[I], uint8_t( MX_E_JUMP ) ); }
 						if ( !diInstr.ui8TargetCount ) {
-							const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64Addr );
+							const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64From );
 							if ( pjtTable ) {
 								for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
 									uint64_t ui64T;
@@ -1095,9 +1188,9 @@ namespace mx {
 		m_sStats.ui64TailCalls = m_vTailCalls.size();
 		m_sStats.ui64Thunks = 0;
 		for ( auto & fFunc : m_vFunctions ) {
-			if ( fFunc.ui32Instructions != 1 ) { continue; }
+			if ( fFunc.ui32Instructions < 1 || fFunc.ui32Instructions > 2 ) { continue; }
 			Decode( _dbDecoder, fFunc.ui64Start, MX_DDL_INFO, diInstr );
-			if ( diInstr.ui8Flow != MX_DFL_JUMP ) { continue; }
+			if ( diInstr.ui8Flow != MX_DFL_JUMP || fFunc.ui32Instructions != 1U + diInstr.ui8DelaySlots ) { continue; }
 			if ( diInstr.ui8TargetCount ) {
 				if ( !(Flags( diInstr.ui64Targets[0] ) & MX_F_CODE_START) ) { continue; }
 				fFunc.ui8Thunk = MX_TK_DIRECT;

@@ -764,6 +764,22 @@ namespace mx {
 							}
 						}
 					}
+					if ( _ltText.wsComment.empty() && !_ltText.bTarget && m_upArch->Decoder().IsaInfo().ui8DelaySlots ) {
+						std::vector<CDisasmAnalysis::MX_XREF> vFrom;
+						m_daAnalysis.XrefsFrom( lLine.ui64Address, vFrom );
+						for ( const auto & xRef : vFrom ) {
+							const bool bData = xRef.ui8Kind == CDisasmAnalysis::MX_XK_READ || xRef.ui8Kind == CDisasmAnalysis::MX_XK_WRITE ||
+								xRef.ui8Kind == CDisasmAnalysis::MX_XK_READ_WRITE || xRef.ui8Kind == CDisasmAnalysis::MX_XK_OFFSET || xRef.ui8Kind == CDisasmAnalysis::MX_XK_POINTER;
+							const bool bCode = !diInstr.ui8TargetCount && (xRef.ui8Kind == CDisasmAnalysis::MX_XK_JUMP || xRef.ui8Kind == CDisasmAnalysis::MX_XK_CALL);
+							if ( !bData && !bCode ) { continue; }
+							_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
+							_ltText.wsComment.push_back( L' ' );
+							_ltText.wsComment += AddressName( xRef.ui64To );
+							_ltText.ui64Target = xRef.ui64To;
+							_ltText.bTarget = true;
+							break;
+						}
+					}
 					if ( _ltText.wsComment.empty() && psStep && psStep->ui8Target != CDisasmDataFlow::MX_TK_NONE && m_sSpaceInfo.Contains( psStep->ui64Target ) ) {
 						_ltText.wsComment.push_back( wchar_t( 0x2192 ) );
 						_ltText.wsComment.push_back( L' ' );
@@ -986,6 +1002,25 @@ namespace mx {
 			return false;
 		}
 		m_daAnalysis.Decode( m_upArch->Decoder(), _ui64Address, MX_DDL_FULL, _diInstruction );
+		return _diInstruction.ui8Size != 0 && !(_diInstruction.ui32Errors & MX_DER_TRUNCATED);
+	}
+
+	/**
+	 * Decodes the instruction at an address for following control flow (a delay slot takes the flow of its branch; see
+	 *	CDisasmAnalysis::DecodeFlow()).
+	 *
+	 * \param _ui64Address The address.
+	 * \param _diInstruction Receives the instruction.
+	 * \param _ui64FlowFrom Receives the address of the instruction whose flow _diInstruction has.
+	 * \return Returns true if an instruction was decoded.
+	 **/
+	bool CDisasmDocument::DecodeFlow( uint64_t _ui64Address, MX_DIS_INSTRUCTION &_diInstruction, uint64_t &_ui64FlowFrom ) const {
+		_ui64FlowFrom = _ui64Address;
+		if ( !m_bCode || !m_upArch ) {
+			_diInstruction = MX_DIS_INSTRUCTION();
+			return false;
+		}
+		m_daAnalysis.DecodeFlow( m_upArch->Decoder(), _ui64Address, MX_DDL_FULL, _diInstruction, _ui64FlowFrom );
 		return _diInstruction.ui8Size != 0 && !(_diInstruction.ui32Errors & MX_DER_TRUNCATED);
 	}
 

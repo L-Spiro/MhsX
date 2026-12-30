@@ -292,8 +292,9 @@ MHSX_EMU_API uint32_t MHSX_EMU_CALL					TotalEmulatedProcessors( void );
  * \brief Gets the instruction set of a processor, which MHS X matches against its own disassemblers and assemblers.
  *
  * \param _ui32ProcessorIdx The processor.
- * \return Returns a persistent NUL-terminated UTF-8 identifier such as "6502", "65C02", "65C816", "SPC700", "Z80", "M68000", or
- *	"ARM7TDMI", or NULL if unknown.
+ * \return Returns a persistent NUL-terminated UTF-8 identifier such as "6502", "65C02", "65C816", "SPC700", "Z80", "M68000",
+ *	"ARM7TDMI", "R5900" (the PlayStation 2 Emotion Engine), "R3000A" (the PlayStation CPU and PlayStation 2 IOP), or "VU0"/"VU1"
+ *	(PlayStation 2 Vector Unit microcode memory), or NULL if unknown.
  */
 MHSX_EMU_API const char * MHSX_EMU_CALL				GetEmulatedProcessorType( uint32_t _ui32ProcessorIdx );
 

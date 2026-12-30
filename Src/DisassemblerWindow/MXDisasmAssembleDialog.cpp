@@ -293,6 +293,12 @@ namespace mx {
 				if ( ui32Arch == MX_DA_6502 || ui32Arch == MX_DA_2A03 ) {
 					swsHelp = _DEC_WS_F3E01FDE_Numbers_are_decimal__write___before_hexadecimal_and___before_binary_____is_this_address____and___take_the_low_and_high_bytes__and_names_can_be_used_;
 				}
+				else if ( ui32Arch == MX_DA_MIPS_I || ui32Arch == MX_DA_R5900 ) {
+					swsHelp = _DEC_WS_0FAEC1FA_Numbers_are_decimal__write_0x_before_hexadecimal_and___before_binary_____is_this_address__and_names_can_be_used___Registers_take_ABI_names__a0__sp__or_numbers___4___li__la__move__b__and_the_like_expand_as_needed_;
+				}
+				else if ( ui32Arch == MX_DA_PS2_VU ) {
+					swsHelp = _DEC_WS_8F01F9D4_Write_the_upper_and_lower_instructions_on_one_line__split_by____one_alone_is_paired_with_a_nop___add__e____m____d___or__t__for_the_flag_bits___Numbers_are_decimal__write_0x_before_hexadecimal_;
+				}
 				else {
 					swsHelp = _DEC_WS_889AD5D6_Numbers_are_hexadecimal__write___before_decimal__or___after_it______is_this_address__and_names_of_functions_and_labels_can_be_used_;
 				}

@@ -103,7 +103,7 @@ namespace mx {
 			{ MX_DA_H8_300,			ui32Var | ui32Flags | ui32Borrow,															MX_DF_SUPERH,			MX_DE_BIG,			16,		1,	2,	2,	16,		16,		0 },
 			{ MX_DA_H8S,			ui32Var | ui32Flags | ui32Borrow | ui32Priv,												MX_DF_SUPERH,			MX_DE_BIG,			16,		1,	5,	2,	24,		32,		0 },
 
-			{ MX_DA_MIPS_I,			ui32Delay | ui32LoadStore | ui32Zero | ui32Priv | ui32Fpu,									MX_DF_MIPS,				MX_DE_BI_BIG,		32,		1,	1,	4,	32,		32,		1 },
+			{ MX_DA_MIPS_I,			ui32Delay | ui32LoadStore | ui32Zero | ui32Priv | ui32Fpu,									MX_DF_MIPS,				MX_DE_BI_LITTLE,	32,		1,	1,	4,	32,		32,		1 },
 			{ MX_DA_MIPS_II,		ui32Delay | ui32Annul | ui32LoadStore | ui32Zero | ui32Priv | ui32Fpu,						MX_DF_MIPS,				MX_DE_BI_BIG,		32,		1,	1,	4,	32,		32,		1 },
 			{ MX_DA_MIPS_III,		ui32Delay | ui32Annul | ui32LoadStore | ui32Zero | ui32Priv | ui32Fpu,						MX_DF_MIPS,				MX_DE_BI_BIG,		32,		1,	1,	4,	64,		64,		1 },
 			{ MX_DA_MIPS_IV,		ui32Delay | ui32Annul | ui32LoadStore | ui32Zero | ui32Priv | ui32Fpu,						MX_DF_MIPS,				MX_DE_BI_BIG,		32,		1,	1,	4,	64,		64,		1 },

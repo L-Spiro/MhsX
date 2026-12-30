@@ -392,6 +392,17 @@ namespace mx {
 		bool																Decode( uint64_t _ui64Address, MX_DIS_INSTRUCTION &_diInstruction ) const;
 
 		/**
+		 * Decodes the instruction at an address for following control flow (a delay slot takes the flow of its branch; see
+		 *	CDisasmAnalysis::DecodeFlow()).
+		 *
+		 * \param _ui64Address The address.
+		 * \param _diInstruction Receives the instruction.
+		 * \param _ui64FlowFrom Receives the address of the instruction whose flow _diInstruction has.
+		 * \return Returns true if an instruction was decoded.
+		 **/
+		bool																DecodeFlow( uint64_t _ui64Address, MX_DIS_INSTRUCTION &_diInstruction, uint64_t &_ui64FlowFrom ) const;
+
+		/**
 		 * Translates the instruction at an address into LS-code.
 		 *
 		 * \param _ui64Address The address.

@@ -1304,11 +1304,18 @@ namespace mx {
 						default : {}
 					}
 					if ( !swsFlow.empty() ) { fText( _DEC_WS_F2F2794E_Flow, swsFlow, false ); }
+					if ( diInstr.ui8DelaySlots && diInstr.ui8Flow != MX_DFL_NONE ) {
+						const CSecureWString swsSlot = (diInstr.ui32FlowFlags & MX_DFF_ANNULLED) ?
+							CSecureWString( _DEC_WS_D22003B3_The_next_instruction_runs_only_if_the_branch_is_taken ) :
+							CSecureWString( _DEC_WS_7667CF75_The_next_instruction_runs_before_the_jump_takes_effect );
+						fText( _DEC_WS_A80C7594_Delay_slot, swsSlot, false );
+					}
 					if ( diInstr.ui64Warnings & MX_DW_UNDOCUMENTED ) { m_vChips.emplace_back( _DEC_WS_59A17A40_Undocumented, cColors.crWarning ); }
 					if ( diInstr.ui64Warnings & MX_DW_UNSTABLE ) { m_vChips.emplace_back( _DEC_WS_1ED01247_Unstable, cColors.crBad ); }
 					if ( diInstr.ui64Warnings & MX_DW_PAGE_WRAP ) { m_vChips.emplace_back( _DEC_WS_768BA303_Wraps_within_the_page, cColors.crWarning ); }
 					if ( diInstr.ui64Warnings & MX_DW_SELF_BRANCH ) { m_vChips.emplace_back( _DEC_WS_5760689E_Loops_on_itself, cColors.crWarning ); }
 					if ( diInstr.ui64Warnings & MX_DW_PRIVILEGED ) { m_vChips.emplace_back( _DEC_WS_A4DB7F05_Privileged, cColors.crBad ); }
+					if ( diInstr.ui64Warnings & MX_DW_RESERVED_BITS ) { m_vChips.emplace_back( _DEC_WS_7A644533_Reserved_bits_set, cColors.crWarning ); }
 					if ( diInstr.ui64Warnings & MX_DW_IO ) { m_vChips.emplace_back( _DEC_WS_2C44877B_Port_I_O, cColors.crWarning ); }
 					if ( diInstr.ui32Effects & MX_DEF_ATOMIC ) { m_vChips.emplace_back( _DEC_WS_3A5A614F_Atomic, RGB( 0x0B, 0x5C, 0x9E ) ); }
 					if ( diInstr.ui32Effects & MX_DEF_MEMORY_WRITE ) { m_vChips.emplace_back( _DEC_WS_C7FE1B0D_Writes_memory, RGB( 0xB2, 0x5E, 0x00 ) ); }

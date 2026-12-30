@@ -1,8 +1,10 @@
 #include "MXDisassemblerWindow.h"
+#include "../Disassembler/MXDisasmElfSource.h"
 #include "../Disassembler/MXDisasmNativeSource.h"
 #include "../Disassembler/MXDisasmNesSource.h"
 #include "../Disassembler/MXDisasmPeSource.h"
 #include "../Disassembler/MXDisasmProcessSource.h"
+#include "../Disassembler/MXDisasmPsxSource.h"
 #include "../Disassembler/MXDisasmRawSource.h"
 #include "../Disassembler/MXLsCodeSsa.h"
 #include "../Layouts/MXDisassemblerLayout.h"
@@ -127,7 +129,38 @@ namespace mx {
 			std::unique_ptr<CDisasmSource> upSource;
 			uint32_t ui32Result = CDisasmNesSource::MX_LR_OK;
 			const bool bPe = CDisasmPeSource::IsPe( vFile.data(), vFile.size() );
-			if ( bPe ) {
+			if ( CDisasmElfSource::IsElf( vFile.data(), vFile.size() ) ) {
+				std::unique_ptr<CDisasmElfSource> upElf = std::make_unique<CDisasmElfSource>();
+				const uint32_t ui32Elf = upElf->Load( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+				if ( ui32Elf != CDisasmElfSource::MX_LR_OK ) {
+					CSecureWString swsError;
+					switch ( ui32Elf ) {
+						case CDisasmElfSource::MX_LR_UNSUPPORTED_MACHINE : { swsError = _DEC_WS_F1608CE1_This_ELF_file_is_for_a_processor_that_The_Codefather_cannot_disassemble_yet__it_disassembles_little_endian_MIPS_for_the_PlayStation_and_PlayStation_2__x86__and_x86_64__; break; }
+						case CDisasmElfSource::MX_LR_NOTHING_LOADED : { swsError = _DEC_WS_6F3DA275_This_ELF_file_has_nothing_to_load_; break; }
+						case CDisasmElfSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_B570E9F0_There_is_not_enough_memory_to_load_this_ELF_file_; break; }
+						default : { swsError = _DEC_WS_F7ADB399_The_headers_of_this_ELF_file_are_damaged_; }
+					}
+					lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+					return false;
+				}
+				upSource = std::move( upElf );
+			}
+			else if ( CDisasmPsxSource::IsPsx( vFile.data(), vFile.size() ) ) {
+				std::unique_ptr<CDisasmPsxSource> upPsx = std::make_unique<CDisasmPsxSource>();
+				const uint32_t ui32Psx = upPsx->Load( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+				if ( ui32Psx != CDisasmPsxSource::MX_LR_OK && ui32Psx != CDisasmPsxSource::MX_LR_TRUNCATED ) {
+					CSecureWString swsError;
+					switch ( ui32Psx ) {
+						case CDisasmPsxSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_A3F2697D_There_is_not_enough_memory_to_load_this_PlayStation_executable_; break; }
+						default : { swsError = _DEC_WS_B51B073B_The_header_of_this_PlayStation_executable_is_damaged_; }
+					}
+					lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+					return false;
+				}
+				if ( ui32Psx == CDisasmPsxSource::MX_LR_TRUNCATED ) { ui32Result = CDisasmNesSource::MX_LR_TRUNCATED; }
+				upSource = std::move( upPsx );
+			}
+			else if ( bPe ) {
 				std::unique_ptr<CDisasmPeSource> upPe = std::make_unique<CDisasmPeSource>();
 				const uint32_t ui32Pe = upPe->Load( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
 				if ( ui32Pe != CDisasmPeSource::MX_LR_OK ) {
@@ -420,7 +453,7 @@ namespace mx {
 					OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
 					CSecureWString swsFileName;
 					swsFileName.resize( 0xFFFF + 2 );
-					CSecureWString swsFilter = _DEC_WS_E2889CA6_All_Supported_Files___nes___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_Windows_Executables___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_NES_ROMs____nes____nes_All_Files____________;
+					CSecureWString swsFilter = _DEC_WS_059542D6_All_Supported_Files___nes___exe___dll___sys___ocx___cpl___scr___drv___efi___mui___elf___irx___erx___psx___so___o_Windows_Executables___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_ELF_Files__PlayStation_2_Executables_and_IOP_Modules____elf___irx___erx___so___o_PlayStation_Executables__PS_X_EXE____exe___psx_NES_ROMs____nes____nes_All_Files____________;
 					for ( auto & wcC : swsFilter ) {
 						if ( wcC == L'|' ) { wcC = L'\0'; }
 					}
@@ -1681,6 +1714,37 @@ namespace mx {
 					m_swsSourceDetails += wsDot;
 					m_swsSourceDetails += std::to_wstring( pdpsPe->Sections().size() ? pdpsPe->Sections().size() - 1 : 0 );
 					m_swsSourceDetails += CSecureWString( _DEC_WS_2A4C0AFC__sections );
+				}
+				else if ( const CDisasmElfSource * pdesElf = dynamic_cast<const CDisasmElfSource *>(pdsSource) ) {
+					m_swsSourceDetails = pdesElf->Is64() ? CSecureWString( _DEC_WS_5B4C5313_ELF64 ) : CSecureWString( _DEC_WS_CF580263_ELF32 );
+					m_swsSourceDetails += wsDot;
+					switch ( pdesElf->FileType() ) {
+						case 1 : { m_swsSourceDetails += CSecureWString( _DEC_WS_4D2C8AAE_Relocatable_object ); break; }
+						case 3 : { m_swsSourceDetails += CSecureWString( _DEC_WS_620B42EF_Shared_object ); break; }
+						case 0xFF80 : { m_swsSourceDetails += CSecureWString( _DEC_WS_1372B36D_IOP_module__IRX_ ); break; }
+						default : { m_swsSourceDetails += CSecureWString( _DEC_WS_99D3D9D1_Executable ); }
+					}
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += std::to_wstring( pdesElf->Sections().size() );
+					m_swsSourceDetails += CSecureWString( _DEC_WS_2A4C0AFC__sections );
+					if ( pdesElf->VuSpaces() ) {
+						m_swsSourceDetails += wsDot;
+						m_swsSourceDetails += std::to_wstring( pdesElf->VuSpaces() );
+						m_swsSourceDetails += CSecureWString( _DEC_WS_2F574830__VU_microcode_spaces );
+					}
+				}
+				else if ( const CDisasmPsxSource * pdpsPsx = dynamic_cast<const CDisasmPsxSource *>(pdsSource) ) {
+					m_swsSourceDetails = _DEC_WS_33DFCF31_PS_X_EXE;
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
+					m_swsSourceDetails += wsDot;
+					std::wstring wsCount = std::to_wstring( pdpsPsx->TextSize() );
+					for ( size_t I = wsCount.size(); I > 3; I -= 3 ) { wsCount.insert( I - 3, 1, L',' ); }
+					m_swsSourceDetails += wsCount;
+					m_swsSourceDetails += CSecureWString( _DEC_WS_0A2B2AE2__bytes_at_ );
+					m_swsSourceDetails += m_ddDoc.AddressText( pdpsPsx->TextAddress(), true );
 				}
 				else if ( const CDisasmRawSource * pdrsRaw = dynamic_cast<const CDisasmRawSource *>(pdsSource) ) {
 					m_swsSourceDetails = _DEC_WS_0B794257_Raw_binary;

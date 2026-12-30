@@ -32,11 +32,12 @@ namespace mx {
 			std::vector<uint64_t> vStack;
 			vStack.push_back( ui64Start );
 			MX_DIS_INSTRUCTION diInstr;
+			uint64_t ui64From = 0;
 			while ( !vStack.empty() ) {
 				const uint64_t ui64Addr = vStack.back();
 				vStack.pop_back();
 				if ( mInstrs.count( ui64Addr ) || !fInternal( ui64Addr ) ) { continue; }
-				if ( !_ddDoc.Decode( ui64Addr, diInstr ) ) { continue; }
+				if ( !_ddDoc.DecodeFlow( ui64Addr, diInstr, ui64From ) ) { continue; }
 				if ( mInstrs.size() >= MX_FL_MAX_INSTRUCTIONS ) {
 					Clear();
 					m_ui32Function = ui32Func;
@@ -84,7 +85,7 @@ namespace mx {
 						iInstr.ui8Kind = MX_EK_JUMP;
 						for ( uint8_t I = 0; I < ui8Targets; ++I ) { iInstr.vTargets.emplace_back( diInstr.ui64Targets[I], 0 ); }
 						if ( !ui8Targets ) {
-							const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = daAnalysis.TableOfJump( ui64Addr );
+							const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = daAnalysis.TableOfJump( ui64From );
 							if ( pjtTable ) {
 								iInstr.ui8Kind = MX_EK_CASE;
 								for ( uint32_t I = 0; I < pjtTable->ui32Count && I < CDisasmAnalysis::MX_AV_MAX_CASES; ++I ) {
@@ -802,6 +803,42 @@ namespace mx {
 				default : { return 0; }
 			}
 		};
+
+		if ( ui8Cond >= MX_DC_REG_EQ && ui8Cond <= MX_DC_REG_NOT_ZERO && _ddDoc.Arch() ) {
+			const size_t sInstrs = bBlock.vInstructions.size();
+			for ( size_t I = 0; I < 2 && I < sInstrs; ++I ) {
+				MX_DIS_INSTRUCTION diBranch;
+				if ( !_ddDoc.Decode( bBlock.vInstructions[sInstrs-1-I], diBranch ) || diBranch.ui8Condition != ui8Cond || !diBranch.IsFlow() ) { continue; }
+				if ( !diBranch.ui8OperandCount || diBranch.oOperands[0].ui8Kind != MX_DOK_REGISTER ) { break; }
+				const std::wstring wsLeft = _ddDoc.Arch()->RegisterName( diBranch.oOperands[0].rRegister.ui32Id, MX_DCA_LOWER ) + std::wstring( 1, L' ' );
+				std::wstring wsRight( 1, L'0' );
+				const bool bTwo = ui8Cond <= MX_DC_REG_GEU;
+				if ( bTwo && diBranch.ui8OperandCount > 1 && diBranch.oOperands[1].ui8Kind == MX_DOK_REGISTER && diBranch.oOperands[1].rRegister.ui8Class != MX_DRC_ZERO ) {
+					wsRight = _ddDoc.Arch()->RegisterName( diBranch.oOperands[1].rRegister.ui32Id, MX_DCA_LOWER );
+				}
+				wchar_t wcRel = 0;
+				switch ( ui8Cond ) {
+					case MX_DC_REG_EQ : {}
+					case MX_DC_REG_ZERO : { wcRel = L'='; break; }
+					case MX_DC_REG_NE : {}
+					case MX_DC_REG_NOT_ZERO : { wcRel = wcNe; break; }
+					case MX_DC_REG_LT : {}
+					case MX_DC_REG_LTU : {}
+					case MX_DC_REG_LTZ : { wcRel = L'<'; break; }
+					case MX_DC_REG_GE : {}
+					case MX_DC_REG_GEU : {}
+					case MX_DC_REG_GEZ : { wcRel = wcGe; break; }
+					case MX_DC_REG_LEZ : { wcRel = wcLe; break; }
+					case MX_DC_REG_GTZ : { wcRel = L'>'; break; }
+					default : {}
+				}
+				if ( wcRel ) {
+					fSet( fShort( wsLeft ), wcRel, fShort( wsRight ) );
+					return;
+				}
+				break;
+			}
+		}
 
 		if ( iBranch.ui64FlagsRead ) {
 			const std::map<uint64_t, MX_INSTR>::const_iterator aEnd = _mInstrs.end();

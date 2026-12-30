@@ -808,7 +808,25 @@
     <ClCompile Include="Src\Disassembler\MXAssembler6502.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXAssemblerMips.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXAssemblerPs2Vu.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXAssemblerX86.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmElfSource.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmMips.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmMipsAnalysis.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmMipsFormatter.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmPatches.cpp">
@@ -845,6 +863,15 @@
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmEnums.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmPs2Vu.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmPs2VuFormatter.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmPsxSource.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmSearch.cpp">
@@ -1610,7 +1637,25 @@
     <ClInclude Include="Src\Disassembler\MXAssembler6502.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXAssemblerMips.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXAssemblerPs2Vu.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Disassembler\MXAssemblerX86.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmElfSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmMips.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmMipsAnalysis.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmMipsFormatter.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmPatches.h">
@@ -1623,6 +1668,15 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmIsa.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmPs2Vu.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmPs2VuFormatter.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmPsxSource.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmTypes.h">

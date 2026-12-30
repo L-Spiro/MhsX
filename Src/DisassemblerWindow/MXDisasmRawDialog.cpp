@@ -11,7 +11,7 @@ namespace mx {
 	namespace {
 
 		/** The instruction sets offered, in the order of the combo box. */
-		const uint32_t g_ui32Architectures[] = { MX_DA_6502, MX_DA_2A03, MX_DA_X86_16, MX_DA_X86_32, MX_DA_X86_64 };
+		const uint32_t g_ui32Architectures[] = { MX_DA_6502, MX_DA_2A03, MX_DA_X86_16, MX_DA_X86_32, MX_DA_X86_64, MX_DA_MIPS_I, MX_DA_R5900, MX_DA_PS2_VU };
 
 	}	// namespace
 
@@ -42,8 +42,9 @@ namespace mx {
 	}
 
 	/**
-	 * Suggests options for a file: a DOS .COM file at 100h in 16-bit code, a file of 64 KiB or less as 6502 code ending at FFFFh (so
-	 *	that its vectors are where the CPU reads them), and anything else as x86-64 code at 0.
+	 * Suggests options for a file: a DOS .COM file at 100h in 16-bit code, a .vu, .vu0, or .vu1 file of 16 KiB or less as Vector Unit
+	 *	microcode at 0, a file of 64 KiB or less as 6502 code ending at FFFFh (so that its vectors are where the CPU reads them), and
+	 *	anything else as x86-64 code at 0.
 	 *
 	 * \param _swsName The name of the file.
 	 * \param _ui64FileSize The size of the file.
@@ -57,9 +58,15 @@ namespace mx {
 			for ( size_t I = sDot + 1; I < _swsName.size(); ++I ) { wsExt.push_back( wchar_t( std::towlower( _swsName[I] ) ) ); }
 		}
 		const std::wstring wsCom( CSecureWString( _DEC_WS_64B6C6E6_com ).c_str() );
+		const std::wstring wsVu( CSecureWString( _DEC_WS_18D3493C_vu ).c_str() );
+		const bool bVu = wsExt == wsVu || (wsExt.size() == 3 && wsExt.compare( 0, 2, wsVu ) == 0 && (wsExt[2] == L'0' || wsExt[2] == L'1'));
 		if ( wsExt == wsCom && _ui64FileSize <= 0xFF00 ) {
 			_oOptions.ui32Architecture = MX_DA_X86_16;
 			_oOptions.ui64Base = 0x100;
+		}
+		else if ( bVu && _ui64FileSize && _ui64FileSize <= 0x4000 ) {
+			_oOptions.ui32Architecture = MX_DA_PS2_VU;
+			_oOptions.ui64Base = 0;
 		}
 		else if ( _ui64FileSize && _ui64FileSize <= 0x10000 ) {
 			_oOptions.ui32Architecture = MX_DA_6502;
@@ -122,7 +129,8 @@ namespace mx {
 			CWidget * pwIsa = FindChild( CDisasmRawLayout::MX_RBI_ISA );
 			if ( pwIsa ) {
 				const CSecureWString swsNames[std::size( g_ui32Architectures )] = { _DEC_WS_77033CE4_MOS_6502__Commodore_64__Apple_II__Atari_, _DEC_WS_E285A9C8_Ricoh_2A03__NES__Famicom_,
-					_DEC_WS_EB81C2A5_x86__16_bit__real_mode__DOS__boot_sectors_, _DEC_WS_44931B1C_x86__32_bit__IA_32_, _DEC_WS_8A9FCA46_x86_64 };
+					_DEC_WS_EB81C2A5_x86__16_bit__real_mode__DOS__boot_sectors_, _DEC_WS_44931B1C_x86__32_bit__IA_32_, _DEC_WS_8A9FCA46_x86_64, _DEC_WS_F0CAC6B2_MIPS_R3000A__PlayStation__PlayStation_2_IOP_,
+					_DEC_WS_382DAA78_Emotion_Engine_R5900__PlayStation_2_, _DEC_WS_4373C262_PlayStation_2_Vector_Unit_microcode__VU0__VU1_ };
 				size_t sSel = std::size( g_ui32Architectures ) - 1;
 				for ( size_t I = 0; I < std::size( g_ui32Architectures ); ++I ) {
 					::SendMessageW( pwIsa->Wnd(), CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(swsNames[I].c_str()) );

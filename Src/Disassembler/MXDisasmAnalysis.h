@@ -157,6 +157,17 @@ namespace mx {
 		 * Class CHelper
 		 * \brief Knowledge of an instruction set that the analysis uses: recognizing jump tables.
 		 **/
+		/** What is known of registers along one path, for CHelper::Track(). */
+		struct MX_TRACK {
+			uint64_t														ui64Values[64] = {};									/**< Register values, numbered by the helper. */
+			uint64_t														ui64Known = 0;											/**< One bit per ui64Values[] value that is known. */
+			uint64_t														ui64Global[4] = {};										/**< Values that hold for the whole program (such as a global pointer). */
+			uint32_t														ui32GlobalKnown = 0;									/**< One bit per ui64Global[] value that is known. */
+			uint32_t														ui32Pending = 0;										/**< Effects of a branch that happen after its delay slot, numbered by the helper. */
+			uint32_t														ui32PendingRegister = 0;								/**< The register a pending effect writes. */
+			uint64_t														ui64PendingValue = 0;									/**< The value a pending effect writes. */
+		};
+
 		class CHelper {
 		public :
 			virtual ~CHelper() {}
@@ -175,6 +186,27 @@ namespace mx {
 			 **/
 			virtual bool													JumpTable( const CDisasmAnalysis &_daAnalysis, const MX_DIS_INSTRUCTION * _pdiHistory, size_t _sHistory,
 				const MX_DIS_INSTRUCTION &_diJump, MX_JUMP_TABLE &_jtTable ) const = 0;
+
+			/**
+			 * Starts following a new path (forgets what is known of registers, keeping values known for the whole program).
+			 *
+			 * \param _tTrack The state.
+			 **/
+			virtual void													Begin( MX_TRACK &_tTrack ) const {
+				_tTrack.ui64Known = 0;
+				_tTrack.ui32Pending = 0;
+			}
+
+			/**
+			 * Follows an instruction along a path, filling in the addresses it uses when registers holding them are known (MIPS
+			 *	LUI/ADDIU pairs, global-pointer accesses, and jumps through registers).
+			 *
+			 * \param _daAnalysis The analysis (for reading memory).
+			 * \param _tTrack The state, updated.
+			 * \param _diInstruction The instruction, to which addresses may be added (as implicit immediates, known memory addresses, and
+			 *	destinations).
+			 **/
+			virtual void													Track( const CDisasmAnalysis &/*_daAnalysis*/, MX_TRACK &/*_tTrack*/, MX_DIS_INSTRUCTION &/*_diInstruction*/ ) const {}
 		};
 
 		/** What to analyze. */
@@ -307,6 +339,21 @@ namespace mx {
 		 * \return Returns true if the instruction was decoded without errors.
 		 **/
 		bool																Decode( const CDisassemblerBase &_dbDecoder, uint64_t _ui64Address, uint8_t _ui8Level, MX_DIS_INSTRUCTION &_diInstruction ) const;
+
+		/**
+		 * Decodes the instruction at an address for following control flow through delay slots: a branch with delay slots is made to
+		 *	continue to its slot, and the last instruction of the slot takes the branch's flow (its destinations, condition, and
+		 *	fall-through), so walking instruction by instruction visits the slot as part of the branch.
+		 *
+		 * \param _dbDecoder The decoder.
+		 * \param _ui64Address The address.
+		 * \param _ui8Level The MX_DIS_DECODE_LEVEL.
+		 * \param _diInstruction Receives the instruction.
+		 * \param _ui64FlowFrom Receives the address of the instruction whose flow _diInstruction has (the branch, for a delay slot).
+		 * \return Returns true if the instruction was decoded without errors.
+		 **/
+		bool																DecodeFlow( const CDisassemblerBase &_dbDecoder, uint64_t _ui64Address, uint8_t _ui8Level, MX_DIS_INSTRUCTION &_diInstruction,
+			uint64_t &_ui64FlowFrom ) const;
 
 		/**
 		 * Gets the cross references to an address.

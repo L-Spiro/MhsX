@@ -226,6 +226,10 @@ namespace mx {
 				return MX_DA_6502;
 			}
 			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_6AA85F24_2A03 ) ) { return MX_DA_2A03; }
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_9121BB65_R5900 ) || _pProcessor.swsType == CSecureWString( _DEC_WS_CA611CA0_EE ) ) { return MX_DA_R5900; }
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_BB9BDF36_R3000 ) || _pProcessor.swsType == CSecureWString( _DEC_WS_1CD890CD_R3000A ) ||
+				_pProcessor.swsType == CSecureWString( _DEC_WS_9C806D63_IOP ) || _pProcessor.swsType == CSecureWString( _DEC_WS_6894C0F4_MIPS_I ) ) { return MX_DA_MIPS_I; }
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_B6394D56_VU ) || _pProcessor.swsType == CSecureWString( _DEC_WS_766512AD_VU0 ) || _pProcessor.swsType == CSecureWString( _DEC_WS_0162223B_VU1 ) ) { return MX_DA_PS2_VU; }
 		}
 		catch ( ... ) {}
 		return MX_DA_UNKNOWN;
