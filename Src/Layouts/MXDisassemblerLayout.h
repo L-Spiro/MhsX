@@ -79,6 +79,7 @@ namespace mx {
 			MX_M_FILE_SAVE_PATCHED,																	/**< File > Save Patched File. */
 			MX_M_FILE_EXPORT_PATCHES,																/**< File > Export Patches. */
 			MX_M_FILE_IMPORT_PATCHES,																/**< File > Import Patches. */
+			MX_M_FILE_EXPORT,																		/**< File > Export (assembly, listing, map, C header, or script). */
 
 			MX_M_EDIT														= 7840,					/**< The Edit menu. */
 			MX_M_EDIT_COPY,																			/**< Edit > Copy Lines. */
@@ -95,6 +96,7 @@ namespace mx {
 			MX_M_EDIT_NOP,																			/**< Edit > Fill with NOPs. */
 			MX_M_EDIT_REVERT,																		/**< Edit > Revert Change. */
 			MX_M_EDIT_REVERT_ALL,																	/**< Edit > Revert All Changes. */
+			MX_M_EDIT_EXPORT_SELECTION,																/**< Edit > Export Selection. */
 
 			MX_M_VIEW														= 7860,					/**< The View menu. */
 			MX_M_VIEW_WORKSPACE,																		/**< View > Workspace. */

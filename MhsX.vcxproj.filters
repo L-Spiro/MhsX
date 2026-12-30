@@ -838,6 +838,9 @@
     <ClCompile Include="Src\Disassembler\MXDisasmElfSource.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmExport.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmMips.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -1689,6 +1692,9 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmElfSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmExport.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmMips.h">

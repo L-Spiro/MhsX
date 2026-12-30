@@ -1293,6 +1293,42 @@ namespace mx {
 	}
 
 	/**
+	 * Gets the user's comments of the space being viewed (and its banks).
+	 *
+	 * \param _vComments Receives the addresses and comments, sorted by address.
+	 **/
+	void CDisasmDocument::UserComments( std::vector<std::pair<uint64_t, CSecureWString>> &_vComments ) const {
+		_vComments.clear();
+		try {
+			for ( const auto & cComment : m_mComments ) {
+				if ( cComment.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }
+				if ( KeyOf( cComment.first.ui64Address ).ui32Bank != cComment.first.ui32Bank ) { continue; }
+				_vComments.emplace_back( cComment.first.ui64Address, cComment.second );
+			}
+			std::stable_sort( _vComments.begin(), _vComments.end(), []( const auto &_pA, const auto &_pB ) { return _pA.first < _pB.first; } );
+		}
+		catch ( ... ) { _vComments.clear(); }
+	}
+
+	/**
+	 * Gets the user's data definitions of the space being viewed (and its banks).
+	 *
+	 * \param _vDefs Receives the addresses and definitions, sorted by address.
+	 **/
+	void CDisasmDocument::DataDefs( std::vector<std::pair<uint64_t, MX_DATA_DEF>> &_vDefs ) const {
+		_vDefs.clear();
+		try {
+			for ( const auto & dDef : m_mData ) {
+				if ( dDef.first.ui32Space != m_sSpaceInfo.ui32Region ) { continue; }
+				if ( KeyOf( dDef.first.ui64Address ).ui32Bank != dDef.first.ui32Bank ) { continue; }
+				_vDefs.emplace_back( dDef.first.ui64Address, dDef.second );
+			}
+			std::stable_sort( _vDefs.begin(), _vDefs.end(), []( const auto &_pA, const auto &_pB ) { return _pA.first < _pB.first; } );
+		}
+		catch ( ... ) { _vDefs.clear(); }
+	}
+
+	/**
 	 * Gets the name of a function.
 	 *
 	 * \param _ui32Function The index of the function.
@@ -1870,6 +1906,15 @@ namespace mx {
 			const size_t sSize = size_t( std::min<uint64_t>( m_sSpaceInfo.ui64Size, CDisasmAnalysis::MX_AV_MAX_SIZE ) );
 			_vBytes.assign( sSize, 0 );
 			_vReadable.assign( sSize, 0 );
+			std::vector<size_t> vStarts;
+			{
+				std::vector<CDisasmSource::MX_SEGMENT> vSegments;
+				m_upSource->Segments( m_sSpace, vSegments );
+				for ( const auto & sSeg : vSegments ) {
+					if ( sSeg.ui64First > m_sSpaceInfo.ui64First && sSeg.ui64First - m_sSpaceInfo.ui64First < sSize ) { vStarts.push_back( size_t( sSeg.ui64First - m_sSpaceInfo.ui64First ) ); }
+				}
+				std::sort( vStarts.begin(), vStarts.end() );
+			}
 			size_t sPos = 0;
 			while ( sPos < sSize ) {
 				const size_t sChunk = std::min<size_t>( sSize - sPos, 0x4000 );
@@ -1880,8 +1925,10 @@ namespace mx {
 					continue;
 				}
 				sPos += sGot;
-				const size_t sSkip = 0x100 - (sPos & 0xFF);
-				sPos += sSkip;
+				size_t sNext = sPos + (0x100 - (sPos & 0xFF));
+				const auto aStart = std::upper_bound( vStarts.begin(), vStarts.end(), sPos );
+				if ( aStart != vStarts.end() && (*aStart) < sNext ) { sNext = (*aStart); }
+				sPos = sNext;
 			}
 		}
 		catch ( ... ) {

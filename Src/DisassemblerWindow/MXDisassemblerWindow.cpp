@@ -1,6 +1,7 @@
 #include "MXDisassemblerWindow.h"
 #include "../Disassembler/MXDisasm3dsSource.h"
 #include "../Disassembler/MXDisasmElfSource.h"
+#include "../Disassembler/MXDisasmExport.h"
 #include "../Disassembler/MXDisasmNativeSource.h"
 #include "../Disassembler/MXDisasmNesSource.h"
 #include "../Disassembler/MXDisasmPeSource.h"
@@ -707,6 +708,8 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_FILE_SAVE_PATCHED : { SavePatchedFile(); break; }
 				case CDisassemblerLayout::MX_M_FILE_EXPORT_PATCHES : { ExportPatches(); break; }
 				case CDisassemblerLayout::MX_M_FILE_IMPORT_PATCHES : { ImportPatches(); break; }
+				case CDisassemblerLayout::MX_M_FILE_EXPORT : { ExportListing( false ); break; }
+				case CDisassemblerLayout::MX_M_EDIT_EXPORT_SELECTION : { ExportListing( true ); break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : {
 					if ( m_pdcbContext && bSource ) { m_pdcbContext->FocusGoTo(); }
 					break;
@@ -925,6 +928,8 @@ namespace mx {
 			fEnable( CDisassemblerLayout::MX_M_FILE_SAVE_PATCHED, bSource && m_ddDoc.Source()->FileImage() != nullptr );
 			fEnable( CDisassemblerLayout::MX_M_FILE_EXPORT_PATCHES, bAnyPatch );
 			fEnable( CDisassemblerLayout::MX_M_FILE_IMPORT_PATCHES, bPatchable );
+			fEnable( CDisassemblerLayout::MX_M_FILE_EXPORT, bSource && m_ddDoc.Arch() != nullptr );
+			fEnable( CDisassemblerLayout::MX_M_EDIT_EXPORT_SELECTION, bSpan && m_ddDoc.Arch() != nullptr );
 		}
 		fEnable( CDisassemblerLayout::MX_M_SEARCH_FIND, bSource );
 		fEnable( CDisassemblerLayout::MX_M_SEARCH_BYTES, bSource );
@@ -2469,6 +2474,79 @@ namespace mx {
 		}
 		catch ( ... ) {
 			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_A355E7F7_The_patch_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+		}
+	}
+
+	/**
+	 * Asks for a format and a file and exports the space being viewed (or the selected lines) as assembly source, a listing, a
+	 *	map, a C header, or a script for IDA or Ghidra.
+	 *
+	 * \param _bSelection True to export only the selected lines.
+	 **/
+	void CDisassemblerWindow::ExportListing( bool _bSelection ) {
+		if ( !m_ddDoc.Source() || !m_ddDoc.Arch() ) { return; }
+		CDisasmExport::MX_OPTIONS oOptions;
+		if ( _bSelection ) {
+			uint64_t ui64First = 0, ui64End = 0;
+			if ( !m_pdlvListing || !m_pdlvListing->SelectedSpan( ui64First, ui64End ) || ui64End <= ui64First ) { return; }
+			oOptions.ui64First = ui64First;
+			oOptions.ui64End = ui64End;
+		}
+		try {
+			CSecureWString swsFilter = _DEC_WS_5C526B4A_Assembly_Source____asm____asm_Listing____lst____lst_Map_of_Names____map____map_C_Header____h____h_IDC_Script_for_IDA____idc____idc_Python_Script_for_IDA_and_Ghidra____py____py__;
+			for ( auto & wcC : swsFilter ) {
+				if ( wcC == L'|' ) { wcC = L'\0'; }
+			}
+			OPENFILENAMEW ofnSave = { sizeof( ofnSave ) };
+			CSecureWString swsFileName;
+			swsFileName.resize( 0xFFFF + 2 );
+			std::wstring wsSuggest = m_wsFilePath.empty() ? std::wstring( m_ddDoc.Source()->Name() ) : std::filesystem::path( m_wsFilePath ).stem().wstring();
+			if ( wsSuggest.size() < 0xFFFF ) { std::copy( wsSuggest.begin(), wsSuggest.end(), swsFileName.begin() ); }
+			CSecureWString swsTitle = _bSelection ? _DEC_WS_892F6DAC_Export_Selection : _DEC_WS_452013A2_Export;
+			if ( m_ui8ExportFormat >= CDisasmExport::MX_EF_TOTAL ) { m_ui8ExportFormat = CDisasmExport::MX_EF_ASM; }
+			CSecureWString swsExt = CDisasmExport::Extension( m_ui8ExportFormat );
+			ofnSave.hwndOwner = Wnd();
+			ofnSave.lpstrFilter = swsFilter.c_str();
+			ofnSave.nFilterIndex = DWORD( m_ui8ExportFormat ) + 1;
+			ofnSave.lpstrFile = &swsFileName[0];
+			ofnSave.nMaxFile = DWORD( swsFileName.size() );
+			ofnSave.lpstrTitle = swsTitle.c_str();
+			ofnSave.lpstrDefExt = swsExt.c_str();
+			ofnSave.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT;
+			if ( !::GetSaveFileNameW( &ofnSave ) ) { return; }
+			const std::filesystem::path pOut( ofnSave.lpstrFile );
+			uint8_t ui8Format = (ofnSave.nFilterIndex >= 1 && ofnSave.nFilterIndex <= CDisasmExport::MX_EF_TOTAL) ? uint8_t( ofnSave.nFilterIndex - 1 ) : m_ui8ExportFormat;
+			std::wstring wsExt = pOut.extension().wstring();
+			for ( auto & wcC : wsExt ) { wcC = wchar_t( std::towlower( wcC ) ); }
+			for ( uint8_t I = 0; I < CDisasmExport::MX_EF_TOTAL; ++I ) {
+				std::wstring wsKnown( 1, L'.' );
+				wsKnown += CDisasmExport::Extension( I );
+				if ( wsExt == wsKnown ) { ui8Format = I; }
+			}
+			m_ui8ExportFormat = ui8Format;
+			oOptions.ui8Format = ui8Format;
+			std::ofstream ofFile( pOut, std::ios::binary | std::ios::trunc );
+			bool bOk = !!ofFile;
+			if ( bOk ) {
+				const HCURSOR hOld = ::SetCursor( ::LoadCursorW( nullptr, IDC_WAIT ) );
+				bOk = CDisasmExport::Write( m_ddDoc, oOptions, [&]( const std::string &_sText ) {
+					return !!ofFile.write( _sText.data(), std::streamsize( _sText.size() ) );
+				} );
+				ofFile.close();
+				bOk = bOk && !!ofFile;
+				::SetCursor( hOld );
+			}
+			if ( !bOk ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_CE7593DF_The_file_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			std::wstring wsDone = CSecureWString( _DEC_WS_80103AE6_Exported_to____ );
+			wsDone += pOut.filename().wstring();
+			wsDone += CSecureWString( _DEC_WS_A43EB4B7_____ );
+			ViewStatus( CSecureWString( wsDone ), false );
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_CE7593DF_The_file_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 		}
 	}
 

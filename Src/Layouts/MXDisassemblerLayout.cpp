@@ -195,6 +195,8 @@ namespace mx {
 		{ FALSE,		MX_M_FILE_EXPORT_PATCHES,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_943649AB__Export_Patches___, _LEN_943649AB ) },
 		{ FALSE,		MX_M_FILE_IMPORT_PATCHES,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9D50C272__Import_Patches___, _LEN_9D50C272 ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_FILE_EXPORT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_C992A606_E_xport___, _LEN_C992A606 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'E', MX_M_FILE_EXPORT } },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_FILE_CLOSE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', MX_M_FILE_CLOSE } },
 	};
 
@@ -218,6 +220,8 @@ namespace mx {
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_EDIT_REVERT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D9C2136_Re_vert_Change, _LEN_1D9C2136 ) },
 		{ FALSE,		MX_M_EDIT_REVERT_ALL,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3E21AEEA_Revert_All_C_hanges___, _LEN_3E21AEEA ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_EDIT_EXPORT_SELECTION,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_B58124E9_Export_Se_lection___, _LEN_B58124E9 ) },
 	};
 
 	/** The Operand menu. */

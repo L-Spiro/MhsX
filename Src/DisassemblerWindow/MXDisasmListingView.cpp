@@ -661,6 +661,7 @@ namespace mx {
 				fItem( CDisassemblerLayout::MX_M_EDIT_BYTES, _DEC_WS_CE80D3C3_Edit_B_ytes___, FCONTROL, 'E', bPatchable );
 				fItem( CDisassemblerLayout::MX_M_EDIT_NOP, _DEC_WS_6C5562BF_Fill_with__NOPs, 0, 0, bPatchable && bSpan && ddDoc.CanAssemble() );
 				fItem( CDisassemblerLayout::MX_M_EDIT_REVERT, _DEC_WS_1D9C2136_Re_vert_Change, 0, 0, bSpan && ddDoc.Patched( ui64First, size_t( std::min<uint64_t>( ui64End - ui64First, 0x10000 ) ) ) );
+				fItem( CDisassemblerLayout::MX_M_EDIT_EXPORT_SELECTION, _DEC_WS_B58124E9_Export_Se_lection___, 0, 0, bSpan && ddDoc.Arch() != nullptr );
 			}
 			fSep();
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_CODE, _DEC_WS_3515F49D_Mark_as__Code, 0, 'C', true );

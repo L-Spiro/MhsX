@@ -513,6 +513,20 @@ namespace mx {
 		void																UserLabels( std::vector<std::pair<uint64_t, CSecureWString>> &_vLabels ) const;
 
 		/**
+		 * Gets the user's comments of the space being viewed (and its banks).
+		 *
+		 * \param _vComments Receives the addresses and comments, sorted by address.
+		 **/
+		void																UserComments( std::vector<std::pair<uint64_t, CSecureWString>> &_vComments ) const;
+
+		/**
+		 * Gets the user's data definitions of the space being viewed (and its banks).
+		 *
+		 * \param _vDefs Receives the addresses and definitions, sorted by address.
+		 **/
+		void																DataDefs( std::vector<std::pair<uint64_t, MX_DATA_DEF>> &_vDefs ) const;
+
+		/**
 		 * Gets the name of a function.
 		 *
 		 * \param _ui32Function The index of the function.

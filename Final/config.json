@@ -555,10 +555,10 @@
     "Ui" : {
         "Version" : 2,
         "Main" : {
-            "Left" : 57,
-            "Top" : 27,
-            "Right" : 1253,
-            "Bottom" : 936,
+            "Left" : 688,
+            "Top" : 60,
+            "Right" : 1898,
+            "Bottom" : 969,
             "Maximized" : false,
             "Layout" : {
                 "Layer" : true,

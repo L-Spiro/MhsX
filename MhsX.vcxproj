@@ -277,6 +277,7 @@
     <ClCompile Include="Src\Disassembler\MXDisasmArmAnalysis.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmArmFormatter.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmElfSource.cpp" />
+    <ClCompile Include="Src\Disassembler\MXDisasmExport.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmMips.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmMipsAnalysis.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisasmMipsFormatter.cpp" />
@@ -596,6 +597,7 @@
     <ClInclude Include="Src\Disassembler\MXDisasmArmAnalysis.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmArmFormatter.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmElfSource.h" />
+    <ClInclude Include="Src\Disassembler\MXDisasmExport.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmMips.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmMipsAnalysis.h" />
     <ClInclude Include="Src\Disassembler\MXDisasmMipsFormatter.h" />

@@ -491,6 +491,8 @@ namespace mx {
 		CDisasmRawSource::MX_OPTIONS										m_oRawOptions;
 		/** m_oRawOptions holds choices the user made. */
 		bool																m_bRawOptions = false;
+		/** The export format last chosen (CDisasmExport::MX_FORMATS). */
+		uint8_t																m_ui8ExportFormat = 0;
 		/** The name of the source. */
 		CSecureWString														m_swsSourceTitle;
 		/** The details of the source. */
@@ -702,6 +704,14 @@ namespace mx {
 		 * Asks where to save the changes as an IPS or x64dbg patch and saves them.
 		 **/
 		void																ExportPatches();
+
+		/**
+		 * Asks for a format and a file and exports the space being viewed (or the selected lines) as assembly source, a listing, a
+		 *	map, a C header, or a script for IDA or Ghidra.
+		 *
+		 * \param _bSelection True to export only the selected lines.
+		 **/
+		void																ExportListing( bool _bSelection );
 
 		/**
 		 * Asks for an IPS or x64dbg patch and applies it.
