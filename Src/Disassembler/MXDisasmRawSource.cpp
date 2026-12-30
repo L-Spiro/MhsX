@@ -29,7 +29,9 @@ namespace mx {
 				case MX_DA_X86_64 : {}
 				case MX_DA_MIPS_I : {}
 				case MX_DA_R5900 : {}
-				case MX_DA_PS2_VU : { break; }
+				case MX_DA_PS2_VU : {}
+				case MX_DA_ARM_A32 : {}
+				case MX_DA_PICA200 : { break; }
 				default : { return MX_LR_BAD_ARCHITECTURE; }
 			}
 			if ( _oOptions.ui64Offset >= _vFile.size() ) { return MX_LR_EMPTY; }
@@ -73,6 +75,7 @@ namespace mx {
 		_sSpaceInfo.ui64First = m_oOptions.ui64Base;
 		_sSpaceInfo.ui64Size = m_oOptions.ui64Length;
 		_sSpaceInfo.ui32Architecture = m_oOptions.ui32Architecture;
+		_sSpaceInfo.ui32Model = m_oOptions.ui32Model;
 		_sSpaceInfo.ui32Flags = MX_SF_CODE;
 		_sSpaceInfo.ui32Region = 1;
 		_sSpaceInfo.ui64TrustFirst = _sSpaceInfo.ui64First;
@@ -129,6 +132,7 @@ namespace mx {
 			sSym.swsName = _DEC_WS_9F79558F_start;
 			sSym.ui64Address = m_oOptions.ui64Entry;
 			sSym.ui8Kind = MX_SK_ENTRY;
+			sSym.ui32Mode = m_oOptions.ui32Mode;
 			_vSymbols.push_back( sSym );
 		}
 		catch ( ... ) { _vSymbols.clear(); }
@@ -147,8 +151,10 @@ namespace mx {
 			case MX_DA_X86_16 : { return 0x100000ULL; }
 			case MX_DA_X86_32 : {}
 			case MX_DA_MIPS_I : {}
-			case MX_DA_R5900 : { return 0x100000000ULL; }
-			case MX_DA_PS2_VU : { return 0x4000ULL; }
+			case MX_DA_R5900 : {}
+			case MX_DA_ARM_A32 : { return 0x100000000ULL; }
+			case MX_DA_PS2_VU : {}
+			case MX_DA_PICA200 : { return 0x4000ULL; }
 			default : { return 0; }
 		}
 	}

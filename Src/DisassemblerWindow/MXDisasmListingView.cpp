@@ -667,6 +667,7 @@ namespace mx {
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_DATA, _DEC_WS_EFF33766_Mark_as__Data, 0, 'D', true );
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, _DEC_WS_704F53F5_Create__Function, 0, 'P', true );
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, _DEC_WS_8CF71B62__Undefine, 0, 'U', true );
+			if ( m_pdvhHost->DisasmDocument().Analysis().HasModes() ) { fItem( CDisassemblerLayout::MX_M_ANALYZE_SWITCH_MODE, _DEC_WS_4B192471_Switch_ARM__Thumb, 0, 'T', true ); }
 			fSep();
 			HMENU hOperand = ::CreatePopupMenu();
 			if ( hOperand ) {
@@ -1141,6 +1142,7 @@ namespace mx {
 			case 'D' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_ANALYZE_DATA ); } return LSW_H_HANDLED; }
 			case 'P' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_ANALYZE_FUNCTION ); } return LSW_H_HANDLED; }
 			case 'U' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE ); } return LSW_H_HANDLED; }
+			case 'T' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_ANALYZE_SWITCH_MODE ); } return LSW_H_HANDLED; }
 			case 'N' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_RENAME ); } return LSW_H_HANDLED; }
 			case 'G' : { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_NAVIGATE_GOTO ); return LSW_H_HANDLED; }
 			case VK_SPACE : { if ( !bCtrl && !bShift ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_ASSEMBLE ); } return LSW_H_HANDLED; }

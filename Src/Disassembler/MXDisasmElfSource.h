@@ -12,11 +12,13 @@ namespace mx {
 
 	/**
 	 * Class CDisasmElfSource
-	 * \brief An ELF file: PlayStation 2 Emotion Engine executables, I/O processor modules (IRX), and x86 and x86-64 programs.
+	 * \brief An ELF file: Nintendo 3DS, DS, and Game Boy Advance ARM programs, PlayStation 2 Emotion Engine executables, I/O processor
+	 *	modules (IRX), and x86 and x86-64 programs.
 	 *
 	 * Description: The loadable segments make one space.  Symbols come from the symbol tables; IRX modules also get names for their
 	 *	import stubs and exports (module_number), and the Imports and Exports panes list them.  Sections whose names mark VU microcode
-	 *	(.vutext and the like) become spaces of their own, decoded as Vector Unit code at VU addresses.
+	 *	(.vutext and the like) become spaces of their own, decoded as Vector Unit code at VU addresses.  ARM symbols with bit 0 set and
+	 *	the $t mapping symbols mark Thumb code, and the build attributes pick the processor (ARMv4T, ARMv5TE, or ARMv6K).
 	 */
 	class CDisasmElfSource : public CDisasmSource {
 	public :
@@ -280,6 +282,8 @@ namespace mx {
 		uint32_t													m_ui32Architecture = MX_DA_UNKNOWN;
 		/** The type of the file (e_type). */
 		uint32_t													m_ui32FileType = 0;
+		/** The CPU model (CDisasmArm::MX_MODELS for ARM files). */
+		uint32_t													m_ui32Model = 0;
 		/** True for a 64-bit file. */
 		bool														m_b64 = false;
 
@@ -302,6 +306,15 @@ namespace mx {
 		 * \return Returns the name (non-printable characters become middle dots).
 		 **/
 		CSecureWString												FileString( uint64_t _ui64Offset, size_t _sMax ) const;
+
+		/**
+		 * Reads the processor an ARM file was built for from its build attributes (.ARM.attributes, Tag_CPU_arch).
+		 *
+		 * \param _ui64Offset The offset of the section.
+		 * \param _ui64Size The size of the section.
+		 * \return Returns a CDisasmArm::MX_MODELS value (0, ARMv6K, if the attributes say nothing older).
+		 **/
+		uint32_t													ArmModel( uint64_t _ui64Offset, uint64_t _ui64Size ) const;
 
 		/**
 		 * Finds the import and export tables of an IRX module.

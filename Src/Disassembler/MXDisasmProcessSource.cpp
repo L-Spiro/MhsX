@@ -2,6 +2,7 @@
 #include "../Emulator/MhsXEmulatorApi.h"
 #include "../MemHack/MXProcess.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXDisasmArm.h"
 
 #include <algorithm>
 #include <map>
@@ -121,6 +122,7 @@ namespace mx {
 					const uint32_t ui32Arch = ArchitectureOf( pProc );
 					if ( pProc.ui32Region == I && ui32Arch != MX_DA_UNKNOWN ) {
 						sSpace.ui32Architecture = ui32Arch;
+						if ( ui32Arch == MX_DA_ARM_A32 ) { sSpace.ui32Model = ModelOf( pProc ); }
 						sSpace.ui32Flags |= MX_SF_CODE | MX_SF_CPU_BUS;
 						if ( (ui32Arch == MX_DA_2A03 || ui32Arch == MX_DA_6502) && sSpace.ui64First == 0 && sSpace.ui64Size >= 0x10000 ) {
 							sSpace.ui64TrustFirst = 0x8000;
@@ -230,9 +232,29 @@ namespace mx {
 			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_BB9BDF36_R3000 ) || _pProcessor.swsType == CSecureWString( _DEC_WS_1CD890CD_R3000A ) ||
 				_pProcessor.swsType == CSecureWString( _DEC_WS_9C806D63_IOP ) || _pProcessor.swsType == CSecureWString( _DEC_WS_6894C0F4_MIPS_I ) ) { return MX_DA_MIPS_I; }
 			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_B6394D56_VU ) || _pProcessor.swsType == CSecureWString( _DEC_WS_766512AD_VU0 ) || _pProcessor.swsType == CSecureWString( _DEC_WS_0162223B_VU1 ) ) { return MX_DA_PS2_VU; }
+			if ( _pProcessor.swsType == CSecureWString( _DEC_WS_7465470D_PICA200 ) ) { return MX_DA_PICA200; }
+			if ( ModelOf( _pProcessor ) != UINT32_MAX ) { return MX_DA_ARM_A32; }
 		}
 		catch ( ... ) {}
 		return MX_DA_UNKNOWN;
+	}
+
+	/**
+	 * Determines the ARM model of a processor from its type.
+	 *
+	 * \param _pProcessor The processor.
+	 * \return Returns a CDisasmArm::MX_MODELS value, or UINT32_MAX if the processor is not an ARM.
+	 **/
+	uint32_t CDisasmProcessSource::ModelOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor ) {
+		try {
+			const CSecureWString & swsType = _pProcessor.swsType;
+			if ( swsType == CSecureWString( _DEC_WS_0EF93C1E_ARM ) || swsType == CSecureWString( _DEC_WS_2D7458D6_ARM11 ) || swsType == CSecureWString( _DEC_WS_C8201BF7_ARM11MPCore ) ||
+				swsType == CSecureWString( _DEC_WS_660579AE_ARMv6K ) ) { return CDisasmArm::MX_AM_ARMV6K; }
+			if ( swsType == CSecureWString( _DEC_WS_7706A3DA_ARM9 ) || swsType == CSecureWString( _DEC_WS_1BB2193C_ARM946E_S ) || swsType == CSecureWString( _DEC_WS_2AA061C3_ARMv5TE ) ) { return CDisasmArm::MX_AM_ARMV5TE; }
+			if ( swsType == CSecureWString( _DEC_WS_90BE8EDD_ARM7 ) || swsType == CSecureWString( _DEC_WS_EDB3ED35_ARM7TDMI ) || swsType == CSecureWString( _DEC_WS_D93B16D9_ARMv4T ) ) { return CDisasmArm::MX_AM_ARMV4T; }
+		}
+		catch ( ... ) {}
+		return UINT32_MAX;
 	}
 
 

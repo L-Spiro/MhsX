@@ -73,6 +73,16 @@ namespace mx {
 						iInstr.bEnds = true;
 						iInstr.ui8Kind = MX_EK_TRUE;
 						for ( uint8_t I = 0; I < ui8Targets; ++I ) { iInstr.vTargets.emplace_back( diInstr.ui64Targets[I], 0 ); }
+						if ( !ui8Targets ) {
+							const CDisasmAnalysis::MX_JUMP_TABLE * pjtTable = daAnalysis.TableOfJump( ui64From );
+							if ( pjtTable ) {
+								iInstr.ui8Kind = MX_EK_CASE;
+								for ( uint32_t I = 0; I < pjtTable->ui32Count && I < CDisasmAnalysis::MX_AV_MAX_CASES; ++I ) {
+									uint64_t ui64Target;
+									if ( daAnalysis.TableTarget( (*pjtTable), I, ui64Target ) ) { iInstr.vTargets.emplace_back( ui64Target, I ); }
+								}
+							}
+						}
 						break;
 					}
 					case MX_DFL_RETURN_COND : {

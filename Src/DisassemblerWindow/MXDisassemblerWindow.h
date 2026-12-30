@@ -627,6 +627,11 @@ namespace mx {
 		void																OverrideCaret( uint8_t _ui8Override );
 
 		/**
+		 * Decodes the code at the caret in the other instruction set (ARM or Thumb) and analyzes again.
+		 **/
+		void																SwitchModeCaret();
+
+		/**
 		 * Updates everything after the user changed how the caret line is shown, keeping the caret where it was.
 		 *
 		 * \param _ui64Caret The address of the caret.

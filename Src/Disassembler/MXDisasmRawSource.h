@@ -37,6 +37,8 @@ namespace mx {
 			uint64_t														ui64Length = 0;											/**< The number of bytes to load (0 for the rest of the file). */
 			uint64_t														ui64Entry = 0;											/**< The entry point (if bEntry). */
 			uint32_t														ui32Architecture = MX_DA_X86_64;						/**< The instruction set (MX_DIS_ARCHITECTURE). */
+			uint32_t														ui32Model = 0;											/**< The CPU model, numbered by the instruction set (CDisasmArm::MX_MODELS for ARM). */
+			uint32_t														ui32Mode = 0;											/**< The MX_DIS_MODE of the code at the entry point (MX_DM_THUMB for ARM Thumb code). */
 			bool															bEntry = false;											/**< ui64Entry is given (otherwise the entry is ui64Base, unless the bytes hold the CPU's vectors). */
 		};
 

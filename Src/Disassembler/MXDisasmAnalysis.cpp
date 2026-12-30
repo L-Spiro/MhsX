@@ -38,8 +38,10 @@ namespace mx {
 			m_vNoReturn = m_iInput.vNoReturn;
 			std::sort( m_vNoReturn.begin(), m_vNoReturn.end() );
 			m_vNoReturn.erase( std::unique( m_vNoReturn.begin(), m_vNoReturn.end() ), m_vNoReturn.end() );
+			const bool bModes = (_dbDecoder.IsaInfo().ui32Flags & MX_DIF_INTERWORKING) != 0;
 			for ( uint32_t P = 0; P < 4; ++P ) {
 				ResetFound();
+				if ( bModes ) { m_vAlternate.assign( (m_iInput.vBytes.size() + 63) / 64, 0 ); }
 				Traverse( _dbDecoder );
 				std::stable_sort( m_vXrefs.begin(), m_vXrefs.end(), []( const MX_XREF &_xL, const MX_XREF &_xR ) {
 					return _xL.ui64To < _xR.ui64To || (_xL.ui64To == _xR.ui64To && _xL.ui64From < _xR.ui64From);
@@ -74,6 +76,7 @@ namespace mx {
 	void CDisasmAnalysis::Clear() {
 		m_iInput = MX_INPUT();
 		m_vFlags.clear();
+		m_vAlternate.clear();
 		m_vXrefs.clear();
 		m_vXrefsFrom.clear();
 		m_vFunctions.clear();
@@ -108,7 +111,7 @@ namespace mx {
 		auto aIt = std::upper_bound( m_vTables.begin(), m_vTables.end(), _ui64Address, []( uint64_t _ui64A, const MX_JUMP_TABLE &_jtT ) { return _ui64A < _jtT.ui64Table; } );
 		if ( aIt == m_vTables.begin() ) { return nullptr; }
 		--aIt;
-		if ( _ui64Address - aIt->ui64Table < TableBytes( (*aIt) ) ) { return &(*aIt); }
+		if ( !aIt->bCode && _ui64Address - aIt->ui64Table < TableBytes( (*aIt) ) ) { return &(*aIt); }
 		return nullptr;
 	}
 
@@ -133,9 +136,28 @@ namespace mx {
 	 * \return Returns true if the entry could be read.
 	 **/
 	bool CDisasmAnalysis::TableTarget( const MX_JUMP_TABLE &_jtTable, uint32_t _ui32Index, uint64_t &_ui64Target ) const {
+		uint32_t ui32Mode = 0;
+		return TableTarget( _jtTable, _ui32Index, _ui64Target, ui32Mode );
+	}
+
+	/**
+	 * Gets the target of an entry of a jump table and the state it runs in.
+	 *
+	 * \param _jtTable The table.
+	 * \param _ui32Index The index of the entry.
+	 * \param _ui64Target Receives the target.
+	 * \param _ui32Mode Receives the MX_DIS_MODE of the target (MX_DM_THUMB for Thumb code).
+	 * \return Returns true if the entry could be read.
+	 **/
+	bool CDisasmAnalysis::TableTarget( const MX_JUMP_TABLE &_jtTable, uint32_t _ui32Index, uint64_t &_ui64Target, uint32_t &_ui32Mode ) const {
 		_ui64Target = 0;
+		_ui32Mode = ModeAt( _jtTable.ui64Jump );
 		const uint32_t ui32Bytes = _jtTable.ui8EntryBytes;
 		if ( !ui32Bytes || ui32Bytes > 8 ) { return false; }
+		if ( _jtTable.bCode ) {
+			_ui64Target = _jtTable.ui64Table + uint64_t( _ui32Index ) * ui32Bytes;
+			return Readable( _ui64Target );
+		}
 		uint8_t ui8Bytes[8] = {};
 		if ( Read( _jtTable.ui64Table + uint64_t( _ui32Index ) * ui32Bytes, ui8Bytes, ui32Bytes ) != ui32Bytes ) { return false; }
 		uint64_t ui64V = 0;
@@ -143,6 +165,10 @@ namespace mx {
 		if ( _jtTable.bSigned && ui32Bytes < 8 && (ui64V >> (ui32Bytes * 8 - 1)) ) { ui64V |= ~uint64_t( 0 ) << (ui32Bytes * 8); }
 		_ui64Target = _jtTable.ui64Base + ui64V;
 		if ( m_iInput.ui8PointerBytes < 8 ) { _ui64Target &= (uint64_t( 1 ) << (m_iInput.ui8PointerBytes * 8)) - 1; }
+		if ( m_iInput.pHelper ) {
+			m_iInput.pHelper->CodeAddress( _ui64Target, _ui32Mode );
+			if ( _jtTable.bKeepMode ) { _ui32Mode = ModeAt( _jtTable.ui64Jump ); }
+		}
 		return true;
 	}
 
@@ -190,6 +216,17 @@ namespace mx {
 		for ( uint32_t I = 0; I < ui32Max; ++I ) {
 			const uint64_t ui64Entry = _jtTable.ui64Table + uint64_t( I ) * _jtTable.ui8EntryBytes;
 			bool bOk = true;
+			if ( _jtTable.bCode ) {
+				uint64_t ui64Target = 0;
+				for ( uint32_t J = 0; J < _jtTable.ui8EntryBytes && bOk; ++J ) {
+					const uint8_t ui8F = Flags( ui64Entry + J );
+					if ( !(ui8F & MX_F_READABLE) || (ui8F & (MX_F_DATA | MX_F_POINTER)) || (J && (ui8F & MX_F_CODE_START)) ) { bOk = false; }
+				}
+				if ( !bOk || !TableTarget( _jtTable, I, ui64Target ) ) { break; }
+				_vTargets.push_back( ui64Target );
+				++ui32Count;
+				continue;
+			}
 			for ( uint32_t J = 0; J < _jtTable.ui8EntryBytes && bOk; ++J ) {
 				const uint8_t ui8F = Flags( ui64Entry + J );
 				if ( !(ui8F & MX_F_READABLE) || (ui8F & (MX_F_CODE_START | MX_F_CODE | MX_F_POINTER)) ) { bOk = false; }
@@ -212,6 +249,11 @@ namespace mx {
 		}
 		_jtTable.ui32Count = ui32Count;
 		const uint64_t ui64Bytes = TableBytes( _jtTable );
+		if ( _jtTable.bCode ) {
+			m_vTables.push_back( _jtTable );
+			++m_sStats.ui64Tables;
+			return true;
+		}
 		for ( uint64_t I = 0; I < ui64Bytes; ++I ) { AddFlag( _jtTable.ui64Table + I, MX_F_DATA ); }
 		AddFlag( _jtTable.ui64Table, MX_F_LABEL );
 		MX_XREF xRef;
@@ -403,6 +445,7 @@ namespace mx {
 		const size_t sGot = Read( _ui64Address, ui8Bytes, sMax );
 		MX_DIS_CONTEXT dcContext;
 		dcContext.ui64Address = _ui64Address;
+		dcContext.ui32Mode = ModeAt( _ui64Address );
 		return _dbDecoder.Decode( ui8Bytes, sGot, dcContext, _ui8Level, _diInstruction );
 	}
 
@@ -595,20 +638,27 @@ namespace mx {
 				m_vXrefs.push_back( xRef );
 			}
 		}
+		auto fQueue = [&]( uint64_t _ui64Target, uint32_t _ui32Mode ) {
+			if ( !(Flags( _ui64Target ) & (MX_F_CODE_START | MX_F_CODE)) ) { SetMode( _ui64Target, _ui32Mode ); }
+			dQueue.push_back( _ui64Target );
+		};
+		auto fTargetMode = []( const MX_DIS_INSTRUCTION &_diI ) { return (_diI.ui32Effects & MX_DEF_ISA_SWITCH) ? _diI.ui32ModeAfter : _diI.ui32Mode; };
+		for ( const auto & oOver : m_iInput.mOverrides ) {
+			if ( oOver.second == MX_O_FUNCTION || oOver.second == MX_O_FUNCTION_ALT ) {
+				AddFlag( oOver.first, MX_F_FUNCTION | MX_F_LABEL );
+				fQueue( oOver.first, oOver.second == MX_O_FUNCTION_ALT ? uint32_t( MX_DM_THUMB ) : uint32_t( 0 ) );
+			}
+			else if ( oOver.second == MX_O_CODE || oOver.second == MX_O_CODE_ALT ) {
+				AddFlag( oOver.first, MX_F_LABEL );
+				fQueue( oOver.first, oOver.second == MX_O_CODE_ALT ? uint32_t( MX_DM_THUMB ) : uint32_t( 0 ) );
+			}
+		}
 		for ( const auto & eEntry : m_iInput.vEntries ) {
 			if ( !Readable( eEntry.ui64Address ) ) { continue; }
 			AddFlag( eEntry.ui64Address, MX_F_ENTRY | MX_F_FUNCTION | MX_F_LABEL );
-			dQueue.push_back( eEntry.ui64Address );
-		}
-		for ( const auto & oOver : m_iInput.mOverrides ) {
-			if ( oOver.second == MX_O_FUNCTION ) {
-				AddFlag( oOver.first, MX_F_FUNCTION | MX_F_LABEL );
-				dQueue.push_back( oOver.first );
-			}
-			else if ( oOver.second == MX_O_CODE ) {
-				AddFlag( oOver.first, MX_F_LABEL );
-				dQueue.push_back( oOver.first );
-			}
+			const auto aOver = m_iInput.mOverrides.find( eEntry.ui64Address );
+			if ( aOver != m_iInput.mOverrides.end() && aOver->second != MX_O_DATA ) { continue; }
+			fQueue( eEntry.ui64Address, eEntry.ui32Mode );
 		}
 
 		std::deque<uint64_t> dExecuted;
@@ -675,9 +725,11 @@ namespace mx {
 			}
 		};
 		MX_TRACK tTrack;
+		MX_DIS_INSTRUCTION diInstr;
 		auto fSlot = [&]( uint64_t _ui64At, uint64_t &_ui64Next ) {
 			if ( !Readable( _ui64At ) ) { return false; }
 			const uint8_t ui8F = Flags( _ui64At );
+			if ( !(ui8F & (MX_F_CODE_START | MX_F_CODE)) ) { SetMode( _ui64At, diInstr.ui32Mode ); }
 			MX_DIS_INSTRUCTION diSlot;
 			Decode( _dbDecoder, _ui64At, MX_DDL_INFO, diSlot );
 			if ( !diSlot.ui8Size ) { return false; }
@@ -703,7 +755,6 @@ namespace mx {
 			fOperands( diSlot, _ui64At );
 			return true;
 		};
-		MX_DIS_INSTRUCTION diInstr;
 		uint64_t ui64History[MX_AV_HISTORY];
 		size_t sHistory = 0;
 		std::vector<MX_DIS_INSTRUCTION> vHistory;
@@ -729,6 +780,7 @@ namespace mx {
 			}
 			sHistory = 0;
 			if ( m_iInput.pHelper ) { m_iInput.pHelper->Begin( tTrack ); }
+			const uint32_t ui32PathMode = ModeAt( ui64Addr );
 			while ( true ) {
 				if ( !Readable( ui64Addr ) ) { break; }
 				const uint8_t ui8Flags = Flags( ui64Addr );
@@ -737,6 +789,7 @@ namespace mx {
 					++m_sStats.ui64Conflicts;
 					break;
 				}
+				SetMode( ui64Addr, ui32PathMode );
 				Decode( _dbDecoder, ui64Addr, MX_DDL_INFO, diInstr );
 				if ( !diInstr.ui8Size || !fAccepted( diInstr ) ) { break; }
 				bool bFits = true;
@@ -759,7 +812,26 @@ namespace mx {
 				fOperands( diInstr, ui64Addr );
 
 				const uint64_t ui64Next = diInstr.ui64NextAddress;
+				const uint32_t ui32TargetMode = fTargetMode( diInstr );
 				bool bContinue = false;
+				auto fTable = [&]() {
+					if ( !m_iInput.pHelper || !sHistory || fNoReturnCall( diInstr ) ) { return; }
+					vHistory.resize( sHistory );
+					for ( size_t I = 0; I < sHistory; ++I ) { Decode( _dbDecoder, ui64History[I], MX_DDL_INFO, vHistory[I] ); }
+					MX_JUMP_TABLE jtTable;
+					if ( m_iInput.pHelper->JumpTable( (*this), vHistory.data(), vHistory.size(), diInstr, jtTable ) ) {
+						jtTable.ui64Jump = ui64Addr;
+						if ( AddTable( jtTable, vTargets ) ) {
+							for ( uint32_t I = 0; I < jtTable.ui32Count; ++I ) {
+								uint64_t ui64T = 0;
+								uint32_t ui32M = 0;
+								if ( !TableTarget( jtTable, I, ui64T, ui32M ) ) { continue; }
+								fXref( ui64Addr, ui64T, MX_XK_CASE, false );
+								fQueue( ui64T, ui32M );
+							}
+						}
+					}
+				};
 				switch ( diInstr.ui8Flow ) {
 					case MX_DFL_NONE : {
 						bContinue = true;
@@ -770,8 +842,9 @@ namespace mx {
 						bTrusted = false;
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_BRANCH, false );
-							dQueue.push_back( diInstr.ui64Targets[I] );
+							fQueue( diInstr.ui64Targets[I], ui32TargetMode );
 						}
+						if ( !diInstr.ui8TargetCount && (diInstr.ui32FlowFlags & MX_DFF_INDIRECT) ) { fTable(); }
 						bContinue = true;
 						break;
 					}
@@ -779,7 +852,7 @@ namespace mx {
 						if ( diInstr.ui8TargetCount ) {
 							for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 								fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_JUMP, false );
-								dQueue.push_back( diInstr.ui64Targets[I] );
+								fQueue( diInstr.ui64Targets[I], ui32TargetMode );
 							}
 						}
 						else if ( diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_MEMORY &&
@@ -799,25 +872,14 @@ namespace mx {
 								}
 								else { bRead = ReadPointer( ui64Ptr, ui64Target ); }
 								if ( bRead ) {
+									uint32_t ui32M = diInstr.ui32Mode;
+									if ( m_iInput.pHelper ) { m_iInput.pHelper->CodeAddress( ui64Target, ui32M ); }
 									fXref( ui64Addr, ui64Target, MX_XK_INDIRECT, false );
-									dQueue.push_back( ui64Target );
+									fQueue( ui64Target, ui32M );
 								}
 							}
 						}
-						else if ( m_iInput.pHelper && sHistory && !fNoReturnCall( diInstr ) ) {
-							vHistory.resize( sHistory );
-							for ( size_t I = 0; I < sHistory; ++I ) { Decode( _dbDecoder, ui64History[I], MX_DDL_INFO, vHistory[I] ); }
-							MX_JUMP_TABLE jtTable;
-							if ( m_iInput.pHelper->JumpTable( (*this), vHistory.data(), vHistory.size(), diInstr, jtTable ) ) {
-								jtTable.ui64Jump = ui64Addr;
-								if ( AddTable( jtTable, vTargets ) ) {
-									for ( uint64_t ui64T : vTargets ) {
-										fXref( ui64Addr, ui64T, MX_XK_CASE, false );
-										dQueue.push_back( ui64T );
-									}
-								}
-							}
-						}
+						else { fTable(); }
 						break;
 					}
 					case MX_DFL_CALL : {
@@ -825,7 +887,7 @@ namespace mx {
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && fFollow( ui64Addr ); ++I ) {
 							fXref( ui64Addr, diInstr.ui64Targets[I], MX_XK_CALL, false );
 							AddFlag( diInstr.ui64Targets[I], MX_F_FUNCTION );
-							dQueue.push_back( diInstr.ui64Targets[I] );
+							fQueue( diInstr.ui64Targets[I], ui32TargetMode );
 						}
 						bContinue = !fNoReturnCall( diInstr );
 						break;
@@ -947,6 +1009,7 @@ namespace mx {
 					}
 					switch ( diInstr.ui8Flow ) {
 						case MX_DFL_RETURN : {}
+						case MX_DFL_RETURN_COND : {}
 						case MX_DFL_RETURN_INTERRUPT : {
 							bReturns = true;
 							break;
@@ -981,6 +1044,15 @@ namespace mx {
 						case MX_DFL_JUMP_COND : {
 							vStack.push_back( diInstr.ui64NextAddress );
 							for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) { vStack.push_back( diInstr.ui64Targets[I] ); }
+							if ( !diInstr.ui8TargetCount ) {
+								if ( const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64From ) ) {
+									for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
+										uint64_t ui64T;
+										if ( TableTarget( (*pjtTable), I, ui64T ) ) { vStack.push_back( ui64T ); }
+									}
+								}
+								else if ( diInstr.ui32FlowFlags & MX_DFF_INDIRECT ) { bReturns = true; }
+							}
 							break;
 						}
 						case MX_DFL_NONE : {}
@@ -1114,6 +1186,14 @@ namespace mx {
 					case MX_DFL_JUMP_COND : {
 						vStack.emplace_back( diInstr.ui64NextAddress, uint8_t( MX_E_FLOW ) );
 						for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS && bFollow; ++I ) { vStack.emplace_back( diInstr.ui64Targets[I], uint8_t( MX_E_FLOW ) ); }
+						if ( !diInstr.ui8TargetCount && bFollow ) {
+							if ( const MX_JUMP_TABLE * pjtTable = TableOfJump( ui64From ) ) {
+								for ( uint32_t I = 0; I < pjtTable->ui32Count; ++I ) {
+									uint64_t ui64T;
+									if ( TableTarget( (*pjtTable), I, ui64T ) ) { vStack.emplace_back( ui64T, uint8_t( MX_E_FLOW ) ); }
+								}
+							}
+						}
 						break;
 					}
 					case MX_DFL_JUMP : {

@@ -466,11 +466,18 @@ namespace mx {
 		}
 		m_sSpace = _sSpace;
 		m_sSpaceInfo = sSpace;
-		m_upArch = CDisasmArch::Create( sSpace.ui32Architecture );
+		m_upArch = CDisasmArch::Create( sSpace.ui32Architecture, sSpace.ui32Model );
+		if ( m_upArch ) {
+			try {
+				MX_DIS_DECODER_DATA dddData;
+				if ( m_upSource->DecoderData( _sSpace, dddData ) ) { m_upArch->SetDecoderData( dddData ); }
+			}
+			catch ( ... ) {}
+		}
 		m_bCode = (sSpace.ui32Flags & CDisasmSource::MX_SF_CODE) && m_upArch;
 		if ( !m_upArch ) {
 			CDisasmSource::MX_SPACE sCode;
-			if ( m_upSource->Space( m_upSource->FirstCodeSpace(), sCode ) ) { m_upArch = CDisasmArch::Create( sCode.ui32Architecture ); }
+			if ( m_upSource->Space( m_upSource->FirstCodeSpace(), sCode ) ) { m_upArch = CDisasmArch::Create( sCode.ui32Architecture, sCode.ui32Model ); }
 			if ( !m_upArch ) { m_upArch = CDisasmArch::Create( MX_DA_6502 ); }
 		}
 		m_bHardware = m_bCode && (sSpace.ui32Flags & CDisasmSource::MX_SF_CPU_BUS) && sSpace.ui32Architecture == MX_DA_2A03;
@@ -764,7 +771,55 @@ namespace mx {
 							}
 						}
 					}
-					if ( _ltText.wsComment.empty() && !_ltText.bTarget && m_upArch->Decoder().IsaInfo().ui8DelaySlots ) {
+					const bool bArmFamily = m_upArch->Decoder().IsaInfo().ui16Family == MX_DF_ARM;
+					if ( _ltText.wsComment.empty() && bArmFamily ) {
+						for ( uint8_t I = 0; I < diInstr.ui8OperandCount && I < MX_DL_MAX_OPERANDS; ++I ) {
+							const MX_DIS_OPERAND & doOp = diInstr.oOperands[I];
+							if ( doOp.ui8Kind != MX_DOK_MEMORY || doOp.ui8Access != MX_DAS_READ || (doOp.ui32SizeBits != 32 && doOp.ui32SizeBits != 64) ||
+								(doOp.mMemory.ui32Flags & (MX_DMF_PC_RELATIVE | MX_DMF_ADDRESS_KNOWN)) != (MX_DMF_PC_RELATIVE | MX_DMF_ADDRESS_KNOWN) ) { continue; }
+							const bool bFloat = diInstr.ui8OperandCount && diInstr.oOperands[0].ui8Kind == MX_DOK_REGISTER && diInstr.oOperands[0].rRegister.ui8Class == MX_DRC_FPU;
+							if ( doOp.ui32SizeBits == 64 && !bFloat ) { break; }
+							uint8_t ui8Word[8];
+							const size_t sBytes = doOp.ui32SizeBits / 8;
+							if ( m_daAnalysis.Read( doOp.mMemory.ui64Address, ui8Word, sBytes ) != sBytes ) { break; }
+							uint64_t ui64Value = 0;
+							for ( size_t J = sBytes; J--; ) { ui64Value = (ui64Value << 8) | ui8Word[J]; }
+							_ltText.wsComment.push_back( L'=' );
+							_ltText.wsComment.push_back( L' ' );
+							if ( bFloat ) {
+								if ( sBytes == 4 ) {
+									float fValue = 0.0f;
+									const uint32_t ui32Bits = uint32_t( ui64Value );
+									std::memcpy( &fValue, &ui32Bits, sizeof( fValue ) );
+									CDisasmFormatterBase::FormatFloat( fValue, _ltText.wsComment );
+								}
+								else {
+									double dValue = 0.0;
+									std::memcpy( &dValue, &ui64Value, sizeof( dValue ) );
+									CDisasmFormatterBase::FormatFloat( dValue, _ltText.wsComment );
+								}
+								break;
+							}
+							const uint64_t ui64Code = ui64Value & ~uint64_t( 1 );
+							uint64_t ui64Item = 0;
+							uint32_t ui32Count = 0;
+							const uint8_t ui8Type = m_sSpaceInfo.Contains( ui64Value ) ? DataTypeAt( ui64Value, ui64Item, ui32Count ) : uint8_t( MX_DT_BYTE );
+							if ( m_sSpaceInfo.Contains( ui64Value ) && (ui8Type == MX_DT_STRING || ui8Type == MX_DT_STRING16) && ui64Item == ui64Value ) {
+								_ltText.wsComment.push_back( L'"' );
+								_ltText.wsComment += StringLiteral( ui64Item, uint64_t( ui32Count ) * DataTypeSize( ui8Type, 1 ), ui8Type == MX_DT_STRING16, MX_DL_COMMENT_CHARS );
+								_ltText.wsComment.push_back( L'"' );
+							}
+							else if ( (ui64Value & 1) && m_sSpaceInfo.Contains( ui64Code ) && (m_daAnalysis.Flags( ui64Code ) & CDisasmAnalysis::MX_F_CODE_START) ) {
+								_ltText.wsComment += AddressName( ui64Code );
+								_ltText.wsComment.push_back( L'+' );
+								_ltText.wsComment.push_back( L'1' );
+							}
+							else if ( m_sSpaceInfo.Contains( ui64Value ) ) { _ltText.wsComment += AddressName( ui64Value ); }
+							else { m_upArch->AppendNumber( _ltText.wsComment, ui64Value, 1 ); }
+							break;
+						}
+					}
+					if ( _ltText.wsComment.empty() && !_ltText.bTarget && (m_upArch->Decoder().IsaInfo().ui8DelaySlots || bArmFamily) ) {
 						std::vector<CDisasmAnalysis::MX_XREF> vFrom;
 						m_daAnalysis.XrefsFrom( lLine.ui64Address, vFrom );
 						for ( const auto & xRef : vFrom ) {
@@ -1886,6 +1941,7 @@ namespace mx {
 						CDisasmAnalysis::MX_ENTRY eEntry;
 						eEntry.ui64Address = sSym.ui64Address;
 						eEntry.ui8Kind = CDisasmAnalysis::MX_EK_OTHER;
+						eEntry.ui32Mode = sSym.ui32Mode;
 						iInput.vEntries.push_back( eEntry );
 					}
 					else if ( sSym.ui8Kind == CDisasmSource::MX_SK_IMPORT ) {
@@ -2261,7 +2317,7 @@ namespace mx {
 			ddDef.ui8Type = _ui8Type;
 			ddDef.ui32Count = ui32Count;
 			m_mData[kKey] = ddDef;
-			if ( m_mOverrides.count( kKey ) && m_mOverrides[kKey] == CDisasmAnalysis::MX_O_CODE ) { m_mOverrides.erase( kKey ); }
+			if ( m_mOverrides.count( kKey ) && (m_mOverrides[kKey] == CDisasmAnalysis::MX_O_CODE || m_mOverrides[kKey] == CDisasmAnalysis::MX_O_CODE_ALT) ) { m_mOverrides.erase( kKey ); }
 		}
 		catch ( ... ) { return false; }
 		Reanalyze();
@@ -3514,6 +3570,7 @@ namespace mx {
 		MX_DIS_CONTEXT dcContext;
 		dcContext.ui64Address = _ui64Address;
 		dcContext.ui32Architecture = pabAsm->Architecture();
+		dcContext.ui32Mode = m_daAnalysis.ModeAt( _ui64Address );
 		MX_DIS_ASM_OPTIONS daoOptions;
 		daoOptions.ui32Accept = (m_ui32Options & MX_O_UNDOCUMENTED) ? uint32_t( MX_DAC_ALL ) : uint32_t( MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE) );
 		if ( !pabAsm->Assemble( _wsText, dcContext, daoOptions, this, _vModels, _daeError ) ) { return false; }
@@ -3545,6 +3602,7 @@ namespace mx {
 			MX_DIS_CONTEXT dcContext;
 			dcContext.ui64Address = _ui64Address;
 			dcContext.ui32Architecture = pabAsm->Architecture();
+			dcContext.ui32Mode = m_daAnalysis.ModeAt( _ui64Address );
 			return pabAsm->Filler( _sSize, dcContext, _vBytes );
 		}
 		catch ( ... ) { return false; }

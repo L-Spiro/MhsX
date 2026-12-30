@@ -61,6 +61,8 @@ namespace mx {
 			MX_O_CODE,																				/**< Start decoding here. */
 			MX_O_DATA,																				/**< Never decode here. */
 			MX_O_FUNCTION,																			/**< A function starts here. */
+			MX_O_CODE_ALT,																			/**< Start decoding here in the alternate instruction set (ARM Thumb). */
+			MX_O_FUNCTION_ALT,																		/**< A function in the alternate instruction set (ARM Thumb) starts here. */
 		};
 
 		/** Kinds of entry points. */
@@ -119,6 +121,7 @@ namespace mx {
 			uint64_t														ui64Address = 0;										/**< The address of the code. */
 			uint64_t														ui64Vector = UINT64_MAX;								/**< The address of the vector that holds ui64Address, or UINT64_MAX. */
 			uint8_t															ui8Kind = MX_EK_OTHER;									/**< MX_ENTRY_KINDS. */
+			uint32_t														ui32Mode = 0;											/**< The MX_DIS_MODE the code runs in (MX_DM_THUMB for Thumb code). */
 		};
 
 		/** A function. */
@@ -151,6 +154,8 @@ namespace mx {
 			uint32_t														ui32IndexCount = 0;										/**< The number of byte indices. */
 			uint8_t															ui8EntryBytes = 4;										/**< The size of each entry, in bytes (1 to 8). */
 			bool															bSigned = false;										/**< Entries are sign-extended. */
+			bool															bCode = false;											/**< Each entry is an instruction that is jumped to (ARM ADD PC, PC, Rn, LSL #2 followed by branches), not an address. */
+			bool															bKeepMode = false;										/**< The jump does not change the state, whatever bit 0 of an entry (Thumb MOV PC, Rn), so the entries run in the state of the jump. */
 		};
 
 		/**
@@ -207,6 +212,15 @@ namespace mx {
 			 *	destinations).
 			 **/
 			virtual void													Track( const CDisasmAnalysis &/*_daAnalysis*/, MX_TRACK &/*_tTrack*/, MX_DIS_INSTRUCTION &/*_diInstruction*/ ) const {}
+
+			/**
+			 * Converts a code address read from memory (a pointer, a table entry, or a value an interworking branch jumps to) to the
+			 *	address and the state it runs in (ARM pointers with bit 0 set are Thumb code).
+			 *
+			 * \param _ui64Address The address, changed in place.
+			 * \param _ui32Mode The MX_DIS_MODE of the code that jumps, changed in place to the mode of the target.
+			 **/
+			virtual void													CodeAddress( uint64_t &/*_ui64Address*/, uint32_t &/*_ui32Mode*/ ) const {}
 		};
 
 		/** What to analyze. */
@@ -318,6 +332,25 @@ namespace mx {
 		 * \return Returns MX_FLAGS (0 outside of the snapshot).
 		 **/
 		uint8_t																Flags( uint64_t _ui64Address ) const { return Contains( _ui64Address ) ? m_vFlags[size_t( _ui64Address - Base() )] : uint8_t( 0 ); }
+
+		/**
+		 * Gets the state code at an address is decoded in (instruction sets with two, such as ARM and Thumb).
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns MX_DM_THUMB for Thumb code, otherwise 0.
+		 **/
+		uint32_t															ModeAt( uint64_t _ui64Address ) const {
+			if ( m_vAlternate.empty() || !Contains( _ui64Address ) ) { return 0; }
+			const size_t sOff = size_t( _ui64Address - Base() );
+			return (m_vAlternate[sOff>>6] >> (sOff & 63)) & 1 ? uint32_t( MX_DM_THUMB ) : uint32_t( 0 );
+		}
+
+		/**
+		 * Determines whether the analysis keeps a state for each address (the instruction set has two).
+		 *
+		 * \return Returns true if ModeAt() can return MX_DM_THUMB.
+		 **/
+		inline bool															HasModes() const { return !m_vAlternate.empty(); }
 
 		/**
 		 * Reads bytes from the snapshot.
@@ -534,6 +567,17 @@ namespace mx {
 		bool																TableTarget( const MX_JUMP_TABLE &_jtTable, uint32_t _ui32Index, uint64_t &_ui64Target ) const;
 
 		/**
+		 * Gets the target of an entry of a jump table and the state it runs in.
+		 *
+		 * \param _jtTable The table.
+		 * \param _ui32Index The index of the entry.
+		 * \param _ui64Target Receives the target.
+		 * \param _ui32Mode Receives the MX_DIS_MODE of the target (MX_DM_THUMB for Thumb code).
+		 * \return Returns true if the entry could be read.
+		 **/
+		bool																TableTarget( const MX_JUMP_TABLE &_jtTable, uint32_t _ui32Index, uint64_t &_ui64Target, uint32_t &_ui32Mode ) const;
+
+		/**
 		 * Gets the size of a jump table, in bytes.
 		 *
 		 * \param _jtTable The table.
@@ -601,6 +645,8 @@ namespace mx {
 		MX_INPUT															m_iInput;
 		/** The flags of each byte. */
 		std::vector<uint8_t>												m_vFlags;
+		/** One bit per byte that is decoded in the alternate state (Thumb); empty for instruction sets with one state. */
+		std::vector<uint64_t>												m_vAlternate;
 		/** The cross references, sorted by ui64To. */
 		std::vector<MX_XREF>												m_vXrefs;
 		/** The cross references, sorted by ui64From (indices into m_vXrefs). */
@@ -643,6 +689,19 @@ namespace mx {
 		 * \param _ui8Flag The flag.
 		 **/
 		inline void															AddFlag( uint64_t _ui64Address, uint8_t _ui8Flag ) { if ( Contains( _ui64Address ) ) { m_vFlags[size_t( _ui64Address - Base() )] |= _ui8Flag; } }
+
+		/**
+		 * Sets the state code at an address is decoded in (if the address is in the snapshot and the instruction set has two).
+		 *
+		 * \param _ui64Address The address.
+		 * \param _ui32Mode The MX_DIS_MODE (only MX_DM_THUMB matters).
+		 **/
+		inline void															SetMode( uint64_t _ui64Address, uint32_t _ui32Mode ) {
+			if ( m_vAlternate.empty() || !Contains( _ui64Address ) ) { return; }
+			const size_t sOff = size_t( _ui64Address - Base() );
+			if ( _ui32Mode & MX_DM_THUMB ) { m_vAlternate[sOff>>6] |= 1ULL << (sOff & 63); }
+			else { m_vAlternate[sOff>>6] &= ~(1ULL << (sOff & 63)); }
+		}
 
 		/**
 		 * Follows code from the entry points.

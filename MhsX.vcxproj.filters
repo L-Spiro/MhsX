@@ -802,6 +802,9 @@
     <ClCompile Include="Src\Options\MXOptionsPagePrograms.cpp">
       <Filter>Source Files\Options</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXAssemblerArm.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXAssemblerBase.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -811,10 +814,25 @@
     <ClCompile Include="Src\Disassembler\MXAssemblerMips.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXAssemblerPica200.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXAssemblerPs2Vu.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXAssemblerX86.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasm3dsSource.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmArm.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmArmAnalysis.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmArmFormatter.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmElfSource.cpp">
@@ -854,6 +872,12 @@
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmNesSource.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmPica200.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmPica200Formatter.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmProcessSource.cpp">
@@ -1631,6 +1655,9 @@
     <ClInclude Include="Src\Programs\MXPrograms.h">
       <Filter>Header Files\Programs</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXAssemblerArm.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Disassembler\MXAssemblerBase.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
@@ -1640,10 +1667,25 @@
     <ClInclude Include="Src\Disassembler\MXAssemblerMips.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXAssemblerPica200.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
     <ClInclude Include="Src\Disassembler\MXAssemblerPs2Vu.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXAssemblerX86.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasm3dsSource.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmArm.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmArmAnalysis.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmArmFormatter.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmElfSource.h">
@@ -1668,6 +1710,12 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmIsa.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmPica200.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmPica200Formatter.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmPs2Vu.h">

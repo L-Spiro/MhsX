@@ -1,14 +1,21 @@
 #include "MXDisasmArch.h"
 #include "../Strings/MXStringDecoder.h"
 #include "MXAssembler6502.h"
+#include "MXAssemblerArm.h"
 #include "MXAssemblerMips.h"
+#include "MXAssemblerPica200.h"
 #include "MXAssemblerPs2Vu.h"
 #include "MXAssemblerX86.h"
 #include "MXDisasm6502.h"
 #include "MXDisasm6502Formatter.h"
+#include "MXDisasmArm.h"
+#include "MXDisasmArmAnalysis.h"
+#include "MXDisasmArmFormatter.h"
 #include "MXDisasmMips.h"
 #include "MXDisasmMipsAnalysis.h"
 #include "MXDisasmMipsFormatter.h"
+#include "MXDisasmPica200.h"
+#include "MXDisasmPica200Formatter.h"
 #include "MXDisasmPs2Vu.h"
 #include "MXDisasmPs2VuFormatter.h"
 #include "MXDisasmX86.h"
@@ -579,6 +586,220 @@ namespace mx {
 		};
 
 		/**
+		 * Class CDisasmArchArm
+		 * \brief The ARM processors of the 3DS, DS, and Game Boy Advance (ARM and Thumb, chosen per address).
+		 */
+		class CDisasmArchArm : public CDisasmArch {
+		public :
+			CDisasmArchArm( uint32_t _ui32Model ) :
+				m_ui32Model( _ui32Model <= CDisasmArm::MX_AM_ARMV4T ? _ui32Model : uint32_t( CDisasmArm::MX_AM_ARMV6K ) ),
+				m_daDecoder( m_ui32Model ),
+				m_aaAssembler( m_ui32Model ) {
+				try {
+					AddRegisters( _DEC_WS_338F1B1F_R0_R1_R2_R3_R4_R5_R6_R7_R8_R9_R10_R11_R12_SP_LR_PC_CPSR, 32, m_vRegisters );
+					if ( m_vRegisters.size() >= 17 ) {
+						m_vRegisters[13].swsAlias = _DEC_WS_E9F44568_R13;
+						m_vRegisters[14].swsAlias = _DEC_WS_7790D0CB_R14;
+						m_vRegisters[15].swsAlias = _DEC_WS_0097E05D_R15;
+						m_vRegisters[11].swsAlias = _DEC_WS_8C91AB88_FP;
+						m_vRegisters[12].swsAlias = _DEC_WS_0B09B747_IP;
+					}
+					SetRole( m_vRegisters, CDisasmArm::MX_R_SP, MX_RR_STACK_POINTER );
+					SetRole( m_vRegisters, CDisasmArm::MX_R_PC, MX_RR_PROGRAM_COUNTER );
+					SetRole( m_vRegisters, CDisasmArm::MX_R_CPSR, MX_RR_STATUS );
+					const CSecureWString swsFlags = _DEC_WS_26D05800_NZCVQIFT;
+					static const uint8_t ui8Bits[] = { 31, 30, 29, 28, 27, 7, 6, 5 };
+					static const uint64_t ui64Status[] = { MX_DSF_NEGATIVE, MX_DSF_ZERO, MX_DSF_CARRY, MX_DSF_OVERFLOW, MX_DSF_SATURATION, MX_DSF_INTERRUPT, MX_DSF_FIQ_MASK, MX_DSF_THUMB };
+					for ( size_t I = 0; I < swsFlags.size() && I < std::size( ui8Bits ); ++I ) {
+						MX_FLAG fFlag;
+						fFlag.wcLetter = swsFlags[I];
+						fFlag.ui8Bit = ui8Bits[I];
+						fFlag.ui64Status = ui64Status[I];
+						m_vFlags.push_back( fFlag );
+					}
+					SplitNames( _DEC_WS_ABCD6E53_None_Rd__Rn__operand_2_Rd__operand_2_Rn__operand_2_Rd__Rm__shift_Rd__Rm__Rs_Rd__Rm__Rs__Rn_RdLo__RdHi__Rm__Rs_Rd__Rm__Rn_Rd__Rm_Rd__Rm___Rn__Rd___Rn__Rd__Rm___Rn___exclusive__Rd__Rd_1___Rn__Rd__Rm__Rm_1___Rn__Rd__PSR_PSR_fields__operand_Rm_Breakpoint_Supervisor_call_Branch_Load_store__mode_2__Load_store__mode_3__Load_store_doubleword_Preload_Load_store_multiple_Push_pop_Coprocessor_operation_Coprocessor_register_move_Coprocessor_two_register_move_Coprocessor_load_store_Change_processor_state_Set_endianness_Return_from_exception_Store_return_state_Rd__Rn__Rm_Rd__Rn__Rm__multiply__Rd__Rn__Rm__Ra_RdLo__RdHi__Rn__Rm_Extend_Extend_and_add_Pack_halfwords_Saturate_Saturate_halfwords_Reverse_Permanently_undefined_VFP_Vd__Vn__Vm_VFP_Vd__Vm_VFP_compare_with_zero_VFP_convert_VFP_single_to_core_VFP_double_half_to_core_VFP_system_to_core_Core_to_VFP_system_VFP_double_and_two_core_VFP_two_singles_and_two_core_VFP_load_store_VFP_load_store_multiple_VFP_push_pop_Thumb_shift_Thumb_Rd__Rn__Rm_Thumb_Rd__Rn__immediate_Thumb_Rd__immediate_Thumb_data_processing_Thumb_high_registers_Thumb_branch_and_exchange_Thumb_PC_relative_load_Thumb_register_offset_Thumb_immediate_offset_Thumb_SP_relative_Thumb_address_Thumb_SP_adjust_Thumb_push_pop_Thumb_load_store_multiple_Thumb_conditional_branch_Thumb_supervisor_call_Thumb_branch_Thumb_branch_with_link_Thumb_change_processor_state_Thumb_set_endianness_Thumb_extend_reverse_Thumb_no_operands, m_vForms );
+					switch ( m_ui32Model ) {
+						case CDisasmArm::MX_AM_ARMV5TE : { m_swsName = _DEC_WS_79283B02_ARM946E_S__ARMv5TE__3DS_and_DS_ARM9_; break; }
+						case CDisasmArm::MX_AM_ARMV4T : { m_swsName = _DEC_WS_E23B1408_ARM7TDMI__ARMv4T__DS_ARM7__Game_Boy_Advance_; break; }
+						default : { m_swsName = _DEC_WS_C306F86F_ARM11_MPCore__ARMv6K_with_VFPv2__3DS_; }
+					}
+					SplitNames( _DEC_WS_2EA6BA48__byte__hword__word__quad__space, m_vDirectives );
+				}
+				catch ( ... ) {}
+			}
+
+
+			// == Functions.
+			/**
+			 * Gets the instruction set.
+			 *
+			 * \return Returns MX_DA_ARM_A32.
+			 **/
+			virtual uint32_t												Architecture() const override { return MX_DA_ARM_A32; }
+
+			/**
+			 * Gets the decoder.
+			 *
+			 * \return Returns the decoder.
+			 **/
+			virtual const CDisassemblerBase &								Decoder() const override { return m_daDecoder; }
+
+			/**
+			 * Gets the formatter.
+			 *
+			 * \return Returns the formatter.
+			 **/
+			virtual const CDisasmFormatterBase &							Formatter() const override { return m_dafFormatter; }
+
+			/**
+			 * Gets the formatting options used by default.
+			 *
+			 * \return Returns the options.
+			 **/
+			virtual MX_DIS_FORMAT_OPTIONS									DefaultOptions() const override {
+				MX_DIS_FORMAT_OPTIONS dfoOptions = CDisasmArmFormatter::DefaultOptions();
+				dfoOptions.ui64Flags &= ~uint64_t( MX_DFO_DUMP );
+				return dfoOptions;
+			}
+
+			/**
+			 * Gets the display name.
+			 *
+			 * \return Returns the name.
+			 **/
+			virtual CSecureWString											Name() const override { return m_swsName; }
+
+			/**
+			 * Gets the size of a code pointer.
+			 *
+			 * \return Returns 4.
+			 **/
+			virtual uint32_t												PointerBytes() const override { return 4; }
+
+			/**
+			 * Gets the registers shown in the Registers pane.
+			 *
+			 * \return Returns the registers.
+			 **/
+			virtual const std::vector<MX_REGISTER> &						Registers() const override { return m_vRegisters; }
+
+			/**
+			 * Gets the status flags.
+			 *
+			 * \return Returns N, Z, C, V, Q, I, F, and T.
+			 **/
+			virtual const std::vector<MX_FLAG> &							StatusFlags() const override { return m_vFlags; }
+
+			/**
+			 * Gets the name of a register.
+			 *
+			 * \param _ui32Register The register ID.
+			 * \param _ui8Case The MX_DIS_CASE.
+			 * \return Returns the name.
+			 **/
+			virtual std::wstring											RegisterName( uint32_t _ui32Register, uint8_t _ui8Case ) const override {
+				return CDisasmArmFormatter::RegisterName( _ui32Register, _ui8Case, false );
+			}
+
+			/**
+			 * Gets the name of the encoding form of an instruction (with Thumb named for Thumb instructions).
+			 *
+			 * \param _diInstruction The instruction.
+			 * \return Returns the name.
+			 **/
+			virtual CSecureWString											FormName( const MX_DIS_INSTRUCTION &_diInstruction ) const override {
+				const uint32_t ui32Form = _diInstruction.ui32Form & 0xFF;
+				return ui32Form < m_vForms.size() ? m_vForms[ui32Form] : CSecureWString();
+			}
+
+			/**
+			 * Gets knowledge of the instruction set for the analysis.
+			 *
+			 * \return Returns the helper.
+			 **/
+			virtual const CDisasmAnalysis::CHelper *						AnalysisHelper() const override { return &m_daaAnalysis; }
+
+			/**
+			 * Gets the assembler.
+			 *
+			 * \return Returns the assembler.
+			 **/
+			virtual const CAssemblerBase *									Assembler() const override { return &m_aaAssembler; }
+
+			/**
+			 * Gets the widths of the listing's columns, in characters.
+			 *
+			 * \return Returns the widths.
+			 **/
+			virtual MX_COLUMNS												ListingColumns() const override {
+				MX_COLUMNS cCols;
+				cCols.ui32Bytes = 11;
+				cCols.ui32Mnemonic = 10;
+				cCols.ui32Operands = 34;
+				return cCols;
+			}
+
+			/**
+			 * Gets the directive that defines data of a size.
+			 *
+			 * \param _ui32Bytes The size, in bytes.
+			 * \return Returns the directive.
+			 **/
+			virtual CSecureWString											DataDirective( uint32_t _ui32Bytes ) const override {
+				const size_t sIdx = _ui32Bytes >= 8 ? 3 : (_ui32Bytes >= 4 ? 2 : (_ui32Bytes >= 2 ? 1 : 0));
+				return sIdx < m_vDirectives.size() ? m_vDirectives[sIdx] : CSecureWString();
+			}
+
+			/**
+			 * Makes the text of a run of filler bytes.
+			 *
+			 * \param _ui64Count The number of bytes.
+			 * \param _ui8Value The value of each byte.
+			 * \param _wsMnemonic Receives the directive.
+			 * \param _wsOperands Receives the operands.
+			 * \param _vTokens Receives the tokens of the operands.
+			 **/
+			virtual void													FillText( uint64_t _ui64Count, uint8_t _ui8Value, std::wstring &_wsMnemonic, std::wstring &_wsOperands, std::vector<MX_DIS_TOKEN> &_vTokens ) const override {
+				_wsMnemonic = m_vDirectives.size() > 4 ? std::wstring( m_vDirectives[4] ) : std::wstring();
+				_wsOperands = std::to_wstring( _ui64Count );
+				MX_DIS_TOKEN dtTok;
+				dtTok.ui32Length = uint32_t( _wsOperands.size() );
+				dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+				_vTokens.push_back( dtTok );
+				_wsOperands.push_back( L',' );
+				_wsOperands.push_back( L' ' );
+				dtTok.ui32Start = uint32_t( _wsOperands.size() );
+				AppendNumber( _wsOperands, _ui8Value, 2 );
+				dtTok.ui32Length = uint32_t( _wsOperands.size() ) - dtTok.ui32Start;
+				_vTokens.push_back( dtTok );
+			}
+
+
+		protected :
+			// == Members.
+			/** The model. */
+			uint32_t														m_ui32Model;
+			/** The decoder. */
+			CDisasmArm														m_daDecoder;
+			/** The formatter. */
+			CDisasmArmFormatter												m_dafFormatter;
+			/** Knowledge of ARM code for the analysis. */
+			CDisasmArmAnalysis												m_daaAnalysis;
+			/** The assembler. */
+			CAssemblerArm													m_aaAssembler;
+			/** The registers. */
+			std::vector<MX_REGISTER>										m_vRegisters;
+			/** The status flags. */
+			std::vector<MX_FLAG>											m_vFlags;
+			/** The names of the forms. */
+			std::vector<CSecureWString>										m_vForms;
+			/** The name. */
+			CSecureWString													m_swsName;
+			/** The data directives. */
+			std::vector<CSecureWString>										m_vDirectives;
+		};
+
+		/**
 		 * Class CDisasmArchMips
 		 * \brief The R5900 (Emotion Engine) and the R3000A (PlayStation CPU and PlayStation 2 I/O processor).
 		 */
@@ -970,6 +1191,217 @@ namespace mx {
 			std::vector<CSecureWString>										m_vDirectives;
 		};
 
+		/**
+		 * Class CDisasmArchPica200
+		 * \brief The PICA200 shader units of the Nintendo 3DS GPU.
+		 */
+		class CDisasmArchPica200 : public CDisasmArch {
+		public :
+			CDisasmArchPica200() {
+				try {
+					AddRegisters( _DEC_WS_14B75F81_PC, 16, m_vRegisters );
+					if ( !m_vRegisters.empty() ) { m_vRegisters[0].ui8Role = MX_RR_PROGRAM_COUNTER; }
+					AddRegisters( _DEC_WS_090B55BA_A0X_A0Y_AL, 8, m_vRegisters );
+					AddRegisters( _DEC_WS_154BCFF7_CMPX_CMPY, 1, m_vRegisters );
+					SplitNames( _DEC_WS_AB64B7A2_None_dst__src1__src2_dst__src1_dst__src1__src2__inverted__a0__src1_src1__x__y__src2_Condition_Call_Conditional_call_Uniform_call_IF__condition__IF__uniform__Loop_Conditional_jump_Uniform_jump_Set_emit_dst__src1__src2__src3_dst__src1__src2__src3__inverted_, m_vForms );
+					m_swsName = _DEC_WS_7F990555_PICA200_shader__3DS_GPU_;
+					SplitNames( _DEC_WS_2EA6BA48__byte__hword__word__quad__space, m_vDirectives );
+				}
+				catch ( ... ) {}
+			}
+			CDisasmArchPica200( const CDisasmArchPica200 & ) = delete;
+
+
+			// == Operators.
+			/**
+			 * Copying is not allowed (the parts point at the program's data).
+			 *
+			 * \return Returns this object.
+			 **/
+			CDisasmArchPica200 &											operator = ( const CDisasmArchPica200 & ) = delete;
+
+
+			// == Functions.
+			/**
+			 * Gets the instruction set.
+			 *
+			 * \return Returns MX_DA_PICA200.
+			 **/
+			virtual uint32_t												Architecture() const override { return MX_DA_PICA200; }
+
+			/**
+			 * Gets the decoder.
+			 *
+			 * \return Returns the decoder.
+			 **/
+			virtual const CDisassemblerBase &								Decoder() const override { return m_dpDecoder; }
+
+			/**
+			 * Gets the formatter.
+			 *
+			 * \return Returns the formatter.
+			 **/
+			virtual const CDisasmFormatterBase &							Formatter() const override { return m_dpfFormatter; }
+
+			/**
+			 * Gets the formatting options used by default.
+			 *
+			 * \return Returns the options.
+			 **/
+			virtual MX_DIS_FORMAT_OPTIONS									DefaultOptions() const override {
+				MX_DIS_FORMAT_OPTIONS dfoOptions = CDisasmPica200Formatter::DefaultOptions();
+				dfoOptions.ui64Flags &= ~uint64_t( MX_DFO_DUMP );
+				return dfoOptions;
+			}
+
+			/**
+			 * Gets the display name.
+			 *
+			 * \return Returns the name.
+			 **/
+			virtual CSecureWString											Name() const override { return m_swsName; }
+
+			/**
+			 * Gets the size of a code pointer.
+			 *
+			 * \return Returns 2.
+			 **/
+			virtual uint32_t												PointerBytes() const override { return 2; }
+
+			/**
+			 * Gets the registers shown in the Registers pane.
+			 *
+			 * \return Returns the registers.
+			 **/
+			virtual const std::vector<MX_REGISTER> &						Registers() const override { return m_vRegisters; }
+
+			/**
+			 * Gets the status flags (none; cmp.x and cmp.y are shown as registers).
+			 *
+			 * \return Returns an empty list.
+			 **/
+			virtual const std::vector<MX_FLAG> &							StatusFlags() const override { return m_vFlags; }
+
+			/**
+			 * Gets the name of a register.
+			 *
+			 * \param _ui32Register The register ID.
+			 * \param _ui8Case The MX_DIS_CASE.
+			 * \return Returns the name.
+			 **/
+			virtual std::wstring											RegisterName( uint32_t _ui32Register, uint8_t _ui8Case ) const override {
+				return CDisasmPica200Formatter::RegisterName( _ui32Register, _ui8Case );
+			}
+
+			/**
+			 * Gets the name of the encoding form of an instruction.
+			 *
+			 * \param _diInstruction The instruction.
+			 * \return Returns the name.
+			 **/
+			virtual CSecureWString											FormName( const MX_DIS_INSTRUCTION &_diInstruction ) const override {
+				return _diInstruction.ui32Form < m_vForms.size() ? m_vForms[_diInstruction.ui32Form] : CSecureWString();
+			}
+
+			/**
+			 * Gets the assembler.
+			 *
+			 * \return Returns the assembler.
+			 **/
+			virtual const CAssemblerBase *									Assembler() const override { return &m_apAssembler; }
+
+			/**
+			 * Gets the widths of the listing's columns, in characters.
+			 *
+			 * \return Returns the widths.
+			 **/
+			virtual MX_COLUMNS												ListingColumns() const override {
+				MX_COLUMNS cCols;
+				cCols.ui32Bytes = 11;
+				cCols.ui32Mnemonic = 9;
+				cCols.ui32Operands = 44;
+				return cCols;
+			}
+
+			/**
+			 * Gets the directive that defines data of a size.
+			 *
+			 * \param _ui32Bytes The size, in bytes.
+			 * \return Returns the directive.
+			 **/
+			virtual CSecureWString											DataDirective( uint32_t _ui32Bytes ) const override {
+				const size_t sIdx = _ui32Bytes >= 8 ? 3 : (_ui32Bytes >= 4 ? 2 : (_ui32Bytes >= 2 ? 1 : 0));
+				return sIdx < m_vDirectives.size() ? m_vDirectives[sIdx] : CSecureWString();
+			}
+
+			/**
+			 * Makes the text of a run of filler bytes.
+			 *
+			 * \param _ui64Count The number of bytes.
+			 * \param _ui8Value The value of each byte.
+			 * \param _wsMnemonic Receives the directive.
+			 * \param _wsOperands Receives the operands.
+			 * \param _vTokens Receives the tokens of the operands.
+			 **/
+			virtual void													FillText( uint64_t _ui64Count, uint8_t _ui8Value, std::wstring &_wsMnemonic, std::wstring &_wsOperands, std::vector<MX_DIS_TOKEN> &_vTokens ) const override {
+				_wsMnemonic = m_vDirectives.size() > 4 ? std::wstring( m_vDirectives[4] ) : std::wstring();
+				_wsOperands = std::to_wstring( _ui64Count );
+				MX_DIS_TOKEN dtTok;
+				dtTok.ui32Length = uint32_t( _wsOperands.size() );
+				dtTok.ui8Kind = MX_DTK_IMMEDIATE;
+				_vTokens.push_back( dtTok );
+				_wsOperands.push_back( L',' );
+				_wsOperands.push_back( L' ' );
+				dtTok.ui32Start = uint32_t( _wsOperands.size() );
+				AppendNumber( _wsOperands, _ui8Value, 2 );
+				dtTok.ui32Length = uint32_t( _wsOperands.size() ) - dtTok.ui32Start;
+				_vTokens.push_back( dtTok );
+			}
+
+			/**
+			 * Gives the decoder, formatter, and assembler the program's operand descriptors and register names.
+			 *
+			 * \param _dddData The data (copied).
+			 **/
+			virtual void													SetDecoderData( const MX_DIS_DECODER_DATA &_dddData ) override {
+				m_dpDecoder.SetData( nullptr );
+				m_dpfFormatter.SetData( nullptr );
+				m_apAssembler.SetData( nullptr );
+				try {
+					m_dddData = _dddData;
+				}
+				catch ( ... ) {
+					m_dddData = MX_DIS_DECODER_DATA();
+					return;
+				}
+				m_dpDecoder.SetData( &m_dddData );
+				m_dpfFormatter.SetData( &m_dddData );
+				m_apAssembler.SetData( &m_dddData );
+			}
+
+
+		protected :
+			// == Members.
+			/** The program's data. */
+			MX_DIS_DECODER_DATA												m_dddData;
+			/** The decoder. */
+			CDisasmPica200													m_dpDecoder;
+			/** The formatter. */
+			CDisasmPica200Formatter											m_dpfFormatter;
+			/** The assembler. */
+			CAssemblerPica200												m_apAssembler;
+			/** The registers. */
+			std::vector<MX_REGISTER>										m_vRegisters;
+			/** The status flags (none). */
+			std::vector<MX_FLAG>											m_vFlags;
+			/** The names of the forms. */
+			std::vector<CSecureWString>										m_vForms;
+			/** The name. */
+			CSecureWString													m_swsName;
+			/** The data directives. */
+			std::vector<CSecureWString>										m_vDirectives;
+		};
+
 	}	// namespace
 
 	// == Functions.
@@ -979,9 +1411,11 @@ namespace mx {
 	 * \param _ui32Architecture The MX_DIS_ARCHITECTURE.
 	 * \return Returns the architecture, or nullptr if the instruction set is not supported.
 	 **/
-	std::unique_ptr<CDisasmArch> CDisasmArch::Create( uint32_t _ui32Architecture ) {
+	std::unique_ptr<CDisasmArch> CDisasmArch::Create( uint32_t _ui32Architecture, uint32_t _ui32Model ) {
 		try {
 			switch ( _ui32Architecture ) {
+				case MX_DA_ARM_A32 : {}
+				case MX_DA_ARM_T16 : { return std::make_unique<CDisasmArchArm>( _ui32Model ); }
 				case MX_DA_6502 : {}
 				case MX_DA_2A03 : { return std::make_unique<CDisasmArch6502>( _ui32Architecture ); }
 				case MX_DA_X86_16 : {}
@@ -990,6 +1424,7 @@ namespace mx {
 				case MX_DA_MIPS_I : {}
 				case MX_DA_R5900 : { return std::make_unique<CDisasmArchMips>( _ui32Architecture ); }
 				case MX_DA_PS2_VU : { return std::make_unique<CDisasmArchPs2Vu>(); }
+				case MX_DA_PICA200 : { return std::make_unique<CDisasmArchPica200>(); }
 				default : { return nullptr; }
 			}
 		}

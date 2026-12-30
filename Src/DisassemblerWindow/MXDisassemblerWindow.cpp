@@ -1,4 +1,5 @@
 #include "MXDisassemblerWindow.h"
+#include "../Disassembler/MXDisasm3dsSource.h"
 #include "../Disassembler/MXDisasmElfSource.h"
 #include "../Disassembler/MXDisasmNativeSource.h"
 #include "../Disassembler/MXDisasmNesSource.h"
@@ -135,7 +136,7 @@ namespace mx {
 				if ( ui32Elf != CDisasmElfSource::MX_LR_OK ) {
 					CSecureWString swsError;
 					switch ( ui32Elf ) {
-						case CDisasmElfSource::MX_LR_UNSUPPORTED_MACHINE : { swsError = _DEC_WS_F1608CE1_This_ELF_file_is_for_a_processor_that_The_Codefather_cannot_disassemble_yet__it_disassembles_little_endian_MIPS_for_the_PlayStation_and_PlayStation_2__x86__and_x86_64__; break; }
+						case CDisasmElfSource::MX_LR_UNSUPPORTED_MACHINE : { swsError = _DEC_WS_8AAEB55C_This_ELF_file_is_for_a_processor_that_The_Codefather_cannot_disassemble_yet__it_disassembles_little_endian_MIPS_for_the_PlayStation_and_PlayStation_2__ARM__x86__and_x86_64__; break; }
 						case CDisasmElfSource::MX_LR_NOTHING_LOADED : { swsError = _DEC_WS_6F3DA275_This_ELF_file_has_nothing_to_load_; break; }
 						case CDisasmElfSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_B570E9F0_There_is_not_enough_memory_to_load_this_ELF_file_; break; }
 						default : { swsError = _DEC_WS_F7ADB399_The_headers_of_this_ELF_file_are_damaged_; }
@@ -144,6 +145,23 @@ namespace mx {
 					return false;
 				}
 				upSource = std::move( upElf );
+			}
+			else if ( CDisasm3dsSource::Detect( vFile.data(), vFile.size() ) != CDisasm3dsSource::MX_F_NONE ) {
+				std::unique_ptr<CDisasm3dsSource> up3ds = std::make_unique<CDisasm3dsSource>();
+				const uint32_t ui32Ctr = up3ds->Load( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+				if ( ui32Ctr != CDisasm3dsSource::MX_LR_OK ) {
+					CSecureWString swsError;
+					switch ( ui32Ctr ) {
+						case CDisasm3dsSource::MX_LR_ENCRYPTED : { swsError = _DEC_WS_970F7FB7_This_3DS_file_is_encrypted___Decrypt_it_first__GodMode9_and_similar_tools_can__to_disassemble_it_; break; }
+						case CDisasm3dsSource::MX_LR_NO_CODE : { swsError = _DEC_WS_73B3A218_This_3DS_file_holds_no_code__it_may_be_a_data_archive__such_as_a_CFA__; break; }
+						case CDisasm3dsSource::MX_LR_BAD_COMPRESSION : { swsError = _DEC_WS_C9F8B972_The_compressed_code_of_this_3DS_file_is_damaged_; break; }
+						case CDisasm3dsSource::MX_LR_OUT_OF_MEMORY : { swsError = _DEC_WS_D0CAFB73_There_is_not_enough_memory_to_load_this_3DS_file_; break; }
+						default : { swsError = _DEC_WS_994EAC98_The_headers_of_this_3DS_file_are_damaged_; }
+					}
+					lsw::CBase::MessageBoxError( Wnd(), swsError.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+					return false;
+				}
+				upSource = std::move( up3ds );
 			}
 			else if ( CDisasmPsxSource::IsPsx( vFile.data(), vFile.size() ) ) {
 				std::unique_ptr<CDisasmPsxSource> upPsx = std::make_unique<CDisasmPsxSource>();
@@ -419,6 +437,7 @@ namespace mx {
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_DATA, 0, 'D' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, 0, 'P' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, 0, 'U' );
+			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_ANALYZE_SWITCH_MODE, 0, 'T' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_HEX, 0, 'H' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_DECIMAL, 0, 'H' );
 			AddShortcutText( hMenu, CDisassemblerLayout::MX_M_OPERAND_BINARY, 0, 'B' );
@@ -453,7 +472,7 @@ namespace mx {
 					OPENFILENAMEW ofnOpenFile = { sizeof( ofnOpenFile ) };
 					CSecureWString swsFileName;
 					swsFileName.resize( 0xFFFF + 2 );
-					CSecureWString swsFilter = _DEC_WS_059542D6_All_Supported_Files___nes___exe___dll___sys___ocx___cpl___scr___drv___efi___mui___elf___irx___erx___psx___so___o_Windows_Executables___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_ELF_Files__PlayStation_2_Executables_and_IOP_Modules____elf___irx___erx___so___o_PlayStation_Executables__PS_X_EXE____exe___psx_NES_ROMs____nes____nes_All_Files____________;
+					CSecureWString swsFilter = _DEC_WS_177598B3_All_Supported_Files___nes___exe___dll___sys___ocx___cpl___scr___drv___efi___mui___elf___axf___irx___erx___psx___so___o___3dsx___cxi___app___cci___3ds___cia___firm___bin___shbin___bcsh_Windows_Executables___exe___dll___sys___ocx___cpl___scr___drv___efi___mui_ELF_Files__PlayStation_2__ARM__and_Others____elf___axf___irx___erx___so___o_Nintendo_3DS_Files__3DSX__CXI__CCI__CIA__FIRM__Shaders____3dsx___cxi___app___cci___3ds___cia___firm___bin___shbin___bcsh_PlayStation_Executables__PS_X_EXE____exe___psx_NES_ROMs____nes____nes_All_Files____________;
 					for ( auto & wcC : swsFilter ) {
 						if ( wcC == L'|' ) { wcC = L'\0'; }
 					}
@@ -749,6 +768,7 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_ANALYZE_CODE : { OverrideCaret( CDisasmAnalysis::MX_O_CODE ); break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_DATA : { CycleData(); break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_FUNCTION : { OverrideCaret( CDisasmAnalysis::MX_O_FUNCTION ); break; }
+				case CDisassemblerLayout::MX_M_ANALYZE_SWITCH_MODE : { SwitchModeCaret(); break; }
 				case CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE : {
 					uint64_t ui64DefStart = 0;
 					CDisasmDocument::MX_DATA_DEF ddDef;
@@ -955,6 +975,7 @@ namespace mx {
 		fEnable( CDisassemblerLayout::MX_M_ANALYZE_DATA, bCode && bCaret );
 		fEnable( CDisassemblerLayout::MX_M_ANALYZE_FUNCTION, bCode && bCaret );
 		fEnable( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE, bCode && bCaret );
+		fEnable( CDisassemblerLayout::MX_M_ANALYZE_SWITCH_MODE, bCode && bCaret && m_ddDoc.Analysis().HasModes() );
 		fEnable( CDisassemblerLayout::MX_M_ANALYZE_LIVE_SYNC, bLiveSource );
 		fEnable( CDisassemblerLayout::MX_M_ANALYZE_FOLLOW_PC, bLiveSource );
 		return LSW_H_HANDLED;
@@ -1735,6 +1756,20 @@ namespace mx {
 						m_swsSourceDetails += CSecureWString( _DEC_WS_2F574830__VU_microcode_spaces );
 					}
 				}
+				else if ( const CDisasm3dsSource * pd3sCtr = dynamic_cast<const CDisasm3dsSource *>(pdsSource) ) {
+					m_swsSourceDetails = pd3sCtr->FormatName();
+					if ( !pd3sCtr->Title().empty() ) {
+						m_swsSourceDetails += wsDot;
+						m_swsSourceDetails += pd3sCtr->Title();
+					}
+					m_swsSourceDetails += wsDot;
+					m_swsSourceDetails += m_ddDoc.Arch() ? m_ddDoc.Arch()->Name() : CSecureWString();
+					if ( pdsSource->Spaces() > 1 ) {
+						m_swsSourceDetails += wsDot;
+						m_swsSourceDetails += std::to_wstring( pdsSource->Spaces() );
+						m_swsSourceDetails += CSecureWString( _DEC_WS_3E382339__spaces );
+					}
+				}
 				else if ( const CDisasmPsxSource * pdpsPsx = dynamic_cast<const CDisasmPsxSource *>(pdsSource) ) {
 					m_swsSourceDetails = _DEC_WS_33DFCF31_PS_X_EXE;
 					m_swsSourceDetails += wsDot;
@@ -1888,11 +1923,34 @@ namespace mx {
 	void CDisassemblerWindow::OverrideCaret( uint8_t _ui8Override ) {
 		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.IsCodeSpace() ) { return; }
 		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		if ( m_ddDoc.Analysis().HasModes() && (m_ddDoc.Analysis().ModeAt( ui64Caret ) & MX_DM_THUMB) ) {
+			if ( _ui8Override == CDisasmAnalysis::MX_O_CODE ) { _ui8Override = CDisasmAnalysis::MX_O_CODE_ALT; }
+			else if ( _ui8Override == CDisasmAnalysis::MX_O_FUNCTION ) { _ui8Override = CDisasmAnalysis::MX_O_FUNCTION_ALT; }
+		}
 		if ( _ui8Override == CDisasmAnalysis::MX_O_NONE ) {
 			if ( m_ddDoc.Override( ui64Caret ) != CDisasmAnalysis::MX_O_NONE ) { m_ddDoc.SetOverride( ui64Caret, CDisasmAnalysis::MX_O_NONE ); }
 			else { m_ddDoc.SetOverride( ui64Caret, CDisasmAnalysis::MX_O_DATA ); }
 		}
 		else { m_ddDoc.SetOverride( ui64Caret, _ui8Override ); }
+		DocumentChanged();
+		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( ui64Caret, false ); }
+		UpdateCaretPanes();
+	}
+
+	/**
+	 * Decodes the code at the caret in the other instruction set (ARM or Thumb) and analyzes again.
+	 **/
+	void CDisassemblerWindow::SwitchModeCaret() {
+		if ( !m_pdlvListing || !m_pdlvListing->HasCaret() || !m_ddDoc.IsCodeSpace() || !m_ddDoc.Analysis().HasModes() ) { return; }
+		const uint64_t ui64Caret = m_pdlvListing->CaretAddress();
+		const bool bThumb = (m_ddDoc.Analysis().ModeAt( ui64Caret ) & MX_DM_THUMB) != 0;
+		const uint8_t ui8Old = m_ddDoc.Override( ui64Caret );
+		const bool bFunction = ui8Old == CDisasmAnalysis::MX_O_FUNCTION || ui8Old == CDisasmAnalysis::MX_O_FUNCTION_ALT ||
+			(m_ddDoc.Analysis().Flags( ui64Caret ) & CDisasmAnalysis::MX_F_FUNCTION);
+		uint8_t ui8New;
+		if ( bFunction ) { ui8New = bThumb ? uint8_t( CDisasmAnalysis::MX_O_FUNCTION ) : uint8_t( CDisasmAnalysis::MX_O_FUNCTION_ALT ); }
+		else { ui8New = bThumb ? uint8_t( CDisasmAnalysis::MX_O_CODE ) : uint8_t( CDisasmAnalysis::MX_O_CODE_ALT ); }
+		m_ddDoc.SetOverride( ui64Caret, ui8New );
 		DocumentChanged();
 		if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( ui64Caret, false ); }
 		UpdateCaretPanes();

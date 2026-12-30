@@ -1,5 +1,6 @@
 #include "MXDisasmElfSource.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXDisasmArm.h"
 
 #include <algorithm>
 #include <cstring>
@@ -15,6 +16,8 @@ namespace mx {
 			MX_ET_SCE_IOPRELEXEC										= 0xFF80,				/**< A PlayStation 2 IOP module (IRX). */
 			MX_EM_386													= 3,					/**< x86. */
 			MX_EM_MIPS													= 8,					/**< MIPS. */
+			MX_EM_ARM													= 40,					/**< ARM (32-bit). */
+			MX_SHT_ARM_ATTRIBUTES										= 0x70000003,			/**< ARM build attributes. */
 			MX_EM_X86_64												= 62,					/**< x86-64. */
 			MX_PT_LOAD													= 1,					/**< A loadable segment. */
 			MX_SHT_SYMTAB												= 2,					/**< A symbol table. */
@@ -102,6 +105,11 @@ namespace mx {
 				}
 				case MX_EM_X86_64 : {
 					m_ui32Architecture = MX_DA_X86_64;
+					break;
+				}
+				case MX_EM_ARM : {
+					if ( m_b64 ) { return fFail( MX_LR_UNSUPPORTED_MACHINE ); }
+					m_ui32Architecture = MX_DA_ARM_A32;
 					break;
 				}
 				case MX_EM_MIPS : {
@@ -223,6 +231,14 @@ namespace mx {
 
 			const uint64_t ui64Last = m_ui64First + m_ui64Size;
 			auto fInSpace = [&]( uint64_t _ui64A ) { return _ui64A >= m_ui64First && _ui64A < ui64Last; };
+			const bool bArm = m_ui32Architecture == MX_DA_ARM_A32;
+			std::vector<std::pair<uint64_t, wchar_t>> vMapping;
+			if ( bArm ) {
+				m_ui32Model = 0;
+				for ( const auto & sSec : m_vSections ) {
+					if ( sSec.ui32Type == MX_SHT_ARM_ATTRIBUTES ) { m_ui32Model = ArmModel( sSec.ui64FileOffset, sSec.ui64Size ); }
+				}
+			}
 			for ( const auto & sSec : m_vSections ) {
 				if ( sSec.ui32Type != MX_SHT_SYMTAB && sSec.ui32Type != MX_SHT_DYNSYM ) { continue; }
 				const uint32_t ui32EntSize = m_b64 ? 24 : 16;
@@ -239,13 +255,23 @@ namespace mx {
 					const uint8_t ui8Bind = ui8Info >> 4;
 					if ( !ui32Shndx || ui8SymType >= 3 || ui32Name >= sStr.ui64Size ) { continue; }
 					if ( ui32Shndx != MX_SHN_ABS && ui32Shndx < m_vSections.size() && bRel ) { ui64Value += m_vSections[ui32Shndx].ui64Address; }
+					uint32_t ui32Mode = 0;
+					if ( bArm && ui8SymType == 2 && (ui64Value & 1) ) {
+						ui64Value &= ~uint64_t( 1 );
+						ui32Mode = MX_DM_THUMB;
+					}
 					if ( !fInSpace( ui64Value ) ) { continue; }
 					CSecureWString swsName = FileString( sStr.ui64FileOffset + ui32Name, 512 );
+					if ( bArm && swsName.size() >= 2 && swsName[0] == L'$' && (swsName[1] == L'a' || swsName[1] == L't' || swsName[1] == L'd') && (swsName.size() == 2 || swsName[2] == L'.') ) {
+						if ( vMapping.size() < MX_EL_MAX_SYMBOLS ) { vMapping.emplace_back( ui64Value, wchar_t( swsName[1] ) ); }
+						continue;
+					}
 					if ( swsName.empty() || swsName[0] == L'.' || swsName[0] == L'$' ) { continue; }
 					const bool bExec = ui32Shndx < m_vSections.size() && (m_vSections[ui32Shndx].ui64Flags & MX_SHF_EXECINSTR);
 					MX_SYMBOL sSym;
 					sSym.swsName = swsName;
 					sSym.ui64Address = ui64Value;
+					sSym.ui32Mode = (bArm && ui8SymType == 0 && bExec) ? UINT32_MAX : ui32Mode;
 					if ( ui8SymType == 2 || (ui8SymType == 0 && bExec && ui8Bind != 0) ) { sSym.ui8Kind = MX_SK_FUNCTION; }
 					else { sSym.ui8Kind = MX_SK_DATA; }
 					if ( sSym.ui8Kind == MX_SK_DATA && ui8SymType == 0 && bExec ) { continue; }
@@ -260,6 +286,16 @@ namespace mx {
 					}
 				}
 			}
+			std::sort( vMapping.begin(), vMapping.end() );
+			auto fMapMode = [&]( uint64_t _ui64A ) -> uint32_t {
+				auto aIt = std::upper_bound( vMapping.begin(), vMapping.end(), std::make_pair( _ui64A, wchar_t( 0xFFFF ) ) );
+				if ( aIt == vMapping.begin() ) { return 0; }
+				--aIt;
+				return aIt->second == L't' ? uint32_t( MX_DM_THUMB ) : uint32_t( 0 );
+			};
+			for ( auto & sSym : m_vSymbols ) {
+				if ( sSym.ui32Mode == UINT32_MAX ) { sSym.ui32Mode = fMapMode( sSym.ui64Address ); }
+			}
 			std::stable_sort( m_vSymbols.begin(), m_vSymbols.end(), []( const MX_SYMBOL &_sL, const MX_SYMBOL &_sR ) {
 				if ( _sL.ui64Address != _sR.ui64Address ) { return _sL.ui64Address < _sR.ui64Address; }
 				return _sL.ui8Kind < _sR.ui8Kind;
@@ -267,12 +303,20 @@ namespace mx {
 			m_vSymbols.erase( std::unique( m_vSymbols.begin(), m_vSymbols.end(), []( const MX_SYMBOL &_sL, const MX_SYMBOL &_sR ) {
 				return _sL.ui64Address == _sR.ui64Address && _sL.swsName == _sR.swsName;
 			} ), m_vSymbols.end() );
-			if ( fInSpace( ui64Entry ) ) {
+			uint64_t ui64EntryAddr = ui64Entry;
+			uint32_t ui32EntryMode = 0;
+			if ( bArm && (ui64EntryAddr & 1) ) {
+				ui64EntryAddr &= ~uint64_t( 1 );
+				ui32EntryMode = MX_DM_THUMB;
+			}
+			else if ( bArm ) { ui32EntryMode = fMapMode( ui64EntryAddr ); }
+			if ( fInSpace( ui64EntryAddr ) ) {
 				MX_SYMBOL sEntry;
-				sEntry.ui64Address = ui64Entry;
+				sEntry.ui64Address = ui64EntryAddr;
 				sEntry.ui8Kind = MX_SK_ENTRY;
+				sEntry.ui32Mode = ui32EntryMode;
 				for ( const auto & sSym : m_vSymbols ) {
-					if ( sSym.ui64Address == ui64Entry && sSym.ui8Kind == MX_SK_FUNCTION ) {
+					if ( sSym.ui64Address == ui64EntryAddr && sSym.ui8Kind == MX_SK_FUNCTION ) {
 						sEntry.swsName = sSym.swsName;
 						break;
 					}
@@ -359,6 +403,7 @@ namespace mx {
 				_sSpaceInfo.ui64First = m_ui64First;
 				_sSpaceInfo.ui64Size = m_ui64Size;
 				_sSpaceInfo.ui32Architecture = m_ui32Architecture;
+				_sSpaceInfo.ui32Model = m_ui32Model;
 			}
 			else {
 				const MX_VU_SPACE & vsSpace = m_vVuSpaces[_sSpace-1];
@@ -631,6 +676,67 @@ namespace mx {
 			swsRet.push_back( (ui8C >= 0x20 && ui8C < 0x7F) ? wchar_t( ui8C ) : wchar_t( 0x00B7 ) );
 		}
 		return swsRet;
+	}
+
+	/**
+	 * Reads the processor an ARM file was built for from its build attributes (.ARM.attributes, Tag_CPU_arch).
+	 *
+	 * \param _ui64Offset The offset of the section.
+	 * \param _ui64Size The size of the section.
+	 * \return Returns a CDisasmArm::MX_MODELS value (0, ARMv6K, if the attributes say nothing older).
+	 **/
+	uint32_t CDisasmElfSource::ArmModel( uint64_t _ui64Offset, uint64_t _ui64Size ) const {
+		if ( _ui64Offset >= m_vFile.size() || _ui64Size < 6 ) { return 0; }
+		const uint64_t ui64End = _ui64Offset + std::min<uint64_t>( _ui64Size, m_vFile.size() - _ui64Offset );
+		if ( m_vFile[size_t( _ui64Offset )] != 'A' ) { return 0; }
+		uint64_t ui64Pos = _ui64Offset + 1;
+		auto fUleb = [&]( uint64_t &_ui64At, uint64_t _ui64Limit, uint64_t &_ui64Value ) {
+			_ui64Value = 0;
+			for ( uint32_t I = 0; I < 10 && _ui64At < _ui64Limit; ++I ) {
+				const uint8_t ui8B = m_vFile[size_t( _ui64At++ )];
+				_ui64Value |= uint64_t( ui8B & 0x7F ) << (7 * I);
+				if ( !(ui8B & 0x80) ) { return true; }
+			}
+			return false;
+		};
+		while ( ui64Pos + 4 <= ui64End ) {
+			const uint64_t ui64SubLen = FileValue( ui64Pos, 4 );
+			if ( ui64SubLen < 5 || ui64SubLen > ui64End - ui64Pos ) { return 0; }
+			const uint64_t ui64SubEnd = ui64Pos + ui64SubLen;
+			uint64_t ui64At = ui64Pos + 4;
+			const char cVendor[] = { 'a', 'e', 'a', 'b', 'i', 0 };
+			bool bAeabi = ui64At + sizeof( cVendor ) <= ui64SubEnd;
+			for ( size_t I = 0; I < sizeof( cVendor ) && bAeabi; ++I ) { bAeabi = m_vFile[size_t( ui64At + I )] == uint8_t( cVendor[I] ); }
+			while ( ui64At < ui64SubEnd && m_vFile[size_t( ui64At )] ) { ++ui64At; }
+			++ui64At;
+			while ( bAeabi && ui64At + 5 <= ui64SubEnd ) {
+				const uint8_t ui8Tag = m_vFile[size_t( ui64At )];
+				const uint64_t ui64Len = FileValue( ui64At + 1, 4 );
+				if ( ui64Len < 5 || ui64Len > ui64SubEnd - ui64At ) { return 0; }
+				if ( ui8Tag == 1 ) {
+					uint64_t ui64A = ui64At + 5;
+					const uint64_t ui64AEnd = ui64At + ui64Len;
+					while ( ui64A < ui64AEnd ) {
+						uint64_t ui64AttrTag = 0, ui64V = 0;
+						if ( !fUleb( ui64A, ui64AEnd, ui64AttrTag ) ) { return 0; }
+						if ( ui64AttrTag == 4 || ui64AttrTag == 5 || ui64AttrTag == 67 || (ui64AttrTag > 32 && (ui64AttrTag & 1)) ) {
+							while ( ui64A < ui64AEnd && m_vFile[size_t( ui64A )] ) { ++ui64A; }
+							++ui64A;
+							continue;
+						}
+						if ( !fUleb( ui64A, ui64AEnd, ui64V ) ) { return 0; }
+						if ( ui64AttrTag == 6 ) {
+							if ( ui64V <= 2 ) { return CDisasmArm::MX_AM_ARMV4T; }
+							if ( ui64V <= 5 ) { return CDisasmArm::MX_AM_ARMV5TE; }
+							return CDisasmArm::MX_AM_ARMV6K;
+						}
+					}
+				}
+				ui64At += ui64Len;
+			}
+			ui64Pos = ui64SubEnd;
+		}
+		return 0;
 	}
 
 	/**

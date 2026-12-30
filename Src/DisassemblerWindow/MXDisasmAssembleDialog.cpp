@@ -234,6 +234,7 @@ namespace mx {
 			case MX_DAE_UNSUPPORTED : { return _DEC_WS_5BE18BE8_This_processor_has_no_assembler; }
 			case MX_DAE_UNKNOWN_SYMBOL : { return _DEC_WS_CC554F7A_Unknown_name; }
 			case MX_DAE_NOT_ACCEPTED : { return _DEC_WS_86AA87C3_This_is_an_undocumented_instruction__turn_on_Analyze_____Follow_Undocumented_Opcodes_to_use_it_; }
+			case MX_DAE_NO_DESCRIPTOR : { return _DEC_WS_8CE9974B_The_shader_has_no_operand_descriptor_with_these_masks__swizzles__and_negations__add______desc_N____to_name_one_; }
 			default : { return _DEC_WS_9D3A6BE4_The_instruction_could_not_be_assembled; }
 		}
 	}
@@ -295,6 +296,12 @@ namespace mx {
 				}
 				else if ( ui32Arch == MX_DA_MIPS_I || ui32Arch == MX_DA_R5900 ) {
 					swsHelp = _DEC_WS_0FAEC1FA_Numbers_are_decimal__write_0x_before_hexadecimal_and___before_binary_____is_this_address__and_names_can_be_used___Registers_take_ABI_names__a0__sp__or_numbers___4___li__la__move__b__and_the_like_expand_as_needed_;
+				}
+				else if ( ui32Arch == MX_DA_ARM_A32 || ui32Arch == MX_DA_ARM_T16 ) {
+					swsHelp = _DEC_WS_6A9A8DEE_Numbers_are_decimal__write_0x_before_hexadecimal_and___before_binary____before_immediates_is_optional____Conditions_and_S_follow_the_mnemonic__addeqs__movne_____is_this_address__and_names_can_be_used___Code_in_Thumb_state_is_assembled_as_Thumb_;
+				}
+				else if ( ui32Arch == MX_DA_PICA200 ) {
+					swsHelp = _DEC_WS_545C5DCE_Write_instructions_as_picasso_does__mad_r0__v0__c1_xxyz___r1_or_ifc_cmp_x_____cmp_y__else__end____The_shader___s_operand_descriptors_are_searched_for_the_masks_and_swizzles__add______desc_N____to_name_one___Addresses_count_bytes__4_per_instruction__;
 				}
 				else if ( ui32Arch == MX_DA_PS2_VU ) {
 					swsHelp = _DEC_WS_8F01F9D4_Write_the_upper_and_lower_instructions_on_one_line__split_by____one_alone_is_paired_with_a_nop___add__e____m____d___or__t__for_the_flag_bits___Numbers_are_decimal__write_0x_before_hexadecimal_;

@@ -174,6 +174,7 @@ namespace mx {
 		MX_DA_DXBC,																			/**< Direct3D shader bytecode (DXBC). */
 		MX_DA_NV_SASS,																		/**< NVIDIA GPU machine code (SASS). */
 		MX_DA_AMD_GCN,																		/**< AMD GPU machine code (GCN, CDNA, RDNA). */
+		MX_DA_PICA200,																		/**< DMP PICA200 shader units (Nintendo 3DS vertex and geometry shaders). */
 	};
 
 	/** Families of instruction sets (for grouping). */
@@ -1071,6 +1072,7 @@ namespace mx {
 		MX_DAE_UNKNOWN_SYMBOL,																/**< Unknown symbol. */
 		MX_DAE_NOT_ACCEPTED,																/**< Uses a feature not accepted by MX_DIS_ASM_OPTIONS::ui32Accept. */
 		MX_DAE_INTERNAL,																	/**< Internal error. */
+		MX_DAE_NO_DESCRIPTOR,																/**< No operand descriptor of the program has the masks and swizzles needed (PICA200). */
 	};
 
 	/** Features of assembled encodings (MX_DIS_ASM_MODEL::ui32Flags). */
@@ -1418,6 +1420,22 @@ namespace mx {
 		uint8_t														ui8JumpSize = 0;	/**< The size of a relative destination, in bytes (OllyDbg jmpsize). */
 		uint8_t														ui8JumpPosition = 0;	/**< The offset of a relative destination (OllyDbg jmppos). */
 		uint8_t														ui8ConstantSize = 0;	/**< The size of the constant used, in bytes. */
+	};
+
+	/** A name for a run of registers (the uniforms, inputs, and outputs a PICA200 shader binary names). */
+	struct MX_DIS_REGISTER_ALIAS {
+		std::wstring												wsName;				/**< The name. */
+		uint32_t													ui32First = 0;		/**< The first register ID. */
+		uint32_t													ui32Last = 0;		/**< The last register ID (ui32First for one register). */
+		uint64_t													ui64CodeStart = 0;	/**< The first address of the code the name applies to. */
+		uint64_t													ui64CodeEnd = 0;	/**< One past the last address of the code the name applies to (0: code that no other name's range covers). */
+	};
+
+	/** Data a decoder needs beyond the bytes it decodes, supplied by the source of a space. */
+	struct MX_DIS_DECODER_DATA {
+		std::vector<uint32_t>										vWords;				/**< Words for the decoder (PICA200: the operand descriptors). */
+		std::vector<MX_DIS_REGISTER_ALIAS>							vAliases;			/**< Names of registers. */
+		bool														bPresent = false;	/**< True if the source supplied the data. */
 	};
 
 	/** An assembler error. */

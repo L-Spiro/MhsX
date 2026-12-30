@@ -90,6 +90,7 @@ namespace mx {
 			CSecureWString													swsName;												/**< The name (empty for a function the source knows only the address of). */
 			uint64_t														ui64Address = 0;										/**< The address. */
 			uint8_t															ui8Kind = MX_SK_FUNCTION;								/**< MX_SYMBOL_KINDS. */
+			uint32_t														ui32Mode = 0;											/**< The MX_DIS_MODE code at the address runs in (MX_DM_THUMB for ARM Thumb code). */
 		};
 
 		/** A part of an address space (a section of an executable, a memory region of a console). */
@@ -131,6 +132,7 @@ namespace mx {
 			uint32_t														ui32Region = 0;											/**< The source's own number for the space. */
 			uint64_t														ui64TrustFirst = 0;										/**< The first address of read-only memory (whose pointers can be followed). */
 			uint64_t														ui64TrustEnd = 0;										/**< One past the last address of read-only memory (ui64TrustFirst if there is none). */
+			uint32_t														ui32Model = 0;											/**< The CPU model, numbered by the instruction set (0: the most capable; CDisasmArm::MX_MODELS for ARM). */
 
 
 			// == Functions.
@@ -440,6 +442,15 @@ namespace mx {
 		 * \param _vExports Receives the exports, sorted by address.
 		 **/
 		virtual void														Exports( size_t /*_sSpace*/, std::vector<MX_EXPORT_INFO> &_vExports ) const { _vExports.clear(); }
+
+		/**
+		 * Gets data the decoder of a space needs beyond its bytes (the operand descriptors and register names of a PICA200 shader).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _dddData Receives the data.
+		 * \return Returns true if the source has data for the space.
+		 **/
+		virtual bool														DecoderData( size_t /*_sSpace*/, MX_DIS_DECODER_DATA &_dddData ) const { _dddData = MX_DIS_DECODER_DATA(); return false; }
 
 		/**
 		 * Finds the first space that holds code.

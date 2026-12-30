@@ -143,6 +143,14 @@ namespace mx {
 		 **/
 		static uint32_t														ArchitectureOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor );
 
+		/**
+		 * Determines the ARM model of a processor from its type.
+		 *
+		 * \param _pProcessor The processor.
+		 * \return Returns a CDisasmArm::MX_MODELS value, or UINT32_MAX if the processor is not an ARM.
+		 **/
+		static uint32_t														ModelOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor );
+
 
 	protected :
 		// == Members.

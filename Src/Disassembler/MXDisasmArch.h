@@ -83,9 +83,10 @@ namespace mx {
 		 * Makes the architecture of an instruction set.
 		 *
 		 * \param _ui32Architecture The MX_DIS_ARCHITECTURE.
+		 * \param _ui32Model The CPU model, numbered by the instruction set (0: the most capable).
 		 * \return Returns the architecture, or nullptr if the instruction set is not supported.
 		 **/
-		static std::unique_ptr<CDisasmArch>									Create( uint32_t _ui32Architecture );
+		static std::unique_ptr<CDisasmArch>									Create( uint32_t _ui32Architecture, uint32_t _ui32Model = 0 );
 
 		/**
 		 * Gets the instruction set.
@@ -211,6 +212,13 @@ namespace mx {
 		 * \return Returns the name of the whole register, in lowercase.
 		 **/
 		virtual std::wstring												RegisterFamily( const std::wstring &_wsRegister ) const;
+
+		/**
+		 * Gives the decoder, formatter, and assembler the data a source has for a space (PICA200 operand descriptors).
+		 *
+		 * \param _dddData The data (copied).
+		 **/
+		virtual void														SetDecoderData( const MX_DIS_DECODER_DATA &/*_dddData*/ ) {}
 
 		/**
 		 * Makes the text of a run of one repeated byte.

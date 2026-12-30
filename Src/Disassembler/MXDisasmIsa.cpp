@@ -174,6 +174,7 @@ namespace mx {
 			{ MX_DA_DXBC,			ui32Var | ui32Virtual,																		MX_DF_VIRTUAL,			MX_DE_LITTLE,		32,		1,	0,	4,	0,		32,		0 },
 			{ MX_DA_NV_SASS,		ui32Var | ui32Pred | ui32LoadStore | ui32Simd,												MX_DF_GPU,				MX_DE_LITTLE,		64,		1,	2,	8,	64,		32,		0 },
 			{ MX_DA_AMD_GCN,		ui32Var | ui32LoadStore | ui32Simd,															MX_DF_GPU,				MX_DE_LITTLE,		32,		1,	3,	4,	64,		32,		0 },
+			{ MX_DA_PICA200,		ui32Harvard | ui32Fpu | ui32Simd,															MX_DF_GPU,				MX_DE_LITTLE,		32,		1,	1,	4,	14,		96,		0 },
 		};
 
 		/** Returned for unknown instruction sets. */

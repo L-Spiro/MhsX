@@ -143,6 +143,7 @@ namespace mx {
 			MX_M_ANALYZE_UNDOCUMENTED,																/**< Analyze > Follow Undocumented Opcodes. */
 			MX_M_ANALYZE_LIVE_SYNC,																	/**< Analyze > Live Sync. */
 			MX_M_ANALYZE_FOLLOW_PC,																	/**< Analyze > Follow Program Counter. */
+			MX_M_ANALYZE_SWITCH_MODE,																/**< Analyze > Switch ARM/Thumb. */
 
 			MX_M_OPERAND													= 7920,					/**< The Operand menu. */
 			MX_M_OPERAND_DEFAULT,																	/**< Operand > Default. */

@@ -1,4 +1,5 @@
 #include "MXDisasmRawDialog.h"
+#include "../Disassembler/MXDisasmArm.h"
 #include "../Strings/MXStringDecoder.h"
 
 #include <Base/LSWBase.h>
@@ -10,8 +11,24 @@ namespace mx {
 
 	namespace {
 
+		/** An instruction set offered. */
+		struct MX_ISA_CHOICE {
+			uint32_t												ui32Architecture;	/**< The MX_DIS_ARCHITECTURE. */
+			uint32_t												ui32Model;			/**< The CPU model. */
+			uint32_t												ui32Mode;			/**< The MX_DIS_MODE of the entry point. */
+		};
+
 		/** The instruction sets offered, in the order of the combo box. */
-		const uint32_t g_ui32Architectures[] = { MX_DA_6502, MX_DA_2A03, MX_DA_X86_16, MX_DA_X86_32, MX_DA_X86_64, MX_DA_MIPS_I, MX_DA_R5900, MX_DA_PS2_VU };
+		const MX_ISA_CHOICE g_icArchitectures[] = {
+			{ MX_DA_6502, 0, 0 }, { MX_DA_2A03, 0, 0 }, { MX_DA_X86_16, 0, 0 }, { MX_DA_X86_32, 0, 0 }, { MX_DA_X86_64, 0, 0 }, { MX_DA_MIPS_I, 0, 0 },
+			{ MX_DA_R5900, 0, 0 }, { MX_DA_PS2_VU, 0, 0 },
+			{ MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV6K, 0 }, { MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV6K, MX_DM_THUMB }, { MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV5TE, 0 },
+			{ MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV5TE, MX_DM_THUMB }, { MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV4T, 0 }, { MX_DA_ARM_A32, CDisasmArm::MX_AM_ARMV4T, MX_DM_THUMB },
+			{ MX_DA_PICA200, 0, 0 },
+		};
+
+		/** The choice used when nothing else fits (x86-64). */
+		constexpr size_t g_sDefaultChoice = 4;
 
 	}	// namespace
 
@@ -42,7 +59,8 @@ namespace mx {
 	}
 
 	/**
-	 * Suggests options for a file: a DOS .COM file at 100h in 16-bit code, a .vu, .vu0, or .vu1 file of 16 KiB or less as Vector Unit
+	 * Suggests options for a file: a DOS .COM file at 100h in 16-bit code, the .code of a 3DS program (code.bin) as ARM11 code at
+	 *	00100000h, a Game Boy Advance ROM as ARM7TDMI code at 08000000h, a .vu, .vu0, or .vu1 file of 16 KiB or less as Vector Unit
 	 *	microcode at 0, a file of 64 KiB or less as 6502 code ending at FFFFh (so that its vectors are where the CPU reads them), and
 	 *	anything else as x86-64 code at 0.
 	 *
@@ -59,10 +77,26 @@ namespace mx {
 		}
 		const std::wstring wsCom( CSecureWString( _DEC_WS_64B6C6E6_com ).c_str() );
 		const std::wstring wsVu( CSecureWString( _DEC_WS_18D3493C_vu ).c_str() );
+		const std::wstring wsCode( CSecureWString( _DEC_WS_77153098_code ).c_str() );
+		const std::wstring wsCodeBin( CSecureWString( _DEC_WS_9184AABE_code_bin ).c_str() );
+		const std::wstring wsGba( CSecureWString( _DEC_WS_DFA75C5C_gba ).c_str() );
+		std::wstring wsLowerName;
+		for ( wchar_t wcC : _swsName ) { wsLowerName.push_back( wchar_t( std::towlower( wcC ) ) ); }
+		const bool bCtrCode = wsExt == wsCode || (wsLowerName.size() >= wsCodeBin.size() && wsLowerName.compare( wsLowerName.size() - wsCodeBin.size(), wsCodeBin.size(), wsCodeBin ) == 0);
 		const bool bVu = wsExt == wsVu || (wsExt.size() == 3 && wsExt.compare( 0, 2, wsVu ) == 0 && (wsExt[2] == L'0' || wsExt[2] == L'1'));
 		if ( wsExt == wsCom && _ui64FileSize <= 0xFF00 ) {
 			_oOptions.ui32Architecture = MX_DA_X86_16;
 			_oOptions.ui64Base = 0x100;
+		}
+		else if ( bCtrCode && _ui64FileSize && _ui64FileSize <= 0x10000000 ) {
+			_oOptions.ui32Architecture = MX_DA_ARM_A32;
+			_oOptions.ui32Model = CDisasmArm::MX_AM_ARMV6K;
+			_oOptions.ui64Base = 0x00100000;
+		}
+		else if ( wsExt == wsGba && _ui64FileSize && _ui64FileSize <= 0x02000000 ) {
+			_oOptions.ui32Architecture = MX_DA_ARM_A32;
+			_oOptions.ui32Model = CDisasmArm::MX_AM_ARMV4T;
+			_oOptions.ui64Base = 0x08000000;
 		}
 		else if ( bVu && _ui64FileSize && _ui64FileSize <= 0x4000 ) {
 			_oOptions.ui32Architecture = MX_DA_PS2_VU;
@@ -128,13 +162,18 @@ namespace mx {
 			}
 			CWidget * pwIsa = FindChild( CDisasmRawLayout::MX_RBI_ISA );
 			if ( pwIsa ) {
-				const CSecureWString swsNames[std::size( g_ui32Architectures )] = { _DEC_WS_77033CE4_MOS_6502__Commodore_64__Apple_II__Atari_, _DEC_WS_E285A9C8_Ricoh_2A03__NES__Famicom_,
+				const CSecureWString swsNames[std::size( g_icArchitectures )] = { _DEC_WS_77033CE4_MOS_6502__Commodore_64__Apple_II__Atari_, _DEC_WS_E285A9C8_Ricoh_2A03__NES__Famicom_,
 					_DEC_WS_EB81C2A5_x86__16_bit__real_mode__DOS__boot_sectors_, _DEC_WS_44931B1C_x86__32_bit__IA_32_, _DEC_WS_8A9FCA46_x86_64, _DEC_WS_F0CAC6B2_MIPS_R3000A__PlayStation__PlayStation_2_IOP_,
-					_DEC_WS_382DAA78_Emotion_Engine_R5900__PlayStation_2_, _DEC_WS_4373C262_PlayStation_2_Vector_Unit_microcode__VU0__VU1_ };
-				size_t sSel = std::size( g_ui32Architectures ) - 1;
-				for ( size_t I = 0; I < std::size( g_ui32Architectures ); ++I ) {
+					_DEC_WS_382DAA78_Emotion_Engine_R5900__PlayStation_2_, _DEC_WS_4373C262_PlayStation_2_Vector_Unit_microcode__VU0__VU1_,
+					_DEC_WS_E9B526A3_ARM11_MPCore__ARM_code__ARMv6K_with_VFPv2__3DS_, _DEC_WS_083F666B_ARM11_MPCore__Thumb_code__ARMv6K__3DS_,
+					_DEC_WS_0F18FA85_ARM946E_S__ARM_code__ARMv5TE__3DS_and_DS_ARM9_, _DEC_WS_703F0069_ARM946E_S__Thumb_code__ARMv5TE__3DS_and_DS_ARM9_,
+					_DEC_WS_5DFAB560_ARM7TDMI__ARM_code__ARMv4T__DS_ARM7__Game_Boy_Advance_, _DEC_WS_58B1E7BC_ARM7TDMI__Thumb_code__ARMv4T__DS_ARM7__Game_Boy_Advance_,
+					_DEC_WS_CE44C9E4_PICA200_shader_microcode__3DS_GPU_ };
+				size_t sSel = g_sDefaultChoice;
+				for ( size_t I = 0; I < std::size( g_icArchitectures ); ++I ) {
 					::SendMessageW( pwIsa->Wnd(), CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(swsNames[I].c_str()) );
-					if ( g_ui32Architectures[I] == oOpt.ui32Architecture ) { sSel = I; }
+					if ( g_icArchitectures[I].ui32Architecture == oOpt.ui32Architecture && g_icArchitectures[I].ui32Model == oOpt.ui32Model &&
+						g_icArchitectures[I].ui32Mode == oOpt.ui32Mode ) { sSel = I; }
 				}
 				::SendMessageW( pwIsa->Wnd(), CB_SETCURSEL, WPARAM( sSel ), 0 );
 			}
@@ -215,8 +254,10 @@ namespace mx {
 			CDisasmRawSource::MX_OPTIONS oNew;
 			CWidget * pwIsa = FindChild( CDisasmRawLayout::MX_RBI_ISA );
 			LRESULT lrSel = pwIsa ? ::SendMessageW( pwIsa->Wnd(), CB_GETCURSEL, 0, 0 ) : CB_ERR;
-			if ( lrSel == CB_ERR || lrSel < 0 || size_t( lrSel ) >= std::size( g_ui32Architectures ) ) { lrSel = LRESULT( std::size( g_ui32Architectures ) - 1 ); }
-			oNew.ui32Architecture = g_ui32Architectures[lrSel];
+			if ( lrSel == CB_ERR || lrSel < 0 || size_t( lrSel ) >= std::size( g_icArchitectures ) ) { lrSel = LRESULT( g_sDefaultChoice ); }
+			oNew.ui32Architecture = g_icArchitectures[lrSel].ui32Architecture;
+			oNew.ui32Model = g_icArchitectures[lrSel].ui32Model;
+			oNew.ui32Mode = g_icArchitectures[lrSel].ui32Mode;
 			if ( !ParseHex( Text( CDisasmRawLayout::MX_RBI_BASE ), oNew.ui64Base ) ) {
 				fError( _DEC_WS_7805A723_The_load_address_is_not_a_hexadecimal_number_, CDisasmRawLayout::MX_RBI_BASE );
 				return;
