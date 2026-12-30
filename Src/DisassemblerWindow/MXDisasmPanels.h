@@ -10,6 +10,7 @@
 #include <LSWWin.h>
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -95,6 +96,24 @@ namespace mx {
 		 * \return Returns true if the text named an address.
 		 **/
 		virtual bool														GoToText( const std::wstring &_wsText ) = 0;
+
+		/**
+		 * Changes bytes of the space being viewed (see CDisasmDocument::Patch()) and shows the result.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _vBytes The new bytes.
+		 * \param _swsText What was written, for the list of changes.
+		 * \return Returns a CDisasmDocument::MX_PATCH_RESULTS value.
+		 **/
+		virtual uint32_t													ApplyPatch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText ) = 0;
+
+		/**
+		 * Puts back the bytes that changes replaced.
+		 *
+		 * \param _vIds The IDs of the changes.
+		 * \return Returns the number of changes undone.
+		 **/
+		virtual size_t														RevertPatches( const std::vector<uint32_t> &_vIds ) = 0;
 
 		/**
 		 * Sets the label at an address.
@@ -1182,8 +1201,9 @@ namespace mx {
 
 	/**
 	 * Class CDisasmFlowPanel
-	 * \brief The Control Flow pane: the basic blocks of the function that holds the caret, drawn as a graph whose edges show the
-	 *	conditions that choose them.
+	 * \brief The Control Flow and Call Graph panes: the basic blocks of the function that holds the caret, drawn as a graph whose
+	 *	edges show the conditions that choose them, or the callers and callees of that function.  Blocks (or functions) can be
+	 *	grouped, and groups collapsed into one block; a minimap shows the whole graph when it does not fit.
 	 **/
 	class CDisasmFlowPanel : public CDisasmPanel {
 	public :
@@ -1195,6 +1215,29 @@ namespace mx {
 		/** Timers. */
 		enum MX_TIMERS : UINT_PTR {
 			MX_T_REBUILD													= 0x4D46,				/**< A rebuild that was put off while the document changes quickly. */
+		};
+
+		/** What the pane draws. */
+		enum MX_FLOW_MODES : uint8_t {
+			MX_FM_FLOW,																				/**< The control flow of the function. */
+			MX_FM_CALLS,																			/**< The callers and callees of the function. */
+		};
+
+		/** Commands of the context menu. */
+		enum MX_FLOW_COMMANDS : UINT {
+			MX_FC_GROUP														= 1,					/**< Group the selected blocks (G). */
+			MX_FC_UNGROUP,																			/**< Remove the group under the mouse. */
+			MX_FC_COLLAPSE,																			/**< Collapse the group under the mouse. */
+			MX_FC_EXPAND,																			/**< Expand the group under the mouse. */
+			MX_FC_COLLAPSE_ALL,																		/**< Collapse every group. */
+			MX_FC_EXPAND_ALL,																		/**< Expand every group. */
+			MX_FC_MINIMAP,																			/**< Show or hide the minimap. */
+			MX_FC_FIT,																				/**< Fit the graph in the pane. */
+			MX_FC_ACTUAL,																			/**< Draw the graph at 100%. */
+			MX_FC_OUTSIDE,																			/**< Show or hide calls to imports and other code. */
+			MX_FC_GO,																				/**< Go to the block or function under the mouse. */
+			MX_FC_CALLERS													= 20,					/**< Show 0 to 4 levels of callers (MX_FC_CALLERS + levels). */
+			MX_FC_CALLEES													= 30,					/**< Show 1 to 4 levels of callees (MX_FC_CALLEES + levels). */
 		};
 
 		/** Limits. */
@@ -1220,6 +1263,20 @@ namespace mx {
 		 **/
 		void																Refresh();
 
+		/**
+		 * Sets what the pane draws.
+		 *
+		 * \param _ui8Mode The MX_FLOW_MODES value.
+		 **/
+		void																SetMode( uint8_t _ui8Mode );
+
+		/**
+		 * Gets what the pane draws.
+		 *
+		 * \return Returns an MX_FLOW_MODES value.
+		 **/
+		uint8_t																Mode() const { return m_ui8Mode; }
+
 
 	protected :
 		// == Types.
@@ -1230,12 +1287,43 @@ namespace mx {
 			std::vector<std::vector<MX_RUN>>								vRows;													/**< The instructions drawn. */
 			std::vector<uint64_t>											vAddresses;												/**< The address of each row. */
 			size_t															sHidden = 0;											/**< Instructions left out. */
+			std::wstring													wsNote;													/**< A note drawn at the bottom (if there is no note about how the block ends). */
+			std::wstring													wsTag;													/**< The title of the expanded group the block is in. */
+			uint32_t														ui32Group = UINT32_MAX;									/**< The group the block stands for or is in, or UINT32_MAX. */
+			bool															bCollapsed = false;										/**< True if the block is a collapsed group. */
+		};
+
+		/** A group of blocks (or functions), remembered by the addresses of its members so that it survives rebuilding the graph. */
+		struct MX_GROUP_STATE {
+			std::vector<uint64_t>											vMembers;												/**< The addresses of the members. */
+			std::wstring													wsTitle;												/**< The title. */
+			bool															bCollapsed = true;										/**< True if the group is drawn as one block. */
 		};
 
 
 		// == Members.
-		/** The graph. */
+		/** The graph drawn (with collapsed groups as single blocks). */
 		CDisasmFlowGraph													m_dfgGraph;
+		/** The whole graph. */
+		CDisasmFlowGraph													m_dfgFull;
+		/** What the pane draws (MX_FLOW_MODES). */
+		uint8_t																m_ui8Mode = MX_FM_FLOW;
+		/** For each block of m_dfgFull, the block of m_dfgGraph drawn for it. */
+		std::vector<uint32_t>												m_vShownAs;
+		/** The groups of each graph (by the address of the function; call graphs share the key UINT64_MAX). */
+		std::map<uint64_t, std::vector<MX_GROUP_STATE>>						m_mGroups;
+		/** For each block of m_dfgGraph, nonzero if it is selected. */
+		std::vector<uint8_t>												m_vSelected;
+		/** What the call graph shows. */
+		CDisasmCallGraph::MX_OPTIONS										m_oCalls;
+		/** For each block of m_dfgFull (call graphs), the node of the call graph. */
+		std::vector<uint32_t>												m_vCallNodes;
+		/** True to show the minimap when the graph does not fit. */
+		bool																m_bMinimap = true;
+		/** True while the minimap is being dragged. */
+		bool																m_bMinimapDrag = false;
+		/** Words of call graphs (functions, calls, callers, more calls not shown, group of, blocks, functions, instructions). */
+		CSecureWString														m_swsCallWords[10];
 		/** The text of each block. */
 		std::vector<MX_BLOCK_TEXT>											m_vText;
 		/** The result of the last build (CDisasmFlowGraph::MX_BUILD_RESULTS). */
@@ -1293,6 +1381,106 @@ namespace mx {
 		 * \param _bKeepView If true, the zoom and scroll position are kept (the same function was rebuilt).
 		 **/
 		void																Rebuild( bool _bKeepView );
+
+		/**
+		 * Builds the whole graph (the control flow, or the neighborhood in the call graph).
+		 **/
+		void																BuildFull();
+
+		/**
+		 * Collapses the groups, makes the text of the blocks drawn, and lays them out.
+		 **/
+		void																Arrange();
+
+		/**
+		 * Gets the block drawn for an address.
+		 *
+		 * \param _ui64Address The address.
+		 * \return Returns the index of the block in m_dfgGraph, or SIZE_MAX.
+		 **/
+		size_t																ShownBlockOf( uint64_t _ui64Address ) const;
+
+		/**
+		 * Gets the key of the groups of the graph shown.
+		 *
+		 * \return Returns the address of the function, or UINT64_MAX for call graphs.
+		 **/
+		uint64_t															GroupKey() const { return m_ui8Mode == MX_FM_CALLS ? UINT64_MAX : m_ui64Function; }
+
+		/**
+		 * Gets the groups of the graph shown.
+		 *
+		 * \return Returns the groups, or nullptr if there are none.
+		 **/
+		std::vector<MX_GROUP_STATE> *										Groups();
+
+		/**
+		 * Groups the selected blocks (and the members of selected groups) into a new collapsed group.
+		 **/
+		void																GroupSelected();
+
+		/**
+		 * Collapses or expands a group, or removes it.
+		 *
+		 * \param _ui32Group The index of the group.
+		 * \param _ui32Command MX_FC_COLLAPSE, MX_FC_EXPAND, or MX_FC_UNGROUP.
+		 **/
+		void																ChangeGroup( uint32_t _ui32Group, uint32_t _ui32Command );
+
+		/**
+		 * Collapses or expands every group.
+		 *
+		 * \param _bCollapse True to collapse, false to expand.
+		 **/
+		void																ChangeAllGroups( bool _bCollapse );
+
+		/**
+		 * Gets the color that marks a group.
+		 *
+		 * \param _ui32Group The index of the group.
+		 * \return Returns the color.
+		 **/
+		static COLORREF														GroupColor( uint32_t _ui32Group );
+
+		/**
+		 * Gets the minimap: where it is drawn and how much it shrinks the graph.
+		 *
+		 * \param _rMap Receives the rectangle, in client coordinates.
+		 * \param _dScale Receives the scale of the graph in the minimap.
+		 * \return Returns true if the minimap is shown.
+		 **/
+		bool																Minimap( LSW_RECT &_rMap, double &_dScale ) const;
+
+		/**
+		 * Draws the minimap.
+		 *
+		 * \param _hDc The device context.
+		 **/
+		void																DrawMinimap( HDC _hDc ) const;
+
+		/**
+		 * Scrolls so that the point of the graph under a point of the minimap is in the center.
+		 *
+		 * \param _iX The horizontal position, in client coordinates.
+		 * \param _iY The vertical position, in client coordinates.
+		 **/
+		void																CenterOnMinimap( int _iX, int _iY );
+
+		/**
+		 * Goes to a block (the start of a function, in call graphs).
+		 *
+		 * \param _sBlock The index of the block in m_dfgGraph.
+		 **/
+		void																GoToBlock( size_t _sBlock );
+
+		/**
+		 * Shows the context menu and runs the command chosen.
+		 *
+		 * \param _iX The horizontal position, in screen coordinates.
+		 * \param _iY The vertical position, in screen coordinates.
+		 * \param _sBlock The block under the mouse, or SIZE_MAX.
+		 **/
+		void																ShowMenu( int _iX, int _iY, size_t _sBlock );
 
 		/**
 		 * Gets the height of the heading.
@@ -1569,6 +1757,16 @@ namespace mx {
 		 * \return Returns a LSW_HANDLED code.
 		 **/
 		virtual LSW_HANDLED													Timer( UINT_PTR _uiptrId, TIMERPROC _tpProc ) override;
+
+		/**
+		 * Handles WM_CONTEXTMENU.
+		 *
+		 * \param _pwControl The control.
+		 * \param _iX The horizontal position in screen coordinates (-1 for the keyboard).
+		 * \param _iY The vertical position in screen coordinates (-1 for the keyboard).
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) override;
 
 		/**
 		 * Gets the keys the panel handles.

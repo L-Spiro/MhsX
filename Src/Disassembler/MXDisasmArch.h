@@ -2,6 +2,7 @@
 
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXAssemblerBase.h"
 #include "MXDisasmAnalysis.h"
 #include "MXDisasmFormatterBase.h"
 #include "MXDisasmTypes.h"
@@ -179,6 +180,13 @@ namespace mx {
 		 * \return Returns the lifter, or nullptr if the instruction set has none.
 		 **/
 		virtual const CLsLifter *											Lifter() const { return nullptr; }
+
+		/**
+		 * Gets the assembler of the instruction set.
+		 *
+		 * \return Returns the assembler, or nullptr if the instruction set has none.
+		 **/
+		virtual const CAssemblerBase *										Assembler() const { return nullptr; }
 
 		/**
 		 * Gets the widths of the columns of the listing.

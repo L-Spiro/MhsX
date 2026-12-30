@@ -56,6 +56,23 @@ namespace mx {
 	}
 
 	/**
+	 * Writes the memory of the process.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address of the first byte.
+	 * \param _pui8Src The new bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes written from the start.
+	 **/
+	size_t CDisasmNativeSource::WriteMemory( size_t _sSpace, uint64_t _ui64Address, const uint8_t * _pui8Src, size_t _sSize ) {
+		if ( !m_upAccess || !_pui8Src || _sSpace >= m_vModules.size() || !m_upAccess->Writable() ) { return 0; }
+		const MX_MODULE & mModule = m_vModules[_sSpace].mModule;
+		if ( _ui64Address < mModule.ui64Base || _ui64Address - mModule.ui64Base >= mModule.ui64Size ) { return 0; }
+		const size_t sSize = size_t( std::min<uint64_t>( _sSize, mModule.ui64Size - (_ui64Address - mModule.ui64Base) ) );
+		return std::min( m_upAccess->Write( _ui64Address, _pui8Src, sSize ), sSize );
+	}
+
+	/**
 	 * Lists the modules again (at most about once a second).
 	 *
 	 * \return Returns true if modules were loaded or unloaded, or the process can no longer be read.

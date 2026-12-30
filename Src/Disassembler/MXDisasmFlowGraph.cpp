@@ -245,6 +245,142 @@ namespace mx {
 	}
 
 	/**
+	 * Uses any graph (a call graph, or a graph with collapsed groups) instead of building one.  Edges with blocks that do not exist
+	 *	are left out.
+	 *
+	 * \param _vBlocks The blocks (only ui64Start, ui64End, vInstructions, and ui8Flags are used).
+	 * \param _vEdges The edges (only ui32From, ui32To, ui8Kind, wsLabel, and vCases are used).
+	 * \param _sEntry The block drawn at the top (if nothing leads to it), or SIZE_MAX.
+	 **/
+	void CDisasmFlowGraph::SetGraph( std::vector<MX_BLOCK> &&_vBlocks, std::vector<MX_EDGE> &&_vEdges, size_t _sEntry ) {
+		Clear();
+		try {
+			m_vBlocks = std::move( _vBlocks );
+			const uint32_t ui32Blocks = uint32_t( std::min<size_t>( m_vBlocks.size(), UINT32_MAX ) );
+			m_vEdges.reserve( _vEdges.size() );
+			for ( auto & eEdge : _vEdges ) {
+				if ( eEdge.ui32From >= ui32Blocks || eEdge.ui32To >= ui32Blocks ) { continue; }
+				eEdge.vPoints.clear();
+				eEdge.bBack = false;
+				m_vEdges.push_back( std::move( eEdge ) );
+			}
+			for ( auto & bBlock : m_vBlocks ) {
+				bBlock.ui32Layer = 0;
+				bBlock.i32X = bBlock.i32Y = 0;
+				m_sInstructions += bBlock.vInstructions.size();
+			}
+			m_sEntry = _sEntry < m_vBlocks.size() ? _sEntry : SIZE_MAX;
+			if ( m_sEntry != SIZE_MAX ) { m_ui64Start = m_vBlocks[m_sEntry].ui64Start; }
+		}
+		catch ( ... ) { Clear(); }
+	}
+
+	/**
+	 * Makes the graph that is drawn when groups of blocks are collapsed: each collapsed group becomes one block (placed where its
+	 *	first member was), edges inside a group are left out, and edges that enter or leave a group connect to its block (with
+	 *	duplicates merged).  A block in more than one collapsed group belongs to the first.
+	 *
+	 * \param _vBlocks The blocks.
+	 * \param _vEdges The edges.
+	 * \param _sEntry The entry block.
+	 * \param _vGroups The groups.
+	 * \param _vOutBlocks Receives the blocks drawn.
+	 * \param _vOutEdges Receives the edges drawn.
+	 * \param _sOutEntry Receives the entry block drawn (SIZE_MAX if _sEntry is not a block).
+	 * \param _vShownAs Receives, for each block of _vBlocks, the block drawn for it.
+	 * \param _vGroupOf Receives, for each block drawn, the index of the collapsed group it stands for, or UINT32_MAX.
+	 * \return Returns false if memory ran out.
+	 **/
+	bool CDisasmFlowGraph::Collapse( const std::vector<MX_BLOCK> &_vBlocks, const std::vector<MX_EDGE> &_vEdges, size_t _sEntry, const std::vector<MX_GROUP> &_vGroups,
+		std::vector<MX_BLOCK> &_vOutBlocks, std::vector<MX_EDGE> &_vOutEdges, size_t &_sOutEntry, std::vector<uint32_t> &_vShownAs, std::vector<uint32_t> &_vGroupOf ) {
+		_vOutBlocks.clear();
+		_vOutEdges.clear();
+		_vShownAs.clear();
+		_vGroupOf.clear();
+		_sOutEntry = SIZE_MAX;
+		try {
+			const size_t sBlocks = _vBlocks.size();
+			std::vector<uint32_t> vGroupOfBlock( sBlocks, UINT32_MAX );
+			for ( uint32_t G = 0; G < uint32_t( _vGroups.size() ); ++G ) {
+				if ( !_vGroups[G].bCollapsed ) { continue; }
+				for ( uint32_t ui32Member : _vGroups[G].vMembers ) {
+					if ( ui32Member < sBlocks && vGroupOfBlock[ui32Member] == UINT32_MAX ) { vGroupOfBlock[ui32Member] = G; }
+				}
+			}
+			std::vector<uint32_t> vGroupBlock( _vGroups.size(), UINT32_MAX );
+			std::vector<uint8_t> vAllExternal;
+			_vShownAs.assign( sBlocks, UINT32_MAX );
+			for ( size_t B = 0; B < sBlocks; ++B ) {
+				const MX_BLOCK & bBlock = _vBlocks[B];
+				const uint32_t ui32Group = vGroupOfBlock[B];
+				if ( ui32Group == UINT32_MAX ) {
+					_vShownAs[B] = uint32_t( _vOutBlocks.size() );
+					_vOutBlocks.push_back( bBlock );
+					_vGroupOf.push_back( UINT32_MAX );
+					vAllExternal.push_back( 0 );
+					continue;
+				}
+				if ( vGroupBlock[ui32Group] == UINT32_MAX ) {
+					vGroupBlock[ui32Group] = uint32_t( _vOutBlocks.size() );
+					MX_BLOCK bGroup;
+					bGroup.ui64Start = bBlock.ui64Start;
+					bGroup.ui64End = bBlock.ui64End;
+					_vOutBlocks.push_back( bGroup );
+					_vGroupOf.push_back( ui32Group );
+					vAllExternal.push_back( 1 );
+				}
+				const uint32_t ui32Out = vGroupBlock[ui32Group];
+				_vShownAs[B] = ui32Out;
+				MX_BLOCK & bGroup = _vOutBlocks[ui32Out];
+				bGroup.ui64Start = std::min( bGroup.ui64Start, bBlock.ui64Start );
+				bGroup.ui64End = std::max( bGroup.ui64End, bBlock.ui64End );
+				bGroup.vInstructions.insert( bGroup.vInstructions.end(), bBlock.vInstructions.begin(), bBlock.vInstructions.end() );
+				bGroup.ui8Flags |= uint8_t( bBlock.ui8Flags & ~MX_BF_EXTERNAL );
+				if ( !(bBlock.ui8Flags & MX_BF_EXTERNAL) ) { vAllExternal[ui32Out] = 0; }
+			}
+			for ( size_t B = 0; B < _vOutBlocks.size(); ++B ) {
+				if ( _vGroupOf[B] == UINT32_MAX ) { continue; }
+				std::sort( _vOutBlocks[B].vInstructions.begin(), _vOutBlocks[B].vInstructions.end() );
+				if ( vAllExternal[B] ) { _vOutBlocks[B].ui8Flags |= MX_BF_EXTERNAL; }
+			}
+			for ( const auto & eEdge : _vEdges ) {
+				if ( eEdge.ui32From >= sBlocks || eEdge.ui32To >= sBlocks ) { continue; }
+				const uint32_t ui32GFrom = vGroupOfBlock[eEdge.ui32From], ui32GTo = vGroupOfBlock[eEdge.ui32To];
+				if ( ui32GFrom != UINT32_MAX && ui32GFrom == ui32GTo ) { continue; }
+				MX_EDGE eOut;
+				eOut.ui32From = _vShownAs[eEdge.ui32From];
+				eOut.ui32To = _vShownAs[eEdge.ui32To];
+				eOut.ui8Kind = eEdge.ui8Kind;
+				eOut.wsLabel = eEdge.wsLabel;
+				eOut.vCases = eEdge.vCases;
+				if ( ui32GFrom != UINT32_MAX || ui32GTo != UINT32_MAX ) {
+					bool bMerged = false;
+					for ( auto & eOld : _vOutEdges ) {
+						if ( eOld.ui32From != eOut.ui32From || eOld.ui32To != eOut.ui32To ) { continue; }
+						if ( eOld.ui8Kind != eOut.ui8Kind ) { eOld.ui8Kind = MX_EK_JUMP; }
+						if ( eOld.wsLabel != eOut.wsLabel ) { eOld.wsLabel.clear(); }
+						eOld.vCases.clear();
+						bMerged = true;
+						break;
+					}
+					if ( bMerged ) { continue; }
+				}
+				_vOutEdges.push_back( std::move( eOut ) );
+			}
+			if ( _sEntry < sBlocks ) { _sOutEntry = _vShownAs[_sEntry]; }
+			return true;
+		}
+		catch ( ... ) {
+			_vOutBlocks.clear();
+			_vOutEdges.clear();
+			_vShownAs.clear();
+			_vGroupOf.clear();
+			_sOutEntry = SIZE_MAX;
+			return false;
+		}
+	}
+
+	/**
 	 * Forgets the graph.
 	 **/
 	void CDisasmFlowGraph::Clear() {

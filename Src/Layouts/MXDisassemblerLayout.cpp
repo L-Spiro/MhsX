@@ -191,6 +191,10 @@ namespace mx {
 		{ FALSE,		MX_M_FILE_OPEN_RAW,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_60EDB1D5_Open__Raw_Binary___, _LEN_60EDB1D5 ),								FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'O', MX_M_FILE_OPEN_RAW } },
 		{ FALSE,		MX_M_FILE_PROCESS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_76C1C044_Disassemble__Process, _LEN_76C1C044 ),						FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL | FSHIFT), 'P', MX_M_FILE_PROCESS } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_FILE_SAVE_PATCHED,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D8C860FE__Save_Patched_File___, _LEN_D8C860FE ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'S', MX_M_FILE_SAVE_PATCHED } },
+		{ FALSE,		MX_M_FILE_EXPORT_PATCHES,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_943649AB__Export_Patches___, _LEN_943649AB ) },
+		{ FALSE,		MX_M_FILE_IMPORT_PATCHES,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9D50C272__Import_Patches___, _LEN_9D50C272 ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_FILE_CLOSE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_74D51E55__Close, _LEN_74D51E55 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'W', MX_M_FILE_CLOSE } },
 	};
 
@@ -201,12 +205,19 @@ namespace mx {
 		{ FALSE,		MX_M_EDIT_COPY_FUNCTION,	FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_8C891AFF_Copy__Function, _LEN_8C891AFF ) },
 		{ FALSE,		MX_M_EDIT_COPY_LS_CODE,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_FFC58029_Copy_Function_as__LS_code, _LEN_FFC58029 ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
-		{ FALSE,		MX_M_EDIT_RENAME,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F51FEC4D__Rename___, _LEN_F51FEC4D ) },
-		{ FALSE,		MX_M_EDIT_COMMENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2BC1FD9E_Co_mment___, _LEN_2BC1FD9E ) },
+		{ FALSE,		MX_M_EDIT_RENAME,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_BE4D191C__Rename___, _LEN_BE4D191C ) },
+		{ FALSE,		MX_M_EDIT_COMMENT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_609308CF_Co_mment___, _LEN_609308CF ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_EDIT_OPERAND,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5A80DC1A_O_perand, _LEN_5A80DC1A ) },
 		{ FALSE,		MX_M_EDIT_DATA,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A426AEF8__Data, _LEN_A426AEF8 ) },
-		{ FALSE,		MX_M_EDIT_ENUMS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EA329C5E__Enumerations___, _LEN_EA329C5E ) },
+		{ FALSE,		MX_M_EDIT_ENUMS,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A160690F__Enumerations___, _LEN_A160690F ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_EDIT_ASSEMBLE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F582AF0B_As_semble___, _LEN_F582AF0B ) },
+		{ FALSE,		MX_M_EDIT_BYTES,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CE80D3C3_Edit_B_ytes___, _LEN_CE80D3C3 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'E', MX_M_EDIT_BYTES } },
+		{ FALSE,		MX_M_EDIT_NOP,				FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6C5562BF_Fill_with__NOPs, _LEN_6C5562BF ) },
+		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
+		{ FALSE,		MX_M_EDIT_REVERT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_1D9C2136_Re_vert_Change, _LEN_1D9C2136 ) },
+		{ FALSE,		MX_M_EDIT_REVERT_ALL,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_3E21AEEA_Revert_All_C_hanges___, _LEN_3E21AEEA ) },
 	};
 
 	/** The Operand menu. */
@@ -219,7 +230,7 @@ namespace mx {
 		{ FALSE,		MX_M_OPERAND_CHAR,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_564B3DD8__Character, _LEN_564B3DD8 ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_OPERAND_OFFSET,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_DE65BD9D__Offset, _LEN_DE65BD9D ) },
-		{ FALSE,		MX_M_OPERAND_ENUM,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_2F2A2F07_E_numeration___, _LEN_2F2A2F07 ) },
+		{ FALSE,		MX_M_OPERAND_ENUM,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6478DA56_E_numeration___, _LEN_6478DA56 ) },
 	};
 
 	/** The Data menu. */
@@ -235,7 +246,7 @@ namespace mx {
 		{ FALSE,		MX_M_DATA_STRING,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_19D1C5E4__String, _LEN_19D1C5E4 ) },
 		{ FALSE,		MX_M_DATA_STRING16,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D61E55BF__UTF_16_String, _LEN_D61E55BF ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
-		{ FALSE,		MX_M_DATA_ARRAY,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_98AF9EDE__Array___, _LEN_98AF9EDE ) },
+		{ FALSE,		MX_M_DATA_ARRAY,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D3FD6B8F__Array___, _LEN_D3FD6B8F ) },
 		{ FALSE,		MX_M_DATA_UNDEFINE,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F9019B2D_U_ndefine_Data, _LEN_F9019B2D ) },
 	};
 
@@ -246,6 +257,8 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_REGISTERS,		TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_C4BA6FDA__Registers, _LEN_C4BA6FDA ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '3', MX_M_VIEW_REGISTERS } },
 		{ FALSE,		MX_M_VIEW_XREFS,			TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_5DA2814B_Cross__References, _LEN_5DA2814B ),									FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '4', MX_M_VIEW_XREFS } },
 		{ FALSE,		MX_M_VIEW_FLOW,				TRUE,		TRUE,		TRUE,		MW_MENU_TXT( _T_A9E6D657_Control__Flow, _LEN_A9E6D657 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '5', MX_M_VIEW_FLOW } },
+		{ FALSE,		MX_M_VIEW_CALLS,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EF2E63E4_C_all_Graph, _LEN_EF2E63E4 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '6', MX_M_VIEW_CALLS } },
+		{ FALSE,		MX_M_VIEW_CALLTREE,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_A4DB2E78_Callers_and_Call_ees, _LEN_A4DB2E78 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '7', MX_M_VIEW_CALLTREE } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_VIEW_NAMES,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_95E7D6D1__Names, _LEN_95E7D6D1 ),																FALSE,	{ static_cast<BYTE>(FVIRTKEY | FSHIFT), VK_F4, MX_M_VIEW_NAMES } },
 		{ FALSE,		MX_M_VIEW_IMPORTS,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_707FBF46__Imports, _LEN_707FBF46 ) },
@@ -253,6 +266,7 @@ namespace mx {
 		{ FALSE,		MX_M_VIEW_SEGMENTS,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_210D3A15_Se_gments, _LEN_210D3A15 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FSHIFT), VK_F7, MX_M_VIEW_SEGMENTS } },
 		{ FALSE,		MX_M_VIEW_STRINGS,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E69058D7_S_trings, _LEN_E69058D7 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FSHIFT), VK_F12, MX_M_VIEW_STRINGS } },
 		{ FALSE,		MX_M_VIEW_RESULTS,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_20C12F61_Search__Results, _LEN_20C12F61 ) },
+		{ FALSE,		MX_M_VIEW_PATCHES,			TRUE,		FALSE,		TRUE,		MW_MENU_TXT( _T_41FFFCAA_Patc_hes, _LEN_41FFFCAA ),																FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), '8', MX_M_VIEW_PATCHES } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_VIEW_RESET_LAYOUT,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_48D4766C_Reset__Pane_Layout, _LEN_48D4766C ) },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
@@ -266,11 +280,11 @@ namespace mx {
 
 	/** The Navigate menu. */
 	LSW_MENU_ITEM CDisassemblerLayout::m_miNavigateMenu[] = {
-		{ FALSE,		MX_M_NAVIGATE_GOTO,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_053CFC1E__Go_To___, _LEN_053CFC1E ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'G', MX_M_NAVIGATE_GOTO } },
-		{ FALSE,		MX_M_NAVIGATE_JUMP,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_9E795CA7__Jump_Anywhere___, _LEN_9E795CA7 ),													FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'P', MX_M_NAVIGATE_JUMP } },
+		{ FALSE,		MX_M_NAVIGATE_GOTO,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_4E6E094F__Go_To___, _LEN_4E6E094F ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'G', MX_M_NAVIGATE_GOTO } },
+		{ FALSE,		MX_M_NAVIGATE_JUMP,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_D52BA9F6__Jump_Anywhere___, _LEN_D52BA9F6 ),													FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'P', MX_M_NAVIGATE_JUMP } },
 		{ FALSE,		MX_M_NAVIGATE_BACK,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_641B9CAC__Back, _LEN_641B9CAC ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_LEFT, MX_M_NAVIGATE_BACK } },
 		{ FALSE,		MX_M_NAVIGATE_FORWARD,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_EF7B7DDC__Forward, _LEN_EF7B7DDC ),											FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_RIGHT, MX_M_NAVIGATE_FORWARD } },
-		{ FALSE,		MX_M_NAVIGATE_HISTORY,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CB7E68A7__History___, _LEN_CB7E68A7 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'H', MX_M_NAVIGATE_HISTORY } },
+		{ FALSE,		MX_M_NAVIGATE_HISTORY,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_802C9DF6__History___, _LEN_802C9DF6 ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'H', MX_M_NAVIGATE_HISTORY } },
 		{ FALSE,		MX_M_NAVIGATE_FOLLOW,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_5B3DA2C0_F_ollow_Reference, _LEN_5B3DA2C0 ) },
 		{ FALSE,		MX_M_NAVIGATE_XREFS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_93131BB3_Show__Cross_References, _LEN_93131BB3 ) },
 		{ FALSE,		MX_M_NAVIGATE_NEXT_USE,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_18453534_Next__Use_of_Highlighted_Word, _LEN_18453534 ),										FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), VK_DOWN, MX_M_NAVIGATE_NEXT_USE } },
@@ -302,9 +316,9 @@ namespace mx {
 
 	/** The Search menu. */
 	LSW_MENU_ITEM CDisassemblerLayout::m_miSearchMenu[] = {
-		{ FALSE,		MX_M_SEARCH_FIND,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_255F6C18__Find___, _LEN_255F6C18 ),																FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'F', MX_M_SEARCH_FIND } },
-		{ FALSE,		MX_M_SEARCH_BYTES,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_31DF309A_Find__Bytes___, _LEN_31DF309A ),														FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), 'B', MX_M_SEARCH_BYTES } },
-		{ FALSE,		MX_M_SEARCH_TEXT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_CF039CD8_Find__Text_in_Listing___, _LEN_CF039CD8 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), 'T', MX_M_SEARCH_TEXT } },
+		{ FALSE,		MX_M_SEARCH_FIND,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_6E0D9949__Find___, _LEN_6E0D9949 ),																FALSE,	{ static_cast<BYTE>(FVIRTKEY | FCONTROL), 'F', MX_M_SEARCH_FIND } },
+		{ FALSE,		MX_M_SEARCH_BYTES,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_7A8DC5CB_Find__Bytes___, _LEN_7A8DC5CB ),														FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), 'B', MX_M_SEARCH_BYTES } },
+		{ FALSE,		MX_M_SEARCH_TEXT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_84516989_Find__Text_in_Listing___, _LEN_84516989 ),												FALSE,	{ static_cast<BYTE>(FVIRTKEY | FALT), 'T', MX_M_SEARCH_TEXT } },
 		{ TRUE,			0,							FALSE,		FALSE,		TRUE,		nullptr,  0 },
 		{ FALSE,		MX_M_SEARCH_NEXT,			FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_F6024D9D_Find__Next, _LEN_F6024D9D ),															FALSE,	{ static_cast<BYTE>(FVIRTKEY), VK_F3, MX_M_SEARCH_NEXT } },
 		{ FALSE,		MX_M_SEARCH_PREVIOUS,		FALSE,		FALSE,		TRUE,		MW_MENU_TXT( _T_E0E59780_Find__Previous, _LEN_E0E59780 ),														FALSE,	{ static_cast<BYTE>(FVIRTKEY | FSHIFT), VK_F3, MX_M_SEARCH_PREVIOUS } },

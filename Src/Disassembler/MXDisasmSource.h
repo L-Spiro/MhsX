@@ -51,6 +51,13 @@ namespace mx {
 			MX_SK_EXTERNAL,																			/**< A name for an address outside the space (an export of another module that an import slot points to). */
 		};
 
+		/** How the bytes of a space can be patched (PatchTarget()). */
+		enum MX_PATCH_TARGETS : uint8_t {
+			MX_PT_NONE,																				/**< They cannot be changed. */
+			MX_PT_FILE,																				/**< The source's copy of the file is changed (FileOffset() tells where each byte is), and can be saved. */
+			MX_PT_MEMORY,																			/**< Live memory is written. */
+		};
+
 		/** Special values. */
 		enum MX_SOURCE_VALUES : uint32_t {
 			MX_SV_NO_BANK													= 0xFFFFFFFFU,			/**< An address that is not banked. */
@@ -275,6 +282,62 @@ namespace mx {
 		 * \return Returns true if the byte comes from the file.
 		 **/
 		virtual bool														FileOffset( size_t /*_sSpace*/, uint64_t /*_ui64Address*/, uint64_t &/*_ui64Offset*/ ) const { return false; }
+
+		/**
+		 * Determines how the bytes of a space can be patched.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns an MX_PATCH_TARGETS value.
+		 **/
+		virtual uint8_t														PatchTarget( size_t /*_sSpace*/ ) const { return MX_PT_NONE; }
+
+		/**
+		 * Changes bytes of the source's copy of the file (MX_PT_FILE).  Every space that shows the bytes sees the change.
+		 *
+		 * \param _ui64Offset The offset of the first byte in the file.
+		 * \param _pui8Src The new bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes changed from the start.
+		 **/
+		virtual size_t														PatchFile( uint64_t /*_ui64Offset*/, const uint8_t * /*_pui8Src*/, size_t /*_sSize*/ ) { return 0; }
+
+		/**
+		 * Writes live memory (MX_PT_MEMORY).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address of the first byte.
+		 * \param _pui8Src The new bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes written from the start.
+		 **/
+		virtual size_t														WriteMemory( size_t /*_sSpace*/, uint64_t /*_ui64Address*/, const uint8_t * /*_pui8Src*/, size_t /*_sSize*/ ) { return 0; }
+
+		/**
+		 * Gets the source's copy of the file, with the changes PatchFile() made.
+		 *
+		 * \return Returns the file, or nullptr if the source has no file.
+		 **/
+		virtual const std::vector<uint8_t> *								FileImage() const { return nullptr; }
+
+		/**
+		 * Gets the address at which a byte of the file is seen (the reverse of FileOffset()), when there is one simple answer.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Offset The offset in the file.
+		 * \param _ui64Address Receives the address.
+		 * \return Returns true if the address was found.
+		 **/
+		virtual bool														AddressOfOffset( size_t /*_sSpace*/, uint64_t /*_ui64Offset*/, uint64_t &/*_ui64Address*/ ) const { return false; }
+
+		/**
+		 * Determines whether the loader changes any byte of a range when it loads the file somewhere else (base relocations).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if a relocation touches the range.
+		 **/
+		virtual bool														Relocated( size_t /*_sSpace*/, uint64_t /*_ui64Address*/, size_t /*_sSize*/ ) const { return false; }
 
 		/**
 		 * Determines whether the bytes can change while viewed (as with a running emulator).

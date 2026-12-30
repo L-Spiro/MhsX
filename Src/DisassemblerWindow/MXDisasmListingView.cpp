@@ -649,8 +649,19 @@ namespace mx {
 			fItem( CDisassemblerLayout::MX_M_NAVIGATE_FOLLOW, _DEC_WS_11997849__Follow_Reference, 0, VK_RETURN, bTarget );
 			fItem( CDisassemblerLayout::MX_M_NAVIGATE_XREFS, _DEC_WS_93131BB3_Show__Cross_References, 0, 'X', true );
 			fSep();
-			fItem( CDisassemblerLayout::MX_M_EDIT_RENAME, _DEC_WS_F51FEC4D__Rename___, 0, 'N', true );
-			fItem( CDisassemblerLayout::MX_M_EDIT_COMMENT, _DEC_WS_2BC1FD9E_Co_mment___, 0, VK_OEM_1, true );
+			fItem( CDisassemblerLayout::MX_M_EDIT_RENAME, _DEC_WS_BE4D191C__Rename___, 0, 'N', true );
+			fItem( CDisassemblerLayout::MX_M_EDIT_COMMENT, _DEC_WS_609308CF_Co_mment___, 0, VK_OEM_1, true );
+			fSep();
+			{
+				const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+				const bool bPatchable = ddDoc.PatchTarget() != CDisasmSource::MX_PT_NONE;
+				uint64_t ui64First = 0, ui64End = 0;
+				const bool bSpan = SelectedSpan( ui64First, ui64End );
+				fItem( CDisassemblerLayout::MX_M_EDIT_ASSEMBLE, _DEC_WS_F582AF0B_As_semble___, 0, VK_SPACE, bPatchable && ddDoc.CanAssemble() );
+				fItem( CDisassemblerLayout::MX_M_EDIT_BYTES, _DEC_WS_CE80D3C3_Edit_B_ytes___, FCONTROL, 'E', bPatchable );
+				fItem( CDisassemblerLayout::MX_M_EDIT_NOP, _DEC_WS_6C5562BF_Fill_with__NOPs, 0, 0, bPatchable && bSpan && ddDoc.CanAssemble() );
+				fItem( CDisassemblerLayout::MX_M_EDIT_REVERT, _DEC_WS_1D9C2136_Re_vert_Change, 0, 0, bSpan && ddDoc.Patched( ui64First, size_t( std::min<uint64_t>( ui64End - ui64First, 0x10000 ) ) ) );
+			}
 			fSep();
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_CODE, _DEC_WS_3515F49D_Mark_as__Code, 0, 'C', true );
 			fItem( CDisassemblerLayout::MX_M_ANALYZE_DATA, _DEC_WS_EFF33766_Mark_as__Data, 0, 'D', true );
@@ -674,7 +685,7 @@ namespace mx {
 				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_BINARY, _DEC_WS_418F9E48__Binary, 'B' );
 				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_CHAR, _DEC_WS_564B3DD8__Character, 'R' );
 				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_OFFSET, _DEC_WS_DE65BD9D__Offset, 'O' );
-				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_ENUM, _DEC_WS_2F2A2F07_E_numeration___, 'M' );
+				fSub( hOperand, CDisassemblerLayout::MX_M_OPERAND_ENUM, _DEC_WS_6478DA56_E_numeration___, 'M' );
 				::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hOperand), CSecureWString( _DEC_WS_5A80DC1A_O_perand ).c_str() );
 				HMENU hData = ::CreatePopupMenu();
 				if ( hData ) {
@@ -689,7 +700,7 @@ namespace mx {
 					fSub( hData, CDisassemblerLayout::MX_M_DATA_STRING, _DEC_WS_19D1C5E4__String, 'A' );
 					fSub( hData, CDisassemblerLayout::MX_M_DATA_STRING16, _DEC_WS_D61E55BF__UTF_16_String, 0 );
 					::AppendMenuW( hData, MF_SEPARATOR, 0, NULL );
-					fSub( hData, CDisassemblerLayout::MX_M_DATA_ARRAY, _DEC_WS_98AF9EDE__Array___, VK_MULTIPLY );
+					fSub( hData, CDisassemblerLayout::MX_M_DATA_ARRAY, _DEC_WS_D3FD6B8F__Array___, VK_MULTIPLY );
 					fSub( hData, CDisassemblerLayout::MX_M_DATA_UNDEFINE, _DEC_WS_F9019B2D_U_ndefine_Data, 0 );
 					::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hData), CSecureWString( _DEC_WS_D6FBB55D_D_ata ).c_str() );
 				}
@@ -799,6 +810,8 @@ namespace mx {
 		if ( m_pdvhHost->CurrentInstruction( ui64Pc, bExact ) ) { sPcLine = ddDoc.LineOf( ui64Pc ); }
 		const size_t sSelLo = std::min( m_sCaret, m_sAnchor ), sSelHi = std::max( m_sCaret, m_sAnchor );
 		const COLORREF crBytes = Blend( cColors.crText, cColors.crBack, 0.5 );
+		const COLORREF crPatched = RGB( 0xD2, 0x3F, 0x3F );
+		const bool bAnyPatches = !ddDoc.Patches().Patches().empty();
 		const COLORREF crHighlight = HighlightColor();
 		const std::wstring & wsHighlight = m_pdvhHost->HighlightWord();
 		auto fMatch = [&]( const std::wstring &_wsText, uint8_t _ui8Kind ) { return !wsHighlight.empty() && m_pdvhHost->HighlightMatches( _wsText, _ui8Kind ); };
@@ -894,6 +907,13 @@ namespace mx {
 					break;
 				}
 				default : {
+					const bool bPatched = bAnyPatches && ddDoc.Patched( vLines[I].ui64Address, size_t( std::min<uint64_t>( vLines[I].ui64Size, 64 ) ) );
+					if ( bPatched ) {
+						LSW_RECT rPatch = rRow;
+						rPatch.left = cCols.iGutter + Scale( 4 );
+						rPatch.right = rPatch.left + Scale( 3 );
+						::FillRect( _hDc, &rPatch, lsw::CBase::BrushCache().Brush( crPatched ) );
+					}
 					if ( fMatch( ltText.wsAddress, MX_DTK_ADDRESS_COLUMN ) ) { fMark( cCols.iAddress, iY, ltText.wsAddress.size() ); }
 					fOut( cCols.iAddress, iY, ltText.wsAddress, cColors.crSubtle );
 					if ( cCols.iBytes != cCols.iStack && !ltText.wsStack.empty() ) {
@@ -907,7 +927,7 @@ namespace mx {
 						LSW_RECT rBytes = rRow;
 						rBytes.left = cCols.iBytes;
 						rBytes.right = cCols.iMnemonic - iCw;
-						Text( _hDc, ltText.wsBytes.c_str(), rBytes, MX_F_MONO, crBytes, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
+						Text( _hDc, ltText.wsBytes.c_str(), rBytes, MX_F_MONO, bPatched ? crPatched : crBytes, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS );
 						::SelectObject( _hDc, Font( MX_F_MONO ) );
 					}
 					const bool bDirective = ui8Kind != CDisasmDocument::MX_LK_CODE;
@@ -1123,6 +1143,7 @@ namespace mx {
 			case 'U' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_ANALYZE_UNDEFINE ); } return LSW_H_HANDLED; }
 			case 'N' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_RENAME ); } return LSW_H_HANDLED; }
 			case 'G' : { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_NAVIGATE_GOTO ); return LSW_H_HANDLED; }
+			case VK_SPACE : { if ( !bCtrl && !bShift ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_ASSEMBLE ); } return LSW_H_HANDLED; }
 			case 'X' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_NAVIGATE_XREFS ); } return LSW_H_HANDLED; }
 			case 'H' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_TOGGLE ); } return LSW_H_HANDLED; }
 			case 'B' : { if ( !bCtrl ) { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_OPERAND_BINARY ); } return LSW_H_HANDLED; }
@@ -1144,6 +1165,32 @@ namespace mx {
 			}
 			default : { return LSW_H_CONTINUE; }
 		}
+	}
+
+	/**
+	 * Gets the addresses the selected lines cover, from the first byte of the first line to the end of the last.
+	 *
+	 * \param _ui64First Receives the first address.
+	 * \param _ui64End Receives one past the last address.
+	 * \return Returns true if the selection covers at least one byte.
+	 **/
+	bool CDisasmListingView::SelectedSpan( uint64_t &_ui64First, uint64_t &_ui64End ) const {
+		_ui64First = _ui64End = 0;
+		if ( !m_pdvhHost || !m_bHaveCaret ) { return false; }
+		const auto & vLines = m_pdvhHost->DisasmDocument().Lines();
+		const size_t sLo = std::min( m_sCaret, m_sAnchor ), sHi = std::min( std::max( m_sCaret, m_sAnchor ), vLines.size() ? vLines.size() - 1 : 0 );
+		bool bAny = false;
+		for ( size_t I = sLo; I <= sHi && I < vLines.size(); ++I ) {
+			const CDisasmDocument::MX_LINE & lLine = vLines[I];
+			if ( !lLine.ui64Size || lLine.ui8Kind == CDisasmDocument::MX_LK_GAP ) { continue; }
+			if ( !bAny ) {
+				_ui64First = lLine.ui64Address;
+				bAny = true;
+			}
+			_ui64First = std::min( _ui64First, lLine.ui64Address );
+			_ui64End = std::max( _ui64End, lLine.ui64Address + lLine.ui64Size );
+		}
+		return bAny && _ui64End > _ui64First;
 	}
 
 	/**

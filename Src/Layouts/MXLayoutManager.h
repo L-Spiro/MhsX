@@ -71,6 +71,7 @@ namespace mx {
 		MX_DISASSEMBLER_ENUMS,
 		MX_DISASSEMBLER_SEARCH,
 		MX_DISASSEMBLER_JUMP,
+		MX_DISASSEMBLER_ASSEMBLE,
 	};
 
 	class CLayoutManager : public lsw::CLayoutManager {

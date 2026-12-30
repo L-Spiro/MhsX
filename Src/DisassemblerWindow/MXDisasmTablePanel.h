@@ -33,6 +33,7 @@ namespace mx {
 			MX_TK_SEGMENTS,																			/**< Segments of every space. */
 			MX_TK_STRINGS,																			/**< Strings. */
 			MX_TK_RESULTS,																			/**< The matches of a search. */
+			MX_TK_PATCHES,																			/**< The changes made to the bytes. */
 			MX_TK_JUMP,																				/**< Choices of Jump Anywhere, ranked by how well they match. */
 			MX_TK_TOTAL,																			/**< The number of kinds. */
 		};
@@ -40,6 +41,15 @@ namespace mx {
 		/** Child IDs. */
 		enum MX_CHILD_IDS : WORD {
 			MX_CI_FILTER													= 100,					/**< The filter box. */
+		};
+
+		/** Commands of the context menu of the Patches pane. */
+		enum MX_PATCH_COMMANDS : WORD {
+			MX_PC_GO														= 1,					/**< Go to the change. */
+			MX_PC_REVERT,																			/**< Put back the original bytes. */
+			MX_PC_REVERT_ALL,																		/**< Put back the original bytes of every change. */
+			MX_PC_COPY,																				/**< Copy the change. */
+			MX_PC_COPY_ALL,																			/**< Copy every change. */
 		};
 
 		/** Limits. */
@@ -67,8 +77,10 @@ namespace mx {
 			size_t															sSpace = SIZE_MAX;										/**< The space of the address (SIZE_MAX for the space being viewed). */
 			uint32_t														ui32Bank = 0xFFFFFFFFU;									/**< The bank to select, or CDisasmSource::MX_SV_NO_BANK. */
 			int32_t															i32Score = 0;											/**< How well the row matches (Jump Anywhere). */
+			uint32_t														ui32Id = 0;												/**< The ID of the change (MX_TK_PATCHES). */
 			uint8_t															ui8Tint = 0;											/**< 1 to draw the first cell in the label color. */
 			bool															bText = false;											/**< True if the row goes to what was typed rather than to ui64Address. */
+			bool															bNowhere = false;										/**< True if the row has no address to go to. */
 		};
 
 
@@ -379,6 +391,16 @@ namespace mx {
 		 * \return Returns a LSW_HANDLED code.
 		 **/
 		virtual LSW_HANDLED													KeyDown( UINT _uiKeyCode, UINT _uiFlags ) override;
+
+		/**
+		 * Handles WM_CONTEXTMENU (the Patches pane).
+		 *
+		 * \param _pwControl The control.
+		 * \param _iX The horizontal position in screen coordinates (-1 for the keyboard).
+		 * \param _iY The vertical position in screen coordinates (-1 for the keyboard).
+		 * \return Returns a LSW_HANDLED code.
+		 **/
+		virtual LSW_HANDLED													ContextMenu( CWidget * _pwControl, INT _iX, INT _iY ) override;
 
 		/**
 		 * Gets the keys the table handles.

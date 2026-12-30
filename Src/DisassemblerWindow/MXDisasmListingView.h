@@ -89,6 +89,15 @@ namespace mx {
 		CSecureWString														SelectedText() const;
 
 		/**
+		 * Gets the addresses the selected lines cover, from the first byte of the first line to the end of the last.
+		 *
+		 * \param _ui64First Receives the first address.
+		 * \param _ui64End Receives one past the last address.
+		 * \return Returns true if the selection covers at least one byte.
+		 **/
+		bool																SelectedSpan( uint64_t &_ui64First, uint64_t &_ui64End ) const;
+
+		/**
 		 * Gets lines as text.
 		 *
 		 * \param _sFirst The first line.

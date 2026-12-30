@@ -2244,6 +2244,16 @@ namespace mx {
 			m_swsWords[6] = _DEC_WS_39B58FA4_stops;
 			m_swsWords[7] = _DEC_WS_F357C4AA__block;
 			m_swsWords[8] = _DEC_WS_73D94D2D__instruction;
+			m_swsCallWords[0] = _DEC_WS_09725204__functions;
+			m_swsCallWords[1] = _DEC_WS_AAEF0F07__calls;
+			m_swsCallWords[2] = _DEC_WS_5289D776__callers;
+			m_swsCallWords[3] = _DEC_WS_5DE6D747_more_calls_are_not_shown;
+			m_swsCallWords[4] = _DEC_WS_863C63F6_Group_of_;
+			m_swsCallWords[5] = _DEC_WS_CB745F59__function;
+			m_swsCallWords[6] = _DEC_WS_EA29283B__call;
+			m_swsCallWords[7] = _DEC_WS_EE5F30E6__caller;
+			m_swsCallWords[8] = _DEC_WS_7E2E1A2F__center_;
+			m_swsCallWords[9] = _DEC_WS_FEC6411C_Double_click_to_expand;
 		}
 		catch ( ... ) {}
 	}
@@ -2294,12 +2304,12 @@ namespace mx {
 				return;
 			}
 		}
-		const size_t sBlock = m_dfgGraph.BlockOf( _ui64Address );
+		const size_t sBlock = ShownBlockOf( _ui64Address );
 		m_sCaretBlock = sBlock;
 		if ( sBlock != SIZE_MAX && sBlock < m_vText.size() ) {
 			const std::vector<uint64_t> & vAddrs = m_vText[sBlock].vAddresses;
 			auto aIt = std::upper_bound( vAddrs.begin(), vAddrs.end(), _ui64Address );
-			const size_t sRow = aIt == vAddrs.begin() ? SIZE_MAX : size_t( aIt - vAddrs.begin() ) - 1;
+			const size_t sRow = (aIt == vAddrs.begin() || m_vText[sBlock].bCollapsed) ? SIZE_MAX : size_t( aIt - vAddrs.begin() ) - 1;
 			EnsureVisible( sBlock, sRow, false );
 		}
 		::InvalidateRect( Wnd(), NULL, FALSE );
@@ -2313,6 +2323,33 @@ namespace mx {
 	}
 
 	/**
+	 * Sets what the pane draws.
+	 *
+	 * \param _ui8Mode The MX_FLOW_MODES value.
+	 **/
+	void CDisasmFlowPanel::SetMode( uint8_t _ui8Mode ) {
+		const uint8_t ui8Mode = _ui8Mode == MX_FM_CALLS ? uint8_t( MX_FM_CALLS ) : uint8_t( MX_FM_FLOW );
+		if ( ui8Mode == m_ui8Mode ) { return; }
+		m_ui8Mode = ui8Mode;
+		try {
+			if ( m_ui8Mode == MX_FM_CALLS ) {
+				m_swsEmpty[0] = _DEC_WS_736DA92A_Open_something_to_disassemble_to_see_its_call_graph_;
+				m_swsEmpty[1] = _DEC_WS_1CBB41C1_Move_the_caret_into_a_function_to_see_what_calls_it_and_what_it_calls_;
+				m_swsEmpty[2] = _DEC_WS_6F879F4C_This_call_graph_is_too_large_to_draw_;
+				m_swsEmpty[3] = _DEC_WS_4C137515_The_call_graph_could_not_be_drawn_;
+			}
+			else {
+				m_swsEmpty[0] = _DEC_WS_D50AA156_Open_something_to_disassemble_to_see_its_control_flow_;
+				m_swsEmpty[1] = _DEC_WS_F9EDEB9C_Move_the_caret_into_a_function_to_see_its_control_flow_;
+				m_swsEmpty[2] = _DEC_WS_577E1514_This_function_is_too_large_to_draw_;
+				m_swsEmpty[3] = _DEC_WS_0436E193_The_control_flow_could_not_be_drawn_;
+			}
+		}
+		catch ( ... ) {}
+		if ( m_bBuilt ) { Rebuild( false ); }
+	}
+
+	/**
 	 * Builds the graph and the text of its blocks, then lays it out.
 	 *
 	 * \param _bKeepView If true, the zoom and scroll position are kept (the same function was rebuilt).
@@ -2320,106 +2357,18 @@ namespace mx {
 	void CDisasmFlowPanel::Rebuild( bool _bKeepView ) {
 		const uint64_t ui64Start = ::GetTickCount64();
 		m_bBuilt = true;
-		m_vText.clear();
-		m_sHotBlock = SIZE_MAX;
-		m_sHotRow = SIZE_MAX;
-		m_sCaretBlock = SIZE_MAX;
 		m_wsFunction.clear();
-		m_dfgGraph.Clear();
+		m_dfgFull.Clear();
+		m_vCallNodes.clear();
 		m_ui8Result = CDisasmFlowGraph::MX_BR_NO_FUNCTION;
 		try {
-			if ( m_bCaret && m_pdvhHost && m_pdvhHost->DisasmDocument().Source() ) {
-				const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
-				m_ui64Revision = ddDoc.Revision();
-				m_ui8Result = m_dfgGraph.Build( ddDoc, m_ui64Caret );
-				m_ui64Function = m_dfgGraph.Start();
-				if ( m_dfgGraph.Function() != CDisasmAnalysis::MX_AV_NO_FUNCTION ) { m_wsFunction = ddDoc.FunctionName( m_dfgGraph.Function() ); }
-				if ( m_ui8Result == CDisasmFlowGraph::MX_BR_OK ) {
-					const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
-					m_vText.resize( vBlocks.size() );
-					HDC hDc = ::GetDC( Wnd() );
-					int iCharW = Scale( 8 );
-					if ( hDc ) {
-						const wchar_t wcZero[2] = { L'0', 0 };
-						iCharW = std::max( TextWidth( hDc, wcZero, MX_F_MONO ), 1 );
-					}
-					const int iPadX = Scale( 10 );
-					CDisasmDocument::MX_LINE_TEXT ltText;
-					for ( size_t B = 0; B < vBlocks.size(); ++B ) {
-						const CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[B];
-						MX_BLOCK_TEXT & btText = m_vText[B];
-						const std::wstring wsPlain = ddDoc.AddressText( bBlock.ui64Start, false );
-						btText.wsAddress = wsPlain;
-						size_t sZeros = 0;
-						while ( btText.wsAddress.size() - sZeros > 8 && btText.wsAddress[sZeros] == L'0' ) { ++sZeros; }
-						btText.wsAddress.erase( 0, sZeros );
-						btText.wsName = ddDoc.AddressName( bBlock.ui64Start );
-						if ( btText.wsName == wsPlain || btText.wsName == ddDoc.AddressText( bBlock.ui64Start, true ) ) { btText.wsName.clear(); }
-						btText.vAddresses = bBlock.vInstructions;
-						const size_t sShown = std::min<size_t>( bBlock.vInstructions.size(), MX_FPL_MAX_ROWS );
-						btText.sHidden = bBlock.vInstructions.size() - sShown;
-						std::vector<CDisasmDocument::MX_LINE_TEXT> vLines( sShown );
-						size_t sMnemonic = 0;
-						for ( size_t I = 0; I < sShown; ++I ) {
-							const size_t sLine = ddDoc.LineOf( bBlock.vInstructions[I] );
-							if ( sLine == SIZE_MAX || !ddDoc.LineText( sLine, vLines[I] ) ) { vLines[I] = CDisasmDocument::MX_LINE_TEXT(); }
-							sMnemonic = std::max( sMnemonic, std::min<size_t>( vLines[I].wsMnemonic.size(), MX_FPL_MAX_MNEMONIC ) );
-						}
-						btText.vRows.resize( sShown );
-						size_t sChars = 0;
-						for ( size_t I = 0; I < sShown; ++I ) {
-							LineRuns( vLines[I], btText.vRows[I] );
-							if ( !btText.vRows[I].empty() && btText.vRows[I][0].wsText.size() < sMnemonic && vLines[I].wsOperands.size() ) {
-								btText.vRows[I][0].wsText.resize( sMnemonic, L' ' );
-							}
-							size_t sRow = 0;
-							for ( const auto & rRun : btText.vRows[I] ) { sRow += rRun.wsText.size(); }
-							sChars = std::max( sChars, sRow );
-						}
-						int iW = int( sChars ) * iCharW;
-						if ( hDc ) {
-							int iTitle = TextWidth( hDc, btText.wsAddress.c_str(), MX_F_MONO );
-							if ( !btText.wsName.empty() ) { iTitle += Scale( 10 ) + TextWidth( hDc, btText.wsName.c_str(), MX_F_MONO ); }
-							if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY ) { iTitle += Scale( 6 ) + TextWidth( hDc, m_swsWords[2].c_str(), MX_F_SMALL ); }
-							if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL ) { iTitle += Scale( 16 ); }
-							iW = std::max( iW, iTitle );
-							const CSecureWString * pswsNote = EndNote( B );
-							if ( pswsNote ) { iW = std::max( iW, TextWidth( hDc, pswsNote->c_str(), MX_F_SMALL ) ); }
-						}
-						iW = std::clamp( iW + iPadX * 2, Scale( 110 ), Scale( 640 ) );
-						int iH = TitleHeight();
-						if ( !(bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) ) { iH += int( RowsOf( B ) ) * RowHeight() + Scale( 6 ); }
-						m_dfgGraph.SetBlockSize( B, iW, iH );
-					}
-					CDisasmFlowGraph::MX_METRICS mMetrics;
-					mMetrics.i32NodeGap = Scale( 34 );
-					mMetrics.i32LayerGap = Scale( 34 );
-					mMetrics.i32TrackGap = Scale( 7 );
-					mMetrics.i32LaneGap = Scale( 10 );
-					mMetrics.i32Margin = Scale( 16 );
-					mMetrics.i32LabelHeight = FontHeight( MX_F_MONO ) + Scale( 4 );
-					mMetrics.i32Arrow = Scale( 7 );
-					mMetrics.i32PortInset = Scale( 18 );
-					int32_t i32Widest = Scale( 40 );
-					for ( size_t E = 0; E < m_dfgGraph.Edges().size(); ++E ) {
-						const std::wstring & wsLabel = m_dfgGraph.Edges()[E].wsLabel;
-						if ( wsLabel.empty() ) { continue; }
-						const int32_t i32W = (hDc ? TextWidth( hDc, wsLabel.c_str(), MX_F_MONO ) : int32_t( wsLabel.size() ) * iCharW) + Scale( 12 );
-						m_dfgGraph.SetLabelWidth( E, i32W );
-						i32Widest = std::max( i32Widest, i32W );
-					}
-					mMetrics.i32LabelWidth = i32Widest;
-					if ( hDc ) { ::ReleaseDC( Wnd(), hDc ); }
-					m_dfgGraph.Layout( mMetrics );
-					m_sCaretBlock = m_dfgGraph.BlockOf( m_ui64Caret );
-				}
-			}
+			BuildFull();
 		}
 		catch ( ... ) {
-			m_vText.clear();
-			m_dfgGraph.Clear();
+			m_dfgFull.Clear();
 			m_ui8Result = CDisasmFlowGraph::MX_BR_FAILED;
 		}
+		Arrange();
 		m_ui64BuildTick = ::GetTickCount64();
 		m_ui64BuildTime = m_ui64BuildTick - ui64Start;
 		if ( !_bKeepView ) {
@@ -2433,6 +2382,597 @@ namespace mx {
 			if ( sShow < m_dfgGraph.Blocks().size() ) { EnsureVisible( sShow, SIZE_MAX, true ); }
 		}
 		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Builds the whole graph (the control flow, or the neighborhood in the call graph).
+	 **/
+	void CDisasmFlowPanel::BuildFull() {
+		if ( !m_bCaret || !m_pdvhHost || !m_pdvhHost->DisasmDocument().Source() ) { return; }
+		const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+		m_ui64Revision = ddDoc.Revision();
+		if ( m_ui8Mode == MX_FM_FLOW ) {
+			m_ui8Result = m_dfgFull.Build( ddDoc, m_ui64Caret );
+			m_ui64Function = m_dfgFull.Start();
+			if ( m_dfgFull.Function() != CDisasmAnalysis::MX_AV_NO_FUNCTION ) { m_wsFunction = ddDoc.FunctionName( m_dfgFull.Function() ); }
+			return;
+		}
+		const CDisasmAnalysis & daAnalysis = ddDoc.Analysis();
+		const uint32_t ui32Func = ddDoc.IsCodeSpace() ? daAnalysis.FunctionAt( m_ui64Caret ) : uint32_t( CDisasmAnalysis::MX_AV_NO_FUNCTION );
+		if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION || ui32Func >= daAnalysis.Functions().size() ) { return; }
+		m_ui64Function = daAnalysis.Functions()[ui32Func].ui64Start;
+		m_wsFunction = ddDoc.FunctionName( ui32Func );
+		const CDisasmCallGraph & dcgCalls = ddDoc.Calls();
+		std::vector<CDisasmCallGraph::MX_GRAPH_NODE> vNodes;
+		std::vector<CDisasmCallGraph::MX_GRAPH_EDGE> vEdges;
+		if ( !dcgCalls.Neighborhood( ui32Func, m_oCalls, vNodes, vEdges ) ) {
+			m_ui8Result = CDisasmFlowGraph::MX_BR_FAILED;
+			return;
+		}
+		std::vector<CDisasmFlowGraph::MX_BLOCK> vBlocks( vNodes.size() );
+		m_vCallNodes.resize( vNodes.size() );
+		for ( size_t I = 0; I < vNodes.size(); ++I ) {
+			CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[I];
+			m_vCallNodes[I] = vNodes[I].ui32Node;
+			bBlock.ui64Start = dcgCalls.Address( daAnalysis, vNodes[I].ui32Node );
+			bBlock.ui64End = bBlock.ui64Start;
+			if ( dcgCalls.IsFunction( vNodes[I].ui32Node ) ) {
+				const CDisasmAnalysis::MX_FUNCTION & fFunc = daAnalysis.Functions()[vNodes[I].ui32Node];
+				bBlock.ui64End = fFunc.ui64End;
+				if ( fFunc.bNoReturn ) { bBlock.ui8Flags |= CDisasmFlowGraph::MX_BF_NO_RETURN; }
+			}
+			else { bBlock.ui8Flags |= CDisasmFlowGraph::MX_BF_EXTERNAL; }
+			if ( !vNodes[I].i32Depth ) { bBlock.ui8Flags |= CDisasmFlowGraph::MX_BF_ENTRY; }
+			if ( vNodes[I].bMore ) { bBlock.ui8Flags |= CDisasmFlowGraph::MX_BF_INDIRECT; }
+		}
+		std::vector<CDisasmFlowGraph::MX_EDGE> vOut;
+		vOut.reserve( vEdges.size() );
+		for ( const auto & geEdge : vEdges ) {
+			CDisasmFlowGraph::MX_EDGE eEdge;
+			eEdge.ui32From = geEdge.ui32From;
+			eEdge.ui32To = geEdge.ui32To;
+			switch ( geEdge.ui8Kind ) {
+				case CDisasmCallGraph::MX_CK_TAIL : { eEdge.ui8Kind = CDisasmFlowGraph::MX_EK_JUMP; break; }
+				case CDisasmCallGraph::MX_CK_POINTER : { eEdge.ui8Kind = CDisasmFlowGraph::MX_EK_CASE; break; }
+				default : { eEdge.ui8Kind = CDisasmFlowGraph::MX_EK_NEXT; }
+			}
+			if ( geEdge.ui32Count > 1 ) {
+				eEdge.wsLabel.push_back( wchar_t( 0x00D7 ) );
+				eEdge.wsLabel += std::to_wstring( geEdge.ui32Count );
+			}
+			vOut.push_back( std::move( eEdge ) );
+		}
+		m_dfgFull.SetGraph( std::move( vBlocks ), std::move( vOut ), 0 );
+		m_ui8Result = CDisasmFlowGraph::MX_BR_OK;
+	}
+
+	/**
+	 * Collapses the groups, makes the text of the blocks drawn, and lays them out.
+	 **/
+	void CDisasmFlowPanel::Arrange() {
+		m_vText.clear();
+		m_vSelected.clear();
+		m_vShownAs.clear();
+		m_sHotBlock = SIZE_MAX;
+		m_sHotRow = SIZE_MAX;
+		m_sCaretBlock = SIZE_MAX;
+		m_dfgGraph.Clear();
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK || !m_pdvhHost ) { return; }
+		try {
+			const CDisasmDocument & ddDoc = m_pdvhHost->DisasmDocument();
+			const std::vector<CDisasmFlowGraph::MX_BLOCK> & vFull = m_dfgFull.Blocks();
+			std::vector<MX_GROUP_STATE> * pvStates = Groups();
+			std::vector<CDisasmFlowGraph::MX_GROUP> vGroups;
+			if ( pvStates ) {
+				std::map<uint64_t, uint32_t> mByStart;
+				for ( uint32_t B = 0; B < uint32_t( vFull.size() ); ++B ) { mByStart.emplace( vFull[B].ui64Start, B ); }
+				vGroups.resize( pvStates->size() );
+				for ( size_t G = 0; G < pvStates->size(); ++G ) {
+					vGroups[G].bCollapsed = (*pvStates)[G].bCollapsed;
+					for ( uint64_t ui64Member : (*pvStates)[G].vMembers ) {
+						auto aIt = mByStart.find( ui64Member );
+						if ( aIt != mByStart.end() ) { vGroups[G].vMembers.push_back( aIt->second ); }
+					}
+					if ( vGroups[G].vMembers.size() < 2 ) { vGroups[G].bCollapsed = false; }
+				}
+			}
+			std::vector<CDisasmFlowGraph::MX_BLOCK> vBlocks;
+			std::vector<CDisasmFlowGraph::MX_EDGE> vEdges;
+			size_t sEntry = SIZE_MAX;
+			std::vector<uint32_t> vGroupOf;
+			if ( !CDisasmFlowGraph::Collapse( vFull, m_dfgFull.Edges(), m_dfgFull.Entry(), vGroups, vBlocks, vEdges, sEntry, m_vShownAs, vGroupOf ) ) {
+				m_ui8Result = CDisasmFlowGraph::MX_BR_FAILED;
+				return;
+			}
+			m_dfgGraph.SetGraph( std::move( vBlocks ), std::move( vEdges ), sEntry );
+			const std::vector<CDisasmFlowGraph::MX_BLOCK> & vShown = m_dfgGraph.Blocks();
+			m_vText.resize( vShown.size() );
+			m_vSelected.assign( vShown.size(), 0 );
+			std::vector<uint32_t> vExpandedGroup( vFull.size(), UINT32_MAX );
+			for ( uint32_t G = 0; G < uint32_t( vGroups.size() ); ++G ) {
+				if ( vGroups[G].bCollapsed ) { continue; }
+				for ( uint32_t ui32Member : vGroups[G].vMembers ) {
+					if ( ui32Member < vExpandedGroup.size() && vExpandedGroup[ui32Member] == UINT32_MAX ) { vExpandedGroup[ui32Member] = G; }
+				}
+			}
+			HDC hDc = ::GetDC( Wnd() );
+			int iCharW = Scale( 8 );
+			if ( hDc ) {
+				const wchar_t wcZero[2] = { L'0', 0 };
+				iCharW = std::max( TextWidth( hDc, wcZero, MX_F_MONO ), 1 );
+			}
+			const int iPadX = Scale( 10 );
+			const CDisasmCallGraph * pdcgCalls = m_ui8Mode == MX_FM_CALLS ? &ddDoc.Calls() : nullptr;
+			const std::wstring wsDot( { L' ', wchar_t( 0x00B7 ), L' ' } );
+			auto fSubtle = [&]( std::vector<MX_RUN> &_vRow, const std::wstring &_wsText ) { _vRow.push_back( Run( _wsText, Colors().crSubtle ) ); };
+			for ( size_t B = 0; B < vShown.size(); ++B ) {
+				const CDisasmFlowGraph::MX_BLOCK & bBlock = vShown[B];
+				MX_BLOCK_TEXT & btText = m_vText[B];
+				const std::wstring wsPlain = ddDoc.AddressText( bBlock.ui64Start, false );
+				btText.wsAddress = wsPlain;
+				size_t sZeros = 0;
+				while ( btText.wsAddress.size() - sZeros > 8 && btText.wsAddress[sZeros] == L'0' ) { ++sZeros; }
+				btText.wsAddress.erase( 0, sZeros );
+				btText.wsName = ddDoc.AddressName( bBlock.ui64Start );
+				if ( btText.wsName == wsPlain || btText.wsName == ddDoc.AddressText( bBlock.ui64Start, true ) ) { btText.wsName.clear(); }
+				size_t sChars = 0;
+				const uint32_t ui32Group = B < vGroupOf.size() ? vGroupOf[B] : UINT32_MAX;
+				if ( ui32Group != UINT32_MAX && pvStates && ui32Group < pvStates->size() ) {
+					btText.ui32Group = ui32Group;
+					btText.bCollapsed = true;
+					btText.wsName = (*pvStates)[ui32Group].wsTitle;
+					btText.vAddresses = bBlock.vInstructions;
+					const size_t sMembers = vGroups[ui32Group].vMembers.size();
+					if ( m_ui8Mode == MX_FM_CALLS ) {
+						for ( size_t M = 0; M < sMembers && btText.vRows.size() < 8; ++M ) {
+							btText.vRows.emplace_back();
+							std::wstring wsMember = ddDoc.AddressName( vFull[vGroups[ui32Group].vMembers[M]].ui64Start );
+							btText.vRows.back().push_back( Run( wsMember, LabelColor() ) );
+							btText.vRows.back().back().ui8Kind = MX_DTK_SYMBOL;
+							sChars = std::max( sChars, wsMember.size() );
+						}
+						btText.sHidden = sMembers - btText.vRows.size();
+					}
+					else {
+						btText.vRows.emplace_back();
+						std::wstring wsInfo = std::to_wstring( sMembers );
+						wsInfo += m_swsWords[0];
+						wsInfo += wsDot;
+						wsInfo += std::to_wstring( bBlock.vInstructions.size() );
+						wsInfo += bBlock.vInstructions.size() == 1 ? m_swsWords[8] : m_swsWords[1];
+						fSubtle( btText.vRows.back(), wsInfo );
+						sChars = wsInfo.size();
+					}
+					btText.wsNote = m_swsCallWords[9];
+				}
+				else if ( m_ui8Mode == MX_FM_CALLS ) {
+					const size_t sFull = size_t( std::find( m_vShownAs.begin(), m_vShownAs.end(), uint32_t( B ) ) - m_vShownAs.begin() );
+					if ( sFull < vExpandedGroup.size() && vExpandedGroup[sFull] != UINT32_MAX && pvStates ) {
+						btText.ui32Group = vExpandedGroup[sFull];
+						btText.wsTag = (*pvStates)[btText.ui32Group].wsTitle;
+					}
+					if ( pdcgCalls && sFull < m_vCallNodes.size() && pdcgCalls->IsFunction( m_vCallNodes[sFull] ) ) {
+						const uint32_t ui32Node = m_vCallNodes[sFull];
+						btText.wsName = ddDoc.FunctionName( ui32Node );
+						const CDisasmAnalysis::MX_FUNCTION & fFunc = ddDoc.Analysis().Functions()[ui32Node];
+						btText.vRows.emplace_back();
+						std::wstring wsInfo = std::to_wstring( fFunc.ui32Instructions );
+						wsInfo += fFunc.ui32Instructions == 1 ? m_swsWords[8] : m_swsWords[1];
+						const size_t sCallers = pdcgCalls->Callers( ui32Node ).size(), sCallees = pdcgCalls->Callees( ui32Node ).size();
+						wsInfo += wsDot;
+						wsInfo += std::to_wstring( sCallers );
+						wsInfo += sCallers == 1 ? m_swsCallWords[7] : m_swsCallWords[2];
+						wsInfo += wsDot;
+						wsInfo += std::to_wstring( sCallees );
+						wsInfo += sCallees == 1 ? m_swsCallWords[6] : m_swsCallWords[1];
+						fSubtle( btText.vRows.back(), wsInfo );
+						sChars = wsInfo.size();
+					}
+					if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_INDIRECT ) { btText.wsNote = m_swsCallWords[3]; }
+				}
+				else {
+					const size_t sFull = size_t( std::find( m_vShownAs.begin(), m_vShownAs.end(), uint32_t( B ) ) - m_vShownAs.begin() );
+					if ( sFull < vExpandedGroup.size() && vExpandedGroup[sFull] != UINT32_MAX && pvStates ) {
+						btText.ui32Group = vExpandedGroup[sFull];
+						btText.wsTag = (*pvStates)[btText.ui32Group].wsTitle;
+					}
+					btText.vAddresses = bBlock.vInstructions;
+					const size_t sShownRows = std::min<size_t>( bBlock.vInstructions.size(), MX_FPL_MAX_ROWS );
+					btText.sHidden = bBlock.vInstructions.size() - sShownRows;
+					std::vector<CDisasmDocument::MX_LINE_TEXT> vLines( sShownRows );
+					size_t sMnemonic = 0;
+					for ( size_t I = 0; I < sShownRows; ++I ) {
+						const size_t sLine = ddDoc.LineOf( bBlock.vInstructions[I] );
+						if ( sLine == SIZE_MAX || !ddDoc.LineText( sLine, vLines[I] ) ) { vLines[I] = CDisasmDocument::MX_LINE_TEXT(); }
+						sMnemonic = std::max( sMnemonic, std::min<size_t>( vLines[I].wsMnemonic.size(), MX_FPL_MAX_MNEMONIC ) );
+					}
+					btText.vRows.resize( sShownRows );
+					for ( size_t I = 0; I < sShownRows; ++I ) {
+						LineRuns( vLines[I], btText.vRows[I] );
+						if ( !btText.vRows[I].empty() && btText.vRows[I][0].wsText.size() < sMnemonic && vLines[I].wsOperands.size() ) {
+							btText.vRows[I][0].wsText.resize( sMnemonic, L' ' );
+						}
+						size_t sRow = 0;
+						for ( const auto & rRun : btText.vRows[I] ) { sRow += rRun.wsText.size(); }
+						sChars = std::max( sChars, sRow );
+					}
+				}
+				int iW = int( sChars ) * iCharW;
+				if ( hDc ) {
+					int iTitle = TextWidth( hDc, btText.wsAddress.c_str(), MX_F_MONO );
+					if ( !btText.wsName.empty() ) { iTitle += Scale( 10 ) + TextWidth( hDc, btText.wsName.c_str(), MX_F_MONO ); }
+					if ( btText.bCollapsed ) { iTitle += Scale( 18 ); }
+					if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY ) { iTitle += Scale( 6 ) + TextWidth( hDc, (m_ui8Mode == MX_FM_CALLS ? m_swsCallWords[8] : m_swsWords[2]).c_str(), MX_F_SMALL ); }
+					if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL ) { iTitle += Scale( 16 ); }
+					if ( !btText.wsTag.empty() ) { iTitle += Scale( 10 ) + TextWidth( hDc, btText.wsTag.c_str(), MX_F_SMALL ); }
+					iW = std::max( iW, iTitle );
+					const CSecureWString * pswsNote = EndNote( B );
+					if ( pswsNote ) { iW = std::max( iW, TextWidth( hDc, pswsNote->c_str(), MX_F_SMALL ) ); }
+					else if ( !btText.wsNote.empty() ) { iW = std::max( iW, TextWidth( hDc, btText.wsNote.c_str(), MX_F_SMALL ) ); }
+				}
+				iW = std::clamp( iW + iPadX * 2, Scale( 110 ), Scale( 640 ) );
+				int iH = TitleHeight();
+				if ( !(bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) || btText.bCollapsed || RowsOf( B ) ) { iH += int( RowsOf( B ) ) * RowHeight() + Scale( 6 ); }
+				m_dfgGraph.SetBlockSize( B, iW, iH );
+			}
+			CDisasmFlowGraph::MX_METRICS mMetrics;
+			mMetrics.i32NodeGap = Scale( 34 );
+			mMetrics.i32LayerGap = Scale( 34 );
+			mMetrics.i32TrackGap = Scale( 7 );
+			mMetrics.i32LaneGap = Scale( 10 );
+			mMetrics.i32Margin = Scale( 16 );
+			mMetrics.i32LabelHeight = FontHeight( MX_F_MONO ) + Scale( 4 );
+			mMetrics.i32Arrow = Scale( 7 );
+			mMetrics.i32PortInset = Scale( 18 );
+			int32_t i32Widest = Scale( 40 );
+			for ( size_t E = 0; E < m_dfgGraph.Edges().size(); ++E ) {
+				const std::wstring & wsLabel = m_dfgGraph.Edges()[E].wsLabel;
+				if ( wsLabel.empty() ) { continue; }
+				const int32_t i32W = (hDc ? TextWidth( hDc, wsLabel.c_str(), MX_F_MONO ) : int32_t( wsLabel.size() ) * iCharW) + Scale( 12 );
+				m_dfgGraph.SetLabelWidth( E, i32W );
+				i32Widest = std::max( i32Widest, i32W );
+			}
+			mMetrics.i32LabelWidth = i32Widest;
+			if ( hDc ) { ::ReleaseDC( Wnd(), hDc ); }
+			m_dfgGraph.Layout( mMetrics );
+			m_sCaretBlock = ShownBlockOf( m_ui64Caret );
+		}
+		catch ( ... ) {
+			m_vText.clear();
+			m_vSelected.clear();
+			m_dfgGraph.Clear();
+			m_ui8Result = CDisasmFlowGraph::MX_BR_FAILED;
+		}
+	}
+
+	/**
+	 * Gets the block drawn for an address.
+	 *
+	 * \param _ui64Address The address.
+	 * \return Returns the index of the block in m_dfgGraph, or SIZE_MAX.
+	 **/
+	size_t CDisasmFlowPanel::ShownBlockOf( uint64_t _ui64Address ) const {
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return SIZE_MAX; }
+		size_t sFull = SIZE_MAX;
+		if ( m_ui8Mode == MX_FM_CALLS ) {
+			if ( !m_pdvhHost ) { return SIZE_MAX; }
+			const uint32_t ui32Func = m_pdvhHost->DisasmDocument().Analysis().FunctionAt( _ui64Address );
+			if ( ui32Func == CDisasmAnalysis::MX_AV_NO_FUNCTION ) { return SIZE_MAX; }
+			for ( size_t I = 0; I < m_vCallNodes.size(); ++I ) {
+				if ( m_vCallNodes[I] == ui32Func ) {
+					sFull = I;
+					break;
+				}
+			}
+		}
+		else { sFull = m_dfgFull.BlockOf( _ui64Address ); }
+		if ( sFull >= m_vShownAs.size() ) { return SIZE_MAX; }
+		return m_vShownAs[sFull];
+	}
+
+	/**
+	 * Gets the groups of the graph shown.
+	 *
+	 * \return Returns the groups, or nullptr if there are none.
+	 **/
+	std::vector<CDisasmFlowPanel::MX_GROUP_STATE> * CDisasmFlowPanel::Groups() {
+		auto aIt = m_mGroups.find( GroupKey() );
+		if ( aIt == m_mGroups.end() || aIt->second.empty() ) { return nullptr; }
+		return &aIt->second;
+	}
+
+	/**
+	 * Groups the selected blocks (and the members of selected groups) into a new collapsed group.
+	 **/
+	void CDisasmFlowPanel::GroupSelected() {
+		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK || !m_pdvhHost ) { return; }
+		try {
+			std::vector<MX_GROUP_STATE> & vStates = m_mGroups[GroupKey()];
+			std::vector<uint64_t> vMembers;
+			std::vector<uint32_t> vAbsorbed;
+			const std::vector<CDisasmFlowGraph::MX_BLOCK> & vFull = m_dfgFull.Blocks();
+			for ( size_t F = 0; F < vFull.size() && F < m_vShownAs.size(); ++F ) {
+				const uint32_t ui32Shown = m_vShownAs[F];
+				if ( ui32Shown >= m_vSelected.size() || !m_vSelected[ui32Shown] ) { continue; }
+				vMembers.push_back( vFull[F].ui64Start );
+				if ( ui32Shown < m_vText.size() && m_vText[ui32Shown].ui32Group != UINT32_MAX ) { vAbsorbed.push_back( m_vText[ui32Shown].ui32Group ); }
+			}
+			std::sort( vMembers.begin(), vMembers.end() );
+			vMembers.erase( std::unique( vMembers.begin(), vMembers.end() ), vMembers.end() );
+			if ( vMembers.size() < 2 ) {
+				if ( m_pdvhHost ) { m_pdvhHost->ViewStatus( _DEC_WS_A9EAAAA2_Ctrl_click_two_or_more_blocks_to_choose_what_to_group__then_press_G_, true ); }
+				return;
+			}
+			std::sort( vAbsorbed.begin(), vAbsorbed.end() );
+			vAbsorbed.erase( std::unique( vAbsorbed.begin(), vAbsorbed.end() ), vAbsorbed.end() );
+			for ( size_t I = vAbsorbed.size(); I--; ) {
+				if ( vAbsorbed[I] < vStates.size() ) { vStates.erase( vStates.begin() + vAbsorbed[I] ); }
+			}
+			for ( auto & gsState : vStates ) {
+				auto aEnd = std::remove_if( gsState.vMembers.begin(), gsState.vMembers.end(), [&]( uint64_t _ui64A ) { return std::binary_search( vMembers.begin(), vMembers.end(), _ui64A ); } );
+				gsState.vMembers.erase( aEnd, gsState.vMembers.end() );
+			}
+			vStates.erase( std::remove_if( vStates.begin(), vStates.end(), []( const MX_GROUP_STATE &_gsS ) { return _gsS.vMembers.size() < 2; } ), vStates.end() );
+			MX_GROUP_STATE gsNew;
+			gsNew.vMembers = vMembers;
+			gsNew.bCollapsed = true;
+			gsNew.wsTitle = m_swsCallWords[4];
+			gsNew.wsTitle += std::to_wstring( vMembers.size() );
+			gsNew.wsTitle += m_ui8Mode == MX_FM_CALLS ? m_swsCallWords[0] : m_swsWords[0];
+			vStates.push_back( std::move( gsNew ) );
+		}
+		catch ( ... ) {}
+		Arrange();
+		UpdateScroll();
+		if ( m_sCaretBlock != SIZE_MAX ) { EnsureVisible( m_sCaretBlock, SIZE_MAX, false ); }
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Collapses or expands a group, or removes it.
+	 *
+	 * \param _ui32Group The index of the group.
+	 * \param _ui32Command MX_FC_COLLAPSE, MX_FC_EXPAND, or MX_FC_UNGROUP.
+	 **/
+	void CDisasmFlowPanel::ChangeGroup( uint32_t _ui32Group, uint32_t _ui32Command ) {
+		std::vector<MX_GROUP_STATE> * pvStates = Groups();
+		if ( !pvStates || _ui32Group >= pvStates->size() ) { return; }
+		switch ( _ui32Command ) {
+			case MX_FC_COLLAPSE : { (*pvStates)[_ui32Group].bCollapsed = true; break; }
+			case MX_FC_EXPAND : { (*pvStates)[_ui32Group].bCollapsed = false; break; }
+			case MX_FC_UNGROUP : { pvStates->erase( pvStates->begin() + _ui32Group ); break; }
+			default : { return; }
+		}
+		Arrange();
+		UpdateScroll();
+		if ( m_sCaretBlock != SIZE_MAX ) { EnsureVisible( m_sCaretBlock, SIZE_MAX, false ); }
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Collapses or expands every group.
+	 *
+	 * \param _bCollapse True to collapse, false to expand.
+	 **/
+	void CDisasmFlowPanel::ChangeAllGroups( bool _bCollapse ) {
+		std::vector<MX_GROUP_STATE> * pvStates = Groups();
+		if ( !pvStates ) { return; }
+		for ( auto & gsState : (*pvStates) ) { gsState.bCollapsed = _bCollapse; }
+		Arrange();
+		UpdateScroll();
+		::InvalidateRect( Wnd(), NULL, FALSE );
+	}
+
+	/**
+	 * Gets the color that marks a group.
+	 *
+	 * \param _ui32Group The index of the group.
+	 * \return Returns the color.
+	 **/
+	COLORREF CDisasmFlowPanel::GroupColor( uint32_t _ui32Group ) {
+		const COLORREF crColors[] = { RGB( 0x2E, 0x7C, 0xD6 ), RGB( 0xD8, 0x7B, 0x1E ), RGB( 0x2F, 0x9E, 0x5B ), RGB( 0xB0, 0x3A, 0xA8 ), RGB( 0xC4, 0x3B, 0x3B ), RGB( 0x1E, 0x9A, 0xA8 ) };
+		return crColors[_ui32Group%std::size( crColors )];
+	}
+
+	/**
+	 * Gets the minimap: where it is drawn and how much it shrinks the graph.
+	 *
+	 * \param _rMap Receives the rectangle, in client coordinates.
+	 * \param _dScale Receives the scale of the graph in the minimap.
+	 * \return Returns true if the minimap is shown.
+	 **/
+	bool CDisasmFlowPanel::Minimap( LSW_RECT &_rMap, double &_dScale ) const {
+		if ( !m_bMinimap || m_ui8Result != CDisasmFlowGraph::MX_BR_OK || m_dfgGraph.Width() <= 0 || m_dfgGraph.Height() <= 0 ) { return false; }
+		const LSW_RECT rGraph = GraphRect();
+		const int iViewW = int( rGraph.Width() ), iViewH = int( rGraph.Height() );
+		if ( double( m_dfgGraph.Width() ) * m_dZoom <= iViewW && double( m_dfgGraph.Height() ) * m_dZoom <= iViewH ) { return false; }
+		const int iMaxW = std::min( Scale( 200 ), iViewW / 3 ), iMaxH = std::min( Scale( 160 ), iViewH / 3 );
+		if ( iMaxW < Scale( 40 ) || iMaxH < Scale( 30 ) ) { return false; }
+		_dScale = std::min( double( iMaxW ) / double( m_dfgGraph.Width() ), double( iMaxH ) / double( m_dfgGraph.Height() ) );
+		const int iW = std::max( int( std::ceil( m_dfgGraph.Width() * _dScale ) ), Scale( 12 ) ), iH = std::max( int( std::ceil( m_dfgGraph.Height() * _dScale ) ), Scale( 12 ) );
+		const int iMargin = Scale( 10 );
+		_rMap.right = rGraph.right - iMargin;
+		_rMap.bottom = rGraph.bottom - iMargin;
+		_rMap.left = _rMap.right - iW;
+		_rMap.top = _rMap.bottom - iH;
+		return true;
+	}
+
+	/**
+	 * Draws the minimap.
+	 *
+	 * \param _hDc The device context.
+	 **/
+	void CDisasmFlowPanel::DrawMinimap( HDC _hDc ) const {
+		LSW_RECT rMap;
+		double dScale = 1.0;
+		if ( !Minimap( rMap, dScale ) ) { return; }
+		const MX_COLORS & cColors = Colors();
+		const int iPad = Scale( 4 );
+		LSW_RECT rFrame = rMap;
+		rFrame.left -= iPad;
+		rFrame.top -= iPad;
+		rFrame.right += iPad;
+		rFrame.bottom += iPad;
+		FillRoundRect( _hDc, rFrame, Scale( 4 ), cColors.crCard, cColors.crBorder, true );
+		const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
+		const COLORREF crBlock = Blend( cColors.crBorder, cColors.crSubtle, 0.45 );
+		for ( size_t B = 0; B < vBlocks.size(); ++B ) {
+			const CDisasmFlowGraph::MX_BLOCK & bBlock = vBlocks[B];
+			LSW_RECT rBlock;
+			rBlock.left = rMap.left + LONG( bBlock.i32X * dScale );
+			rBlock.top = rMap.top + LONG( bBlock.i32Y * dScale );
+			rBlock.right = std::max<LONG>( rMap.left + LONG( (bBlock.i32X + bBlock.i32Width) * dScale ), rBlock.left + 1 );
+			rBlock.bottom = std::max<LONG>( rMap.top + LONG( (bBlock.i32Y + bBlock.i32Height) * dScale ), rBlock.top + 1 );
+			COLORREF crFill = crBlock;
+			if ( B == m_sCaretBlock ) { crFill = cColors.crAccent; }
+			else if ( B < m_vText.size() && m_vText[B].ui32Group != UINT32_MAX ) { crFill = GroupColor( m_vText[B].ui32Group ); }
+			else if ( B < m_vSelected.size() && m_vSelected[B] ) { crFill = Blend( cColors.crAccent, cColors.crBack, 0.5 ); }
+			::FillRect( _hDc, &rBlock, lsw::CBase::BrushCache().Brush( crFill ) );
+		}
+		double dX0, dY0, dX1, dY1;
+		const LSW_RECT rGraph = GraphRect();
+		ToGraph( rGraph.left, rGraph.top, dX0, dY0 );
+		ToGraph( rGraph.right, rGraph.bottom, dX1, dY1 );
+		const int iL = std::max( int( rMap.left + dX0 * dScale ), int( rFrame.left ) ), iT = std::max( int( rMap.top + dY0 * dScale ), int( rFrame.top ) );
+		const int iR = std::min( int( rMap.left + dX1 * dScale ), int( rFrame.right ) ), iB = std::min( int( rMap.top + dY1 * dScale ), int( rFrame.bottom ) );
+		LSW_HPEN hpPen( PS_SOLID, Scale( 2 ), cColors.crAccent );
+		LSW_SELECTOBJECT soPen( _hDc, hpPen.hPen );
+		LSW_SELECTOBJECT soBrush( _hDc, ::GetStockObject( NULL_BRUSH ) );
+		::Rectangle( _hDc, iL, iT, std::max( iR, iL + 3 ), std::max( iB, iT + 3 ) );
+	}
+
+	/**
+	 * Scrolls so that the point of the graph under a point of the minimap is in the center.
+	 *
+	 * \param _iX The horizontal position, in client coordinates.
+	 * \param _iY The vertical position, in client coordinates.
+	 **/
+	void CDisasmFlowPanel::CenterOnMinimap( int _iX, int _iY ) {
+		LSW_RECT rMap;
+		double dScale = 1.0;
+		if ( !Minimap( rMap, dScale ) || dScale <= 0.0 ) { return; }
+		const double dGx = std::clamp( double( _iX - rMap.left ) / dScale, 0.0, double( m_dfgGraph.Width() ) );
+		const double dGy = std::clamp( double( _iY - rMap.top ) / dScale, 0.0, double( m_dfgGraph.Height() ) );
+		const LSW_RECT rGraph = GraphRect();
+		ScrollTo( int( std::lround( dGx * m_dZoom - rGraph.Width() / 2.0 ) ), int( std::lround( dGy * m_dZoom - rGraph.Height() / 2.0 ) ) );
+	}
+
+	/**
+	 * Goes to a block (the start of a function, in call graphs).
+	 *
+	 * \param _sBlock The index of the block in m_dfgGraph.
+	 **/
+	void CDisasmFlowPanel::GoToBlock( size_t _sBlock ) {
+		if ( !m_pdvhHost || _sBlock >= m_dfgGraph.Blocks().size() ) { return; }
+		const CDisasmFlowGraph::MX_BLOCK & bBlock = m_dfgGraph.Blocks()[_sBlock];
+		if ( _sBlock < m_vText.size() && m_vText[_sBlock].bCollapsed && m_ui8Mode == MX_FM_CALLS ) { return; }
+		m_pdvhHost->GoTo( bBlock.ui64Start, true );
+	}
+
+	/**
+	 * Shows the context menu and runs the command chosen.
+	 *
+	 * \param _iX The horizontal position, in screen coordinates.
+	 * \param _iY The vertical position, in screen coordinates.
+	 * \param _sBlock The block under the mouse, or SIZE_MAX.
+	 **/
+	void CDisasmFlowPanel::ShowMenu( int _iX, int _iY, size_t _sBlock ) {
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return; }
+		HMENU hCallers = NULL, hCallees = NULL;
+		try {
+			const bool bGraph = m_ui8Result == CDisasmFlowGraph::MX_BR_OK;
+			size_t sSelected = 0;
+			for ( uint8_t ui8Sel : m_vSelected ) { sSelected += ui8Sel ? 1 : 0; }
+			const uint32_t ui32Group = (_sBlock < m_vText.size()) ? m_vText[_sBlock].ui32Group : UINT32_MAX;
+			const bool bCollapsed = ui32Group != UINT32_MAX && m_vText[_sBlock].bCollapsed;
+			const std::vector<MX_GROUP_STATE> * pvStates = Groups();
+			const bool bAnyGroups = pvStates && !pvStates->empty();
+			auto fItem = [&]( HMENU _hMenu, UINT _uiId, const CSecureWString &_swsText, const wchar_t * _pwcKey, bool _bEnabled, bool _bChecked ) {
+				std::wstring wsText = _swsText;
+				if ( _pwcKey ) {
+					wsText.push_back( L'\t' );
+					wsText += _pwcKey;
+				}
+				::AppendMenuW( _hMenu, MF_STRING | (_bEnabled ? MF_ENABLED : MF_GRAYED) | (_bChecked ? MF_CHECKED : MF_UNCHECKED), _uiId, wsText.c_str() );
+			};
+			const wchar_t wcCtrlG[] = { L'G', 0 };
+			const wchar_t wcM[] = { L'M', 0 }, wcF[] = { L'F', 0 }, wcZero[] = { L'0', 0 }, wcEnter[] = { L'E', L'n', L't', L'e', L'r', 0 };
+			if ( _sBlock != SIZE_MAX && bGraph && !(m_ui8Mode == MX_FM_CALLS && bCollapsed) ) {
+				fItem( hMenu, MX_FC_GO, m_ui8Mode == MX_FM_CALLS ? CSecureWString( _DEC_WS_D2363704__Go_to_Function ) : CSecureWString( _DEC_WS_0707802E__Go_to_Block ), wcEnter, true, false );
+				::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL );
+			}
+			fItem( hMenu, MX_FC_GROUP, m_ui8Mode == MX_FM_CALLS ? CSecureWString( _DEC_WS_4F4CE95D_G_roup_Selected_Functions ) : CSecureWString( _DEC_WS_65904D2C_G_roup_Selected_Blocks ), wcCtrlG, bGraph && sSelected >= 2, false );
+			fItem( hMenu, bCollapsed ? MX_FC_EXPAND : MX_FC_COLLAPSE, bCollapsed ? CSecureWString( _DEC_WS_9A88F216__Expand_Group ) : CSecureWString( _DEC_WS_4679D1FC__Collapse_Group ), nullptr, ui32Group != UINT32_MAX, false );
+			fItem( hMenu, MX_FC_UNGROUP, _DEC_WS_B2CAAF5A__Ungroup, nullptr, ui32Group != UINT32_MAX, false );
+			fItem( hMenu, MX_FC_EXPAND_ALL, _DEC_WS_9708C270_E_xpand_All_Groups, nullptr, bAnyGroups, false );
+			fItem( hMenu, MX_FC_COLLAPSE_ALL, _DEC_WS_A2DAA016_C_ollapse_All_Groups, nullptr, bAnyGroups, false );
+			::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL );
+			fItem( hMenu, MX_FC_MINIMAP, _DEC_WS_F9DC5A81_Show__Minimap, wcM, true, m_bMinimap );
+			fItem( hMenu, MX_FC_FIT, _DEC_WS_624081BD__Fit_in_Pane, wcF, bGraph, false );
+			fItem( hMenu, MX_FC_ACTUAL, _DEC_WS_0DB03F3A__Actual_Size, wcZero, bGraph, false );
+			if ( m_ui8Mode == MX_FM_CALLS ) {
+				::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL );
+				hCallers = ::CreatePopupMenu();
+				hCallees = ::CreatePopupMenu();
+				if ( hCallers && hCallees ) {
+					const CSecureWString swsLevels[5] = { CSecureWString( _DEC_WS_DFA2AFF1_None ), CSecureWString( _DEC_WS_09DD60A4_1_Level ), CSecureWString( _DEC_WS_44337279_2_Levels ), CSecureWString( _DEC_WS_889972E7_3_Levels ), CSecureWString( _DEC_WS_825C7BFE_4_Levels ) };
+					for ( UINT I = 0; I <= 4; ++I ) {
+						fItem( hCallers, MX_FC_CALLERS + I, swsLevels[I], nullptr, true, m_oCalls.ui32CallerDepth == I );
+						if ( I ) { fItem( hCallees, MX_FC_CALLEES + I, swsLevels[I], nullptr, true, m_oCalls.ui32CalleeDepth == I ); }
+					}
+					::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hCallers), CSecureWString( _DEC_WS_1ADE2AF0_C_allers ).c_str() );
+					hCallers = NULL;
+					::AppendMenuW( hMenu, MF_POPUP, reinterpret_cast<UINT_PTR>(hCallees), CSecureWString( _DEC_WS_D6C64E16_Call_ees ).c_str() );
+					hCallees = NULL;
+				}
+				fItem( hMenu, MX_FC_OUTSIDE, _DEC_WS_1A2ADF0B_Show_Calls_to__Imports_and_Other_Code, nullptr, true, m_oCalls.bOutside );
+			}
+			const UINT uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, _iX, _iY, 0, Wnd(), NULL ) );
+			::DestroyMenu( hMenu );
+			hMenu = NULL;
+			if ( hCallers ) { ::DestroyMenu( hCallers ); }
+			if ( hCallees ) { ::DestroyMenu( hCallees ); }
+			const LSW_RECT rGraph = GraphRect();
+			const int iCx = int( rGraph.left + rGraph.Width() / 2 ), iCy = int( rGraph.top + rGraph.Height() / 2 );
+			switch ( uiCmd ) {
+				case MX_FC_GO : { GoToBlock( _sBlock ); break; }
+				case MX_FC_GROUP : { GroupSelected(); break; }
+				case MX_FC_COLLAPSE : {}
+				case MX_FC_EXPAND : {}
+				case MX_FC_UNGROUP : { ChangeGroup( ui32Group, uiCmd ); break; }
+				case MX_FC_COLLAPSE_ALL : { ChangeAllGroups( true ); break; }
+				case MX_FC_EXPAND_ALL : { ChangeAllGroups( false ); break; }
+				case MX_FC_MINIMAP : {
+					m_bMinimap = !m_bMinimap;
+					::InvalidateRect( Wnd(), NULL, FALSE );
+					break;
+				}
+				case MX_FC_FIT : { SetZoom( FitZoom(), iCx, iCy ); break; }
+				case MX_FC_ACTUAL : { SetZoom( 1.0, iCx, iCy ); break; }
+				case MX_FC_OUTSIDE : {
+					m_oCalls.bOutside = !m_oCalls.bOutside;
+					Rebuild( false );
+					break;
+				}
+				default : {
+					if ( uiCmd >= MX_FC_CALLERS && uiCmd <= MX_FC_CALLERS + 4 ) {
+						m_oCalls.ui32CallerDepth = uiCmd - MX_FC_CALLERS;
+						Rebuild( false );
+					}
+					else if ( uiCmd > MX_FC_CALLEES && uiCmd <= MX_FC_CALLEES + 4 ) {
+						m_oCalls.ui32CalleeDepth = uiCmd - MX_FC_CALLEES;
+						Rebuild( false );
+					}
+				}
+			}
+		}
+		catch ( ... ) {
+			if ( hMenu ) { ::DestroyMenu( hMenu ); }
+			if ( hCallers ) { ::DestroyMenu( hCallers ); }
+			if ( hCallees ) { ::DestroyMenu( hCallees ); }
+		}
 	}
 
 	/**
@@ -2470,7 +3010,7 @@ namespace mx {
 	 **/
 	size_t CDisasmFlowPanel::RowsOf( size_t _sBlock ) const {
 		if ( _sBlock >= m_vText.size() ) { return 0; }
-		return m_vText[_sBlock].vRows.size() + (m_vText[_sBlock].sHidden ? 1 : 0) + (EndNote( _sBlock ) ? 1 : 0);
+		return m_vText[_sBlock].vRows.size() + (m_vText[_sBlock].sHidden ? 1 : 0) + ((EndNote( _sBlock ) || !m_vText[_sBlock].wsNote.empty()) ? 1 : 0);
 	}
 
 	/**
@@ -2481,8 +3021,10 @@ namespace mx {
 	 **/
 	const CSecureWString * CDisasmFlowPanel::EndNote( size_t _sBlock ) const {
 		if ( _sBlock >= m_dfgGraph.Blocks().size() ) { return nullptr; }
+		if ( _sBlock < m_vText.size() && m_vText[_sBlock].bCollapsed ) { return nullptr; }
 		const uint8_t ui8Flags = m_dfgGraph.Blocks()[_sBlock].ui8Flags;
 		if ( ui8Flags & CDisasmFlowGraph::MX_BF_NO_RETURN ) { return &m_swsWords[3]; }
+		if ( m_ui8Mode == MX_FM_CALLS ) { return nullptr; }
 		if ( ui8Flags & CDisasmFlowGraph::MX_BF_INDIRECT ) { return &m_swsWords[4]; }
 		if ( ui8Flags & CDisasmFlowGraph::MX_BF_STOP ) { return &m_swsWords[6]; }
 		return nullptr;
@@ -2552,6 +3094,9 @@ namespace mx {
 		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return false; }
 		const LSW_RECT rGraph = GraphRect();
 		if ( _iY < rGraph.top || _iY >= rGraph.bottom || _iX < rGraph.left || _iX >= rGraph.right ) { return false; }
+		LSW_RECT rMap;
+		double dScale = 1.0;
+		if ( Minimap( rMap, dScale ) && _iX >= rMap.left - Scale( 4 ) && _iX < rMap.right + Scale( 4 ) && _iY >= rMap.top - Scale( 4 ) && _iY < rMap.bottom + Scale( 4 ) ) { return false; }
 		double dX, dY;
 		ToGraph( _iX, _iY, dX, dY );
 		const std::vector<CDisasmFlowGraph::MX_BLOCK> & vBlocks = m_dfgGraph.Blocks();
@@ -2560,7 +3105,7 @@ namespace mx {
 			if ( dX < bBlock.i32X || dX >= bBlock.i32X + bBlock.i32Width || dY < bBlock.i32Y || dY >= bBlock.i32Y + bBlock.i32Height ) { continue; }
 			_sBlock = B;
 			const double dRow = dY - double( bBlock.i32Y + TitleHeight() );
-			if ( dRow >= 0.0 && B < m_vText.size() ) {
+			if ( dRow >= 0.0 && B < m_vText.size() && !m_vText[B].bCollapsed ) {
 				const size_t sRow = size_t( dRow / double( std::max( RowHeight(), 1 ) ) );
 				if ( sRow < m_vText[B].vRows.size() ) { _sRow = sRow; }
 			}
@@ -2701,27 +3246,62 @@ namespace mx {
 		const MX_BLOCK_TEXT & btText = m_vText[_sBlock];
 		const bool bExternal = (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) != 0;
 		const bool bCaret = _sBlock == m_sCaretBlock;
+		const bool bSelected = _sBlock < m_vSelected.size() && m_vSelected[_sBlock];
+		const bool bGroup = btText.ui32Group != UINT32_MAX;
+		const COLORREF crGroup = bGroup ? GroupColor( btText.ui32Group ) : cColors.crBorder;
 		LSW_RECT rBlock;
 		rBlock.left = bBlock.i32X;
 		rBlock.top = bBlock.i32Y;
 		rBlock.right = bBlock.i32X + bBlock.i32Width;
 		rBlock.bottom = bBlock.i32Y + bBlock.i32Height;
 		const int iRadius = Scale( 5 );
-		const COLORREF crFill = bExternal ? Blend( cColors.crPanel, cColors.crBack, 0.5 ) : cColors.crCard;
-		FillRoundRect( _hDc, rBlock, iRadius, crFill, bExternal ? Blend( cColors.crBorder, cColors.crSubtle, 0.5 ) : cColors.crBorder, true );
-		if ( bCaret || (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY) ) {
-			LSW_HPEN hpPen( PS_SOLID, bCaret ? 2 : 1, bCaret ? cColors.crAccent : Blend( cColors.crBorder, cColors.crAccent, 0.5 ) );
+		COLORREF crFill = bExternal ? Blend( cColors.crPanel, cColors.crBack, 0.5 ) : cColors.crCard;
+		if ( btText.bCollapsed ) { crFill = Blend( cColors.crCard, crGroup, 0.1 ); }
+		FillRoundRect( _hDc, rBlock, iRadius, crFill, btText.bCollapsed ? crGroup : (bExternal ? Blend( cColors.crBorder, cColors.crSubtle, 0.5 ) : cColors.crBorder), true );
+		const int iTitleH = TitleHeight();
+		if ( bSelected ) {
+			LSW_RECT rSel = rBlock;
+			rSel.left += Scale( 2 );
+			rSel.right -= Scale( 2 );
+			rSel.top += Scale( 2 );
+			rSel.bottom = rBlock.top + iTitleH;
+			FillRoundRect( _hDc, rSel, Scale( 3 ), cColors.crSelected, cColors.crSelected, false );
+		}
+		if ( bGroup && !btText.bCollapsed ) {
+			LSW_RECT rStripe = rBlock;
+			rStripe.right = rStripe.left + Scale( 4 );
+			rStripe.top += Scale( 2 );
+			rStripe.bottom -= Scale( 2 );
+			::FillRect( _hDc, &rStripe, lsw::CBase::BrushCache().Brush( crGroup ) );
+		}
+		if ( bCaret || bSelected || btText.bCollapsed || (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY) ) {
+			COLORREF crRing = Blend( cColors.crBorder, cColors.crAccent, 0.5 );
+			if ( btText.bCollapsed ) { crRing = crGroup; }
+			if ( bSelected ) { crRing = Blend( cColors.crAccent, cColors.crBack, 0.35 ); }
+			if ( bCaret ) { crRing = cColors.crAccent; }
+			LSW_HPEN hpPen( PS_SOLID, (bCaret || bSelected || btText.bCollapsed) ? 2 : 1, crRing );
 			LSW_SELECTOBJECT soPen( _hDc, hpPen.hPen );
 			LSW_SELECTOBJECT soBrush( _hDc, ::GetStockObject( NULL_BRUSH ) );
 			::RoundRect( _hDc, rBlock.left, rBlock.top, rBlock.right, rBlock.bottom, iRadius * 2, iRadius * 2 );
 		}
 		const int iPadX = Scale( 10 );
-		const int iTitleH = TitleHeight();
 		LSW_RECT rText = rBlock;
 		rText.left += iPadX;
 		rText.right -= iPadX;
 		rText.bottom = rText.top + iTitleH;
-		if ( bExternal ) {
+		if ( !btText.wsTag.empty() ) {
+			const int iTagW = std::min( TextWidth( _hDc, btText.wsTag.c_str(), MX_F_SMALL ), int( rText.Width() ) / 2 );
+			LSW_RECT rTag = rText;
+			rTag.left = rTag.right - iTagW;
+			Text( _hDc, btText.wsTag.c_str(), rTag, MX_F_SMALL, crGroup, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			rText.right = rTag.left - Scale( 6 );
+		}
+		if ( btText.bCollapsed ) {
+			const wchar_t wcBox[3] = { wchar_t( 0x229E ), L' ', 0 };
+			Text( _hDc, wcBox, rText, MX_F_MONO, crGroup, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
+			rText.left += TextWidth( _hDc, wcBox, MX_F_MONO );
+		}
+		else if ( bExternal ) {
 			const wchar_t wcArrow[3] = { wchar_t( 0x2192 ), L' ', 0 };
 			Text( _hDc, wcArrow, rText, MX_F_MONO, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE );
 			rText.left += TextWidth( _hDc, wcArrow, MX_F_MONO );
@@ -2735,14 +3315,14 @@ namespace mx {
 		}
 		if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_ENTRY ) {
 			rText.left += Scale( 6 );
-			Text( _hDc, m_swsWords[2].c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+			Text( _hDc, (m_ui8Mode == MX_FM_CALLS ? m_swsCallWords[8] : m_swsWords[2]).c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 		}
-		if ( bExternal ) { return; }
+		if ( bExternal && !btText.bCollapsed && btText.vRows.empty() && btText.wsNote.empty() ) { return; }
 
 		const int iRowH = RowHeight();
 		const int iRight = rBlock.right - iPadX;
 		size_t sCaretRow = SIZE_MAX;
-		if ( bCaret ) {
+		if ( bCaret && !btText.bCollapsed && m_ui8Mode == MX_FM_FLOW ) {
 			auto aIt = std::upper_bound( btText.vAddresses.begin(), btText.vAddresses.end(), m_ui64Caret );
 			if ( aIt != btText.vAddresses.begin() ) { sCaretRow = size_t( aIt - btText.vAddresses.begin() ) - 1; }
 		}
@@ -2754,7 +3334,7 @@ namespace mx {
 			rRow.top = iY;
 			rRow.bottom = iY + iRowH;
 			if ( I == sCaretRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crSelected, cColors.crSelected, false ); }
-			else if ( _sBlock == m_sHotBlock && I == m_sHotRow ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crHover, cColors.crHover, false ); }
+			else if ( _sBlock == m_sHotBlock && I == m_sHotRow && m_ui8Mode == MX_FM_FLOW ) { FillRoundRect( _hDc, rRow, Scale( 3 ), cColors.crHover, cColors.crHover, false ); }
 			DrawRuns( _hDc, btText.vRows[I], rBlock.left + iPadX, iY, iRowH, iRight, MX_F_MONO, m_pdvhHost );
 		}
 		LSW_RECT rNote = rBlock;
@@ -2776,6 +3356,11 @@ namespace mx {
 			rNote.bottom = iY + iRowH;
 			Text( _hDc, pswsNote->c_str(), rNote, MX_F_SMALL, (bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_NO_RETURN) ? EdgeColor( CDisasmFlowGraph::MX_EK_FALSE ) : cColors.crSubtle,
 				DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
+		}
+		else if ( !btText.wsNote.empty() ) {
+			rNote.top = iY;
+			rNote.bottom = iY + iRowH;
+			Text( _hDc, btText.wsNote.c_str(), rNote, MX_F_SMALL, btText.bCollapsed ? crGroup : cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 		}
 	}
 
@@ -2808,16 +3393,19 @@ namespace mx {
 		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return; }
 		rText.left += TextWidth( _hDc, m_wsFunction.c_str(), MX_F_BOLD ) + Scale( 10 );
 		if ( rText.left >= rText.right ) { return; }
-		const size_t sBlocks = m_dfgGraph.InternalBlocks(), sInstrs = m_dfgGraph.Instructions();
+		const bool bCalls = m_ui8Mode == MX_FM_CALLS;
+		const size_t sBlocks = bCalls ? m_dfgFull.Blocks().size() : m_dfgFull.InternalBlocks(), sInstrs = bCalls ? m_dfgFull.Edges().size() : m_dfgFull.Instructions();
 		std::wstring wsInfo( 1, wchar_t( 0x00B7 ) );
 		wsInfo.push_back( L' ' );
 		wsInfo += std::to_wstring( sBlocks );
-		wsInfo += sBlocks == 1 ? m_swsWords[7] : m_swsWords[0];
+		if ( bCalls ) { wsInfo += sBlocks == 1 ? m_swsCallWords[5] : m_swsCallWords[0]; }
+		else { wsInfo += sBlocks == 1 ? m_swsWords[7] : m_swsWords[0]; }
 		wsInfo.push_back( L' ' );
 		wsInfo.push_back( wchar_t( 0x00B7 ) );
 		wsInfo.push_back( L' ' );
 		wsInfo += std::to_wstring( sInstrs );
-		wsInfo += sInstrs == 1 ? m_swsWords[8] : m_swsWords[1];
+		if ( bCalls ) { wsInfo += sInstrs == 1 ? m_swsCallWords[6] : m_swsCallWords[1]; }
+		else { wsInfo += sInstrs == 1 ? m_swsWords[8] : m_swsWords[1]; }
 		Text( _hDc, wsInfo.c_str(), rText, MX_F_SMALL, cColors.crSubtle, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS );
 	}
 
@@ -2921,6 +3509,7 @@ namespace mx {
 				Text( _hDc, eEdge.wsLabel.c_str(), rChip, MX_F_MONO, crEdge, DT_CENTER | DT_VCENTER | DT_SINGLELINE );
 			}
 			::RestoreDC( _hDc, iSaved );
+			DrawMinimap( _hDc );
 		}
 		catch ( ... ) {}
 		for ( HPEN hPen : vPens ) {
@@ -3049,6 +3638,14 @@ namespace mx {
 	 **/
 	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonDown( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
 		::SetFocus( Wnd() );
+		LSW_RECT rMap;
+		double dScale = 1.0;
+		if ( Minimap( rMap, dScale ) && _pCursorPos.x >= rMap.left - Scale( 4 ) && _pCursorPos.x < rMap.right + Scale( 4 ) && _pCursorPos.y >= rMap.top - Scale( 4 ) && _pCursorPos.y < rMap.bottom + Scale( 4 ) ) {
+			m_bMinimapDrag = true;
+			::SetCapture( Wnd() );
+			CenterOnMinimap( _pCursorPos.x, _pCursorPos.y );
+			return LSW_H_HANDLED;
+		}
 		m_bPressed = true;
 		m_bPanning = false;
 		m_pPress = { _pCursorPos.x, _pCursorPos.y };
@@ -3064,15 +3661,37 @@ namespace mx {
 	 * \param _pCursorPos The cursor.
 	 * \return Returns a LSW_HANDLED code.
 	 **/
-	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonUp( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
+	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonUp( DWORD _dwVirtKeys, const POINTS &_pCursorPos ) {
+		if ( m_bMinimapDrag ) {
+			m_bMinimapDrag = false;
+			if ( ::GetCapture() == Wnd() ) { ::ReleaseCapture(); }
+			return LSW_H_HANDLED;
+		}
 		const bool bClick = m_bPressed && !m_bPanning;
 		m_bPressed = false;
 		m_bPanning = false;
 		if ( ::GetCapture() == Wnd() ) { ::ReleaseCapture(); }
 		if ( !bClick || !m_pdvhHost ) { return LSW_H_HANDLED; }
 		size_t sBlock, sRow;
-		if ( !HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow ) ) { return LSW_H_HANDLED; }
+		const bool bHit = HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow );
+		if ( _dwVirtKeys & MK_CONTROL ) {
+			if ( bHit && sBlock < m_vSelected.size() ) { m_vSelected[sBlock] = m_vSelected[sBlock] ? 0 : 1; }
+			::InvalidateRect( Wnd(), NULL, FALSE );
+			return LSW_H_HANDLED;
+		}
+		bool bHadSelection = false;
+		for ( auto & ui8Sel : m_vSelected ) {
+			bHadSelection = bHadSelection || ui8Sel;
+			ui8Sel = 0;
+		}
+		if ( bHadSelection ) { ::InvalidateRect( Wnd(), NULL, FALSE ); }
+		if ( !bHit ) { return LSW_H_HANDLED; }
 		const CDisasmFlowGraph::MX_BLOCK & bBlock = m_dfgGraph.Blocks()[sBlock];
+		if ( m_ui8Mode == MX_FM_CALLS || (sBlock < m_vText.size() && m_vText[sBlock].bCollapsed) ) {
+			if ( sBlock < m_vSelected.size() ) { m_vSelected[sBlock] = 1; }
+			::InvalidateRect( Wnd(), NULL, FALSE );
+			return LSW_H_HANDLED;
+		}
 		if ( bBlock.ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL ) { return LSW_H_HANDLED; }
 		const uint64_t ui64Address = (sRow != SIZE_MAX && sBlock < m_vText.size() && sRow < m_vText[sBlock].vAddresses.size()) ? m_vText[sBlock].vAddresses[sRow] : bBlock.ui64Start;
 		m_pdvhHost->GoTo( ui64Address, true );
@@ -3089,7 +3708,11 @@ namespace mx {
 	CWidget::LSW_HANDLED CDisasmFlowPanel::LButtonDblClk( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
 		size_t sBlock, sRow;
 		if ( HitTest( _pCursorPos.x, _pCursorPos.y, sBlock, sRow ) ) {
-			if ( (m_dfgGraph.Blocks()[sBlock].ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) && m_pdvhHost ) { m_pdvhHost->GoTo( m_dfgGraph.Blocks()[sBlock].ui64Start, true ); }
+			if ( sBlock < m_vText.size() && m_vText[sBlock].bCollapsed ) {
+				ChangeGroup( m_vText[sBlock].ui32Group, MX_FC_EXPAND );
+				return LSW_H_HANDLED;
+			}
+			if ( m_ui8Mode == MX_FM_CALLS || (m_dfgGraph.Blocks()[sBlock].ui8Flags & CDisasmFlowGraph::MX_BF_EXTERNAL) ) { GoToBlock( sBlock ); }
 			return LSW_H_HANDLED;
 		}
 		if ( m_ui8Result != CDisasmFlowGraph::MX_BR_OK ) { return LSW_H_HANDLED; }
@@ -3107,6 +3730,10 @@ namespace mx {
 	 **/
 	CWidget::LSW_HANDLED CDisasmFlowPanel::MouseMove( DWORD /*_dwVirtKeys*/, const POINTS &_pCursorPos ) {
 		TrackMouse();
+		if ( m_bMinimapDrag ) {
+			CenterOnMinimap( _pCursorPos.x, _pCursorPos.y );
+			return LSW_H_HANDLED;
+		}
 		if ( m_bPressed ) {
 			const int iDx = _pCursorPos.x - m_pPress.x, iDy = _pCursorPos.y - m_pPress.y;
 			if ( !m_bPanning && (std::abs( iDx ) > ::GetSystemMetrics( SM_CXDRAG ) || std::abs( iDy ) > ::GetSystemMetrics( SM_CYDRAG )) ) {
@@ -3148,6 +3775,7 @@ namespace mx {
 	 * \return Returns a LSW_HANDLED code.
 	 **/
 	CWidget::LSW_HANDLED CDisasmFlowPanel::CaptureChanged( CWidget * /*_pwNewCaptureOwner*/ ) {
+		m_bMinimapDrag = false;
 		m_bPressed = false;
 		m_bPanning = false;
 		return LSW_H_CONTINUE;
@@ -3199,7 +3827,29 @@ namespace mx {
 			case '0' : {}
 			case VK_NUMPAD0 : { SetZoom( 1.0, iCx, iCy ); break; }
 			case 'F' : { SetZoom( FitZoom(), iCx, iCy ); break; }
-			case VK_RETURN : {}
+			case 'M' : {
+				m_bMinimap = !m_bMinimap;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+				break;
+			}
+			case 'G' : {
+				if ( ::GetKeyState( VK_CONTROL ) < 0 ) { return LSW_H_CONTINUE; }
+				GroupSelected();
+				break;
+			}
+			case VK_RETURN : {
+				size_t sTarget = SIZE_MAX;
+				for ( size_t I = 0; I < m_vSelected.size(); ++I ) {
+					if ( m_vSelected[I] ) {
+						sTarget = I;
+						break;
+					}
+				}
+				if ( sTarget != SIZE_MAX && sTarget < m_vText.size() && m_vText[sTarget].bCollapsed ) { ChangeGroup( m_vText[sTarget].ui32Group, MX_FC_EXPAND ); }
+				else if ( sTarget != SIZE_MAX ) { GoToBlock( sTarget ); }
+				else if ( m_pdvhHost ) { m_pdvhHost->FocusListing(); }
+				break;
+			}
 			case VK_ESCAPE : {
 				if ( m_pdvhHost ) { m_pdvhHost->FocusListing(); }
 				break;
@@ -3221,6 +3871,45 @@ namespace mx {
 		::KillTimer( Wnd(), MX_T_REBUILD );
 		m_bPending = false;
 		if ( m_bBuilt && m_bCaret ) { Rebuild( true ); }
+		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Handles WM_CONTEXTMENU.
+	 *
+	 * \param _pwControl The control.
+	 * \param _iX The horizontal position in screen coordinates (-1 for the keyboard).
+	 * \param _iY The vertical position in screen coordinates (-1 for the keyboard).
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmFlowPanel::ContextMenu( CWidget * /*_pwControl*/, INT _iX, INT _iY ) {
+		size_t sBlock = SIZE_MAX, sRow = SIZE_MAX;
+		if ( _iX == -1 && _iY == -1 ) {
+			for ( size_t I = 0; I < m_vSelected.size(); ++I ) {
+				if ( m_vSelected[I] ) {
+					sBlock = I;
+					break;
+				}
+			}
+			const LSW_RECT rGraph = GraphRect();
+			POINT pPt = { rGraph.left + Scale( 20 ), rGraph.top + Scale( 20 ) };
+			::ClientToScreen( Wnd(), &pPt );
+			_iX = pPt.x;
+			_iY = pPt.y;
+		}
+		else {
+			POINT pPt = { _iX, _iY };
+			::ScreenToClient( Wnd(), &pPt );
+			if ( HitTest( pPt.x, pPt.y, sBlock, sRow ) && sBlock < m_vSelected.size() && !m_vSelected[sBlock] ) {
+				const bool bCtrl = ::GetKeyState( VK_CONTROL ) < 0;
+				if ( !bCtrl ) {
+					for ( auto & ui8Sel : m_vSelected ) { ui8Sel = 0; }
+				}
+				m_vSelected[sBlock] = 1;
+				::InvalidateRect( Wnd(), NULL, FALSE );
+			}
+		}
+		ShowMenu( _iX, _iY, sBlock );
 		return LSW_H_HANDLED;
 	}
 

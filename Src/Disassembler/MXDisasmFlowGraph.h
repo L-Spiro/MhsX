@@ -105,6 +105,13 @@ namespace mx {
 		};
 
 
+		/** A group of blocks that can be drawn as one block (see Collapse()). */
+		struct MX_GROUP {
+			std::vector<uint32_t>											vMembers;												/**< The blocks in the group. */
+			bool															bCollapsed = true;										/**< True to draw the group as one block. */
+		};
+
+
 		// == Functions.
 		/**
 		 * Builds the graph of the function that holds an address.
@@ -114,6 +121,35 @@ namespace mx {
 		 * \return Returns an MX_BUILD_RESULTS value.
 		 **/
 		uint8_t																Build( const CDisasmDocument &_ddDoc, uint64_t _ui64Address );
+
+		/**
+		 * Uses any graph (a call graph, or a graph with collapsed groups) instead of building one.  Edges with blocks that do not exist
+		 *	are left out.
+		 *
+		 * \param _vBlocks The blocks (only ui64Start, ui64End, vInstructions, and ui8Flags are used).
+		 * \param _vEdges The edges (only ui32From, ui32To, ui8Kind, wsLabel, and vCases are used).
+		 * \param _sEntry The block drawn at the top (if nothing leads to it), or SIZE_MAX.
+		 **/
+		void																SetGraph( std::vector<MX_BLOCK> &&_vBlocks, std::vector<MX_EDGE> &&_vEdges, size_t _sEntry );
+
+		/**
+		 * Makes the graph that is drawn when groups of blocks are collapsed: each collapsed group becomes one block (placed where its
+		 *	first member was), edges inside a group are left out, and edges that enter or leave a group connect to its block (with
+		 *	duplicates merged).  A block in more than one collapsed group belongs to the first.
+		 *
+		 * \param _vBlocks The blocks.
+		 * \param _vEdges The edges.
+		 * \param _sEntry The entry block.
+		 * \param _vGroups The groups.
+		 * \param _vOutBlocks Receives the blocks drawn.
+		 * \param _vOutEdges Receives the edges drawn.
+		 * \param _sOutEntry Receives the entry block drawn (SIZE_MAX if _sEntry is not a block).
+		 * \param _vShownAs Receives, for each block of _vBlocks, the block drawn for it.
+		 * \param _vGroupOf Receives, for each block drawn, the index of the collapsed group it stands for, or UINT32_MAX.
+		 * \return Returns false if memory ran out.
+		 **/
+		static bool															Collapse( const std::vector<MX_BLOCK> &_vBlocks, const std::vector<MX_EDGE> &_vEdges, size_t _sEntry, const std::vector<MX_GROUP> &_vGroups,
+			std::vector<MX_BLOCK> &_vOutBlocks, std::vector<MX_EDGE> &_vOutEdges, size_t &_sOutEntry, std::vector<uint32_t> &_vShownAs, std::vector<uint32_t> &_vGroupOf );
 
 		/**
 		 * Forgets the graph.

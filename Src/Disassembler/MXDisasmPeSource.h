@@ -126,6 +126,68 @@ namespace mx {
 		virtual bool														FileOffset( size_t _sSpace, uint64_t _ui64Address, uint64_t &_ui64Offset ) const override;
 
 		/**
+		 * Determines how the bytes of a space can be patched.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns MX_PT_FILE for the image.
+		 **/
+		virtual uint8_t														PatchTarget( size_t _sSpace ) const override { return (_sSpace == 0 && !m_vFile.empty()) ? uint8_t( MX_PT_FILE ) : uint8_t( MX_PT_NONE ); }
+
+		/**
+		 * Changes bytes of the copy of the file.
+		 *
+		 * \param _ui64Offset The offset of the first byte in the file.
+		 * \param _pui8Src The new bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes changed from the start.
+		 **/
+		virtual size_t														PatchFile( uint64_t _ui64Offset, const uint8_t * _pui8Src, size_t _sSize ) override;
+
+		/**
+		 * Gets the copy of the file, with the changes PatchFile() made.
+		 *
+		 * \return Returns the file.
+		 **/
+		virtual const std::vector<uint8_t> *								FileImage() const override { return m_vFile.empty() ? nullptr : &m_vFile; }
+
+		/**
+		 * Gets the address at which a byte of the file is seen.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Offset The offset in the file.
+		 * \param _ui64Address Receives the address.
+		 * \return Returns true if a section maps the byte.
+		 **/
+		virtual bool														AddressOfOffset( size_t _sSpace, uint64_t _ui64Offset, uint64_t &_ui64Address ) const override {
+			if ( _sSpace != 0 ) { return false; }
+			for ( const auto & sSec : m_vSections ) {
+				if ( _ui64Offset >= sSec.ui32FileOffset && _ui64Offset - sSec.ui32FileOffset < sSec.ui32FileSize ) {
+					_ui64Address = m_hHeaders.ui64ImageBase + sSec.ui32Rva + (_ui64Offset - sSec.ui32FileOffset);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Determines whether the loader changes any byte of a range when it loads the image somewhere else (base relocations).
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if a relocation touches the range.
+		 **/
+		virtual bool														Relocated( size_t _sSpace, uint64_t _ui64Address, size_t _sSize ) const override;
+
+		/**
+		 * Recomputes the checksum in the optional header of a PE file, if the file has one (a checksum of 0 is left alone).
+		 *
+		 * \param _vFile The file.
+		 * \return Returns true if the checksum was updated.
+		 **/
+		static bool															UpdateChecksum( std::vector<uint8_t> &_vFile );
+
+		/**
 		 * Gets the names the file gives (the entry point, exports, imports, TLS callbacks, and the functions of the exception directory).
 		 *
 		 * \param _sSpace The index of the space.
@@ -172,6 +234,8 @@ namespace mx {
 		std::vector<MX_SYMBOL>												m_vSymbols;
 		/** The import slots. */
 		std::vector<CDisasmPeImage::MX_IMPORT>								m_vImports;
+		/** The base relocations, sorted: the RVA in the high bits and the size in the low 8 bits. */
+		std::vector<uint64_t>												m_vRelocations;
 		/** The exports. */
 		std::vector<CDisasmPeImage::MX_EXPORT>								m_vExports;
 

@@ -4,6 +4,7 @@
 #include "../Strings/MXSecureWString.h"
 #include "MXDisasmSource.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -167,6 +168,36 @@ namespace mx {
 		 * \return Returns true if the byte comes from the file.
 		 **/
 		virtual bool														FileOffset( size_t _sSpace, uint64_t _ui64Address, uint64_t &_ui64Offset ) const override;
+
+		/**
+		 * Determines how the bytes of a space can be patched.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns MX_PT_FILE for the spaces of the file.
+		 **/
+		virtual uint8_t														PatchTarget( size_t _sSpace ) const override { return (_sSpace < Spaces() && !m_vFile.empty()) ? uint8_t( MX_PT_FILE ) : uint8_t( MX_PT_NONE ); }
+
+		/**
+		 * Changes bytes of the copy of the file.
+		 *
+		 * \param _ui64Offset The offset of the first byte in the file.
+		 * \param _pui8Src The new bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes changed from the start.
+		 **/
+		virtual size_t														PatchFile( uint64_t _ui64Offset, const uint8_t * _pui8Src, size_t _sSize ) override {
+			if ( !_pui8Src || _ui64Offset >= m_vFile.size() ) { return 0; }
+			const size_t sCount = size_t( std::min<uint64_t>( _sSize, m_vFile.size() - _ui64Offset ) );
+			for ( size_t I = 0; I < sCount; ++I ) { m_vFile[size_t( _ui64Offset )+I] = _pui8Src[I]; }
+			return sCount;
+		}
+
+		/**
+		 * Gets the copy of the file, with the changes PatchFile() made.
+		 *
+		 * \return Returns the file.
+		 **/
+		virtual const std::vector<uint8_t> *								FileImage() const override { return m_vFile.empty() ? nullptr : &m_vFile; }
 
 		/**
 		 * Determines whether the program can switch the bank seen at an address.

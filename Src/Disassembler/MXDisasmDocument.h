@@ -4,9 +4,11 @@
 #include "../Strings/MXSecureWString.h"
 #include "MXDisasmAnalysis.h"
 #include "MXDisasmArch.h"
+#include "MXDisasmCallGraph.h"
 #include "MXDisasmDataFlow.h"
 #include "MXDisasmEnums.h"
 #include "MXDisasmInterfaces.h"
+#include "MXDisasmPatches.h"
 #include "MXDisasmSource.h"
 
 #include <cstdint>
@@ -34,6 +36,15 @@ namespace mx {
 
 
 		// == Enumerations.
+		/** Results of Patch(). */
+		enum MX_PATCH_RESULTS : uint32_t {
+			MX_PR_OK,																				/**< The bytes were changed. */
+			MX_PR_NOT_PATCHABLE,																	/**< The bytes cannot be changed (they do not come from the file, or memory cannot be written). */
+			MX_PR_WRITE_FAILED,																		/**< Writing stopped part of the way (what was written is recorded). */
+			MX_PR_TOO_MANY,																			/**< The list of changes is full. */
+			MX_PR_NOTHING,																			/**< The bytes were already the same. */
+		};
+
 		/** Kinds of lines. */
 		enum MX_LINE_KINDS : uint8_t {
 			MX_LK_GAP,																				/**< A run of unreadable addresses. */
@@ -97,6 +108,7 @@ namespace mx {
 			MX_DL_STRING_CHARS												= 4096,					/**< The most characters of a defined string. */
 			MX_DL_COMMENT_CHARS												= 60,					/**< The most characters of a string shown in a comment. */
 			MX_DL_NAME_CHARS												= 24,					/**< The most characters of a string used in its name. */
+			MX_DL_PATCH_REANALYZE											= 0x200000,				/**< The largest space analyzed again after each change of its bytes (larger ones decode only the changed instructions when they can). */
 		};
 
 
@@ -866,6 +878,185 @@ namespace mx {
 		std::wstring														StringText( uint64_t _ui64Address, uint64_t _ui64Bytes, bool _bUtf16, size_t _sMaxChars ) const { return StringLiteral( _ui64Address, _ui64Bytes, _bUtf16, _sMaxChars ); }
 
 		/**
+		 * Gets who calls whom in the space being viewed (found again when the document changes).
+		 *
+		 * \return Returns the calls.
+		 **/
+		const CDisasmCallGraph &											Calls() const;
+
+		/**
+		 * Gets the changes made to the source's bytes.
+		 *
+		 * \return Returns the changes.
+		 **/
+		const CDisasmPatches &												Patches() const { return m_dpPatches; }
+
+		/**
+		 * Determines how the bytes of the space being viewed can be changed.
+		 *
+		 * \return Returns a CDisasmSource::MX_PATCH_TARGETS value.
+		 **/
+		uint8_t																PatchTarget() const { return m_upSource ? m_upSource->PatchTarget( m_sSpace ) : uint8_t( CDisasmSource::MX_PT_NONE ); }
+
+		/**
+		 * Determines whether every byte of a range can be changed.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if Patch() can change the range.
+		 **/
+		bool																CanPatch( uint64_t _ui64Address, size_t _sSize ) const;
+
+		/**
+		 * Changes bytes of the space being viewed (in the source's copy of the file, or in live memory), records the change, and
+		 *	analyzes again.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _vBytes The new bytes.
+		 * \param _swsText What was written (the instructions), for the list of changes.
+		 * \return Returns an MX_PATCH_RESULTS value.
+		 **/
+		uint32_t															Patch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText );
+
+		/**
+		 * Puts back the bytes a change replaced.
+		 *
+		 * \param _ui32Id The ID of the change.
+		 * \return Returns true if the bytes were put back.
+		 **/
+		bool																RevertPatch( uint32_t _ui32Id );
+
+		/**
+		 * Puts back the bytes of every change.
+		 *
+		 * \return Returns the number of changes undone.
+		 **/
+		size_t																RevertAllPatches();
+
+		/**
+		 * Determines whether any byte of a range of the space being viewed is changed.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if a byte is changed.
+		 **/
+		bool																Patched( uint64_t _ui64Address, size_t _sSize ) const;
+
+		/**
+		 * Gets where a change is seen in the space being viewed.
+		 *
+		 * \param _pPatch The change.
+		 * \param _ui64Address Receives the address of its first byte.
+		 * \return Returns true if the change is in the space being viewed.
+		 **/
+		bool																PatchAddress( const CDisasmPatches::MX_PATCH &_pPatch, uint64_t &_ui64Address ) const;
+
+		/**
+		 * Determines whether the loader changes any byte of a range of the space being viewed (base relocations).
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \return Returns true if a relocation touches the range.
+		 **/
+		bool																Relocated( uint64_t _ui64Address, size_t _sSize ) const { return m_upSource && m_upSource->Relocated( m_sSpace, _ui64Address, _sSize ); }
+
+		/**
+		 * Assembles one instruction at an address of the space being viewed.  Names in the document can be used, and the encoding
+		 *	already at the address is preferred when it is one of the results.
+		 *
+		 * \param _wsText The instruction.
+		 * \param _ui64Address The address.
+		 * \param _vModels Receives the encodings, the preferred one first.
+		 * \param _daeError Receives the error, if any.
+		 * \return Returns true if at least one encoding was made.
+		 **/
+		bool																Assemble( const std::wstring &_wsText, uint64_t _ui64Address, std::vector<MX_DIS_ASM_MODEL> &_vModels, MX_DIS_ASM_ERROR &_daeError ) const;
+
+		/**
+		 * Gets instructions that do nothing, to fill a space.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _sSize The number of bytes.
+		 * \param _vBytes Receives the bytes.
+		 * \return Returns true if the instruction set can fill the space exactly.
+		 **/
+		bool																Filler( uint64_t _ui64Address, size_t _sSize, std::vector<uint8_t> &_vBytes ) const;
+
+		/**
+		 * Determines whether the instruction set of the space being viewed has an assembler.
+		 *
+		 * \return Returns true if Assemble() can work.
+		 **/
+		bool																CanAssemble() const { return m_upArch && m_upArch->Assembler() && m_bCode; }
+
+		/**
+		 * Gets the file with every change, ready to save.  The checksum of a PE file that has one is recomputed.
+		 *
+		 * \param _vFile Receives the file.
+		 * \param _bChecksum Receives true if a checksum was recomputed.
+		 * \return Returns false if the source has no file.
+		 **/
+		bool																PatchedFile( std::vector<uint8_t> &_vFile, bool &_bChecksum ) const;
+
+		/**
+		 * Determines whether the file has changes that have not been saved.
+		 *
+		 * \return Returns true if changes to the file have not been saved.
+		 **/
+		bool																UnsavedPatches() const { return !m_bPatchesSaved && m_dpPatches.Count( CDisasmSource::MX_PT_FILE ) != 0; }
+
+		/**
+		 * Determines whether bytes were changed without analyzing again (large spaces), so references can be out of date until
+		 *	Reanalyze() is called.
+		 *
+		 * \return Returns true if the analysis is out of date.
+		 **/
+		bool																AnalysisStale() const { return m_bAnalysisStale; }
+
+		/**
+		 * Records that the changes to the file were saved (or that they need saving again).
+		 *
+		 * \param _bSaved True if they were saved.
+		 **/
+		void																SetPatchesSaved( bool _bSaved ) { m_bPatchesSaved = _bSaved; }
+
+		/**
+		 * Writes the changes to the file as an IPS patch.
+		 *
+		 * \param _vIps Receives the patch.
+		 * \return Returns false if there are no changes to the file or a change lies past 16 MiB.
+		 **/
+		bool																ExportIps( std::vector<uint8_t> &_vIps ) const;
+
+		/**
+		 * Writes the changes in the space being viewed as an x64dbg .1337 patch (x86 only).
+		 *
+		 * \param _swsText Receives the patch.
+		 * \return Returns the number of bytes in the patch.
+		 **/
+		size_t																Export1337( CSecureWString &_swsText ) const;
+
+		/**
+		 * Applies an IPS patch to the file and records each record as a change.
+		 *
+		 * \param _vIps The patch.
+		 * \param _sApplied Receives the number of records applied.
+		 * \param _sSkipped Receives the number of records past the end of the file.
+		 * \return Returns false if the patch is not valid or the source has no file.
+		 **/
+		bool																ImportIps( const std::vector<uint8_t> &_vIps, size_t &_sApplied, size_t &_sSkipped );
+
+		/**
+		 * Applies an x64dbg .1337 patch to the space being viewed.  Bytes whose old value does not match are left alone.
+		 *
+		 * \param _swsText The patch.
+		 * \param _sApplied Receives the number of bytes changed.
+		 * \param _sMismatched Receives the number of bytes whose old value did not match (or that could not be changed).
+		 * \return Returns false if the patch is not valid.
+		 **/
+		bool																Import1337( const CSecureWString &_swsText, size_t &_sApplied, size_t &_sMismatched );
+
+		/**
 		 * Gets how an operand is shown (implements CDisasmSymbols).
 		 *
 		 * \param _ui64Instruction The address of the instruction.
@@ -957,6 +1148,16 @@ namespace mx {
 		std::map<CSecureWString, uint64_t>									m_mSourceAddresses;
 		/** The symbols the source knows in the space being viewed. */
 		std::vector<CDisasmSource::MX_SYMBOL>								m_vSourceSymbols;
+		/** The changes made to the source's bytes. */
+		CDisasmPatches														m_dpPatches;
+		/** True if the changes to the file have been saved. */
+		bool																m_bPatchesSaved = true;
+		/** True if bytes were changed without analyzing again, so references can be out of date. */
+		bool																m_bAnalysisStale = false;
+		/** Who calls whom (see Calls()). */
+		mutable CDisasmCallGraph											m_dcgCalls;
+		/** The revision m_dcgCalls was found for (0 if never). */
+		mutable uint64_t													m_ui64CallsRevision = 0;
 
 
 		// == Functions.
@@ -964,6 +1165,33 @@ namespace mx {
 		 * Builds the lines of the listing.
 		 **/
 		void																BuildLines();
+
+		/**
+		 * Changes bytes of the space being viewed and records the change, without analyzing again.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _vBytes The new bytes.
+		 * \param _swsText What was written.
+		 * \return Returns an MX_PATCH_RESULTS value.
+		 **/
+		uint32_t															ApplyPatch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText );
+
+		/**
+		 * Shows bytes of the space being viewed that were just changed: small spaces are analyzed again, and in large ones only the
+		 *	changed instructions are decoded again when that is enough (see CDisasmAnalysis::PatchCode()).
+		 *
+		 * \param _ui64Address The first address that changed.
+		 * \param _sSize The number of bytes that changed.
+		 **/
+		void																RefreshPatched( uint64_t _ui64Address, size_t _sSize );
+
+		/**
+		 * Finds the index of the space a change to memory belongs to.
+		 *
+		 * \param _pPatch The change.
+		 * \return Returns the index of the space, or SIZE_MAX.
+		 **/
+		size_t																SpaceOf( const CDisasmPatches::MX_PATCH &_pPatch ) const;
 
 		/**
 		 * Reads the space being viewed.

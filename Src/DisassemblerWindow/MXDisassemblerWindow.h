@@ -5,6 +5,7 @@
 #include "../Disassembler/MXDisasmSearch.h"
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXDisasmCallTreePanel.h"
 #include "MXDisasmListingView.h"
 #include "MXDisasmOverviewBar.h"
 #include "MXDisasmPanels.h"
@@ -69,9 +70,13 @@ namespace mx {
 			MX_D_SEGMENTS,																			/**< The Segments pane. */
 			MX_D_STRINGS,																			/**< The Strings pane. */
 			MX_D_RESULTS,																			/**< The Search Results pane. */
+			MX_D_PATCHES,																			/**< The Patches pane. */
+			MX_D_CALLS,																				/**< The Call Graph pane. */
+			MX_D_CALLTREE,																			/**< The Callers and Callees pane. */
 			MX_D_TOTAL,																				/**< The number of panes. */
-			MX_D_FIRST_TABLE												= MX_D_NAMES,			/**< The first pane that is a table (shown only when asked for). */
-			MX_D_TABLES														= MX_D_TOTAL - MX_D_FIRST_TABLE,	/**< The number of panes that are tables. */
+			MX_D_DEFAULT													= MX_D_NAMES,			/**< The number of panes shown when the window opens (the rest are shown when asked for). */
+			MX_D_FIRST_TABLE												= MX_D_NAMES,			/**< The first pane that is a table. */
+			MX_D_TABLES														= MX_D_PATCHES + 1 - MX_D_FIRST_TABLE,	/**< The number of panes that are tables. */
 		};
 
 		/** Status bar parts. */
@@ -304,6 +309,24 @@ namespace mx {
 		virtual void														LabelEdited( uint64_t _ui64Address, const CSecureWString &_swsName ) override;
 
 		/**
+		 * Changes bytes of the space being viewed and shows the result.
+		 *
+		 * \param _ui64Address The first address.
+		 * \param _vBytes The new bytes.
+		 * \param _swsText What was written, for the list of changes.
+		 * \return Returns a CDisasmDocument::MX_PATCH_RESULTS value.
+		 **/
+		virtual uint32_t													ApplyPatch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText ) override;
+
+		/**
+		 * Puts back the bytes that changes replaced.
+		 *
+		 * \param _vIds The IDs of the changes.
+		 * \return Returns the number of changes undone.
+		 **/
+		virtual size_t														RevertPatches( const std::vector<uint32_t> &_vIds ) override;
+
+		/**
 		 * Sets the comment at an address.
 		 *
 		 * \param _ui64Address The address.
@@ -406,6 +429,10 @@ namespace mx {
 		CDisasmXrefPanel *													m_pdxpXrefs = nullptr;
 		/** The Control Flow panel. */
 		CDisasmFlowPanel *													m_pdfpFlow = nullptr;
+		/** The Call Graph panel. */
+		CDisasmFlowPanel *													m_pdfpCalls = nullptr;
+		/** The Callers and Callees panel. */
+		CDisasmCallTreePanel *												m_pdctTree = nullptr;
 		/** The panels of the panes that are tables (Names, Imports, Exports, Segments, Strings, Search Results). */
 		CDisasmTablePanel *													m_pdtpTables[MX_D_TABLES] = {};
 		/** The overview strip. */
@@ -424,6 +451,14 @@ namespace mx {
 		bool																m_bQuery = false;
 		/** Recent searches, the most recent first. */
 		std::vector<std::wstring>											m_vSearchHistory;
+		/** Recent instructions and bytes typed into the Assemble dialog, the most recent first. */
+		std::vector<std::wstring>											m_vAsmHistory;
+		/** The full path of the file being viewed (empty for processes). */
+		std::wstring														m_wsFilePath;
+		/** True to fill the rest of the last instruction replaced with NOPs when assembling. */
+		bool																m_bAsmFill = true;
+		/** True to keep the Assemble dialog open and go on to the next instruction. */
+		bool																m_bAsmKeep = false;
 		/** The address of the last match (so that Find Next moves past it). */
 		uint64_t															m_ui64LastHit = 0;
 		/** True if m_ui64LastHit is set. */
@@ -645,6 +680,47 @@ namespace mx {
 		void																ForgetSource();
 
 		/**
+		 * Asks whether to save changes to the file that have not been saved, before the file is closed.
+		 *
+		 * \return Returns false if the user cancelled (the file must stay open).
+		 **/
+		bool																ConfirmDiscardPatches();
+
+		/**
+		 * Asks where to save the file with its changes and saves it.
+		 *
+		 * \return Returns true if the file was saved.
+		 **/
+		bool																SavePatchedFile();
+
+		/**
+		 * Asks where to save the changes as an IPS or x64dbg patch and saves them.
+		 **/
+		void																ExportPatches();
+
+		/**
+		 * Asks for an IPS or x64dbg patch and applies it.
+		 **/
+		void																ImportPatches();
+
+		/**
+		 * Shows the Assemble dialog at the caret.
+		 *
+		 * \param _bBytes True to type bytes rather than an instruction.
+		 **/
+		void																AssembleAtCaret( bool _bBytes );
+
+		/**
+		 * Replaces the selected lines with NOPs.
+		 **/
+		void																FillWithNops();
+
+		/**
+		 * Puts back the original bytes of the changes in the selected lines.
+		 **/
+		void																RevertSelection();
+
+		/**
 		 * Gets the pane that has the keyboard focus.
 		 *
 		 * \return Returns the MX_DOCKS value, or SIZE_MAX if no pane has the focus.
@@ -729,7 +805,7 @@ namespace mx {
 		 * \param _sDock The MX_DOCKS value.
 		 * \return Returns the panel, or nullptr.
 		 **/
-		CDisasmTablePanel *													TablePanel( size_t _sDock ) const { return (_sDock >= MX_D_FIRST_TABLE && _sDock < MX_D_TOTAL) ? m_pdtpTables[_sDock-MX_D_FIRST_TABLE] : nullptr; }
+		CDisasmTablePanel *													TablePanel( size_t _sDock ) const { return (_sDock >= MX_D_FIRST_TABLE && _sDock < MX_D_FIRST_TABLE + MX_D_TABLES) ? m_pdtpTables[_sDock-MX_D_FIRST_TABLE] : nullptr; }
 
 		/**
 		 * Appends a shortcut to the text of a menu item.

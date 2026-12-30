@@ -286,6 +286,89 @@ namespace mx {
 	}
 
 	/**
+	 * Replaces the bytes of the snapshot where one range changed and decodes the instructions in that range again, without
+	 *	analyzing again: references made by the changed instructions are not updated.  Nothing changes, and false is returned, when
+	 *	only a new analysis can be right: the new instructions reach past the end of the code, jump or call somewhere that is not
+	 *	already an instruction, or cover the start of a function, a label, a pointer, a table, or a string.
+	 *
+	 * \param _dbDecoder The decoder.
+	 * \param _vBytes The new bytes (the snapshot with the range changed).
+	 * \param _vReadable The readability of the new bytes.
+	 * \param _ui64Address The first address that changed.
+	 * \param _ui64Size The number of bytes that changed.
+	 * \return Returns true if the snapshot was updated.
+	 **/
+	bool CDisasmAnalysis::PatchCode( const CDisassemblerBase &_dbDecoder, const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable,
+		uint64_t _ui64Address, uint64_t _ui64Size ) {
+		const size_t sTotal = m_iInput.vBytes.size();
+		if ( _vBytes.size() != sTotal || _vReadable.size() != m_iInput.vReadable.size() || sTotal != m_vFlags.size() || !_ui64Size ) { return false; }
+		if ( _ui64Address < Base() || _ui64Address - Base() >= sTotal || _ui64Size > sTotal - (_ui64Address - Base()) ) { return false; }
+		const size_t sLo = size_t( _ui64Address - Base() ), sHi = sLo + size_t( _ui64Size );
+		for ( size_t I = 0; I < sTotal; ++I ) {
+			if ( (_vReadable[I] != 0) != (m_iInput.vReadable[I] != 0) ) { return false; }
+			if ( (I < sLo || I >= sHi) && _vBytes[I] != m_iInput.vBytes[I] ) { return false; }
+		}
+		bool bAnyCode = false;
+		for ( size_t I = sLo; I < sHi; ++I ) { bAnyCode = bAnyCode || (m_vFlags[I] & (MX_F_CODE_START | MX_F_CODE)); }
+		if ( !bAnyCode ) { return PatchBytes( _vBytes, _vReadable ); }
+		for ( size_t I = sLo; I < sHi; ++I ) {
+			if ( !(m_vFlags[I] & (MX_F_CODE_START | MX_F_CODE)) ) { return false; }
+		}
+		size_t sStart = sLo;
+		while ( sStart > 0 && !(m_vFlags[sStart] & MX_F_CODE_START) && (m_vFlags[sStart] & MX_F_CODE) ) { --sStart; }
+		if ( !(m_vFlags[sStart] & MX_F_CODE_START) ) { return false; }
+		std::vector<uint8_t> vOld( m_iInput.vBytes.begin() + sLo, m_iInput.vBytes.begin() + sHi );
+		std::copy( _vBytes.begin() + sLo, _vBytes.begin() + sHi, m_iInput.vBytes.begin() + sLo );
+		auto fRollback = [&]() {
+			std::copy( vOld.begin(), vOld.end(), m_iInput.vBytes.begin() + sLo );
+			return false;
+		};
+		std::vector<std::pair<size_t, size_t>> vNew;
+		size_t sPos = sStart;
+		while ( true ) {
+			if ( sPos >= sTotal ) { return fRollback(); }
+			MX_DIS_INSTRUCTION diInstr;
+			Decode( _dbDecoder, Base() + sPos, MX_DDL_INFO, diInstr );
+			if ( !diInstr.ui8Size || (!diInstr.Valid() && diInstr.ui32Errors != MX_DER_NOT_ACCEPTED) || sPos + diInstr.ui8Size > sTotal ) { return fRollback(); }
+			for ( uint8_t I = 0; I < diInstr.ui8TargetCount && I < MX_DL_MAX_TARGETS; ++I ) {
+				const uint64_t ui64Target = diInstr.ui64Targets[I];
+				if ( ui64Target < Base() || ui64Target - Base() >= sTotal ) { continue; }
+				const size_t sTarget = size_t( ui64Target - Base() );
+				const bool bInside = sTarget >= sStart && sTarget < std::max( sHi, sPos + diInstr.ui8Size );
+				if ( !bInside && !(m_vFlags[sTarget] & MX_F_CODE_START) ) { return fRollback(); }
+			}
+			vNew.emplace_back( sPos, size_t( diInstr.ui8Size ) );
+			sPos += diInstr.ui8Size;
+			if ( sPos >= sHi ) {
+				if ( sPos < sTotal && (m_vFlags[sPos] & MX_F_CODE_START) ) { break; }
+				const bool bEnds = diInstr.ui8Flow == MX_DFL_JUMP || diInstr.ui8Flow == MX_DFL_RETURN || diInstr.ui8Flow == MX_DFL_RETURN_INTERRUPT ||
+					diInstr.ui8Flow == MX_DFL_HALT || diInstr.ui8Flow == MX_DFL_EXCEPTION;
+				if ( (sPos >= sTotal || !(m_vFlags[sPos] & (MX_F_CODE_START | MX_F_CODE))) && bEnds ) { break; }
+				if ( sPos - sHi > 32 || sPos >= sTotal || !(m_vFlags[sPos] & MX_F_CODE) ) { return fRollback(); }
+			}
+		}
+		for ( size_t I = sStart; I < sPos; ++I ) {
+			if ( !(m_vFlags[I] & (MX_F_CODE_START | MX_F_CODE)) ) { return fRollback(); }
+		}
+		for ( const auto & pInstr : vNew ) {
+			for ( size_t I = pInstr.first + 1; I < pInstr.first + pInstr.second; ++I ) {
+				if ( m_vFlags[I] & (MX_F_FUNCTION | MX_F_ENTRY | MX_F_LABEL | MX_F_POINTER | MX_F_DATA) ) { return fRollback(); }
+				const uint64_t ui64Addr = Base() + I;
+				if ( (m_vFlags[I] & MX_F_CODE_START) && (TableAt( ui64Addr ) || StringAt( ui64Addr )) ) { return fRollback(); }
+			}
+		}
+		try {
+			for ( size_t I = sStart; I < sPos; ++I ) { m_vFlags[I] = uint8_t( m_vFlags[I] & ~uint32_t( MX_F_CODE_START | MX_F_CODE ) ); }
+			for ( const auto & pInstr : vNew ) {
+				m_vFlags[pInstr.first] = uint8_t( m_vFlags[pInstr.first] | MX_F_CODE_START );
+				for ( size_t I = pInstr.first + 1; I < pInstr.first + pInstr.second; ++I ) { m_vFlags[I] = uint8_t( m_vFlags[I] | MX_F_CODE ); }
+			}
+		}
+		catch ( ... ) { return fRollback(); }
+		return true;
+	}
+
+	/**
 	 * Reads bytes from the snapshot.
 	 *
 	 * \param _ui64Address The first address.

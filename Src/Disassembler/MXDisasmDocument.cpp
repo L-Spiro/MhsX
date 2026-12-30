@@ -2,6 +2,7 @@
 #include "../Strings/MXStringDecoder.h"
 #include "MXDisasmExpression.h"
 #include "MXDisasmFormatterBase.h"
+#include "MXDisasmPeSource.h"
 #include "MXLsCodeInterpreter.h"
 
 #include <algorithm>
@@ -420,6 +421,8 @@ namespace mx {
 	 **/
 	void CDisasmDocument::Close() {
 		m_upSource.reset();
+		m_dpPatches.Clear();
+		m_bPatchesSaved = true;
 		m_sSpace = 0;
 		m_sSpaceInfo = CDisasmSource::MX_SPACE();
 		m_bCode = false;
@@ -1804,6 +1807,7 @@ namespace mx {
 	 * \param _vReadable The readability of each byte.
 	 **/
 	void CDisasmDocument::Analyze( std::vector<uint8_t> &&_vBytes, std::vector<uint8_t> &&_vReadable ) {
+		m_bAnalysisStale = false;
 		try {
 			CDisasmAnalysis::MX_INPUT iInput;
 			iInput.ui64Base = m_sSpaceInfo.ui64First;
@@ -3199,6 +3203,489 @@ namespace mx {
 		MX_DATA_DEF ddDef;
 		if ( (ui8Flags & (CDisasmAnalysis::MX_F_DATA | CDisasmAnalysis::MX_F_LABEL)) || (!m_mData.empty() && DataDefAt( _ui64Address, ui64Start, ddDef )) ) { return MX_OC_DATA; }
 		return MX_OC_UNEXPLORED;
+	}
+
+	/**
+	 * Gets who calls whom in the space being viewed (found again when the document changes).
+	 *
+	 * \return Returns the calls.
+	 **/
+	const CDisasmCallGraph & CDisasmDocument::Calls() const {
+		if ( m_ui64CallsRevision != m_ui64Revision || m_dcgCalls.Functions() != uint32_t( m_daAnalysis.Functions().size() ) ) {
+			m_dcgCalls.Build( m_daAnalysis );
+			m_ui64CallsRevision = m_ui64Revision;
+		}
+		return m_dcgCalls;
+	}
+
+	/**
+	 * Determines whether every byte of a range can be changed.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _sSize The number of bytes.
+	 * \return Returns true if Patch() can change the range.
+	 **/
+	bool CDisasmDocument::CanPatch( uint64_t _ui64Address, size_t _sSize ) const {
+		if ( !m_upSource || !_sSize ) { return false; }
+		switch ( PatchTarget() ) {
+			case CDisasmSource::MX_PT_FILE : {
+				for ( size_t I = 0; I < _sSize; ++I ) {
+					uint64_t ui64Off = 0;
+					if ( !m_upSource->FileOffset( m_sSpace, _ui64Address + I, ui64Off ) ) { return false; }
+				}
+				return true;
+			}
+			case CDisasmSource::MX_PT_MEMORY : { return m_sSpaceInfo.Contains( _ui64Address ) && m_sSpaceInfo.Contains( _ui64Address + _sSize - 1 ); }
+			default : { return false; }
+		}
+	}
+
+	/**
+	 * Changes bytes of the space being viewed (in the source's copy of the file, or in live memory), records the change, and
+	 *	analyzes again.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _vBytes The new bytes.
+	 * \param _swsText What was written (the instructions), for the list of changes.
+	 * \return Returns an MX_PATCH_RESULTS value.
+	 **/
+	uint32_t CDisasmDocument::Patch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText ) {
+		const uint32_t ui32Ret = ApplyPatch( _ui64Address, _vBytes, _swsText );
+		if ( ui32Ret == MX_PR_OK || ui32Ret == MX_PR_WRITE_FAILED ) { RefreshPatched( _ui64Address, _vBytes.size() ); }
+		return ui32Ret;
+	}
+
+	/**
+	 * Shows bytes of the space being viewed that were just changed: small spaces are analyzed again, and in large ones only the
+	 *	changed instructions are decoded again when that is enough (see CDisasmAnalysis::PatchCode()).
+	 *
+	 * \param _ui64Address The first address that changed.
+	 * \param _sSize The number of bytes that changed.
+	 **/
+	void CDisasmDocument::RefreshPatched( uint64_t _ui64Address, size_t _sSize ) {
+		std::vector<uint8_t> vBytes, vReadable;
+		Snapshot( vBytes, vReadable );
+		if ( m_bCode && m_upArch && m_sSpaceInfo.ui64Size > MX_DL_PATCH_REANALYZE && m_daAnalysis.PatchCode( m_upArch->Decoder(), vBytes, vReadable, _ui64Address, _sSize ) ) {
+			BuildLines();
+			m_bAnalysisStale = true;
+			return;
+		}
+		Analyze( std::move( vBytes ), std::move( vReadable ) );
+	}
+
+	/**
+	 * Changes bytes of the space being viewed and records the change, without analyzing again.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _vBytes The new bytes.
+	 * \param _swsText What was written.
+	 * \return Returns an MX_PATCH_RESULTS value.
+	 **/
+	uint32_t CDisasmDocument::ApplyPatch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText ) {
+		if ( !m_upSource || _vBytes.empty() || _vBytes.size() > 0x100000 ) { return MX_PR_NOT_PATCHABLE; }
+		try {
+			const uint8_t ui8Target = PatchTarget();
+			if ( ui8Target == CDisasmSource::MX_PT_NONE || !CanPatch( _ui64Address, _vBytes.size() ) ) { return MX_PR_NOT_PATCHABLE; }
+			if ( m_dpPatches.Patches().size() >= CDisasmPatches::MX_L_MAX_PATCHES ) { return MX_PR_TOO_MANY; }
+			std::vector<uint8_t> vCur( _vBytes.size() );
+			if ( m_upSource->Read( m_sSpace, _ui64Address, vCur.data(), vCur.size() ) != vCur.size() ) { return MX_PR_NOT_PATCHABLE; }
+			if ( vCur == _vBytes ) { return MX_PR_NOTHING; }
+			CDisasmPatches::MX_PATCH pBase;
+			pBase.ui8Target = ui8Target;
+			pBase.swsText = _swsText;
+			pBase.ui32Region = m_sSpaceInfo.ui32Region;
+			pBase.ui64SpaceFirst = m_sSpaceInfo.ui64First;
+			pBase.ui32Bank = m_upSource->BankAt( m_sSpace, _ui64Address );
+			if ( ui8Target == CDisasmSource::MX_PT_FILE ) {
+				size_t sStart = 0;
+				uint32_t ui32Ret = MX_PR_OK;
+				while ( sStart < _vBytes.size() ) {
+					uint64_t ui64Off = 0;
+					m_upSource->FileOffset( m_sSpace, _ui64Address + sStart, ui64Off );
+					size_t sEnd = sStart + 1;
+					uint64_t ui64Next = 0;
+					while ( sEnd < _vBytes.size() && m_upSource->FileOffset( m_sSpace, _ui64Address + sEnd, ui64Next ) && ui64Next == ui64Off + (sEnd - sStart) ) { ++sEnd; }
+					CDisasmPatches::MX_PATCH pRun = pBase;
+					pRun.ui64Address = _ui64Address + sStart;
+					pRun.ui64Offset = ui64Off;
+					pRun.vOriginal.assign( vCur.begin() + sStart, vCur.begin() + sEnd );
+					pRun.vPatched.assign( _vBytes.begin() + sStart, _vBytes.begin() + sEnd );
+					const size_t sWritten = m_upSource->PatchFile( ui64Off, pRun.vPatched.data(), pRun.vPatched.size() );
+					if ( sWritten != pRun.vPatched.size() ) {
+						pRun.vOriginal.resize( sWritten );
+						pRun.vPatched.resize( sWritten );
+						ui32Ret = MX_PR_WRITE_FAILED;
+					}
+					if ( !pRun.vPatched.empty() ) { m_dpPatches.Record( pRun ); }
+					m_bPatchesSaved = false;
+					if ( ui32Ret != MX_PR_OK ) { return ui32Ret; }
+					sStart = sEnd;
+				}
+				return ui32Ret;
+			}
+			CDisasmPatches::MX_PATCH pMem = pBase;
+			pMem.ui64Address = _ui64Address;
+			const size_t sWritten = m_upSource->WriteMemory( m_sSpace, _ui64Address, _vBytes.data(), _vBytes.size() );
+			if ( !sWritten ) { return MX_PR_NOT_PATCHABLE; }
+			pMem.vOriginal.assign( vCur.begin(), vCur.begin() + sWritten );
+			pMem.vPatched.assign( _vBytes.begin(), _vBytes.begin() + sWritten );
+			m_dpPatches.Record( pMem );
+			return sWritten == _vBytes.size() ? MX_PR_OK : MX_PR_WRITE_FAILED;
+		}
+		catch ( ... ) { return MX_PR_NOT_PATCHABLE; }
+	}
+
+	/**
+	 * Finds the index of the space a change to memory belongs to.
+	 *
+	 * \param _pPatch The change.
+	 * \return Returns the index of the space, or SIZE_MAX.
+	 **/
+	size_t CDisasmDocument::SpaceOf( const CDisasmPatches::MX_PATCH &_pPatch ) const {
+		if ( !m_upSource ) { return SIZE_MAX; }
+		if ( m_sSpaceInfo.ui32Region == _pPatch.ui32Region && m_sSpaceInfo.ui64First == _pPatch.ui64SpaceFirst ) { return m_sSpace; }
+		CDisasmSource::MX_SPACE sSpace;
+		for ( size_t I = 0; I < m_upSource->Spaces(); ++I ) {
+			if ( m_upSource->Space( I, sSpace ) && sSpace.ui32Region == _pPatch.ui32Region && sSpace.ui64First == _pPatch.ui64SpaceFirst ) { return I; }
+		}
+		return SIZE_MAX;
+	}
+
+	/**
+	 * Puts back the bytes a change replaced.
+	 *
+	 * \param _ui32Id The ID of the change.
+	 * \return Returns true if the bytes were put back.
+	 **/
+	bool CDisasmDocument::RevertPatch( uint32_t _ui32Id ) {
+		const size_t sIdx = m_dpPatches.Find( _ui32Id );
+		if ( sIdx == SIZE_MAX || !m_upSource ) { return false; }
+		try {
+			const CDisasmPatches::MX_PATCH pPatch = m_dpPatches.Patches()[sIdx];
+			bool bOk = false;
+			if ( pPatch.ui8Target == CDisasmSource::MX_PT_FILE ) {
+				bOk = m_upSource->PatchFile( pPatch.ui64Offset, pPatch.vOriginal.data(), pPatch.vOriginal.size() ) == pPatch.vOriginal.size();
+				m_bPatchesSaved = false;
+			}
+			else {
+				const size_t sSpace = SpaceOf( pPatch );
+				bOk = sSpace != SIZE_MAX && m_upSource->WriteMemory( sSpace, pPatch.ui64Address, pPatch.vOriginal.data(), pPatch.vOriginal.size() ) == pPatch.vOriginal.size();
+			}
+			if ( !bOk ) { return false; }
+			m_dpPatches.Remove( _ui32Id );
+			uint64_t ui64Addr = 0;
+			if ( PatchAddress( pPatch, ui64Addr ) ) { RefreshPatched( ui64Addr, pPatch.vOriginal.size() ); }
+			else { Reanalyze(); }
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Puts back the bytes of every change.
+	 *
+	 * \return Returns the number of changes undone.
+	 **/
+	size_t CDisasmDocument::RevertAllPatches() {
+		if ( !m_upSource ) { return 0; }
+		size_t sDone = 0;
+		try {
+			std::vector<CDisasmPatches::MX_PATCH> vAll = m_dpPatches.Patches();
+			for ( size_t I = vAll.size(); I-- > 0; ) {
+				const CDisasmPatches::MX_PATCH & pPatch = vAll[I];
+				bool bOk = false;
+				if ( pPatch.ui8Target == CDisasmSource::MX_PT_FILE ) {
+					bOk = m_upSource->PatchFile( pPatch.ui64Offset, pPatch.vOriginal.data(), pPatch.vOriginal.size() ) == pPatch.vOriginal.size();
+					m_bPatchesSaved = false;
+				}
+				else {
+					const size_t sSpace = SpaceOf( pPatch );
+					bOk = sSpace != SIZE_MAX && m_upSource->WriteMemory( sSpace, pPatch.ui64Address, pPatch.vOriginal.data(), pPatch.vOriginal.size() ) == pPatch.vOriginal.size();
+				}
+				if ( bOk ) {
+					m_dpPatches.Remove( pPatch.ui32Id );
+					++sDone;
+				}
+			}
+		}
+		catch ( ... ) {}
+		if ( sDone ) { Reanalyze(); }
+		return sDone;
+	}
+
+	/**
+	 * Determines whether any byte of a range of the space being viewed is changed.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _sSize The number of bytes.
+	 * \return Returns true if a byte is changed.
+	 **/
+	bool CDisasmDocument::Patched( uint64_t _ui64Address, size_t _sSize ) const {
+		if ( !m_upSource || m_dpPatches.Patches().empty() ) { return false; }
+		CDisasmPatches::MX_PATCH pPlace;
+		pPlace.ui8Target = PatchTarget();
+		pPlace.ui32Region = m_sSpaceInfo.ui32Region;
+		pPlace.ui64SpaceFirst = m_sSpaceInfo.ui64First;
+		if ( pPlace.ui8Target == CDisasmSource::MX_PT_MEMORY ) { return m_dpPatches.Covers( pPlace, _ui64Address, _sSize ); }
+		if ( pPlace.ui8Target != CDisasmSource::MX_PT_FILE ) { return false; }
+		for ( size_t I = 0; I < _sSize && I < 64; ++I ) {
+			uint64_t ui64Off = 0;
+			if ( m_upSource->FileOffset( m_sSpace, _ui64Address + I, ui64Off ) && m_dpPatches.Covers( pPlace, ui64Off, 1 ) ) { return true; }
+		}
+		return false;
+	}
+
+	/**
+	 * Gets where a change is seen in the space being viewed.
+	 *
+	 * \param _pPatch The change.
+	 * \param _ui64Address Receives the address of its first byte.
+	 * \return Returns true if the change is in the space being viewed.
+	 **/
+	bool CDisasmDocument::PatchAddress( const CDisasmPatches::MX_PATCH &_pPatch, uint64_t &_ui64Address ) const {
+		if ( !m_upSource ) { return false; }
+		if ( _pPatch.ui8Target == CDisasmSource::MX_PT_MEMORY ) {
+			if ( _pPatch.ui32Region != m_sSpaceInfo.ui32Region || _pPatch.ui64SpaceFirst != m_sSpaceInfo.ui64First ) { return false; }
+			_ui64Address = _pPatch.ui64Address;
+			return true;
+		}
+		uint64_t ui64Off = 0;
+		if ( m_sSpaceInfo.Contains( _pPatch.ui64Address ) && m_upSource->FileOffset( m_sSpace, _pPatch.ui64Address, ui64Off ) && ui64Off == _pPatch.ui64Offset ) {
+			_ui64Address = _pPatch.ui64Address;
+			return true;
+		}
+		if ( m_upSource->AddressOfOffset( m_sSpace, _pPatch.ui64Offset, _ui64Address ) ) { return true; }
+		return false;
+	}
+
+	/**
+	 * Assembles one instruction at an address of the space being viewed.  Names in the document can be used, and the encoding
+	 *	already at the address is preferred when it is one of the results.
+	 *
+	 * \param _wsText The instruction.
+	 * \param _ui64Address The address.
+	 * \param _vModels Receives the encodings, the preferred one first.
+	 * \param _daeError Receives the error, if any.
+	 * \return Returns true if at least one encoding was made.
+	 **/
+	bool CDisasmDocument::Assemble( const std::wstring &_wsText, uint64_t _ui64Address, std::vector<MX_DIS_ASM_MODEL> &_vModels, MX_DIS_ASM_ERROR &_daeError ) const {
+		_vModels.clear();
+		_daeError = MX_DIS_ASM_ERROR();
+		const CAssemblerBase * pabAsm = m_upArch ? m_upArch->Assembler() : nullptr;
+		if ( !pabAsm || !m_upSource ) {
+			_daeError.ui32Code = MX_DAE_UNSUPPORTED;
+			return false;
+		}
+		MX_DIS_CONTEXT dcContext;
+		dcContext.ui64Address = _ui64Address;
+		dcContext.ui32Architecture = pabAsm->Architecture();
+		MX_DIS_ASM_OPTIONS daoOptions;
+		daoOptions.ui32Accept = (m_ui32Options & MX_O_UNDOCUMENTED) ? uint32_t( MX_DAC_ALL ) : uint32_t( MX_DAC_ALL & ~(MX_DAC_UNDOCUMENTED | MX_DAC_UNSTABLE) );
+		if ( !pabAsm->Assemble( _wsText, dcContext, daoOptions, this, _vModels, _daeError ) ) { return false; }
+		uint8_t ui8Cur[MX_DL_MAX_BYTES];
+		for ( size_t I = 0; I < _vModels.size(); ++I ) {
+			const size_t sSize = _vModels[I].ui8Size;
+			if ( !sSize || m_upSource->Read( m_sSpace, _ui64Address, ui8Cur, sSize ) != sSize || std::memcmp( ui8Cur, _vModels[I].ui8Code, sSize ) != 0 ) { continue; }
+			for ( auto & damModel : _vModels ) { damModel.ui32Flags &= ~uint32_t( MX_DAF_PREFERRED ); }
+			_vModels[I].ui32Flags |= MX_DAF_PREFERRED;
+			std::rotate( _vModels.begin(), _vModels.begin() + I, _vModels.begin() + I + 1 );
+			break;
+		}
+		return true;
+	}
+
+	/**
+	 * Gets instructions that do nothing, to fill a space.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _sSize The number of bytes.
+	 * \param _vBytes Receives the bytes.
+	 * \return Returns true if the instruction set can fill the space exactly.
+	 **/
+	bool CDisasmDocument::Filler( uint64_t _ui64Address, size_t _sSize, std::vector<uint8_t> &_vBytes ) const {
+		_vBytes.clear();
+		const CAssemblerBase * pabAsm = m_upArch ? m_upArch->Assembler() : nullptr;
+		if ( !pabAsm ) { return false; }
+		try {
+			MX_DIS_CONTEXT dcContext;
+			dcContext.ui64Address = _ui64Address;
+			dcContext.ui32Architecture = pabAsm->Architecture();
+			return pabAsm->Filler( _sSize, dcContext, _vBytes );
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
+	 * Gets the file with every change, ready to save.  The checksum of a PE file that has one is recomputed.
+	 *
+	 * \param _vFile Receives the file.
+	 * \param _bChecksum Receives true if a checksum was recomputed.
+	 * \return Returns false if the source has no file.
+	 **/
+	bool CDisasmDocument::PatchedFile( std::vector<uint8_t> &_vFile, bool &_bChecksum ) const {
+		_vFile.clear();
+		_bChecksum = false;
+		const std::vector<uint8_t> * pvImage = m_upSource ? m_upSource->FileImage() : nullptr;
+		if ( !pvImage ) { return false; }
+		try {
+			_vFile = (*pvImage);
+			_bChecksum = CDisasmPeSource::UpdateChecksum( _vFile );
+			return true;
+		}
+		catch ( ... ) {
+			_vFile.clear();
+			return false;
+		}
+	}
+
+	/**
+	 * Writes the changes to the file as an IPS patch.
+	 *
+	 * \param _vIps Receives the patch.
+	 * \return Returns false if there are no changes to the file or a change lies past 16 MiB.
+	 **/
+	bool CDisasmDocument::ExportIps( std::vector<uint8_t> &_vIps ) const {
+		_vIps.clear();
+		if ( !m_dpPatches.Count( CDisasmSource::MX_PT_FILE ) ) { return false; }
+		return m_dpPatches.ToIps( m_upSource ? m_upSource->FileImage() : nullptr, _vIps );
+	}
+
+	/**
+	 * Writes the changes in the space being viewed as an x64dbg .1337 patch (x86 only).
+	 *
+	 * \param _swsText Receives the patch.
+	 * \return Returns the number of bytes in the patch.
+	 **/
+	size_t CDisasmDocument::Export1337( CSecureWString &_swsText ) const {
+		_swsText.clear();
+		if ( !m_upSource || !m_upArch ) { return 0; }
+		const uint32_t ui32Arch = m_upArch->Architecture();
+		if ( ui32Arch != MX_DA_X86_32 && ui32Arch != MX_DA_X86_64 ) { return 0; }
+		try {
+			std::vector<uint64_t> vRvas;
+			for ( const auto & pPatch : m_dpPatches.Patches() ) {
+				uint64_t ui64Addr = 0;
+				if ( PatchAddress( pPatch, ui64Addr ) && ui64Addr >= m_sSpaceInfo.ui64First ) { vRvas.push_back( ui64Addr - m_sSpaceInfo.ui64First ); }
+				else { vRvas.push_back( UINT64_MAX ); }
+			}
+			CSecureWString swsModule = m_upSource->Name();
+			if ( PatchTarget() == CDisasmSource::MX_PT_MEMORY && !m_sSpaceInfo.swsName.empty() ) { swsModule = m_sSpaceInfo.swsName; }
+			return m_dpPatches.To1337( swsModule, vRvas, ui32Arch == MX_DA_X86_64, _swsText );
+		}
+		catch ( ... ) {
+			_swsText.clear();
+			return 0;
+		}
+	}
+
+	/**
+	 * Applies an IPS patch to the file and records each record as a change.
+	 *
+	 * \param _vIps The patch.
+	 * \param _sApplied Receives the number of records applied.
+	 * \param _sSkipped Receives the number of records past the end of the file.
+	 * \return Returns false if the patch is not valid or the source has no file.
+	 **/
+	bool CDisasmDocument::ImportIps( const std::vector<uint8_t> &_vIps, size_t &_sApplied, size_t &_sSkipped ) {
+		_sApplied = 0;
+		_sSkipped = 0;
+		const std::vector<uint8_t> * pvImage = m_upSource ? m_upSource->FileImage() : nullptr;
+		if ( !pvImage || PatchTarget() != CDisasmSource::MX_PT_FILE ) { return false; }
+		try {
+			std::vector<CDisasmPatches::MX_RECORD> vRecords;
+			if ( !CDisasmPatches::FromIps( _vIps, vRecords ) ) { return false; }
+			std::map<uint64_t, uint64_t> mReverse;
+			bool bReverseBuilt = false;
+			const CSecureWString swsText = _DEC_WS_F086C503_IPS_patch;
+			for ( const auto & rRec : vRecords ) {
+				const std::vector<uint8_t> & vFile = (*m_upSource->FileImage());
+				if ( rRec.ui64Offset >= vFile.size() || rRec.vBytes.size() > vFile.size() - rRec.ui64Offset ) {
+					++_sSkipped;
+					continue;
+				}
+				CDisasmPatches::MX_PATCH pRec;
+				pRec.ui8Target = CDisasmSource::MX_PT_FILE;
+				pRec.swsText = swsText;
+				pRec.ui64Offset = rRec.ui64Offset;
+				pRec.vOriginal.assign( vFile.begin() + size_t( rRec.ui64Offset ), vFile.begin() + size_t( rRec.ui64Offset + rRec.vBytes.size() ) );
+				pRec.vPatched = rRec.vBytes;
+				pRec.ui64Address = UINT64_MAX;
+				uint64_t ui64Addr = 0;
+				if ( m_upSource->AddressOfOffset( m_sSpace, rRec.ui64Offset, ui64Addr ) ) { pRec.ui64Address = ui64Addr; }
+				else {
+					if ( !bReverseBuilt && m_sSpaceInfo.ui64Size && m_sSpaceInfo.ui64Size <= 0x100000 ) {
+						for ( uint64_t A = 0; A < m_sSpaceInfo.ui64Size; ++A ) {
+							uint64_t ui64Off = 0;
+							if ( m_upSource->FileOffset( m_sSpace, m_sSpaceInfo.ui64First + A, ui64Off ) ) { mReverse.emplace( ui64Off, m_sSpaceInfo.ui64First + A ); }
+						}
+					}
+					bReverseBuilt = true;
+					auto aIt = mReverse.find( rRec.ui64Offset );
+					if ( aIt != mReverse.end() ) { pRec.ui64Address = aIt->second; }
+				}
+				if ( m_upSource->PatchFile( rRec.ui64Offset, rRec.vBytes.data(), rRec.vBytes.size() ) != rRec.vBytes.size() ) {
+					m_upSource->PatchFile( rRec.ui64Offset, pRec.vOriginal.data(), pRec.vOriginal.size() );
+					++_sSkipped;
+					continue;
+				}
+				m_dpPatches.Record( pRec );
+				++_sApplied;
+			}
+			if ( _sApplied ) {
+				m_bPatchesSaved = false;
+				Reanalyze();
+			}
+			return true;
+		}
+		catch ( ... ) {
+			Reanalyze();
+			return false;
+		}
+	}
+
+	/**
+	 * Applies an x64dbg .1337 patch to the space being viewed.  Bytes whose old value does not match are left alone.
+	 *
+	 * \param _swsText The patch.
+	 * \param _sApplied Receives the number of bytes changed.
+	 * \param _sMismatched Receives the number of bytes whose old value did not match (or that could not be changed).
+	 * \return Returns false if the patch is not valid.
+	 **/
+	bool CDisasmDocument::Import1337( const CSecureWString &_swsText, size_t &_sApplied, size_t &_sMismatched ) {
+		_sApplied = 0;
+		_sMismatched = 0;
+		if ( !m_upSource || PatchTarget() == CDisasmSource::MX_PT_NONE ) { return false; }
+		try {
+			CSecureWString swsModule;
+			std::vector<CDisasmPatches::MX_RECORD> vRecords;
+			if ( !CDisasmPatches::From1337( _swsText, swsModule, vRecords ) ) { return false; }
+			const CSecureWString swsText = _DEC_WS_06A1F360_x64dbg_patch;
+			for ( const auto & rRec : vRecords ) {
+				const uint64_t ui64Base = m_sSpaceInfo.ui64First + rRec.ui64Offset;
+				size_t sI = 0;
+				while ( sI < rRec.vBytes.size() ) {
+					uint8_t ui8Cur = 0;
+					if ( m_upSource->Read( m_sSpace, ui64Base + sI, &ui8Cur, 1 ) != 1 || ui8Cur != rRec.vOld[sI] ) {
+						++_sMismatched;
+						++sI;
+						continue;
+					}
+					size_t sEnd = sI + 1;
+					while ( sEnd < rRec.vBytes.size() && m_upSource->Read( m_sSpace, ui64Base + sEnd, &ui8Cur, 1 ) == 1 && ui8Cur == rRec.vOld[sEnd] ) { ++sEnd; }
+					const std::vector<uint8_t> vRun( rRec.vBytes.begin() + sI, rRec.vBytes.begin() + sEnd );
+					const uint32_t ui32Ret = ApplyPatch( ui64Base + sI, vRun, swsText );
+					if ( ui32Ret == MX_PR_OK || ui32Ret == MX_PR_NOTHING ) { _sApplied += vRun.size(); }
+					else { _sMismatched += vRun.size(); }
+					sI = sEnd;
+				}
+			}
+			if ( _sApplied ) { Reanalyze(); }
+			return true;
+		}
+		catch ( ... ) {
+			Reanalyze();
+			return false;
+		}
 	}
 
 }	// namespace mx

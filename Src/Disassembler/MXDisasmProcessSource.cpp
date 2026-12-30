@@ -53,6 +53,41 @@ namespace mx {
 	}
 
 	/**
+	 * Determines how the bytes of a space can be patched.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \return Returns MX_PT_MEMORY if the emulator lets its memory be written.
+	 **/
+	uint8_t CDisasmProcessSource::PatchTarget( size_t _sSpace ) const {
+		try {
+			if ( _sSpace < m_vSpaces.size() && Attached() && m_ppProcess->CanWriteEmulatedMemory() ) { return MX_PT_MEMORY; }
+		}
+		catch ( ... ) {}
+		return MX_PT_NONE;
+	}
+
+	/**
+	 * Writes emulated memory.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address of the first byte.
+	 * \param _pui8Src The new bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes written from the start.
+	 **/
+	size_t CDisasmProcessSource::WriteMemory( size_t _sSpace, uint64_t _ui64Address, const uint8_t * _pui8Src, size_t _sSize ) {
+		if ( !_pui8Src || !_sSize || PatchTarget( _sSpace ) != MX_PT_MEMORY ) { return 0; }
+		const MX_SPACE & sSpace = m_vSpaces[_sSpace];
+		if ( !sSpace.Contains( _ui64Address ) ) { return 0; }
+		const uint64_t ui64Max = sSpace.Last() - _ui64Address + 1;
+		const uint64_t ui64Size = (ui64Max == 0) ? uint64_t( _sSize ) : std::min<uint64_t>( _sSize, ui64Max );
+		try {
+			return size_t( m_ppProcess->WriteEmulatedMemory( sSpace.ui32Region, _ui64Address, ui64Size, _pui8Src ) );
+		}
+		catch ( ... ) { return 0; }
+	}
+
+	/**
 	 * Updates the spaces if the emulator's memory layout changed.
 	 *
 	 * \return Returns true if the spaces changed.
@@ -299,6 +334,36 @@ namespace mx {
 			size_t sGot = 0;
 			while ( sGot < _sSize && vAvail[sGot] ) { ++sGot; }
 			return sGot;
+		}
+		catch ( ... ) { return 0; }
+	}
+
+	/**
+	 * Determines whether memory can be written.
+	 *
+	 * \return Returns true if the process is open.
+	 **/
+	bool CDisasmMhsProcessAccess::Writable() const {
+		return Attached();
+	}
+
+	/**
+	 * Writes memory, making read-only pages writable for the moment.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _pui8Src The bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes written from the start.
+	 **/
+	size_t CDisasmMhsProcessAccess::Write( uint64_t _ui64Address, const uint8_t * _pui8Src, size_t _sSize ) {
+		if ( !_pui8Src || !_sSize || !Attached() ) { return 0; }
+		try {
+			std::vector<CProcess::MX_PROT_RANGE> vOld;
+			const bool bProtected = m_ppProcess->SetWriteableRanges( _ui64Address, _sSize, vOld );
+			SIZE_T stWritten = 0;
+			const bool bOk = m_ppProcess->WriteProcessMemory( _ui64Address, _pui8Src, _sSize, &stWritten );
+			if ( bProtected ) { m_ppProcess->RestoreProtectRanges( vOld ); }
+			return bOk ? size_t( std::min<SIZE_T>( stWritten, _sSize ) ) : 0;
 		}
 		catch ( ... ) { return 0; }
 	}

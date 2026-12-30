@@ -53,6 +53,12 @@ namespace mx {
 			MX_W_PANEL_SEGMENTS,																		/**< The panel of the Segments pane. */
 			MX_W_PANEL_STRINGS,																		/**< The panel of the Strings pane. */
 			MX_W_PANEL_RESULTS,																		/**< The panel of the Search Results pane. */
+			MX_W_DOCK_CALLS,																			/**< The Call Graph pane. */
+			MX_W_DOCK_CALLTREE,																		/**< The Callers and Callees pane. */
+			MX_W_PANEL_CALLS,																		/**< The panel of the Call Graph pane. */
+			MX_W_PANEL_CALLTREE,																		/**< The panel of the Callers and Callees pane. */
+			MX_W_DOCK_PATCHES,																		/**< The Patches pane. */
+			MX_W_PANEL_PATCHES,																		/**< The panel of the Patches pane. */
 		};
 
 		/** Menu items. */
@@ -70,6 +76,9 @@ namespace mx {
 			MX_M_FILE_OPEN_RAW,																		/**< File > Open Raw Binary. */
 			MX_M_FILE_PROCESS,																		/**< File > Disassemble Process. */
 			MX_M_FILE_CLOSE,																			/**< File > Close. */
+			MX_M_FILE_SAVE_PATCHED,																	/**< File > Save Patched File. */
+			MX_M_FILE_EXPORT_PATCHES,																/**< File > Export Patches. */
+			MX_M_FILE_IMPORT_PATCHES,																/**< File > Import Patches. */
 
 			MX_M_EDIT														= 7840,					/**< The Edit menu. */
 			MX_M_EDIT_COPY,																			/**< Edit > Copy Lines. */
@@ -81,6 +90,11 @@ namespace mx {
 			MX_M_EDIT_OPERAND,																		/**< Edit > Operand (a submenu). */
 			MX_M_EDIT_DATA,																			/**< Edit > Data (a submenu). */
 			MX_M_EDIT_ENUMS,																		/**< Edit > Enumerations. */
+			MX_M_EDIT_ASSEMBLE,																		/**< Edit > Assemble. */
+			MX_M_EDIT_BYTES,																		/**< Edit > Edit Bytes. */
+			MX_M_EDIT_NOP,																			/**< Edit > Fill with NOPs. */
+			MX_M_EDIT_REVERT,																		/**< Edit > Revert Change. */
+			MX_M_EDIT_REVERT_ALL,																	/**< Edit > Revert All Changes. */
 
 			MX_M_VIEW														= 7860,					/**< The View menu. */
 			MX_M_VIEW_WORKSPACE,																		/**< View > Workspace. */
@@ -101,6 +115,7 @@ namespace mx {
 			MX_M_VIEW_SEGMENTS,																		/**< View > Segments. */
 			MX_M_VIEW_STRINGS,																		/**< View > Strings. */
 			MX_M_VIEW_RESULTS,																		/**< View > Search Results. */
+			MX_M_VIEW_PATCHES,																		/**< View > Patches. */
 
 			MX_M_NAVIGATE													= 7880,					/**< The Navigate menu. */
 			MX_M_NAVIGATE_GOTO,																		/**< Navigate > Go To. */
@@ -161,6 +176,9 @@ namespace mx {
 			MX_M_SEARCH_NEXT,																		/**< Search > Find Next. */
 			MX_M_SEARCH_PREVIOUS,																	/**< Search > Find Previous. */
 			MX_M_SEARCH_STOP,																		/**< Search > Stop Searching. */
+
+			MX_M_VIEW_CALLS													= 7970,					/**< View > Call Graph. */
+			MX_M_VIEW_CALLTREE,																		/**< View > Callers and Callees. */
 		};
 
 

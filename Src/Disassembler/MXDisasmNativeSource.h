@@ -96,6 +96,23 @@ namespace mx {
 			 * \return Returns the number of bytes read from the start (fewer at the first page that cannot be read).
 			 **/
 			virtual size_t													Read( uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const = 0;
+
+			/**
+			 * Determines whether memory can be written.
+			 *
+			 * \return Returns true if Write() can work.
+			 **/
+			virtual bool													Writable() const { return false; }
+
+			/**
+			 * Writes memory (making read-only pages writable for the moment if needed).
+			 *
+			 * \param _ui64Address The first address.
+			 * \param _pui8Src The bytes.
+			 * \param _sSize The number of bytes.
+			 * \return Returns the number of bytes written from the start.
+			 **/
+			virtual size_t													Write( uint64_t /*_ui64Address*/, const uint8_t * /*_pui8Src*/, size_t /*_sSize*/ ) { return 0; }
 		};
 
 		CDisasmNativeSource( std::unique_ptr<CAccess> _upAccess );
@@ -129,6 +146,25 @@ namespace mx {
 		 * \return Returns the number of bytes read from the start of the request.
 		 **/
 		virtual size_t														Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const override;
+
+		/**
+		 * Determines how the bytes of a space can be patched.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns MX_PT_MEMORY if the process can be written.
+		 **/
+		virtual uint8_t														PatchTarget( size_t _sSpace ) const override { return (_sSpace < m_vModules.size() && m_upAccess && m_upAccess->Writable()) ? uint8_t( MX_PT_MEMORY ) : uint8_t( MX_PT_NONE ); }
+
+		/**
+		 * Writes the memory of the process.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address of the first byte.
+		 * \param _pui8Src The new bytes.
+		 * \param _sSize The number of bytes.
+		 * \return Returns the number of bytes written from the start.
+		 **/
+		virtual size_t														WriteMemory( size_t _sSpace, uint64_t _ui64Address, const uint8_t * _pui8Src, size_t _sSize ) override;
 
 		/**
 		 * Gets the display name of the source.

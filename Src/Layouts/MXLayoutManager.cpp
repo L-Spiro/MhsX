@@ -1,5 +1,6 @@
 #include "MXLayoutManager.h"
 #include "../Converter/MXConverterWindow.h"
+#include "../DisassemblerWindow/MXDisasmAssembleDialog.h"
 #include "../DisassemblerWindow/MXDisasmEnumDialog.h"
 #include "../DisassemblerWindow/MXDisasmJumpDialog.h"
 #include "../DisassemblerWindow/MXDisasmPanels.h"
@@ -220,6 +221,9 @@ namespace mx {
 			}
 			case MX_DISASSEMBLER_JUMP : {
 				return new CDisasmJumpDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_DISASSEMBLER_ASSEMBLE : {
+				return new CDisasmAssembleDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
 			}
 			case MX_SEARCH_BACKUP_WAIT : {
 				return new CSearchBackupWaitWindow( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );

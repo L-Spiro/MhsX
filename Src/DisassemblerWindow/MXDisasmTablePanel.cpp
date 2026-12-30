@@ -1,7 +1,9 @@
 #include "MXDisasmTablePanel.h"
+#include "../Layouts/MXDisassemblerLayout.h"
 #include "../Strings/MXStringDecoder.h"
 
 #include <Base/LSWBase.h>
+#include <Helpers/LSWHelpers.h>
 
 #include <algorithm>
 #include <commctrl.h>
@@ -73,6 +75,7 @@ namespace mx {
 				case MX_TK_SEGMENTS : { m_swsHeading = _DEC_WS_DFB8B97F_Segments; m_swsEmpty = _DEC_WS_5930F827_Nothing_is_open_; break; }
 				case MX_TK_STRINGS : { m_swsHeading = _DEC_WS_7B275369_Strings; m_swsEmpty = _DEC_WS_BCAD2C8C_No_strings_were_found_in_this_space_; break; }
 				case MX_TK_RESULTS : { m_swsHeading = _DEC_WS_65DBC9F6_Search_Results; m_swsEmpty = _DEC_WS_CCEB05E3_Search_with_Find_All_to_list_every_match_here_; break; }
+				case MX_TK_PATCHES : { m_swsHeading = _DEC_WS_CF92D128_Patches; m_swsEmpty = _DEC_WS_3D39B0CB_Nothing_has_been_changed___Press_Space_in_the_listing_to_assemble_an_instruction__or_Ctrl_E_to_edit_bytes_; break; }
 				default : { m_swsHeading.clear(); m_swsEmpty = _DEC_WS_1515CFB6_Nothing_matches_; }
 			}
 		}
@@ -342,6 +345,15 @@ namespace mx {
 					fCol( _DEC_WS_BB9AEA01_Match, 7, false, true );
 					break;
 				}
+				case MX_TK_PATCHES : {
+					fCol( _DEC_WS_C2F3561D_Address, 2, true, true );
+					fCol( _DEC_WS_7A0DC64C_File_Offset, 2, true, true );
+					fCol( _DEC_WS_57F28B54_Size, 1, true, false );
+					fCol( _DEC_WS_D60412D3_Original, 3, false, true );
+					fCol( _DEC_WS_4C4154EF_Patched, 3, false, true );
+					fCol( _DEC_WS_47FBFB16_Change, 4, false, true );
+					break;
+				}
 				default : {
 					fCol( _DEC_WS_FE11D138_Name, 5, false, true );
 					fCol( _DEC_WS_9BF613E7_Kind, 2, false, false );
@@ -510,6 +522,63 @@ namespace mx {
 						}
 					}
 					fCount( m_vRows.size(), _DEC_WS_19B99724__segment, _DEC_WS_2714924D__segments );
+					break;
+				}
+				case MX_TK_PATCHES : {
+					const auto & vPatches = ddDoc.Patches().Patches();
+					auto fHex = []( const std::vector<uint8_t> &_vBytes ) {
+						std::wstring wsRet;
+						for ( size_t I = 0; I < _vBytes.size() && I < 16; ++I ) {
+							if ( I ) { wsRet.push_back( L' ' ); }
+							CDisasmDocument::AppendHex( wsRet, _vBytes[I], 2 );
+						}
+						if ( _vBytes.size() > 16 ) { wsRet.push_back( wchar_t( 0x2026 ) ); }
+						return wsRet;
+					};
+					const std::wstring wsNone( 1, wchar_t( 0x2014 ) );
+					uint64_t ui64Bytes = 0;
+					m_vRows.reserve( vPatches.size() );
+					for ( const auto & pPatch : vPatches ) {
+						uint64_t ui64Addr = 0;
+						const bool bHere = ddDoc.PatchAddress( pPatch, ui64Addr );
+						MX_ROW & rRow = fRow( bHere ? ui64Addr : pPatch.ui64Address );
+						rRow.ui32Id = pPatch.ui32Id;
+						rRow.ui32Bank = pPatch.ui32Bank;
+						rRow.bNowhere = !bHere && (pPatch.ui64Address == UINT64_MAX || pPatch.ui8Target == CDisasmSource::MX_PT_FILE);
+						if ( !bHere && pPatch.ui8Target == CDisasmSource::MX_PT_MEMORY ) {
+							CDisasmSource::MX_SPACE sOther;
+							rRow.bNowhere = true;
+							for ( size_t S = 0; S < dsSource.Spaces(); ++S ) {
+								if ( dsSource.Space( S, sOther ) && sOther.ui32Region == pPatch.ui32Region && sOther.ui64First == pPatch.ui64SpaceFirst ) {
+									rRow.sSpace = S;
+									rRow.bNowhere = false;
+									break;
+								}
+							}
+						}
+						if ( pPatch.ui64Address == UINT64_MAX && !bHere ) { fCell( rRow, wsNone, UINT64_MAX ); }
+						else { fCell( rRow, ddDoc.AddressText( rRow.ui64Address, false ), rRow.ui64Address ); }
+						if ( pPatch.ui8Target == CDisasmSource::MX_PT_FILE ) {
+							std::wstring wsOff;
+							CDisasmDocument::AppendHex( wsOff, pPatch.ui64Offset, 6 );
+							fCell( rRow, wsOff, pPatch.ui64Offset );
+						}
+						else { fCell( rRow, wsNone, UINT64_MAX ); }
+						fCell( rRow, std::to_wstring( pPatch.vPatched.size() ), pPatch.vPatched.size() );
+						fCell( rRow, fHex( pPatch.vOriginal ), 0 );
+						fCell( rRow, fHex( pPatch.vPatched ), 0 );
+						fCell( rRow, pPatch.swsText, 0 );
+						ui64Bytes += pPatch.vPatched.size();
+					}
+					if ( !vPatches.empty() ) {
+						fCount( vPatches.size(), _DEC_WS_A344B961__change, _DEC_WS_2118DA7C__changes );
+						m_swsSummary += _DEC_WS_83B72ABB_____;
+						m_swsSummary += std::to_wstring( ui64Bytes );
+						m_swsSummary += ui64Bytes == 1 ? CSecureWString( _DEC_WS_BB679D6B__byte ) : CSecureWString( _DEC_WS_C1D51046__bytes );
+						if ( ddDoc.UnsavedPatches() ) { m_swsSummary += _DEC_WS_894351B0_____the_file_has_not_been_saved__Ctrl_S_; }
+						else if ( ddDoc.Patches().Count( CDisasmSource::MX_PT_MEMORY ) ) { m_swsSummary += _DEC_WS_961EA560_____written_to_memory; }
+						if ( ddDoc.AnalysisStale() ) { m_swsSummary += _DEC_WS_8F388987_____references_can_be_out_of_date_until_the_code_is_analyzed_again__F5_; }
+					}
 					break;
 				}
 				case MX_TK_STRINGS : {
@@ -716,6 +785,10 @@ namespace mx {
 			return;
 		}
 		if ( !m_pdvhHost ) { return; }
+		if ( rRow.bNowhere ) {
+			::MessageBeep( MB_ICONWARNING );
+			return;
+		}
 		const size_t sSpace = rRow.sSpace == SIZE_MAX ? m_pdvhHost->DisasmDocument().SpaceIndex() : rRow.sSpace;
 		m_pdvhHost->NavigateTo( sSpace, rRow.ui32Bank, rRow.ui64Address );
 	}
@@ -1046,6 +1119,11 @@ namespace mx {
 			return LSW_H_HANDLED;
 		}
 		if ( m_vShown.empty() ) { return LSW_H_CONTINUE; }
+		if ( m_ui8Kind == MX_TK_PATCHES && _uiKeyCode == VK_DELETE && m_sSel < m_vShown.size() && m_pdvhHost ) {
+			const uint32_t ui32Id = m_vRows[m_vShown[m_sSel]].ui32Id;
+			m_pdvhHost->RevertPatches( std::vector<uint32_t>( 1, ui32Id ) );
+			return LSW_H_HANDLED;
+		}
 		const size_t sSel = m_sSel == SIZE_MAX ? 0 : m_sSel;
 		const size_t sPage = PageRows();
 		switch ( _uiKeyCode ) {
@@ -1118,6 +1196,71 @@ namespace mx {
 			default : {}
 		}
 		return ::DefSubclassProc( _hWnd, _uMsg, _wParam, _lParam );
+	}
+
+	/**
+	 * Handles WM_CONTEXTMENU (the Patches pane).
+	 *
+	 * \param _pwControl The control.
+	 * \param _iX The horizontal position in screen coordinates (-1 for the keyboard).
+	 * \param _iY The vertical position in screen coordinates (-1 for the keyboard).
+	 * \return Returns a LSW_HANDLED code.
+	 **/
+	CWidget::LSW_HANDLED CDisasmTablePanel::ContextMenu( CWidget * /*_pwControl*/, INT _iX, INT _iY ) {
+		if ( m_ui8Kind != MX_TK_PATCHES || !m_pdvhHost ) { return LSW_H_CONTINUE; }
+		if ( _iX == -1 && _iY == -1 ) {
+			const size_t sRow = (m_sSel != SIZE_MAX && m_sSel >= m_sTop) ? m_sSel - m_sTop : 0;
+			POINT pPt = { Scale( 40 ), ListTop() + int( sRow + 1 ) * RowHeight() };
+			::ClientToScreen( Wnd(), &pPt );
+			_iX = pPt.x;
+			_iY = pPt.y;
+		}
+		else {
+			POINT pPt = { _iX, _iY };
+			::ScreenToClient( Wnd(), &pPt );
+			const size_t sHit = RowAt( pPt.y );
+			if ( sHit != SIZE_MAX ) { Select( sHit ); }
+		}
+		HMENU hMenu = ::CreatePopupMenu();
+		if ( !hMenu ) { return LSW_H_HANDLED; }
+		try {
+			const bool bRow = m_sSel < m_vShown.size();
+			const bool bGo = bRow && !m_vRows[m_vShown[m_sSel]].bNowhere;
+			auto fItem = [&]( UINT _uiId, const CSecureWString &_swsText, const std::wstring &_wsKey, bool _bEnabled ) {
+				std::wstring wsText = _swsText;
+				if ( !_wsKey.empty() ) {
+					wsText.push_back( L'\t' );
+					wsText += _wsKey;
+				}
+				::AppendMenuW( hMenu, MF_STRING | (_bEnabled ? MF_ENABLED : MF_GRAYED), _uiId, wsText.c_str() );
+			};
+			ACCEL aEnter = { FVIRTKEY, VK_RETURN, 0 };
+			ACCEL aDelete = { FVIRTKEY, VK_DELETE, 0 };
+			ACCEL aCopy = { BYTE( FVIRTKEY | FCONTROL ), 'C', 0 };
+			fItem( MX_PC_GO, _DEC_WS_D23686FD__Go_To, CHelpers::AccelToPrintable( aEnter, true ), bGo );
+			fItem( MX_PC_REVERT, _DEC_WS_6BBCDAC3__Revert, CHelpers::AccelToPrintable( aDelete, true ), bRow );
+			fItem( MX_PC_REVERT_ALL, _DEC_WS_A378393E_Revert__All___, std::wstring(), !m_vRows.empty() );
+			::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL );
+			fItem( MX_PC_COPY, _DEC_WS_446FE619__Copy, CHelpers::AccelToPrintable( aCopy, true ), bRow );
+			fItem( MX_PC_COPY_ALL, _DEC_WS_9B7D368F_Copy_A_ll, std::wstring(), !m_vShown.empty() );
+			const UINT uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, _iX, _iY, 0, Wnd(), NULL ) );
+			::DestroyMenu( hMenu );
+			hMenu = NULL;
+			switch ( uiCmd ) {
+				case MX_PC_GO : { ActivateRow( m_sSel ); break; }
+				case MX_PC_REVERT : {
+					if ( m_sSel < m_vShown.size() ) { m_pdvhHost->RevertPatches( std::vector<uint32_t>( 1, m_vRows[m_vShown[m_sSel]].ui32Id ) ); }
+					break;
+				}
+				case MX_PC_REVERT_ALL : { m_pdvhHost->RunCommand( CDisassemblerLayout::MX_M_EDIT_REVERT_ALL ); break; }
+				case MX_PC_COPY : { CopyRows( false ); break; }
+				case MX_PC_COPY_ALL : { CopyRows( true ); break; }
+				default : {}
+			}
+		}
+		catch ( ... ) {}
+		if ( hMenu ) { ::DestroyMenu( hMenu ); }
+		return LSW_H_HANDLED;
 	}
 
 }	// namespace mx

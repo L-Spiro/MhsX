@@ -1,5 +1,7 @@
 #include "MXDisasmArch.h"
 #include "../Strings/MXStringDecoder.h"
+#include "MXAssembler6502.h"
+#include "MXAssemblerX86.h"
 #include "MXDisasm6502.h"
 #include "MXDisasm6502Formatter.h"
 #include "MXDisasmX86.h"
@@ -70,7 +72,8 @@ namespace mx {
 				m_ui32Architecture( _ui32Architecture ),
 				m_d6Decoder( _ui32Architecture ),
 				m_d6fFormatter( _ui32Architecture ),
-				m_ll6Lifter( _ui32Architecture ) {
+				m_ll6Lifter( _ui32Architecture ),
+				m_a6Assembler( _ui32Architecture ) {
 				try {
 					AddRegisters( _DEC_WS_3688457A_A_X_Y_SP_PC_P, 8, m_vRegisters );
 					m_vRegisters[3].swsAlias = _DEC_WS_2060EFC3_S;
@@ -104,6 +107,13 @@ namespace mx {
 			 * \return Returns the lifter.
 			 **/
 			virtual const CLsLifter *										Lifter() const override { return &m_ll6Lifter; }
+
+			/**
+			 * Gets the assembler of the instruction set.
+			 *
+			 * \return Returns the assembler.
+			 **/
+			virtual const CAssemblerBase *									Assembler() const override { return &m_a6Assembler; }
 
 			/**
 			 * Gets the instruction set.
@@ -249,6 +259,8 @@ namespace mx {
 			CDisasm6502Formatter											m_d6fFormatter;
 			/** The translator into LS-code. */
 			CLsLifter6502													m_ll6Lifter;
+			/** The assembler. */
+			CAssembler6502													m_a6Assembler;
 			/** The registers. */
 			std::vector<MX_REGISTER>										m_vRegisters;
 			/** The status flags. */
@@ -271,7 +283,8 @@ namespace mx {
 				m_ui32Architecture( _ui32Architecture ),
 				m_dxDecoder( _ui32Architecture ),
 				m_dxfFormatter( _ui32Architecture ),
-				m_llxLifter( _ui32Architecture ) {
+				m_llxLifter( _ui32Architecture ),
+				m_axAssembler( _ui32Architecture ) {
 				try {
 					size_t sPc, sFlags;
 					if ( _ui32Architecture == MX_DA_X86_64 ) {
@@ -349,6 +362,13 @@ namespace mx {
 			 * \return Returns the lifter.
 			 **/
 			virtual const CLsLifter *										Lifter() const override { return &m_llxLifter; }
+
+			/**
+			 * Gets the assembler of the instruction set.
+			 *
+			 * \return Returns the assembler.
+			 **/
+			virtual const CAssemblerBase *									Assembler() const override { return &m_axAssembler; }
 
 			/**
 			 * Gets the formatting options the listing starts with.
@@ -533,6 +553,8 @@ namespace mx {
 			CDisasmX86Formatter												m_dxfFormatter;
 			/** The translator into LS-code. */
 			CLsLifterX86													m_llxLifter;
+			/** The assembler. */
+			CAssemblerX86													m_axAssembler;
 			/** What the analysis needs to know about x86 code. */
 			CDisasmX86Analysis												m_dxaAnalysis;
 			/** The registers. */

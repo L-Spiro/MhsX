@@ -12,6 +12,7 @@
 #include "../PE/MXPeWorksWindow.h"
 #include "../Strings/MXStringDecoder.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXDisasmAssembleDialog.h"
 #include "MXDisasmEnumDialog.h"
 #include "MXDisasmJumpDialog.h"
 #include "MXDisasmRawDialog.h"
@@ -19,6 +20,7 @@
 
 #include <Base/LSWBase.h>
 #include <Base/LSWWndClassEx.h>
+#include <EEExpEval.h>
 #include <Helpers/LSWHelpers.h>
 #include <Rebar/LSWRebar.h>
 #include <ToolBar/LSWToolBar.h>
@@ -90,6 +92,8 @@ namespace mx {
 		if ( m_pdrpRegisters ) { m_pdrpRegisters->SetHost( nullptr ); }
 		if ( m_pdxpXrefs ) { m_pdxpXrefs->SetHost( nullptr ); }
 		if ( m_pdfpFlow ) { m_pdfpFlow->SetHost( nullptr ); }
+		if ( m_pdfpCalls ) { m_pdfpCalls->SetHost( nullptr ); }
+		if ( m_pdctTree ) { m_pdctTree->SetHost( nullptr ); }
 	}
 
 	// == Functions.
@@ -100,6 +104,7 @@ namespace mx {
 	 * \return Returns true if the file was opened.
 	 **/
 	bool CDisassemblerWindow::OpenFile( const std::wstring &_wsPath, bool _bRaw ) {
+		if ( !ConfirmDiscardPatches() ) { return false; }
 		try {
 			const std::filesystem::path pPath( _wsPath );
 			std::error_code ecError;
@@ -114,7 +119,11 @@ namespace mx {
 				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_56C7200E_The_file_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
 				return false;
 			}
-			if ( _bRaw ) { return OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) ); }
+			if ( _bRaw ) {
+				const bool bOpened = OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+				if ( bOpened ) { m_wsFilePath = _wsPath; }
+				return bOpened;
+			}
 			std::unique_ptr<CDisasmSource> upSource;
 			uint32_t ui32Result = CDisasmNesSource::MX_LR_OK;
 			const bool bPe = CDisasmPeSource::IsPe( vFile.data(), vFile.size() );
@@ -136,7 +145,11 @@ namespace mx {
 			else {
 				std::unique_ptr<CDisasmNesSource> upNes = std::make_unique<CDisasmNesSource>();
 				ui32Result = upNes->Load( vFile, CSecureWString( pPath.filename().wstring() ) );
-				if ( ui32Result == CDisasmNesSource::MX_LR_NOT_NES ) { return OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) ); }
+				if ( ui32Result == CDisasmNesSource::MX_LR_NOT_NES ) {
+					const bool bOpened = OpenRaw( std::move( vFile ), CSecureWString( pPath.filename().wstring() ) );
+					if ( bOpened ) { m_wsFilePath = _wsPath; }
+					return bOpened;
+				}
 				upSource = std::move( upNes );
 			}
 			if ( ui32Result != CDisasmNesSource::MX_LR_OK && ui32Result != CDisasmNesSource::MX_LR_TRUNCATED ) {
@@ -153,6 +166,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upSource ) );
+			m_wsFilePath = _wsPath;
 			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
@@ -211,6 +225,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upRaw ) );
+			m_wsFilePath.clear();
 			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
@@ -233,6 +248,7 @@ namespace mx {
 	 * \return Returns true if the process was opened.
 	 **/
 	bool CDisassemblerWindow::OpenProcess() {
+		if ( !ConfirmDiscardPatches() ) { return false; }
 		try {
 			if ( !m_pmhMemHack || (!m_pmhMemHack->Process().IsEmulated() && !(m_pmhMemHack->Process().ProcIsOpened() && m_pmhMemHack->Process().Readable())) ) {
 				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_E0FC6C0C_MHS_X_is_not_attached_to_a_process___Open_a_process_in_MHS_X_first__to_disassemble_an_emulator___s_game__also_turn_on_Emulation_View_with_Ctrl_Shift_E__ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
@@ -245,6 +261,7 @@ namespace mx {
 				return false;
 			}
 			m_ddDoc.SetSource( std::unique_ptr<CDisasmSource>( upSource.release() ) );
+			m_wsFilePath.clear();
 			ForgetSource();
 			DescribeSource();
 			ReadCpu();
@@ -278,6 +295,7 @@ namespace mx {
 			m_bHaveCpu = false;
 			m_cCpu = CDisasmDocument::MX_CPU();
 			m_ddDoc.SetSource( std::move( upSource ) );
+			m_wsFilePath.clear();
 			ForgetSource();
 			DescribeSource();
 			DocumentChanged();
@@ -354,7 +372,7 @@ namespace mx {
 		}
 		PlaceContextBar();
 		ForceSizeUpdate();
-		for ( size_t I = 0; I < MX_D_FIRST_TABLE; ++I ) { ShowDock( I ); }
+		for ( size_t I = 0; I < MX_D_DEFAULT; ++I ) { ShowDock( I ); }
 		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
 
 		HMENU hMenu = ::GetMenu( Wnd() );
@@ -435,12 +453,14 @@ namespace mx {
 					break;
 				}
 				case CDisassemblerLayout::MX_M_FILE_CLOSE : {
+					if ( !ConfirmDiscardPatches() ) { break; }
 					if ( !bSource ) {
 						::DestroyWindow( Wnd() );
 						return LSW_H_HANDLED;
 					}
 					SetLive( false );
 					m_ddDoc.Close();
+					m_wsFilePath.clear();
 					m_bHaveCpu = false;
 					m_cCpu = CDisasmDocument::MX_CPU();
 					ForgetSource();
@@ -511,13 +531,16 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_VIEW_EXPORTS : {}
 				case CDisassemblerLayout::MX_M_VIEW_SEGMENTS : {}
 				case CDisassemblerLayout::MX_M_VIEW_STRINGS : {}
-				case CDisassemblerLayout::MX_M_VIEW_RESULTS : {
+				case CDisassemblerLayout::MX_M_VIEW_RESULTS : {}
+				case CDisassemblerLayout::MX_M_VIEW_PATCHES : {
 					const size_t sDock = MX_D_FIRST_TABLE + size_t( _wId - CDisassemblerLayout::MX_M_VIEW_NAMES );
 					const bool bWasShown = m_pddDocks[sDock] != nullptr;
 					ToggleDock( sDock );
 					if ( !bWasShown && TablePanel( sDock ) ) { TablePanel( sDock )->FocusFilter(); }
 					break;
 				}
+				case CDisassemblerLayout::MX_M_VIEW_CALLS : { ToggleDock( MX_D_CALLS ); break; }
+				case CDisassemblerLayout::MX_M_VIEW_CALLTREE : { ToggleDock( MX_D_CALLTREE ); break; }
 				case CDisassemblerLayout::MX_M_VIEW_OVERVIEW : {
 					m_bOverview = !m_bOverview;
 					PlaceContextBar();
@@ -612,6 +635,26 @@ namespace mx {
 				case CDisassemblerLayout::MX_M_DATA_ARRAY : { ArrayCaret(); break; }
 				case CDisassemblerLayout::MX_M_DATA_UNDEFINE : { DefineCaret( CDisasmDocument::MX_DT_NONE ); break; }
 				case CDisassemblerLayout::MX_M_EDIT_ENUMS : { EditEnums(); break; }
+				case CDisassemblerLayout::MX_M_EDIT_ASSEMBLE : { AssembleAtCaret( false ); break; }
+				case CDisassemblerLayout::MX_M_EDIT_BYTES : { AssembleAtCaret( true ); break; }
+				case CDisassemblerLayout::MX_M_EDIT_NOP : { FillWithNops(); break; }
+				case CDisassemblerLayout::MX_M_EDIT_REVERT : { RevertSelection(); break; }
+				case CDisassemblerLayout::MX_M_EDIT_REVERT_ALL : {
+					const size_t sCount = m_ddDoc.Patches().Patches().size();
+					if ( !sCount ) { break; }
+					std::wstring wsAsk = CSecureWString( _DEC_WS_1DA41083_Put_back_the_original_bytes_of_every_change__ );
+					wsAsk += std::to_wstring( sCount );
+					wsAsk += sCount == 1 ? CSecureWString( _DEC_WS_7DA252A3__change__ ) : CSecureWString( _DEC_WS_56758C01__changes__ );
+					if ( ::MessageBoxW( Wnd(), wsAsk.c_str(), CSecureWString( _DEC_WS_0854C44B_Revert_All_Changes ).c_str(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 ) != IDYES ) { break; }
+					const size_t sDone = m_ddDoc.RevertAllPatches();
+					DocumentChanged();
+					if ( sDone != sCount ) { ViewStatus( _DEC_WS_03F8F628_Some_changes_could_not_be_undone__the_memory_could_not_be_written__, true ); }
+					else { ViewStatus( _DEC_WS_CC0B6AA8_Every_change_was_undone_, false ); }
+					break;
+				}
+				case CDisassemblerLayout::MX_M_FILE_SAVE_PATCHED : { SavePatchedFile(); break; }
+				case CDisassemblerLayout::MX_M_FILE_EXPORT_PATCHES : { ExportPatches(); break; }
+				case CDisassemblerLayout::MX_M_FILE_IMPORT_PATCHES : { ImportPatches(); break; }
 				case CDisassemblerLayout::MX_M_NAVIGATE_GOTO : {
 					if ( m_pdcbContext && bSource ) { m_pdcbContext->FocusGoTo(); }
 					break;
@@ -709,6 +752,7 @@ namespace mx {
 	 * \return Returns a LSW_HANDLED code.
 	 **/
 	CWidget::LSW_HANDLED CDisassemblerWindow::Close() {
+		if ( !ConfirmDiscardPatches() ) { return LSW_H_HANDLED; }
 		::KillTimer( Wnd(), MX_T_LIVE );
 		::DestroyWindow( Wnd() );
 		return LSW_H_HANDLED;
@@ -808,11 +852,27 @@ namespace mx {
 		fCheck( CDisassemblerLayout::MX_M_VIEW_BYTES, m_bShowBytes );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_STACK, m_bShowStack );
 		fCheck( CDisassemblerLayout::MX_M_VIEW_OVERVIEW, m_bOverview );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_CALLS, m_pddDocks[MX_D_CALLS] != nullptr );
+		fCheck( CDisassemblerLayout::MX_M_VIEW_CALLTREE, m_pddDocks[MX_D_CALLTREE] != nullptr );
 		for ( size_t I = 0; I < MX_D_TABLES; ++I ) { fCheck( UINT( CDisassemblerLayout::MX_M_VIEW_NAMES + I ), m_pddDocks[MX_D_FIRST_TABLE+I] != nullptr ); }
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_JUMP, bSource );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_HISTORY, !m_vBack.empty() || !m_vForward.empty() );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_NEXT_USE, bCaret && !m_wsHighlight.empty() );
 		fEnable( CDisassemblerLayout::MX_M_NAVIGATE_PREV_USE, bCaret && !m_wsHighlight.empty() );
+		{
+			const bool bPatchable = bSource && m_ddDoc.PatchTarget() != CDisasmSource::MX_PT_NONE;
+			uint64_t ui64First = 0, ui64End = 0;
+			const bool bSpan = bCaret && m_pdlvListing->SelectedSpan( ui64First, ui64End );
+			const bool bAnyPatch = !m_ddDoc.Patches().Patches().empty();
+			fEnable( CDisassemblerLayout::MX_M_EDIT_ASSEMBLE, bPatchable && bCaret && m_ddDoc.CanAssemble() );
+			fEnable( CDisassemblerLayout::MX_M_EDIT_BYTES, bPatchable && bCaret );
+			fEnable( CDisassemblerLayout::MX_M_EDIT_NOP, bPatchable && bSpan && m_ddDoc.CanAssemble() );
+			fEnable( CDisassemblerLayout::MX_M_EDIT_REVERT, bSpan && bAnyPatch && m_ddDoc.Patched( ui64First, size_t( std::min<uint64_t>( ui64End - ui64First, 0x10000 ) ) ) );
+			fEnable( CDisassemblerLayout::MX_M_EDIT_REVERT_ALL, bAnyPatch );
+			fEnable( CDisassemblerLayout::MX_M_FILE_SAVE_PATCHED, bSource && m_ddDoc.Source()->FileImage() != nullptr );
+			fEnable( CDisassemblerLayout::MX_M_FILE_EXPORT_PATCHES, bAnyPatch );
+			fEnable( CDisassemblerLayout::MX_M_FILE_IMPORT_PATCHES, bPatchable );
+		}
 		fEnable( CDisassemblerLayout::MX_M_SEARCH_FIND, bSource );
 		fEnable( CDisassemblerLayout::MX_M_SEARCH_BYTES, bSource );
 		fEnable( CDisassemblerLayout::MX_M_SEARCH_TEXT, bSource );
@@ -930,6 +990,8 @@ namespace mx {
 		if ( m_pdrpRegisters && static_cast<const CWidget *>(m_pdrpRegisters) == _pwChild ) { m_pdrpRegisters = nullptr; }
 		if ( m_pdxpXrefs && static_cast<const CWidget *>(m_pdxpXrefs) == _pwChild ) { m_pdxpXrefs = nullptr; }
 		if ( m_pdfpFlow && static_cast<const CWidget *>(m_pdfpFlow) == _pwChild ) { m_pdfpFlow = nullptr; }
+		if ( m_pdfpCalls && static_cast<const CWidget *>(m_pdfpCalls) == _pwChild ) { m_pdfpCalls = nullptr; }
+		if ( m_pdctTree && static_cast<const CWidget *>(m_pdctTree) == _pwChild ) { m_pdctTree = nullptr; }
 		if ( m_pdobOverview && static_cast<const CWidget *>(m_pdobOverview) == _pwChild ) { m_pdobOverview = nullptr; }
 		for ( size_t I = 0; I < MX_D_TABLES; ++I ) {
 			if ( m_pdtpTables[I] && static_cast<const CWidget *>(m_pdtpTables[I]) == _pwChild ) { m_pdtpTables[I] = nullptr; }
@@ -943,8 +1005,10 @@ namespace mx {
 					case MX_D_REGISTERS : { m_pdrpRegisters = nullptr; break; }
 					case MX_D_XREFS : { m_pdxpXrefs = nullptr; break; }
 					case MX_D_FLOW : { m_pdfpFlow = nullptr; break; }
+					case MX_D_CALLS : { m_pdfpCalls = nullptr; break; }
+					case MX_D_CALLTREE : { m_pdctTree = nullptr; break; }
 					default : {
-						if ( I >= MX_D_FIRST_TABLE ) { m_pdtpTables[I-MX_D_FIRST_TABLE] = nullptr; }
+						if ( I >= MX_D_FIRST_TABLE && I < MX_D_FIRST_TABLE + MX_D_TABLES ) { m_pdtpTables[I-MX_D_FIRST_TABLE] = nullptr; }
 					}
 				}
 				UpdateToolbar();
@@ -1120,6 +1184,49 @@ namespace mx {
 	}
 
 	/**
+	 * Changes bytes of the space being viewed and shows the result.
+	 *
+	 * \param _ui64Address The first address.
+	 * \param _vBytes The new bytes.
+	 * \param _swsText What was written, for the list of changes.
+	 * \return Returns a CDisasmDocument::MX_PATCH_RESULTS value.
+	 **/
+	uint32_t CDisassemblerWindow::ApplyPatch( uint64_t _ui64Address, const std::vector<uint8_t> &_vBytes, const CSecureWString &_swsText ) {
+		try {
+			const uint32_t ui32Ret = m_ddDoc.Patch( _ui64Address, _vBytes, _swsText );
+			if ( ui32Ret == CDisasmDocument::MX_PR_OK || ui32Ret == CDisasmDocument::MX_PR_WRITE_FAILED ) {
+				DocumentChanged();
+				if ( m_pdlvListing ) { m_pdlvListing->SetCaretAddress( _ui64Address, false ); }
+				if ( ui32Ret == CDisasmDocument::MX_PR_WRITE_FAILED ) { ViewStatus( _DEC_WS_9F35BE04_Only_part_of_the_bytes_could_be_written_, true ); }
+				else if ( m_ddDoc.AnalysisStale() ) { ViewStatus( _DEC_WS_F0783DD6_Changed___References_can_be_out_of_date_until_the_code_is_analyzed_again__F5__, false ); }
+				else if ( m_ddDoc.PatchTarget() == CDisasmSource::MX_PT_MEMORY ) { ViewStatus( _DEC_WS_48412CAA_Changed_in_memory_, false ); }
+				else { ViewStatus( _DEC_WS_1A01E2A3_Changed___Save_Patched_File__Ctrl_S__writes_the_change_to_a_file_, false ); }
+			}
+			else if ( ui32Ret == CDisasmDocument::MX_PR_NOTHING ) { ViewStatus( _DEC_WS_C54674EF_The_bytes_are_the_same_as_the_bytes_already_there_, false ); }
+			return ui32Ret;
+		}
+		catch ( ... ) { return CDisasmDocument::MX_PR_WRITE_FAILED; }
+	}
+
+	/**
+	 * Puts back the bytes that changes replaced.
+	 *
+	 * \param _vIds The IDs of the changes.
+	 * \return Returns the number of changes undone.
+	 **/
+	size_t CDisassemblerWindow::RevertPatches( const std::vector<uint32_t> &_vIds ) {
+		size_t sDone = 0;
+		for ( auto I = _vIds.size(); I--; ) {
+			if ( m_ddDoc.RevertPatch( _vIds[I] ) ) { ++sDone; }
+		}
+		if ( sDone ) { DocumentChanged(); }
+		if ( sDone != _vIds.size() ) { ViewStatus( _DEC_WS_03F8F628_Some_changes_could_not_be_undone__the_memory_could_not_be_written__, true ); }
+		else if ( sDone == 1 ) { ViewStatus( _DEC_WS_6DE9C150_The_change_was_undone_, false ); }
+		else if ( sDone ) { ViewStatus( _DEC_WS_2BFC2EB3_The_changes_were_undone_, false ); }
+		return sDone;
+	}
+
+	/**
 	 * Sets the comment at an address.
 	 *
 	 * \param _ui64Address The address.
@@ -1217,6 +1324,9 @@ namespace mx {
 				case MX_D_EXPORTS : { swsTitle = _DEC_WS_23932DDC_Exports; iW = 560; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_EXPORTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_EXPORTS; break; }
 				case MX_D_SEGMENTS : { swsTitle = _DEC_WS_DFB8B97F_Segments; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_SEGMENTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_SEGMENTS; break; }
 				case MX_D_STRINGS : { swsTitle = _DEC_WS_7B275369_Strings; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_STRINGS; wPanelId = CDisassemblerLayout::MX_W_PANEL_STRINGS; break; }
+				case MX_D_CALLS : { swsTitle = _DEC_WS_1F470AA4_Call_Graph; iW = 420; iH = 300; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLS; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLS; break; }
+				case MX_D_CALLTREE : { swsTitle = _DEC_WS_8388E3FB_Callers_and_Callees; iW = 420; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLTREE; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLTREE; break; }
+				case MX_D_PATCHES : { swsTitle = _DEC_WS_CF92D128_Patches; iW = 640; iH = 220; wDockId = CDisassemblerLayout::MX_W_DOCK_PATCHES; wPanelId = CDisassemblerLayout::MX_W_PANEL_PATCHES; break; }
 				default : { swsTitle = _DEC_WS_65DBC9F6_Search_Results; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_RESULTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_RESULTS; break; }
 			}
 			CDisasmDock * pddDock = static_cast<CDisasmDock *>(CDisassemblerLayout::CreateDock( pmsSplitter, wDockId, swsTitle, DWORD( CPeControl::Scale( iW ) ), DWORD( CPeControl::Scale( iH ) ) ));
@@ -1230,6 +1340,12 @@ namespace mx {
 				case MX_D_REGISTERS : { pdpPanel = m_pdrpRegisters = new( std::nothrow ) CDisasmRegistersPanel( CPeControl::ChildLayout( wPanelId, 0 ), pddDock ); break; }
 				case MX_D_XREFS : { pdpPanel = m_pdxpXrefs = new( std::nothrow ) CDisasmXrefPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
 				case MX_D_FLOW : { pdpPanel = m_pdfpFlow = new( std::nothrow ) CDisasmFlowPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_HSCROLL | WS_TABSTOP ), pddDock ); break; }
+				case MX_D_CALLS : {
+					pdpPanel = m_pdfpCalls = new( std::nothrow ) CDisasmFlowPanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_HSCROLL | WS_TABSTOP ), pddDock );
+					if ( m_pdfpCalls ) { m_pdfpCalls->SetMode( CDisasmFlowPanel::MX_FM_CALLS ); }
+					break;
+				}
+				case MX_D_CALLTREE : { pdpPanel = m_pdctTree = new( std::nothrow ) CDisasmCallTreePanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_TABSTOP ), pddDock ); break; }
 				default : {
 					CDisasmTablePanel * pdtpTable = new( std::nothrow ) CDisasmTablePanel( CPeControl::ChildLayout( wPanelId, WS_VSCROLL | WS_CLIPCHILDREN | WS_TABSTOP ), pddDock );
 					m_pdtpTables[_sDock-MX_D_FIRST_TABLE] = pdtpTable;
@@ -1271,8 +1387,25 @@ namespace mx {
 					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
 					break;
 				}
+				case MX_D_CALLS : {}
+				case MX_D_CALLTREE : {
+					const size_t sNear[] = { MX_D_FLOW, MX_D_CALLS, MX_D_CALLTREE, MX_D_XREFS };
+					for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
+						if ( sNear[I] == _sDock || !m_pddDocks[sNear[I]] ) { continue; }
+						if ( pmsSplitter->IsAttached( m_pddDocks[sNear[I]] ) && pmsSplitter->CellIdOf( m_pddDocks[sNear[I]], dwCell ) ) {
+							bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell );
+						}
+					}
+					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
+						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
+					}
+					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
+					if ( bDocked && pmsSplitter->IsAttached( pddDock ) ) { pmsSplitter->SelectDocked( pddDock ); }
+					pmsSplitter->ForceSizeUpdate();
+					break;
+				}
 				default : {
-					const size_t sNear[] = { MX_D_XREFS, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS };
+					const size_t sNear[] = { MX_D_XREFS, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS, MX_D_PATCHES };
 					for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
 						if ( sNear[I] == _sDock || !m_pddDocks[sNear[I]] ) { continue; }
 						if ( pmsSplitter->IsAttached( m_pddDocks[sNear[I]] ) && pmsSplitter->CellIdOf( m_pddDocks[sNear[I]], dwCell ) ) {
@@ -1324,7 +1457,7 @@ namespace mx {
 		for ( size_t I = MX_D_TOTAL; I--; ) {
 			if ( m_pddDocks[I] && m_pddDocks[I]->Wnd() ) { ::DestroyWindow( m_pddDocks[I]->Wnd() ); }
 		}
-		for ( size_t I = 0; I < MX_D_FIRST_TABLE; ++I ) { ShowDock( I ); }
+		for ( size_t I = 0; I < MX_D_DEFAULT; ++I ) { ShowDock( I ); }
 		CMultiSplitter * pmsSplitter = MultiSplitter();
 		if ( pmsSplitter ) { pmsSplitter->ForceSizeUpdate(); }
 		DocumentChanged();
@@ -1367,6 +1500,8 @@ namespace mx {
 		if ( m_pdipInspector ) { m_pdipInspector->Inspect( ui64Caret, bCaret ); }
 		if ( m_pdxpXrefs ) { m_pdxpXrefs->ShowReferencesTo( ui64Caret, bCaret ); }
 		if ( m_pdfpFlow ) { m_pdfpFlow->ShowCaret( ui64Caret, bCaret ); }
+		if ( m_pdfpCalls ) { m_pdfpCalls->ShowCaret( ui64Caret, bCaret ); }
+		if ( m_pdctTree ) { m_pdctTree->ShowCaret( ui64Caret, bCaret ); }
 		if ( m_pdwpWorkspace && bCaret ) { m_pdwpWorkspace->SetCaret( ui64Caret ); }
 		if ( m_pdobOverview ) { m_pdobOverview->Update(); }
 		UpdateStatus();
@@ -1878,7 +2013,7 @@ namespace mx {
 				::AppendMenuW( hMenu, MF_STRING | (bNow ? MF_CHECKED : MF_UNCHECKED), uiFirst + UINT( I ), wsItem.c_str() );
 			}
 			if ( !vEnums.empty() ) { ::AppendMenuW( hMenu, MF_SEPARATOR, 0, NULL ); }
-			::AppendMenuW( hMenu, MF_STRING, CDisassemblerLayout::MX_M_CONTEXT_BASE, CSecureWString( _DEC_WS_D737B0F0__Define_Enumerations___ ).c_str() );
+			::AppendMenuW( hMenu, MF_STRING, CDisassemblerLayout::MX_M_CONTEXT_BASE, CSecureWString( _DEC_WS_9C6545A1__Define_Enumerations___ ).c_str() );
 			POINT pPt = {};
 			::GetCursorPos( &pPt );
 			uiCmd = UINT( ::TrackPopupMenu( hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_LEFTALIGN | TPM_TOPALIGN, pPt.x, pPt.y, 0, Wnd(), NULL ) );
@@ -2001,6 +2136,7 @@ namespace mx {
 		}
 		if ( m_pdlvListing && m_pdlvListing->Wnd() ) { ::InvalidateRect( m_pdlvListing->Wnd(), NULL, FALSE ); }
 		if ( m_pdfpFlow && m_pdfpFlow->Wnd() ) { ::InvalidateRect( m_pdfpFlow->Wnd(), NULL, FALSE ); }
+		if ( m_pdfpCalls && m_pdfpCalls->Wnd() ) { ::InvalidateRect( m_pdfpCalls->Wnd(), NULL, FALSE ); }
 		if ( m_pdxpXrefs && m_pdxpXrefs->Wnd() ) { ::InvalidateRect( m_pdxpXrefs->Wnd(), NULL, FALSE ); }
 	}
 
@@ -2062,6 +2198,301 @@ namespace mx {
 			}
 			catch ( ... ) {}
 		}
+	}
+
+	/**
+	 * Asks whether to save changes to the file that have not been saved, before the file is closed.
+	 *
+	 * \return Returns false if the user cancelled (the file must stay open).
+	 **/
+	bool CDisassemblerWindow::ConfirmDiscardPatches() {
+		if ( !m_ddDoc.Source() || !m_ddDoc.UnsavedPatches() ) { return true; }
+		try {
+			std::wstring wsAsk = CSecureWString( _DEC_WS_38BE4BA6_The_changes_to____ );
+			wsAsk += m_ddDoc.Source()->Name();
+			wsAsk += CSecureWString( _DEC_WS_1CC01A3B_____have_not_been_saved_to_a_file___Save_them_now_ );
+			switch ( ::MessageBoxW( Wnd(), wsAsk.c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str(), MB_YESNOCANCEL | MB_ICONWARNING ) ) {
+				case IDYES : { return SavePatchedFile(); }
+				case IDNO : { return true; }
+				default : { return false; }
+			}
+		}
+		catch ( ... ) { return true; }
+	}
+
+	/**
+	 * Asks where to save the file with its changes and saves it.
+	 *
+	 * \return Returns true if the file was saved.
+	 **/
+	bool CDisassemblerWindow::SavePatchedFile() {
+		if ( !m_ddDoc.Source() || !m_ddDoc.Source()->FileImage() ) { return false; }
+		try {
+			std::vector<uint8_t> vFile;
+			bool bChecksum = false;
+			if ( !m_ddDoc.PatchedFile( vFile, bChecksum ) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_A58364AA_The_file_could_not_be_put_together_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			OPENFILENAMEW ofnSave = { sizeof( ofnSave ) };
+			CSecureWString swsFileName;
+			swsFileName.resize( 0xFFFF + 2 );
+			std::wstring wsSuggest;
+			if ( !m_wsFilePath.empty() ) {
+				const std::filesystem::path pPath( m_wsFilePath );
+				wsSuggest = pPath.stem().wstring();
+				wsSuggest += CSecureWString( _DEC_WS_A9E33F7E___patched_ );
+				wsSuggest += pPath.extension().wstring();
+			}
+			else { wsSuggest = m_ddDoc.Source()->Name(); }
+			if ( wsSuggest.size() < 0xFFFF ) { std::copy( wsSuggest.begin(), wsSuggest.end(), swsFileName.begin() ); }
+			CSecureWString swsFilter = _DEC_WS_4AE32F8F_All_Files____________;
+			for ( auto & wcC : swsFilter ) {
+				if ( wcC == L'|' ) { wcC = L'\0'; }
+			}
+			CSecureWString swsTitle = _DEC_WS_6A4D9908_Save_Patched_File;
+			std::wstring wsDir;
+			if ( !m_wsFilePath.empty() ) { wsDir = std::filesystem::path( m_wsFilePath ).parent_path().wstring(); }
+			ofnSave.hwndOwner = Wnd();
+			ofnSave.lpstrFilter = swsFilter.c_str();
+			ofnSave.lpstrFile = &swsFileName[0];
+			ofnSave.nMaxFile = DWORD( swsFileName.size() );
+			ofnSave.lpstrTitle = swsTitle.c_str();
+			ofnSave.lpstrInitialDir = wsDir.empty() ? nullptr : wsDir.c_str();
+			ofnSave.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT;
+			if ( !::GetSaveFileNameW( &ofnSave ) ) { return false; }
+			const std::filesystem::path pOut( ofnSave.lpstrFile );
+			std::ofstream ofFile( pOut, std::ios::binary | std::ios::trunc );
+			if ( !ofFile || (!vFile.empty() && !ofFile.write( reinterpret_cast<const char *>(vFile.data()), std::streamsize( vFile.size() ) )) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_CE7593DF_The_file_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			ofFile.close();
+			if ( !ofFile ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_CE7593DF_The_file_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return false;
+			}
+			m_ddDoc.SetPatchesSaved( true );
+			std::wstring wsDone = CSecureWString( _DEC_WS_C2CA8F99_Saved____ );
+			wsDone += pOut.filename().wstring();
+			wsDone += bChecksum ? CSecureWString( _DEC_WS_F55948E1______the_checksum_in_its_header_was_updated__ ) : CSecureWString( _DEC_WS_A43EB4B7_____ );
+			ViewStatus( CSecureWString( wsDone ), false );
+			return true;
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_CE7593DF_The_file_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+			return false;
+		}
+	}
+
+	/**
+	 * Asks where to save the changes as an IPS or x64dbg patch and saves them.
+	 **/
+	void CDisassemblerWindow::ExportPatches() {
+		if ( !m_ddDoc.Source() || m_ddDoc.Patches().Patches().empty() ) { return; }
+		try {
+			std::vector<uint8_t> vIps;
+			const bool bIps = m_ddDoc.ExportIps( vIps );
+			CSecureWString swsText;
+			const bool b1337 = m_ddDoc.Export1337( swsText ) != 0;
+			if ( !bIps && !b1337 ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_F8B3AD89_These_changes_cannot_be_saved_as_a_patch__IPS_patches_hold_changes_to_files_of_up_to_16_MiB__and_x64dbg_patches_hold_changes_to_Windows_executables__ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			CSecureWString swsFilter;
+			if ( bIps && b1337 ) { swsFilter = _DEC_WS_51B4749B_IPS_Patches____ips____ips_x64dbg_Patches____1337____1337__; }
+			else if ( bIps ) { swsFilter = _DEC_WS_4FFE4204_IPS_Patches____ips____ips__; }
+			else { swsFilter = _DEC_WS_2AA7A38D_x64dbg_Patches____1337____1337__; }
+			for ( auto & wcC : swsFilter ) {
+				if ( wcC == L'|' ) { wcC = L'\0'; }
+			}
+			OPENFILENAMEW ofnSave = { sizeof( ofnSave ) };
+			CSecureWString swsFileName;
+			swsFileName.resize( 0xFFFF + 2 );
+			std::wstring wsSuggest = m_wsFilePath.empty() ? std::wstring( m_ddDoc.Source()->Name() ) : std::filesystem::path( m_wsFilePath ).stem().wstring();
+			if ( wsSuggest.size() < 0xFFFF ) { std::copy( wsSuggest.begin(), wsSuggest.end(), swsFileName.begin() ); }
+			CSecureWString swsTitle = _DEC_WS_E74B07C4_Export_Patches;
+			CSecureWString swsExt = bIps ? CSecureWString( _DEC_WS_5E7470CD_ips ) : CSecureWString( _DEC_WS_0328DB2E_1337 );
+			ofnSave.hwndOwner = Wnd();
+			ofnSave.lpstrFilter = swsFilter.c_str();
+			ofnSave.lpstrFile = &swsFileName[0];
+			ofnSave.nMaxFile = DWORD( swsFileName.size() );
+			ofnSave.lpstrTitle = swsTitle.c_str();
+			ofnSave.lpstrDefExt = swsExt.c_str();
+			ofnSave.Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT;
+			if ( !::GetSaveFileNameW( &ofnSave ) ) { return; }
+			const std::filesystem::path pOut( ofnSave.lpstrFile );
+			std::wstring wsExt = pOut.extension().wstring();
+			for ( auto & wcC : wsExt ) { wcC = wchar_t( std::towlower( wcC ) ); }
+			bool bAs1337 = b1337 && (!bIps || ofnSave.nFilterIndex == 2);
+			if ( b1337 && wsExt == std::wstring( CSecureWString( _DEC_WS_9ABF624A__1337 ) ) ) { bAs1337 = true; }
+			if ( bIps && wsExt == std::wstring( CSecureWString( _DEC_WS_C09CAECE__ips ) ) ) { bAs1337 = false; }
+			std::string sOut;
+			if ( bAs1337 ) { sOut = ee::CExpEval::ToUtf8( swsText ); }
+			else { sOut.assign( vIps.begin(), vIps.end() ); }
+			std::ofstream ofFile( pOut, std::ios::binary | std::ios::trunc );
+			if ( !ofFile || (!sOut.empty() && !ofFile.write( sOut.data(), std::streamsize( sOut.size() ) )) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_A355E7F7_The_patch_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			ofFile.close();
+			if ( !ofFile ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_A355E7F7_The_patch_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			std::wstring wsDone = CSecureWString( _DEC_WS_9CA34376_Exported_the_changes_to____ );
+			wsDone += pOut.filename().wstring();
+			wsDone += CSecureWString( _DEC_WS_A43EB4B7_____ );
+			ViewStatus( CSecureWString( wsDone ), false );
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_A355E7F7_The_patch_could_not_be_written_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+		}
+	}
+
+	/**
+	 * Asks for an IPS or x64dbg patch and applies it.
+	 **/
+	void CDisassemblerWindow::ImportPatches() {
+		if ( !m_ddDoc.Source() || m_ddDoc.PatchTarget() == CDisasmSource::MX_PT_NONE ) { return; }
+		try {
+			OPENFILENAMEW ofnOpen = { sizeof( ofnOpen ) };
+			CSecureWString swsFileName;
+			swsFileName.resize( 0xFFFF + 2 );
+			CSecureWString swsFilter = _DEC_WS_8146EBB4_All_Patches___ips___1337_IPS_Patches____ips____ips_x64dbg_Patches____1337____1337_All_Files____________;
+			for ( auto & wcC : swsFilter ) {
+				if ( wcC == L'|' ) { wcC = L'\0'; }
+			}
+			CSecureWString swsTitle = _DEC_WS_64968320_Import_Patches;
+			ofnOpen.hwndOwner = Wnd();
+			ofnOpen.lpstrFilter = swsFilter.c_str();
+			ofnOpen.lpstrFile = &swsFileName[0];
+			ofnOpen.nMaxFile = DWORD( swsFileName.size() );
+			ofnOpen.lpstrTitle = swsTitle.c_str();
+			ofnOpen.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+			if ( !::GetOpenFileNameW( &ofnOpen ) ) { return; }
+			const std::filesystem::path pPath( ofnOpen.lpstrFile );
+			std::error_code ecError;
+			const uintmax_t uiSize = std::filesystem::file_size( pPath, ecError );
+			if ( ecError || uiSize > 64ULL * 1024ULL * 1024ULL ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_ADA150E9_The_patch_could_not_be_read__or_it_is_larger_than_64_MiB_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			std::vector<uint8_t> vPatch( static_cast<size_t>(uiSize) );
+			std::ifstream ifFile( pPath, std::ios::binary );
+			if ( !ifFile || (uiSize && !ifFile.read( reinterpret_cast<char *>(vPatch.data()), std::streamsize( uiSize ) )) ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_0EA8745D_The_patch_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			size_t sApplied = 0, sSkipped = 0;
+			bool bRead = false;
+			const bool bIps = vPatch.size() >= 5 && vPatch[0] == 'P' && vPatch[1] == 'A' && vPatch[2] == 'T' && vPatch[3] == 'C' && vPatch[4] == 'H';
+			if ( bIps ) { bRead = m_ddDoc.ImportIps( vPatch, sApplied, sSkipped ); }
+			else {
+				size_t sStart = 0;
+				if ( vPatch.size() >= 3 && vPatch[0] == 0xEF && vPatch[1] == 0xBB && vPatch[2] == 0xBF ) { sStart = 3; }
+				CSecureWString swsText = ee::CExpEval::ToUtf16<std::wstring>( std::string( vPatch.begin() + sStart, vPatch.end() ) );
+				bRead = m_ddDoc.Import1337( swsText, sApplied, sSkipped );
+			}
+			if ( sApplied ) { DocumentChanged(); }
+			if ( !bRead ) {
+				lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_04AC0E6C_This_is_not_an_IPS_or_x64dbg_patch__or_it_does_not_fit_the_file_being_viewed_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+				return;
+			}
+			std::wstring wsDone = CSecureWString( _DEC_WS_09506595_Applied_ );
+			wsDone += std::to_wstring( sApplied );
+			wsDone += sApplied == 1 ? CSecureWString( _DEC_WS_A344B961__change ) : CSecureWString( _DEC_WS_2118DA7C__changes );
+			if ( sSkipped ) {
+				wsDone += CSecureWString( _DEC_WS_93F38417___skipped_ );
+				wsDone += std::to_wstring( sSkipped );
+				wsDone += bIps ? CSecureWString( _DEC_WS_608944C6__that_fell_outside_the_file ) : CSecureWString( _DEC_WS_8479B26F__whose_original_bytes_did_not_match );
+			}
+			wsDone += L'.';
+			if ( sApplied && m_ddDoc.AnalysisStale() ) { wsDone += CSecureWString( _DEC_WS_021110A8___References_can_be_out_of_date_until_the_code_is_analyzed_again__F5__ ); }
+			ViewStatus( CSecureWString( wsDone ), sSkipped != 0 );
+		}
+		catch ( ... ) {
+			lsw::CBase::MessageBoxError( Wnd(), CSecureWString( _DEC_WS_0EA8745D_The_patch_could_not_be_read_ ).c_str(), CSecureWString( _DEC_WS_881E0F73_The_Codefather ).c_str() );
+		}
+	}
+
+	/**
+	 * Shows the Assemble dialog at the caret.
+	 *
+	 * \param _bBytes True to type bytes rather than an instruction.
+	 **/
+	void CDisassemblerWindow::AssembleAtCaret( bool _bBytes ) {
+		if ( !m_ddDoc.Source() || !m_pdlvListing || !m_pdlvListing->HasCaret() ) { return; }
+		if ( m_ddDoc.PatchTarget() == CDisasmSource::MX_PT_NONE ) {
+			ViewStatus( _DEC_WS_887B478F_These_bytes_cannot_be_changed__the_memory_cannot_be_written__, true );
+			return;
+		}
+		if ( !_bBytes && !m_ddDoc.CanAssemble() ) { _bBytes = true; }
+		try {
+			CDisasmAssembleDialog::MX_DATA dData;
+			dData.pdvhHost = this;
+			dData.pvHistory = &m_vAsmHistory;
+			dData.ui64Address = m_pdlvListing->CaretAddress();
+			dData.bBytes = _bBytes;
+			dData.bFill = m_bAsmFill;
+			dData.bKeep = m_bAsmKeep;
+			CDisasmAssembleDialog::Show( this, dData );
+			m_bAsmFill = dData.bFill;
+			m_bAsmKeep = dData.bKeep;
+			if ( dData.ui32Changes && m_pdlvListing ) {
+				m_pdlvListing->SetCaretAddress( dData.ui64Address, false );
+				FocusListing();
+			}
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Replaces the selected lines with NOPs.
+	 **/
+	void CDisassemblerWindow::FillWithNops() {
+		if ( !m_ddDoc.Source() || !m_pdlvListing ) { return; }
+		uint64_t ui64First = 0, ui64End = 0;
+		if ( !m_pdlvListing->SelectedSpan( ui64First, ui64End ) || ui64End <= ui64First ) { return; }
+		if ( ui64End - ui64First > 0x10000 ) {
+			ViewStatus( _DEC_WS_19794E22_Select_at_most_64_KiB_to_fill_with_NOPs_, true );
+			return;
+		}
+		try {
+			std::vector<uint8_t> vBytes;
+			if ( !m_ddDoc.Filler( ui64First, size_t( ui64End - ui64First ), vBytes ) || vBytes.empty() ) {
+				ViewStatus( _DEC_WS_B7F2036A_There_is_no_NOP_for_this_instruction_set_, true );
+				return;
+			}
+			const uint32_t ui32Ret = ApplyPatch( ui64First, vBytes, CSecureWString( _DEC_WS_52FE473D_NOPs ) );
+			if ( ui32Ret == CDisasmDocument::MX_PR_NOT_PATCHABLE ) { ViewStatus( _DEC_WS_F14C5BB4_These_bytes_cannot_be_changed_, true ); }
+			else if ( ui32Ret == CDisasmDocument::MX_PR_TOO_MANY ) { ViewStatus( _DEC_WS_69E509F0_The_list_of_changes_is_full_, true ); }
+		}
+		catch ( ... ) {}
+	}
+
+	/**
+	 * Puts back the original bytes of the changes in the selected lines.
+	 **/
+	void CDisassemblerWindow::RevertSelection() {
+		if ( !m_ddDoc.Source() || !m_pdlvListing ) { return; }
+		uint64_t ui64First = 0, ui64End = 0;
+		if ( !m_pdlvListing->SelectedSpan( ui64First, ui64End ) || ui64End <= ui64First ) { return; }
+		try {
+			std::vector<uint32_t> vIds;
+			for ( const auto & pPatch : m_ddDoc.Patches().Patches() ) {
+				uint64_t ui64Addr = 0;
+				if ( !m_ddDoc.PatchAddress( pPatch, ui64Addr ) ) { continue; }
+				const uint64_t ui64PatchEnd = ui64Addr + pPatch.vPatched.size();
+				if ( ui64Addr < ui64End && ui64PatchEnd > ui64First ) { vIds.push_back( pPatch.ui32Id ); }
+			}
+			if ( vIds.empty() ) {
+				ViewStatus( _DEC_WS_6421BD4C_Nothing_was_changed_here_, false );
+				return;
+			}
+			RevertPatches( vIds );
+		}
+		catch ( ... ) {}
 	}
 
 	/**
@@ -2137,7 +2568,8 @@ namespace mx {
 					CSecureWString( _DEC_WS_0F6582BA_Workspace ), CSecureWString( _DEC_WS_1D24A4E1_Instruction_Inspector ), CSecureWString( _DEC_WS_837A6095_Registers ),
 					CSecureWString( _DEC_WS_7E21D31C_Cross_References ), CSecureWString( _DEC_WS_63AF8B1D_Control_Flow ), CSecureWString( _DEC_WS_33F26644_Names ),
 					CSecureWString( _DEC_WS_B728D480_Imports ), CSecureWString( _DEC_WS_23932DDC_Exports ), CSecureWString( _DEC_WS_DFB8B97F_Segments ),
-					CSecureWString( _DEC_WS_7B275369_Strings ), CSecureWString( _DEC_WS_65DBC9F6_Search_Results ),
+					CSecureWString( _DEC_WS_7B275369_Strings ), CSecureWString( _DEC_WS_65DBC9F6_Search_Results ), CSecureWString( _DEC_WS_1F470AA4_Call_Graph ),
+					CSecureWString( _DEC_WS_8388E3FB_Callers_and_Callees ),
 				};
 				wsRet += wsDot;
 				wsRet += swsViews[_pPlace.sDock];

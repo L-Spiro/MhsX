@@ -430,6 +430,22 @@ namespace mx {
 		bool																PatchBytes( const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable );
 
 		/**
+		 * Replaces the bytes of the snapshot where one range changed and decodes the instructions in that range again, without
+		 *	analyzing again: references made by the changed instructions are not updated.  Nothing changes, and false is returned, when
+		 *	only a new analysis can be right: the new instructions reach past the end of the code, jump or call somewhere that is not
+		 *	already an instruction, or cover the start of a function, a label, a pointer, a table, or a string.
+		 *
+		 * \param _dbDecoder The decoder.
+		 * \param _vBytes The new bytes (the snapshot with the range changed).
+		 * \param _vReadable The readability of the new bytes.
+		 * \param _ui64Address The first address that changed.
+		 * \param _ui64Size The number of bytes that changed.
+		 * \return Returns true if the snapshot was updated.
+		 **/
+		bool																PatchCode( const CDisassemblerBase &_dbDecoder, const std::vector<uint8_t> &_vBytes, const std::vector<uint8_t> &_vReadable,
+			uint64_t _ui64Address, uint64_t _ui64Size );
+
+		/**
 		 * Determines whether a function, or a pointer to one, never returns.
 		 *
 		 * \param _ui64Address The address of the function or of the pointer.

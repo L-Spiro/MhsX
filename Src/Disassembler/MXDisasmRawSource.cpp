@@ -40,8 +40,7 @@ namespace mx {
 			else if ( _oOptions.ui64Base + (ui64Length - 1) < _oOptions.ui64Base ) { return MX_LR_DOES_NOT_FIT; }
 			const uint64_t ui64Entry = _oOptions.bEntry ? _oOptions.ui64Entry : _oOptions.ui64Base;
 			if ( ui64Entry < _oOptions.ui64Base || ui64Entry - _oOptions.ui64Base >= ui64Length ) { return MX_LR_BAD_ENTRY; }
-			if ( _oOptions.ui64Offset == 0 && ui64Length == _vFile.size() ) { m_vBytes = std::move( _vFile ); }
-			else { m_vBytes.assign( _vFile.begin() + size_t( _oOptions.ui64Offset ), _vFile.begin() + size_t( _oOptions.ui64Offset + ui64Length ) ); }
+			m_vBytes = std::move( _vFile );
 			m_oOptions.ui64Length = ui64Length;
 			m_oOptions.ui64Entry = ui64Entry;
 			m_bStart = true;
@@ -69,7 +68,7 @@ namespace mx {
 		if ( _sSpace != 0 || m_vBytes.empty() ) { return false; }
 		_sSpaceInfo.swsName = m_swsName;
 		_sSpaceInfo.ui64First = m_oOptions.ui64Base;
-		_sSpaceInfo.ui64Size = m_vBytes.size();
+		_sSpaceInfo.ui64Size = m_oOptions.ui64Length;
 		_sSpaceInfo.ui32Architecture = m_oOptions.ui32Architecture;
 		_sSpaceInfo.ui32Flags = MX_SF_CODE;
 		_sSpaceInfo.ui32Region = 1;
@@ -93,9 +92,9 @@ namespace mx {
 	size_t CDisasmRawSource::Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
 		if ( _sSpace != 0 || !_pui8Dst || _ui64Address < m_oOptions.ui64Base ) { return 0; }
 		const uint64_t ui64Off = _ui64Address - m_oOptions.ui64Base;
-		if ( ui64Off >= m_vBytes.size() ) { return 0; }
-		const size_t sCount = size_t( std::min<uint64_t>( _sSize, m_vBytes.size() - ui64Off ) );
-		std::memcpy( _pui8Dst, m_vBytes.data() + size_t( ui64Off ), sCount );
+		if ( ui64Off >= m_oOptions.ui64Length || m_oOptions.ui64Offset + m_oOptions.ui64Length > m_vBytes.size() ) { return 0; }
+		const size_t sCount = size_t( std::min<uint64_t>( _sSize, m_oOptions.ui64Length - ui64Off ) );
+		std::memcpy( _pui8Dst, m_vBytes.data() + size_t( m_oOptions.ui64Offset + ui64Off ), sCount );
 		return sCount;
 	}
 
@@ -108,7 +107,7 @@ namespace mx {
 	 * \return Returns true if the address came from the file.
 	 **/
 	bool CDisasmRawSource::FileOffset( size_t _sSpace, uint64_t _ui64Address, uint64_t &_ui64Offset ) const {
-		if ( _sSpace != 0 || _ui64Address < m_oOptions.ui64Base || _ui64Address - m_oOptions.ui64Base >= m_vBytes.size() ) { return false; }
+		if ( _sSpace != 0 || _ui64Address < m_oOptions.ui64Base || _ui64Address - m_oOptions.ui64Base >= m_oOptions.ui64Length ) { return false; }
 		_ui64Offset = m_oOptions.ui64Offset + (_ui64Address - m_oOptions.ui64Base);
 		return true;
 	}

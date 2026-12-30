@@ -118,6 +118,38 @@ namespace mx {
 			m_hHeaders = hMapped;
 			m_swsName = _swsName;
 			CDisasmPeImage::Symbols( m_hHeaders, m_hHeaders.ui64ImageBase, m_vSymbols, &m_vImports, &m_vExports );
+			m_vRelocations.clear();
+			const uint32_t ui32RelocRva = m_hHeaders.ui32Directories[5][0];
+			const uint32_t ui32RelocSize = std::min<uint32_t>( m_hHeaders.ui32Directories[5][1], 0x4000000 );
+			uint32_t ui32Pos = 0;
+			while ( ui32RelocRva && ui32Pos + 8 <= ui32RelocSize ) {
+				uint8_t ui8Head[8];
+				if ( ReadRva( uint64_t( ui32RelocRva ) + ui32Pos, ui8Head, 8 ) != 8 ) { break; }
+				const uint32_t ui32Page = uint32_t( ui8Head[0] ) | (uint32_t( ui8Head[1] ) << 8) | (uint32_t( ui8Head[2] ) << 16) | (uint32_t( ui8Head[3] ) << 24);
+				const uint32_t ui32Block = uint32_t( ui8Head[4] ) | (uint32_t( ui8Head[5] ) << 8) | (uint32_t( ui8Head[6] ) << 16) | (uint32_t( ui8Head[7] ) << 24);
+				if ( ui32Block < 8 || ui32Block > ui32RelocSize - ui32Pos ) { break; }
+				std::vector<uint8_t> vEntries( ui32Block - 8 );
+				if ( ReadRva( uint64_t( ui32RelocRva ) + ui32Pos + 8, vEntries.data(), vEntries.size() ) != vEntries.size() ) { break; }
+				for ( size_t I = 0; I + 1 < vEntries.size(); I += 2 ) {
+					const uint16_t ui16E = uint16_t( vEntries[I] | (vEntries[I+1] << 8) );
+					uint8_t ui8Size = 0;
+					switch ( ui16E >> 12 ) {
+						case 1 : {}
+						case 2 : { ui8Size = 2; break; }
+						case 3 : { ui8Size = 4; break; }
+						case 4 : {
+							ui8Size = 2;
+							I += 2;
+							break;
+						}
+						case 10 : { ui8Size = 8; break; }
+						default : {}
+					}
+					if ( ui8Size && m_vRelocations.size() < 0x1000000 ) { m_vRelocations.push_back( ((uint64_t( ui32Page ) + (ui16E & 0xFFF)) << 8) | ui8Size ); }
+				}
+				ui32Pos += ui32Block;
+			}
+			std::sort( m_vRelocations.begin(), m_vRelocations.end() );
 			return MX_LR_OK;
 		}
 		catch ( ... ) {
@@ -126,6 +158,7 @@ namespace mx {
 			m_vSymbols.clear();
 			m_vImports.clear();
 			m_vExports.clear();
+			m_vRelocations.clear();
 			return MX_LR_OUT_OF_MEMORY;
 		}
 	}
@@ -197,6 +230,70 @@ namespace mx {
 		const uint64_t ui64Off = ui64Rva - aIt->ui32Rva;
 		if ( ui64Off >= aIt->ui32FileSize ) { return false; }
 		_ui64Offset = aIt->ui32FileOffset + ui64Off;
+		return true;
+	}
+
+	/**
+	 * Changes bytes of the copy of the file.
+	 *
+	 * \param _ui64Offset The offset of the first byte in the file.
+	 * \param _pui8Src The new bytes.
+	 * \param _sSize The number of bytes.
+	 * \return Returns the number of bytes changed from the start.
+	 **/
+	size_t CDisasmPeSource::PatchFile( uint64_t _ui64Offset, const uint8_t * _pui8Src, size_t _sSize ) {
+		if ( !_pui8Src || _ui64Offset >= m_vFile.size() ) { return 0; }
+		const size_t sCount = size_t( std::min<uint64_t>( _sSize, m_vFile.size() - _ui64Offset ) );
+		std::memcpy( m_vFile.data() + size_t( _ui64Offset ), _pui8Src, sCount );
+		return sCount;
+	}
+
+	/**
+	 * Determines whether the loader changes any byte of a range when it loads the image somewhere else (base relocations).
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The first address.
+	 * \param _sSize The number of bytes.
+	 * \return Returns true if a relocation touches the range.
+	 **/
+	bool CDisasmPeSource::Relocated( size_t _sSpace, uint64_t _ui64Address, size_t _sSize ) const {
+		if ( _sSpace != 0 || !_sSize || _ui64Address < m_hHeaders.ui64ImageBase || m_vRelocations.empty() ) { return false; }
+		const uint64_t ui64Rva = _ui64Address - m_hHeaders.ui64ImageBase;
+		auto aIt = std::lower_bound( m_vRelocations.begin(), m_vRelocations.end(), (ui64Rva + _sSize) << 8 );
+		while ( aIt != m_vRelocations.begin() ) {
+			--aIt;
+			const uint64_t ui64Start = (*aIt) >> 8;
+			const uint64_t ui64End = ui64Start + ((*aIt) & 0xFF);
+			if ( ui64End > ui64Rva ) { return true; }
+			if ( ui64Start + 8 <= ui64Rva ) { break; }
+		}
+		return false;
+	}
+
+	/**
+	 * Recomputes the checksum in the optional header of a PE file, if the file has one (a checksum of 0 is left alone).
+	 *
+	 * \param _vFile The file.
+	 * \return Returns true if the checksum was updated.
+	 **/
+	bool CDisasmPeSource::UpdateChecksum( std::vector<uint8_t> &_vFile ) {
+		if ( !IsPe( _vFile.data(), _vFile.size() ) ) { return false; }
+		const size_t sPe = size_t( _vFile[0x3C] ) | (size_t( _vFile[0x3D] ) << 8) | (size_t( _vFile[0x3E] ) << 16) | (size_t( _vFile[0x3F] ) << 24);
+		const size_t sSum = sPe + 24 + 64;
+		if ( sSum + 4 > _vFile.size() ) { return false; }
+		const uint32_t ui32Old = uint32_t( _vFile[sSum] ) | (uint32_t( _vFile[sSum+1] ) << 8) | (uint32_t( _vFile[sSum+2] ) << 16) | (uint32_t( _vFile[sSum+3] ) << 24);
+		if ( !ui32Old ) { return false; }
+		uint64_t ui64Sum = 0;
+		for ( size_t I = 0; I < _vFile.size(); I += 2 ) {
+			if ( I == sSum || I == sSum + 2 ) { continue; }
+			uint32_t ui32Word = _vFile[I];
+			if ( I + 1 < _vFile.size() ) { ui32Word |= uint32_t( _vFile[I+1] ) << 8; }
+			ui64Sum += ui32Word;
+			ui64Sum = (ui64Sum & 0xFFFF) + (ui64Sum >> 16);
+		}
+		ui64Sum = (ui64Sum & 0xFFFF) + (ui64Sum >> 16);
+		const uint32_t ui32New = uint32_t( (ui64Sum & 0xFFFF) + _vFile.size() );
+		for ( size_t I = 0; I < 4; ++I ) { _vFile[sSum+I] = uint8_t( ui32New >> (I * 8) ); }
 		return true;
 	}
 
