@@ -3,6 +3,7 @@
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXDemangler.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeDisassemblyPage.h"
 #include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
@@ -610,7 +611,9 @@ namespace mx {
 		if ( m_pwButtons[2] ) {
 			const CSecureWString swsThird = bForwarded ? _DEC_WS_ADFCD676_Resolve_Forwarder : _DEC_WS_26FA28AE_Open_in_Disassembler;
 			if ( m_pwButtons[2]->GetTextW() != std::wstring( swsThird.c_str() ) ) { ::SetWindowTextW( m_pwButtons[2]->Wnd(), swsThird.c_str() ); }
-			::EnableWindow( m_pwButtons[2]->Wnd(), bForwarded ? TRUE : FALSE );
+			const bool bCode = bSel && !bForwarded && Kind( m_sSelEntry ) == MX_K_CODE && ui64HexSize &&
+				CPeDisassemblyPage::ArchitectureOf( m_ppoPeObject->CoffHeader().Machine ) != MX_DA_UNKNOWN;
+			::EnableWindow( m_pwButtons[2]->Wnd(), (bForwarded || bCode) ? TRUE : FALSE );
 		}
 		std::vector<CPePropertyGrid::MX_GROUP> vGroups;
 		if ( !bSel ) {

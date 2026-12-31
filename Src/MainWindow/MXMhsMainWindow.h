@@ -270,6 +270,17 @@ namespace mx {
 		 **/
 		void								ShowDisassembler();
 
+		/**
+		 * Shows the Disassembler window, creating it if needed, opens a file in it (unless it is open already), and moves the caret
+		 *	to the address at which a byte of the file is seen.
+		 *
+		 * \param _wsPath The path of the file.
+		 * \param _ui64Offset The offset of the byte in the file.
+		 * \param _bFunction If true and the analysis did not find code at the address, a function is marked there.
+		 * \return Returns true if the caret was moved.
+		 **/
+		bool								DisassembleFile( const std::wstring &_wsPath, uint64_t _ui64Offset, bool _bFunction );
+
 		// Shows a new search.
 		uint32_t							ShowNewDataTypeSearch();
 

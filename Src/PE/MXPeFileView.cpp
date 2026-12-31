@@ -156,6 +156,10 @@ namespace mx {
 			if ( !m_ptpTls ) { return false; }
 			::ShowWindow( m_ptpTls->Wnd(), SW_HIDE );
 
+			m_pdpDisassembly = new( std::nothrow ) CPeDisassemblyPage( ChildLayout( MX_CI_DISASSEMBLY, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
+			if ( !m_pdpDisassembly ) { return false; }
+			::ShowWindow( m_pdpDisassembly->Wnd(), SW_HIDE );
+
 			m_pspStrings = new( std::nothrow ) CPeStringsPage( ChildLayout( MX_CI_STRINGS, WS_TABSTOP | WS_VSCROLL | WS_CLIPCHILDREN ), this );
 			if ( !m_pspStrings ) { return false; }
 			::ShowWindow( m_pspStrings->Wnd(), SW_HIDE );
@@ -230,6 +234,8 @@ namespace mx {
 			m_pdpDebug->SetPeObject( m_ppoPeObject );
 			if ( m_pdpDebug->DebugInfo().Entries().size() ) { m_pnlNav->SetBadge( MX_P_DEBUG, CPeFormat::Dec( m_pdpDebug->DebugInfo().Entries().size() ) ); }
 			m_ptpTls->SetPeObject( m_ppoPeObject );
+			m_pdpDisassembly->SetPeObject( m_ppoPeObject, &m_ptpTls->Tls(), &m_pepExceptions->Exceptions() );
+			if ( m_pdpDisassembly->Places().size() ) { m_pnlNav->SetBadge( MX_P_DISASSEMBLY, CPeFormat::Dec( m_pdpDisassembly->Places().size() ) ); }
 			m_pspStrings->SetPeObject( m_ppoPeObject );
 			m_pspSignatures->SetPeObject( m_ppoPeObject );
 			m_pepEntropy->SetPeObject( m_ppoPeObject );
@@ -283,6 +289,7 @@ namespace mx {
 		if ( m_plcpLoadConfig ) { ::ShowWindow( m_plcpLoadConfig->Wnd(), _ui32Page == MX_P_LOAD_CONFIG ? SW_SHOW : SW_HIDE ); }
 		if ( m_pdpDebug ) { ::ShowWindow( m_pdpDebug->Wnd(), _ui32Page == MX_P_DEBUG ? SW_SHOW : SW_HIDE ); }
 		if ( m_ptpTls ) { ::ShowWindow( m_ptpTls->Wnd(), _ui32Page == MX_P_TLS ? SW_SHOW : SW_HIDE ); }
+		if ( m_pdpDisassembly ) { ::ShowWindow( m_pdpDisassembly->Wnd(), _ui32Page == MX_P_DISASSEMBLY ? SW_SHOW : SW_HIDE ); }
 		if ( m_pspSignatures ) { ::ShowWindow( m_pspSignatures->Wnd(), _ui32Page == MX_P_SIGNATURES ? SW_SHOW : SW_HIDE ); }
 		if ( m_pepEntropy ) {
 			::ShowWindow( m_pepEntropy->Wnd(), _ui32Page == MX_P_ENTROPY ? SW_SHOW : SW_HIDE );
@@ -319,6 +326,7 @@ namespace mx {
 			else if ( _ui32Page == MX_P_LOAD_CONFIG && m_plcpLoadConfig ) { ::SetFocus( m_plcpLoadConfig->Wnd() ); }
 			else if ( _ui32Page == MX_P_DEBUG && m_pdpDebug ) { ::SetFocus( m_pdpDebug->Wnd() ); }
 			else if ( _ui32Page == MX_P_TLS && m_ptpTls ) { ::SetFocus( m_ptpTls->Wnd() ); }
+			else if ( _ui32Page == MX_P_DISASSEMBLY && m_pdpDisassembly ) { ::SetFocus( m_pdpDisassembly->Wnd() ); }
 			else if ( _ui32Page == MX_P_STRINGS && m_pspStrings ) { ::SetFocus( m_pspStrings->Wnd() ); }
 			else if ( _ui32Page == MX_P_SIGNATURES && m_pspSignatures ) { ::SetFocus( m_pspSignatures->Wnd() ); }
 			else if ( _ui32Page == MX_P_ENTROPY && m_pepEntropy ) { ::SetFocus( m_pepEntropy->Wnd() ); }
@@ -354,6 +362,7 @@ namespace mx {
 		if ( m_plcpLoadConfig ) { m_plcpLoadConfig->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pdpDebug ) { m_pdpDebug->Place( iNav, 0, iPageW, iH ); }
 		if ( m_ptpTls ) { m_ptpTls->Place( iNav, 0, iPageW, iH ); }
+		if ( m_pdpDisassembly ) { m_pdpDisassembly->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pspStrings ) { m_pspStrings->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pspSignatures ) { m_pspSignatures->Place( iNav, 0, iPageW, iH ); }
 		if ( m_pepEntropy ) { m_pepEntropy->Place( iNav, 0, iPageW, iH ); }

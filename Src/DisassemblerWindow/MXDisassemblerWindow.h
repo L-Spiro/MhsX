@@ -117,6 +117,18 @@ namespace mx {
 		bool																OpenRaw( std::vector<uint8_t> &&_vFile, const CSecureWString &_swsName );
 
 		/**
+		 * Opens a file if it is not the file being disassembled already, then moves the caret to the address at which a byte of the
+		 *	file is seen.  Used by other tools (such as PE Works) to show a place of a file in the disassembler.
+		 *
+		 * \param _wsPath The path of the file.
+		 * \param _ui64Offset The offset of the byte in the file.
+		 * \param _bFunction If true and the analysis did not find code at the address, a function is marked there and the file is
+		 *	analyzed again.
+		 * \return Returns true if the file is open and the caret was moved.
+		 **/
+		bool																OpenAndSelect( const std::wstring &_wsPath, uint64_t _ui64Offset, bool _bFunction );
+
+		/**
 		 * Disassembles the process MHS X is attached to: the emulated memory if Emulation View is on, otherwise the modules of the
 		 *	process itself.
 		 *

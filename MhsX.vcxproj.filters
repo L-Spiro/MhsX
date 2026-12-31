@@ -412,6 +412,9 @@
     <ClCompile Include="Src\PE\MXPeDependenciesPage.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
+    <ClCompile Include="Src\PE\MXPeDisassemblyPage.cpp">
+      <Filter>Source Files\PE</Filter>
+    </ClCompile>
     <ClCompile Include="Src\PE\MXPeExportsPage.cpp">
       <Filter>Source Files\PE</Filter>
     </ClCompile>
@@ -1359,6 +1362,9 @@
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeDependenciesPage.h">
+      <Filter>Header Files\PE</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\PE\MXPeDisassemblyPage.h">
       <Filter>Header Files\PE</Filter>
     </ClInclude>
     <ClInclude Include="Src\PE\MXPeExportsPage.h">

@@ -236,6 +236,63 @@ namespace mx {
 	}
 
 	/**
+	 * Opens a file if it is not the file being disassembled already, then moves the caret to the address at which a byte of the
+	 *	file is seen.  Used by other tools (such as PE Works) to show a place of a file in the disassembler.
+	 *
+	 * \param _wsPath The path of the file.
+	 * \param _ui64Offset The offset of the byte in the file.
+	 * \param _bFunction If true and the analysis did not find code at the address, a function is marked there and the file is
+	 *	analyzed again.
+	 * \return Returns true if the file is open and the caret was moved.
+	 **/
+	bool CDisassemblerWindow::OpenAndSelect( const std::wstring &_wsPath, uint64_t _ui64Offset, bool _bFunction ) {
+		try {
+			bool bSame = false;
+			if ( m_ddDoc.Source() && !m_bLive && m_wsFilePath.size() ) {
+				std::error_code ecError;
+				bSame = std::filesystem::equivalent( std::filesystem::path( m_wsFilePath ), std::filesystem::path( _wsPath ), ecError ) && !ecError;
+			}
+			if ( !bSame && !OpenFile( _wsPath, false ) ) { return false; }
+			const CDisasmSource * pdsSource = m_ddDoc.Source();
+			if ( !pdsSource ) { return false; }
+			uint64_t ui64Address = 0;
+			size_t sSpace = SIZE_MAX;
+			if ( pdsSource->AddressOfOffset( m_ddDoc.SpaceIndex(), _ui64Offset, ui64Address ) ) { sSpace = m_ddDoc.SpaceIndex(); }
+			else {
+				for ( size_t I = 0; I < pdsSource->Spaces(); ++I ) {
+					if ( I != m_ddDoc.SpaceIndex() && pdsSource->AddressOfOffset( I, _ui64Offset, ui64Address ) ) {
+						sSpace = I;
+						break;
+					}
+				}
+			}
+			if ( sSpace == SIZE_MAX ) {
+				std::wstring wsOff;
+				CDisasmDocument::AppendHex( wsOff, _ui64Offset, 8 );
+				CSecureWString swsMsg = CSecureWString( _DEC_WS_5EF4AA07_File_offset_0x );
+				swsMsg += CSecureWString( wsOff.c_str() );
+				swsMsg += CSecureWString( _DEC_WS_1FA9057B__is_not_loaded_into_memory__so_it_has_no_address_to_show_ );
+				ViewStatus( swsMsg, true );
+				return false;
+			}
+			if ( sSpace != m_ddDoc.SpaceIndex() && m_ddDoc.SetSpace( sSpace ) ) {
+				ReadCpu();
+				DocumentChanged();
+			}
+			const CDisasmAnalysis & daAnalysis = m_ddDoc.Analysis();
+			if ( _bFunction && m_ddDoc.IsCodeSpace() && (daAnalysis.Flags( ui64Address ) & CDisasmAnalysis::MX_F_READABLE) &&
+				!(daAnalysis.Flags( ui64Address ) & CDisasmAnalysis::MX_F_CODE_START) && m_ddDoc.Override( ui64Address ) == CDisasmAnalysis::MX_O_NONE ) {
+				const bool bAlt = daAnalysis.HasModes() && (daAnalysis.ModeAt( ui64Address ) & MX_DM_THUMB);
+				m_ddDoc.SetOverride( ui64Address, bAlt ? uint8_t( CDisasmAnalysis::MX_O_FUNCTION_ALT ) : uint8_t( CDisasmAnalysis::MX_O_FUNCTION ) );
+				DocumentChanged();
+			}
+			GoTo( ui64Address, true );
+			return true;
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
 	 * Opens bytes as a raw binary after asking the user for the instruction set and where the bytes go.
 	 *
 	 * \param _vFile The bytes of the file.

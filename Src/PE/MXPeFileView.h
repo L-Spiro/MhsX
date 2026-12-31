@@ -7,6 +7,7 @@
 #include "MXPeDataDirectoriesPage.h"
 #include "MXPeDebugPage.h"
 #include "MXPeDependenciesPage.h"
+#include "MXPeDisassemblyPage.h"
 #include "MXPeDotNetPage.h"
 #include "MXPeEntropyPage.h"
 #include "MXPeExceptionsPage.h"
@@ -83,6 +84,7 @@ namespace mx {
 			MX_CI_LOAD_CONFIG,																		/**< The Load Configuration page. */
 			MX_CI_DEBUG,																			/**< The Debug Information page. */
 			MX_CI_TLS,																				/**< The Thread Local Storage page. */
+			MX_CI_DISASSEMBLY,																		/**< The Disassembly page. */
 			MX_CI_STRINGS,																			/**< The Strings page. */
 			MX_CI_SIGNATURES,																		/**< The Digital Signatures page. */
 			MX_CI_ENTROPY,																			/**< The Entropy page. */
@@ -196,6 +198,13 @@ namespace mx {
 		CPeTlsPage *													TlsPage() const { return m_ptpTls; }
 
 		/**
+		 * Gets the Disassembly page.
+		 *
+		 * \return Returns the Disassembly page, or nullptr if it was not created.
+		 **/
+		CPeDisassemblyPage *											DisassemblyPage() const { return m_pdpDisassembly; }
+
+		/**
 		 * Gets the Strings page.
 		 *
 		 * \return Returns the Strings page, or nullptr if it was not created.
@@ -280,7 +289,7 @@ namespace mx {
 		 * \param _ui32Page The page (MX_PAGES).
 		 * \return Returns true if the page can be shown.
 		 **/
-		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET || _ui32Page == MX_P_VALIDATION || _ui32Page == MX_P_ADDRESS_CONVERTER || _ui32Page == MX_P_COFF || _ui32Page == MX_P_COMPARISON; }
+		static bool														PageImplemented( uint32_t _ui32Page ) { return _ui32Page == MX_P_OVERVIEW || _ui32Page == MX_P_STRUCTURE || _ui32Page == MX_P_SECTIONS || _ui32Page == MX_P_IMPORTS || _ui32Page == MX_P_EXPORTS || _ui32Page == MX_P_DEPENDENCIES || _ui32Page == MX_P_DATA_DIRECTORIES || _ui32Page == MX_P_RESOURCES || _ui32Page == MX_P_RELOCATIONS || _ui32Page == MX_P_EXCEPTIONS || _ui32Page == MX_P_LOAD_CONFIG || _ui32Page == MX_P_DEBUG || _ui32Page == MX_P_DISASSEMBLY || _ui32Page == MX_P_TLS || _ui32Page == MX_P_STRINGS || _ui32Page == MX_P_SIGNATURES || _ui32Page == MX_P_ENTROPY || _ui32Page == MX_P_RICH_HEADER || _ui32Page == MX_P_DOTNET || _ui32Page == MX_P_VALIDATION || _ui32Page == MX_P_ADDRESS_CONVERTER || _ui32Page == MX_P_COFF || _ui32Page == MX_P_COMPARISON; }
 
 		/**
 		 * Sets the function called after the shown page changes.
@@ -322,6 +331,8 @@ namespace mx {
 		CPeDebugPage *													m_pdpDebug = nullptr;
 		/** The Thread Local Storage page. */
 		CPeTlsPage *													m_ptpTls = nullptr;
+		/** The Disassembly page. */
+		CPeDisassemblyPage *											m_pdpDisassembly = nullptr;
 		/** The Strings page. */
 		CPeStringsPage *												m_pspStrings = nullptr;
 		/** The Digital Signatures page. */

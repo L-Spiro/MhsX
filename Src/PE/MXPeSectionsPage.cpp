@@ -2,6 +2,7 @@
 
 #include "../Layouts/MXLayoutManager.h"
 #include "../Utilities/MXUtilities.h"
+#include "MXPeDisassemblyPage.h"
 #include "MXPeFormat.h"
 
 #include <Base/LSWBase.h>
@@ -533,7 +534,11 @@ namespace mx {
 		const bool bSel = m_ppoPeObject && m_sSel < m_ppoPeObject->Sections().size();
 		if ( m_pwButtons[0] ) { ::EnableWindow( m_pwButtons[0]->Wnd(), bSel ? TRUE : FALSE ); }
 		if ( m_pwButtons[1] ) { ::EnableWindow( m_pwButtons[1]->Wnd(), (bSel && m_ppoPeObject->Sections()[m_sSel].SizeOfRawData && m_ppoPeObject->Sections()[m_sSel].PointerToRawData < m_ppoPeObject->FileSize()) ? TRUE : FALSE ); }
-		if ( m_pwButtons[2] ) { ::EnableWindow( m_pwButtons[2]->Wnd(), FALSE ); }
+		if ( m_pwButtons[2] ) {
+			const bool bDisasm = bSel && m_ppoPeObject->Sections()[m_sSel].SizeOfRawData && m_ppoPeObject->Sections()[m_sSel].PointerToRawData < m_ppoPeObject->FileSize() &&
+				CPeDisassemblyPage::ArchitectureOf( m_ppoPeObject->CoffHeader().Machine ) != MX_DA_UNKNOWN;
+			::EnableWindow( m_pwButtons[2]->Wnd(), bDisasm ? TRUE : FALSE );
+		}
 		std::vector<CPePropertyGrid::MX_GROUP> vGroups;
 		if ( !bSel ) {
 			m_swsDetailTitle = _DEC_WS_F70FCF98_No_section_selected;

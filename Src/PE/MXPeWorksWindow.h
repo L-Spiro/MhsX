@@ -293,6 +293,29 @@ namespace mx {
 		bool								OpenSectionInHex( size_t _sSection );
 
 		/**
+		 * Opens the file of a PE object in Deus Hex Machina and selects bytes.
+		 *
+		 * \param _ppoPe The PE object.
+		 * \param _ui64Offset The file offset of the first byte.
+		 * \param _ui64Size The number of bytes (clamped to the file; at least 1).
+		 * \return Returns true if the bytes were selected.
+		 **/
+		bool								OpenInHex( const CPeObject * _ppoPe, uint64_t _ui64Offset, uint64_t _ui64Size );
+
+		/**
+		 * Opens the file of a PE object in the disassembler (unless it is open there already) and moves the caret to the address at
+		 *	which a byte of the file is seen.  Files whose machine the disassembler does not decode are opened in Deus Hex Machina instead,
+		 *	after the user is told why.
+		 *
+		 * \param _ppoPe The PE object.
+		 * \param _ui64Offset The file offset of the byte.
+		 * \param _ui64Size The number of bytes to select if the file is opened in Deus Hex Machina instead.
+		 * \param _bFunction If true and the analysis did not find code at the address, a function is marked there.
+		 * \return Returns true if the place was shown.
+		 **/
+		bool								OpenInDisassembler( const CPeObject * _ppoPe, uint64_t _ui64Offset, uint64_t _ui64Size, bool _bFunction );
+
+		/**
 		 * Finds an item of the PE Structure tree of a tab by its file offset and text, then switches to the PE Structure page and selects it.
 		 *
 		 * \param _sTab The index of the tab.
@@ -415,6 +438,15 @@ namespace mx {
 		 * \param _ui64Size The number of bytes to select.
 		 **/
 		void								TlsAction( uint32_t _ui32Action, uint64_t _ui64Value, uint64_t _ui64Size );
+
+		/**
+		 * Performs an action of the Disassembly page.
+		 *
+		 * \param _ui32Action The action (CPeDisassemblyPage::MX_ACTIONS).
+		 * \param _ui64Offset The file offset.
+		 * \param _ui64Size The number of bytes.
+		 **/
+		void								DisassemblyAction( uint32_t _ui32Action, uint64_t _ui64Offset, uint64_t _ui64Size );
 
 		/**
 		 * Performs an action of the Strings page.

@@ -501,6 +501,7 @@
     <ClCompile Include="Src\Layouts\MXSymbolSettingsLayout.cpp" />
     <ClCompile Include="Src\PE\MXPeDependencies.cpp" />
     <ClCompile Include="Src\PE\MXPeDependenciesPage.cpp" />
+    <ClCompile Include="Src\PE\MXPeDisassemblyPage.cpp" />
     <ClCompile Include="Src\PE\MXPeExportsPage.cpp" />
     <ClCompile Include="Src\PE\MXPeImportsPage.cpp" />
     <ClCompile Include="Src\PE\MXPeSectionsPage.cpp" />
@@ -833,6 +834,7 @@
     <ClInclude Include="Src\Layouts\MXSymbolSettingsLayout.h" />
     <ClInclude Include="Src\PE\MXPeDependencies.h" />
     <ClInclude Include="Src\PE\MXPeDependenciesPage.h" />
+    <ClInclude Include="Src\PE\MXPeDisassemblyPage.h" />
     <ClInclude Include="Src\PE\MXPeExportsPage.h" />
     <ClInclude Include="Src\PE\MXPeImportsPage.h" />
     <ClInclude Include="Src\PE\MXPeSectionsPage.h" />
