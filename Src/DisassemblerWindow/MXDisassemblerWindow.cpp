@@ -1419,7 +1419,7 @@ namespace mx {
 				pmsSplitter->ForceSizeUpdate();
 			}
 			else if ( pddDock->DockedInto() || !pddDock->Wnd() || !::IsWindowVisible( pddDock->Wnd() ) ) {
-				if ( !pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ) ) { pddDock->Float( nullptr ); }
+				if ( !DockAtDefault( _sDock, pddDock ) ) { pddDock->Float( nullptr ); }
 			}
 			pddDock->SetVisible( TRUE );
 			pddDock->PlaceContent();
@@ -1440,8 +1440,8 @@ namespace mx {
 				case MX_D_EXPORTS : { swsTitle = _DEC_WS_23932DDC_Exports; iW = 560; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_EXPORTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_EXPORTS; break; }
 				case MX_D_SEGMENTS : { swsTitle = _DEC_WS_DFB8B97F_Segments; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_SEGMENTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_SEGMENTS; break; }
 				case MX_D_STRINGS : { swsTitle = _DEC_WS_7B275369_Strings; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_STRINGS; wPanelId = CDisassemblerLayout::MX_W_PANEL_STRINGS; break; }
-				case MX_D_CALLS : { swsTitle = _DEC_WS_1F470AA4_Call_Graph; iW = 420; iH = 300; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLS; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLS; break; }
-				case MX_D_CALLTREE : { swsTitle = _DEC_WS_8388E3FB_Callers_and_Callees; iW = 420; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLTREE; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLTREE; break; }
+				case MX_D_CALLS : { swsTitle = _DEC_WS_1F470AA4_Call_Graph; iW = 640; iH = 300; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLS; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLS; break; }
+				case MX_D_CALLTREE : { swsTitle = _DEC_WS_8388E3FB_Callers_and_Callees; iW = 560; iH = 260; wDockId = CDisassemblerLayout::MX_W_DOCK_CALLTREE; wPanelId = CDisassemblerLayout::MX_W_PANEL_CALLTREE; break; }
 				case MX_D_PATCHES : { swsTitle = _DEC_WS_CF92D128_Patches; iW = 640; iH = 220; wDockId = CDisassemblerLayout::MX_W_DOCK_PATCHES; wPanelId = CDisassemblerLayout::MX_W_PANEL_PATCHES; break; }
 				default : { swsTitle = _DEC_WS_65DBC9F6_Search_Results; iW = 640; iH = 240; wDockId = CDisassemblerLayout::MX_W_DOCK_RESULTS; wPanelId = CDisassemblerLayout::MX_W_PANEL_RESULTS; break; }
 			}
@@ -1474,69 +1474,7 @@ namespace mx {
 				pddDock->SetContent( pdpPanel );
 			}
 			pddDock->AddDockTarget( pmsSplitter );
-			DWORD dwCell = 0;
-			bool bDocked = false;
-			switch ( _sDock ) {
-				case MX_D_WORKSPACE : { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_LEFT, pmsSplitter->RootId() ); break; }
-				case MX_D_INSPECTOR : { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); break; }
-				case MX_D_REGISTERS : {
-					if ( m_pddDocks[MX_D_INSPECTOR] && pmsSplitter->CellIdOf( m_pddDocks[MX_D_INSPECTOR], dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
-					}
-					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); }
-					break;
-				}
-				case MX_D_FLOW : {
-					if ( m_pddDocks[MX_D_XREFS] && pmsSplitter->CellIdOf( m_pddDocks[MX_D_XREFS], dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, dwCell );
-					}
-					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
-					}
-					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
-					break;
-				}
-				case MX_D_XREFS : {
-					if ( m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
-					}
-					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
-					break;
-				}
-				case MX_D_CALLS : {}
-				case MX_D_CALLTREE : {
-					const size_t sNear[] = { MX_D_FLOW, MX_D_CALLS, MX_D_CALLTREE, MX_D_XREFS };
-					for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
-						if ( sNear[I] == _sDock || !m_pddDocks[sNear[I]] ) { continue; }
-						if ( pmsSplitter->IsAttached( m_pddDocks[sNear[I]] ) && pmsSplitter->CellIdOf( m_pddDocks[sNear[I]], dwCell ) ) {
-							bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell );
-						}
-					}
-					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
-					}
-					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
-					if ( bDocked && pmsSplitter->IsAttached( pddDock ) ) { pmsSplitter->SelectDocked( pddDock ); }
-					pmsSplitter->ForceSizeUpdate();
-					break;
-				}
-				default : {
-					const size_t sNear[] = { MX_D_XREFS, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS, MX_D_PATCHES };
-					for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
-						if ( sNear[I] == _sDock || !m_pddDocks[sNear[I]] ) { continue; }
-						if ( pmsSplitter->IsAttached( m_pddDocks[sNear[I]] ) && pmsSplitter->CellIdOf( m_pddDocks[sNear[I]], dwCell ) ) {
-							bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell );
-						}
-					}
-					if ( !bDocked && m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
-						bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell );
-					}
-					if ( !bDocked ) { bDocked = pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() ); }
-					if ( bDocked && pmsSplitter->IsAttached( pddDock ) ) { pmsSplitter->SelectDocked( pddDock ); }
-					pmsSplitter->ForceSizeUpdate();
-					break;
-				}
-			}
+			if ( !DockAtDefault( _sDock, pddDock ) ) { pddDock->Float( nullptr ); }
 			pddDock->PlaceContent();
 			if ( m_pdwpWorkspace && _sDock == MX_D_WORKSPACE ) {
 				m_pdwpWorkspace->SetSourceInfo( m_swsSourceTitle, m_swsSourceDetails );
@@ -1548,6 +1486,85 @@ namespace mx {
 		}
 		catch ( ... ) {}
 		UpdateToolbar();
+	}
+
+	/**
+	 * Determines whether a pane is best seen wide (tables, graphs, and lists with many columns) rather than tall and thin.  Wide panes
+	 *	share the tabs under the listing with the Cross References pane; thin panes go beside them.
+	 *
+	 * \param _sDock The MX_DOCKS value.
+	 * \return Returns true if the pane is wide.
+	 **/
+	bool CDisassemblerWindow::IsWideDock( size_t _sDock ) {
+		switch ( _sDock ) {
+			case MX_D_WORKSPACE : {}		MX_FALLTHROUGH
+			case MX_D_INSPECTOR : {}		MX_FALLTHROUGH
+			case MX_D_REGISTERS : {}		MX_FALLTHROUGH
+			case MX_D_FLOW : { return false; }
+			default : { return _sDock < MX_D_TOTAL; }
+		}
+	}
+
+	/**
+	 * Docks a pane where it goes by default: the Workspace at the left, the Instruction Inspector and the Registers at the right, the
+	 *	Cross References under the listing, the Control Flow to the right of the Cross References, and every other (wide) pane in a
+	 *	tab beside the Cross References or another wide pane.
+	 *
+	 * \param _sDock The MX_DOCKS value.
+	 * \param _pddDock The dock of the pane.
+	 * \return Returns true if the pane was docked.
+	 **/
+	bool CDisassemblerWindow::DockAtDefault( size_t _sDock, CDisasmDock * _pddDock ) {
+		CMultiSplitter * pmsSplitter = MultiSplitter();
+		if ( !pmsSplitter || !_pddDock || _sDock >= MX_D_TOTAL ) { return false; }
+		DWORD dwCell = 0;
+		bool bDocked = false;
+		auto fCellOf = [&]( size_t _sOther, DWORD &_dwCell ) {
+			return _sOther != _sDock && m_pddDocks[_sOther] && m_pddDocks[_sOther] != _pddDock && pmsSplitter->IsAttached( m_pddDocks[_sOther] ) &&
+				pmsSplitter->CellIdOf( m_pddDocks[_sOther], _dwCell );
+		};
+		auto fUnderListing = [&]() {
+			if ( m_pdlvListing && pmsSplitter->CellIdOf( m_pdlvListing, dwCell ) ) {
+				if ( _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell ) ) { return true; }
+			}
+			return _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, pmsSplitter->RootId() );
+		};
+		switch ( _sDock ) {
+			case MX_D_WORKSPACE : { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_LEFT, pmsSplitter->RootId() ); break; }
+			case MX_D_INSPECTOR : { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); break; }
+			case MX_D_REGISTERS : {
+				if ( fCellOf( MX_D_INSPECTOR, dwCell ) ) { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_BOTTOM, dwCell ); }
+				if ( !bDocked ) { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, pmsSplitter->RootId() ); }
+				break;
+			}
+			case MX_D_FLOW : {
+				const size_t sNear[] = { MX_D_XREFS, MX_D_CALLS, MX_D_CALLTREE, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS, MX_D_PATCHES };
+				for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
+					if ( fCellOf( sNear[I], dwCell ) ) { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_RIGHT, dwCell ); }
+				}
+				if ( !bDocked ) { bDocked = fUnderListing(); }
+				break;
+			}
+			case MX_D_XREFS : {
+				const size_t sNear[] = { MX_D_CALLS, MX_D_CALLTREE, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS, MX_D_PATCHES };
+				for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
+					if ( fCellOf( sNear[I], dwCell ) ) { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell ); }
+				}
+				if ( !bDocked ) { bDocked = fUnderListing(); }
+				break;
+			}
+			default : {
+				const size_t sNear[] = { MX_D_XREFS, MX_D_CALLS, MX_D_CALLTREE, MX_D_NAMES, MX_D_IMPORTS, MX_D_EXPORTS, MX_D_SEGMENTS, MX_D_STRINGS, MX_D_RESULTS, MX_D_PATCHES };
+				for ( size_t I = 0; I < std::size( sNear ) && !bDocked; ++I ) {
+					if ( fCellOf( sNear[I], dwCell ) ) { bDocked = _pddDock->DockTo( pmsSplitter, CDockTarget::LSW_AT_TAB, dwCell ); }
+				}
+				if ( !bDocked ) { bDocked = fUnderListing(); }
+				break;
+			}
+		}
+		if ( bDocked && IsWideDock( _sDock ) && pmsSplitter->IsAttached( _pddDock ) ) { pmsSplitter->SelectDocked( _pddDock ); }
+		pmsSplitter->ForceSizeUpdate();
+		return bDocked;
 	}
 
 	/**

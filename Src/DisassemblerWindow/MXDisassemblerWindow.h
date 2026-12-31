@@ -547,6 +547,26 @@ namespace mx {
 		void																ShowDock( size_t _sDock );
 
 		/**
+		 * Determines whether a pane is best seen wide (tables, graphs, and lists with many columns) rather than tall and thin.  Wide
+		 *	panes share the tabs under the listing with the Cross References pane; thin panes go beside them.
+		 *
+		 * \param _sDock The MX_DOCKS value.
+		 * \return Returns true if the pane is wide.
+		 **/
+		static bool															IsWideDock( size_t _sDock );
+
+		/**
+		 * Docks a pane where it goes by default: the Workspace at the left, the Instruction Inspector and the Registers at the right,
+		 *	the Cross References under the listing, the Control Flow to the right of the Cross References, and every other (wide) pane in
+		 *	a tab beside the Cross References or another wide pane.
+		 *
+		 * \param _sDock The MX_DOCKS value.
+		 * \param _pddDock The dock of the pane.
+		 * \return Returns true if the pane was docked.
+		 **/
+		bool																DockAtDefault( size_t _sDock, CDisasmDock * _pddDock );
+
+		/**
 		 * Hides a dock (destroys it) or shows it.
 		 *
 		 * \param _sDock The MX_DOCKS value.
