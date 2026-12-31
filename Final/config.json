@@ -622,6 +622,7 @@
             ]
         },
         "RecentFiles" : [
+            "C:\u005cIris Emulator\u005ciris.exe",
             "C:\u005cMy Projects\u005cBeesNES\u005cx64\u005cVulkan 1 DirectX 12 DirectX 9 Final\u005cBeesNES x64.exe",
             "C:\u005cProgram Files (x86)\u005cMicrosoft\u005cEdgeWebView\u005cApplication\u005c159.0.4402.78\u005cmsedgewebview2.exe"
         ],
@@ -655,7 +656,7 @@
                 "Children" : [
                     {
                         "Layer" : false,
-                        "Dist" : 354,
+                        "Dist" : 430,
                         "Far" : false,
                         "Widgets" : [
                             6900
@@ -664,7 +665,7 @@
                     },
                     {
                         "Layer" : true,
-                        "Dist" : 1077,
+                        "Dist" : 1130,
                         "Far" : false,
                         "Split" : 0,
                         "Children" : [
@@ -1263,7 +1264,7 @@
                         "RulerFormat" : 0,
                         "RulerDecimal" : 0,
                         "RulerNumbers" : 1,
-                        "MiniMapWidth" : 129,
+                        "MiniMapWidth" : 65,
                         "MiniMapColors" : 0,
                         "MiniMapBrightness" : 0,
                         "MiniMapContrast" : 50,

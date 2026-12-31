@@ -105961,3 +105961,102 @@
 #define _DEC_S_1FA9057B__is_not_loaded_into_memory__so_it_has_no_address_to_show_ mx::CStringDecoder::DecodeToString( _T_1FA9057B__is_not_loaded_into_memory__so_it_has_no_address_to_show_, _LEN_1FA9057B )
 #define _DEC_WS_1FA9057B__is_not_loaded_into_memory__so_it_has_no_address_to_show_ mx::CStringDecoder::DecodeToWString( _T_1FA9057B__is_not_loaded_into_memory__so_it_has_no_address_to_show_, _LEN_1FA9057B )
 
+// Open for Debug
+
+#define _T_B0C3F201_Open_for_Debug "\xD7\x3E\x35\x09\xB2\x2F\xFD\x39\xF0\x0C\x2E\x30\x07\x02"
+#define _LEN_B0C3F201 14
+#define _T_LEN_B0C3F201_Open_for_Debug _T_B0C3F201_Open_for_Debug, _LEN_B0C3F201
+#define _DEC_B0C3F201_Open_for_Debug( STR ) mx::CStringDecoder::Decode( _T_B0C3F201_Open_for_Debug, _LEN_B0C3F201, STR )
+#define _DEC_S_B0C3F201_Open_for_Debug mx::CStringDecoder::DecodeToString( _T_B0C3F201_Open_for_Debug, _LEN_B0C3F201 )
+#define _DEC_WS_B0C3F201_Open_for_Debug mx::CStringDecoder::DecodeToWString( _T_B0C3F201_Open_for_Debug, _LEN_B0C3F201 )
+
+// Open Saved Entries
+
+#define _T_CF526B6C_Open_Saved_Entries "\xD7\x3E\x35\x09\xB2\x1C\xEF\x3D\x35\x2C\xE9\x13\x00\x0F\x39\xF1\x33\x43"
+#define _LEN_CF526B6C 18
+#define _T_LEN_CF526B6C_Open_Saved_Entries _T_CF526B6C_Open_Saved_Entries, _LEN_CF526B6C
+#define _DEC_CF526B6C_Open_Saved_Entries( STR ) mx::CStringDecoder::Decode( _T_CF526B6C_Open_Saved_Entries, _LEN_CF526B6C, STR )
+#define _DEC_S_CF526B6C_Open_Saved_Entries mx::CStringDecoder::DecodeToString( _T_CF526B6C_Open_Saved_Entries, _LEN_CF526B6C )
+#define _DEC_WS_CF526B6C_Open_Saved_Entries mx::CStringDecoder::DecodeToWString( _T_CF526B6C_Open_Saved_Entries, _LEN_CF526B6C )
+
+// Save Entries
+
+#define _T_CA96012E_Save_Entries "\xDB\x2F\x46\x00\xB2\x0E\xFC\x3B\x42\x31\x2E\x41"
+#define _LEN_CA96012E 12
+#define _T_LEN_CA96012E_Save_Entries _T_CA96012E_Save_Entries, _LEN_CA96012E
+#define _DEC_CA96012E_Save_Entries( STR ) mx::CStringDecoder::Decode( _T_CA96012E_Save_Entries, _LEN_CA96012E, STR )
+#define _DEC_S_CA96012E_Save_Entries mx::CStringDecoder::DecodeToString( _T_CA96012E_Save_Entries, _LEN_CA96012E )
+#define _DEC_WS_CA96012E_Save_Entries mx::CStringDecoder::DecodeToWString( _T_CA96012E_Save_Entries, _LEN_CA96012E )
+
+// Save Entries As…
+
+#define _T_00F2A05E_Save_Entries_As___ "\xDB\x2F\x46\x00\xB2\x0E\xFC\x3B\x42\x31\x2E\x41\xB2\xDC\x3A\x6A\x4E\x76"
+#define _LEN_00F2A05E 18
+#define _T_LEN_00F2A05E_Save_Entries_As___ _T_00F2A05E_Save_Entries_As___, _LEN_00F2A05E
+#define _DEC_00F2A05E_Save_Entries_As___( STR ) mx::CStringDecoder::Decode( _T_00F2A05E_Save_Entries_As___, _LEN_00F2A05E, STR )
+#define _DEC_S_00F2A05E_Save_Entries_As___ mx::CStringDecoder::DecodeToString( _T_00F2A05E_Save_Entries_As___, _LEN_00F2A05E )
+#define _DEC_WS_00F2A05E_Save_Entries_As___ mx::CStringDecoder::DecodeToWString( _T_00F2A05E_Save_Entries_As___, _LEN_00F2A05E )
+
+// Delete Selected Entries
+
+#define _T_1603EF8F_Delete_Selected_Entries "\xCC\x33\x3C\x00\x06\x2E\xAE\x1A\x35\x34\x2E\x31\x06\x00\x2B\xA8\x13\x3E\x0F\x04\x32\xF3\x3A"
+#define _LEN_1603EF8F 23
+#define _T_LEN_1603EF8F_Delete_Selected_Entries _T_1603EF8F_Delete_Selected_Entries, _LEN_1603EF8F
+#define _DEC_1603EF8F_Delete_Selected_Entries( STR ) mx::CStringDecoder::Decode( _T_1603EF8F_Delete_Selected_Entries, _LEN_1603EF8F, STR )
+#define _DEC_S_1603EF8F_Delete_Selected_Entries mx::CStringDecoder::DecodeToString( _T_1603EF8F_Delete_Selected_Entries, _LEN_1603EF8F )
+#define _DEC_WS_1603EF8F_Delete_Selected_Entries mx::CStringDecoder::DecodeToWString( _T_1603EF8F_Delete_Selected_Entries, _LEN_1603EF8F )
+
+// Delete All Entries
+
+#define _T_A6949F75_Delete_All_Entries "\xCC\x33\x3C\x00\x06\x2E\xAE\x08\x3C\x34\xE9\x13\x00\x0F\x39\xF1\x33\x43"
+#define _LEN_A6949F75 18
+#define _T_LEN_A6949F75_Delete_All_Entries _T_A6949F75_Delete_All_Entries, _LEN_A6949F75
+#define _DEC_A6949F75_Delete_All_Entries( STR ) mx::CStringDecoder::Decode( _T_A6949F75_Delete_All_Entries, _LEN_A6949F75, STR )
+#define _DEC_S_A6949F75_Delete_All_Entries mx::CStringDecoder::DecodeToString( _T_A6949F75_Delete_All_Entries, _LEN_A6949F75 )
+#define _DEC_WS_A6949F75_Delete_All_Entries mx::CStringDecoder::DecodeToWString( _T_A6949F75_Delete_All_Entries, _LEN_A6949F75 )
+
+// Write Once (write the locked values of the selected entries one time)
+
+#define _T_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_ "\xDF\x40\x39\x0F\xF7\xE9\xDD\x35\x33\x2D\xE9\xF6\x09\x0D\x30\xFC\x33\xF0\x0F\xFA\x2E\xAE\x33\x3F\x2B\x34\x33\xF6\xBB\x3D\xE9\x3A\x45\x00\x05\xE9\xFD\x2D\xF0\x3C\x31\x33\xB2\x0E\x2C\xF4\x33\x33\x0F\xF7\x2D\xAE\x2C\x3E\x3C\x3B\x37\xF7\x0E\xE7\xF7\x3C\x35\xBB\x06\x32\xFB\x2C\xF9"
+#define _LEN_7E33D4A8 69
+#define _T_LEN_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_ _T_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_, _LEN_7E33D4A8
+#define _DEC_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_( STR ) mx::CStringDecoder::Decode( _T_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_, _LEN_7E33D4A8, STR )
+#define _DEC_S_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_ mx::CStringDecoder::DecodeToString( _T_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_, _LEN_7E33D4A8 )
+#define _DEC_WS_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_ mx::CStringDecoder::DecodeToWString( _T_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_, _LEN_7E33D4A8 )
+
+// The address is outside of the region (
+
+#define _T_34E63F6A_The_address_is_outside_of_the_region__ "\xDC\x36\x35\xBB\xF3\x2D\xF2\x39\x35\x3B\x3C\xEE\xFB\x0E\xE7\xF7\x43\x44\x0E\xFB\x2D\xF3\xE7\x3F\x2E\xE9\x42\xFA\x00\xE7\xFA\x33\x37\x04\x01\x37\xAE\xEF"
+#define _LEN_34E63F6A 38
+#define _T_LEN_34E63F6A_The_address_is_outside_of_the_region__ _T_34E63F6A_The_address_is_outside_of_the_region__, _LEN_34E63F6A
+#define _DEC_34E63F6A_The_address_is_outside_of_the_region__( STR ) mx::CStringDecoder::Decode( _T_34E63F6A_The_address_is_outside_of_the_region__, _LEN_34E63F6A, STR )
+#define _DEC_S_34E63F6A_The_address_is_outside_of_the_region__ mx::CStringDecoder::DecodeToString( _T_34E63F6A_The_address_is_outside_of_the_region__, _LEN_34E63F6A )
+#define _DEC_WS_34E63F6A_The_address_is_outside_of_the_region__ mx::CStringDecoder::DecodeToWString( _T_34E63F6A_The_address_is_outside_of_the_region__, _LEN_34E63F6A )
+
+// Current View
+
+#define _T_F2CFC130_Current_View "\xCB\x43\x42\x0D\xF7\x37\x02\xE7\x26\x31\x2E\x45"
+#define _LEN_F2CFC130 12
+#define _T_LEN_F2CFC130_Current_View _T_F2CFC130_Current_View, _LEN_F2CFC130
+#define _DEC_F2CFC130_Current_View( STR ) mx::CStringDecoder::Decode( _T_F2CFC130_Current_View, _LEN_F2CFC130, STR )
+#define _DEC_S_F2CFC130_Current_View mx::CStringDecoder::DecodeToString( _T_F2CFC130_Current_View, _LEN_F2CFC130 )
+#define _DEC_WS_F2CFC130_Current_View mx::CStringDecoder::DecodeToWString( _T_F2CFC130_Current_View, _LEN_F2CFC130 )
+
+// Region 
+
+#define _T_9FB84021_Region_ "\xDA\x33\x37\x04\x01\x37\xAE"
+#define _LEN_9FB84021 7
+#define _T_LEN_9FB84021_Region_ _T_9FB84021_Region_, _LEN_9FB84021
+#define _DEC_9FB84021_Region_( STR ) mx::CStringDecoder::Decode( _T_9FB84021_Region_, _LEN_9FB84021, STR )
+#define _DEC_S_9FB84021_Region_ mx::CStringDecoder::DecodeToString( _T_9FB84021_Region_, _LEN_9FB84021 )
+#define _DEC_WS_9FB84021_Region_ mx::CStringDecoder::DecodeToWString( _T_9FB84021_Region_, _LEN_9FB84021 )
+
+// Emulation View is on.  Choose File ▸ Disassemble Process (Ctrl+Shift+P) to disassemble the emulated memory instead of this file.
+
+#define _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ "\xCD\x3B\x45\x07\xF3\x3D\xF7\x36\x3E\xE8\x1F\x37\xF7\x12\xE7\xF1\x41\xF0\x0A\x00\xF7\xAE\xE7\x13\x30\x38\x3D\x05\x00\xE7\xCE\x37\x3C\x00\xB2\xAB\x24\x7F\xF0\x0C\x32\x41\xF3\x0E\x3A\xED\x3B\x32\x07\xF7\xE9\xDE\x39\x3F\x2B\x2E\x41\x05\xBB\xEF\xCB\x42\x42\x07\xBD\x1C\xF6\x30\x36\x3C\xF4\x1E\xBB\xBB\x3B\xF7\xEE\x34\x04\x05\x2A\x01\x3A\x35\x35\x2B\x3A\xF7\xBB\x3B\xF0\x33\xF0\x00\xFF\x3E\xFA\x28\x44\x2D\x2D\xEE\xFF\x00\x34\xF7\x40\x49\xBB\xFB\x37\x01\x3B\x35\x29\x2D\xEE\x01\x01\xE7\xFC\x36\x39\x0E\xB2\x2F\xF7\x33\x35\xF6"
+#define _LEN_62F07D33 130
+#define _T_LEN_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33
+#define _DEC_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_( STR ) mx::CStringDecoder::Decode( _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33, STR )
+#define _DEC_S_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ mx::CStringDecoder::DecodeToString( _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33 )
+#define _DEC_WS_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ mx::CStringDecoder::DecodeToWString( _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33 )
+

@@ -32,6 +32,20 @@ namespace mx {
 		// Updates the dialog after changing some parameters.
 		void												Update();
 
+		/**
+		 * Fills the Region combo box: the current view (addresses as MHS X shows them), then every region of the emulated memory
+		 *	when Emulation View is on.
+		 **/
+		void												FillRegions();
+
+		/**
+		 * Formats a value as hexadecimal with a 0x prefix.
+		 *
+		 * \param _ui64Value The value.
+		 * \return Returns the text.
+		 **/
+		static CSecureWString								HexText( uint64_t _ui64Value );
+
 
 	protected :
 		// == Members.

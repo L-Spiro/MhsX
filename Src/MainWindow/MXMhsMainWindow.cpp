@@ -193,6 +193,7 @@ namespace mx {
 #undef MX_TOOL_STR
 
 		plvToolBar->AddButtons( bButtons, std::size( bButtons ) );
+		m_ui32ToolbarState = UINT32_MAX;
 
 		plvRebar->SetImageList( m_iImages );
 		{
@@ -684,6 +685,11 @@ namespace mx {
 			return false;
 		}
 		UpdateEmulationView( true );
+		if ( bToEmulated ) {
+			const bool bCreated = m_pdwDisassemblerWindow == nullptr;
+			ShowDisassembler();
+			if ( !bCreated && m_pdwDisassemblerWindow && m_pdwDisassemblerWindow->Wnd() ) { m_pdwDisassemblerWindow->EmulationStarted(); }
+		}
 		CStatusBar * psbStatus = StatusBar();
 		if ( psbStatus ) {
 			const CSecureWString swsText = bToEmulated ? _DEC_WS_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ :
@@ -1652,6 +1658,7 @@ namespace mx {
 			if ( plvList ) {
 				::RedrawWindow( plvList->Wnd(), NULL, NULL, RDW_INVALIDATE | /*RDW_NOCHILDREN | */RDW_UPDATENOW | RDW_FRAME );
 			}
+			UpdateToolbarButtons();
 			if ( m_pmhMemHack && m_pmhMemHack->Process().EmulationPending() ) {
 				const uint64_t ui64Now = ::GetTickCount64();
 				if ( ui64Now - m_ui64LastEmulationRetry >= m_uiEmulationRetryInterval ) {
@@ -1694,6 +1701,60 @@ namespace mx {
 		else {
 			m_tReattachTimer.Stop();
 		}
+	}
+
+	/**
+	 * Handles TBN_GETINFOTIPW: supplies the tooltips of the toolbar buttons.  The text is decrypted only when it is needed.
+	 *
+	 * \param _pgitTip The notification data.  iItem is the command ID of the button.
+	 * \return Returns LSW_H_HANDLED if text was supplied.
+	 **/
+	CWidget::LSW_HANDLED CMhsMainWindow::TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) {
+		if ( !_pgitTip || !_pgitTip->pszText || _pgitTip->cchTextMax <= 0 ) { return LSW_H_CONTINUE; }
+		try {
+			CSecureWString swsTip;
+			switch ( _pgitTip->iItem ) {
+				case Layout::MX_MWMI_OPENPROCESS : { swsTip = _DEC_WS_49D5B53D_Open_Process; break; }
+				case Layout::MX_MWMI_OPENFORDEBUG : { swsTip = _DEC_WS_B0C3F201_Open_for_Debug; break; }
+				case Layout::MX_MWMI_ADDENTRY : { swsTip = _DEC_WS_2FD68502_Add_Entry; break; }
+				case Layout::MX_MWMI_OPENSAVEFILE : { swsTip = _DEC_WS_CF526B6C_Open_Saved_Entries; break; }
+				case Layout::MX_MWMI_SAVE : { swsTip = _DEC_WS_CA96012E_Save_Entries; break; }
+				case Layout::MX_MWMI_SAVEAS : { swsTip = _DEC_WS_00F2A05E_Save_Entries_As___; break; }
+				case Layout::MX_MWMI_DELETE : { swsTip = _DEC_WS_1603EF8F_Delete_Selected_Entries; break; }
+				case Layout::MX_MWMI_DELETEALL : { swsTip = _DEC_WS_A6949F75_Delete_All_Entries; break; }
+				case Layout::MX_MWMI_LOCK : { swsTip = _DEC_WS_14B8120F_Lock_Selected; break; }
+				case Layout::MX_MWMI_UNLOCK : { swsTip = _DEC_WS_85399C8F_Unlock_Selected; break; }
+				case Layout::MX_MWMI_LOCK_ONCE : { swsTip = _DEC_WS_7E33D4A8_Write_Once__write_the_locked_values_of_the_selected_entries_one_time_; break; }
+				case Layout::MX_MWMI_EDIT : { swsTip = _DEC_WS_D6B53E08_Edit_Selected; break; }
+				case Layout::MX_MWMI_OPTIONS : { swsTip = _DEC_WS_1F88C31B_Options; break; }
+				default : { return LSW_H_CONTINUE; }
+			}
+			::wcsncpy_s( _pgitTip->pszText, static_cast<size_t>(_pgitTip->cchTextMax), swsTip.c_str(), _TRUNCATE );
+			return LSW_H_HANDLED;
+		}
+		catch ( ... ) { return LSW_H_CONTINUE; }
+	}
+
+	/**
+	 * Enables the toolbar buttons that act on the selected entries (Edit, Delete, Lock, Unlock, and Write Once) only while entries
+	 *	are selected, and Delete All only while there are entries.
+	 **/
+	void CMhsMainWindow::UpdateToolbarButtons() {
+		CToolBar * plvToolBar = static_cast<CToolBar *>(FindChild( Layout::MX_MWI_TOOLBAR0 ));
+		auto * ptlvTree = MainTreeView();
+		if ( !plvToolBar || !plvToolBar->Wnd() || !ptlvTree || !ptlvTree->Wnd() ) { return; }
+		try {
+			std::vector<LPARAM> vSelected;
+			const bool bSelected = ptlvTree->GatherSelectedLParam( vSelected, true ) != 0;
+			const bool bAny = ::SendMessageW( ptlvTree->Wnd(), LVM_GETITEMCOUNT, 0, 0 ) > 0;
+			const uint32_t ui32State = (bSelected ? 1U : 0U) | (bAny ? 2U : 0U);
+			if ( ui32State == m_ui32ToolbarState ) { return; }
+			m_ui32ToolbarState = ui32State;
+			const WORD wSelection[] = { Layout::MX_MWMI_EDIT, Layout::MX_MWMI_DELETE, Layout::MX_MWMI_LOCK, Layout::MX_MWMI_UNLOCK, Layout::MX_MWMI_LOCK_ONCE };
+			for ( auto aId : wSelection ) { plvToolBar->EnableButton( aId, bSelected ? TRUE : FALSE ); }
+			plvToolBar->EnableButton( Layout::MX_MWMI_DELETEALL, bAny ? TRUE : FALSE );
+		}
+		catch ( ... ) {}
 	}
 
 	// WM_NOTIFY->NM_DBLCLK on the main list to edit the currently selected values.

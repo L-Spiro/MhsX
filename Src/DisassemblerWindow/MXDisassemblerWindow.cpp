@@ -389,6 +389,24 @@ namespace mx {
 	}
 
 	/**
+	 * Informs the window that MHS X began viewing emulated memory (Emulation View was turned on).  The emulated memory is
+	 *	disassembled unless a file is open, which is left alone (the status bar says how to switch).
+	 *
+	 * \return Returns true if the emulated memory is now being disassembled.
+	 **/
+	bool CDisassemblerWindow::EmulationStarted() {
+		try {
+			if ( !m_pmhMemHack || !m_pmhMemHack->Process().IsEmulated() ) { return false; }
+			if ( m_ddDoc.Source() && m_wsFilePath.size() ) {
+				ViewStatus( _DEC_WS_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, false );
+				return false;
+			}
+			return OpenProcess();
+		}
+		catch ( ... ) { return false; }
+	}
+
+	/**
 	 * Disassembles the modules of the (non-emulated) process MHS X is attached to.
 	 *
 	 * \return Returns true if the process was opened.

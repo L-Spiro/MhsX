@@ -405,6 +405,20 @@ namespace mx {
 		// WM_NOTIFY->NM_DBLCLK on the main list to edit the currently selected values.
 		virtual LSW_HANDLED					DblClk( const LPNMITEMACTIVATE _phHdr );
 
+		/**
+		 * Handles TBN_GETINFOTIPW: supplies the tooltips of the toolbar buttons.  The text is decrypted only when it is needed.
+		 *
+		 * \param _pgitTip The notification data.  iItem is the command ID of the button.
+		 * \return Returns LSW_H_HANDLED if text was supplied.
+		 **/
+		virtual LSW_HANDLED					TbnGetInfoTip( LPNMTBGETINFOTIPW _pgitTip ) override;
+
+		/**
+		 * Enables the toolbar buttons that act on the selected entries (Edit, Delete, Lock, Unlock, and Write Once) only while entries
+		 *	are selected, and Delete All only while there are entries.
+		 **/
+		void								UpdateToolbarButtons();
+
 		// WM_NOTIFY->NM_DBLCLK for the owning window if the child either could not be resolved or returned LSW_HANDLED::LSW_H_CONTINUE.
 		//virtual LSW_HANDLED					DblClk( const LPNMITEMACTIVATE /*_phHdr*/, WORD /*_wControlId*/, CWidget * /*_pwWidget*/ );
 
@@ -502,6 +516,9 @@ namespace mx {
 
 		/** The Emulation band shown along the top in Emulation View. */
 		CEmulatorBar *						m_pebEmulatorBar = nullptr;
+
+		/** The last state applied by UpdateToolbarButtons() (bit 0: entries are selected; bit 1: there are entries), or UINT32_MAX. */
+		uint32_t							m_ui32ToolbarState = UINT32_MAX;
 
 
 		// == Functions.

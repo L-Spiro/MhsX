@@ -2,6 +2,7 @@
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../MemHack/MXWindowMemHack.h"
 
+#include <ComboBox/LSWComboBox.h>
 #include <EEExpEval.h>
 #include <Tab/LSWTab.h>
 
@@ -39,6 +40,7 @@ namespace mx {
 			if ( pwTmp ) {
 				CUtilities::FillComboBoxWithCodePages( pwTmp, m_pmhMemHack->Options().lpAddValLastCodePage );
 			}
+			FillRegions();
 
 			Update();
 		}
@@ -90,12 +92,40 @@ namespace mx {
 							else {
 								size_t sOffset = 0;
 								std::vector<uint8_t> vData( CUtilities::DataTypeSize( dtType ) );
-								m_pmhMemHack->ReadProcessMemory_PreProcessed( ui64Address, vData, CUtilities::DataTypeSize( dtType ), sOffset );
 								uint32_t ui32Region = CFoundAddress::MX_NO_REGION;
 								uint64_t ui64ItemAddress = ui64Address;
-								if ( !m_pmhMemHack->Process().LocateAddress( ui64Address, ui32Region, ui64ItemAddress ) ) {
-									ui32Region = CFoundAddress::MX_NO_REGION;
-									ui64ItemAddress = ui64Address;
+								LPARAM lpRegion = -1;
+								pwTmp = FindChild( Layout::MX_ADI_REGION_COMBO );
+								if ( pwTmp && ::IsWindowEnabled( pwTmp->Wnd() ) ) { lpRegion = pwTmp->GetCurSelItemData(); }
+								if ( lpRegion >= 0 && m_pmhMemHack->Process().IsEmulated() && uint64_t( lpRegion ) < m_pmhMemHack->Process().TotalMemoryRegions() ) {
+									ui32Region = uint32_t( lpRegion );
+									uint64_t ui64First = 0, ui64Last = 0;
+									if ( m_pmhMemHack->Process().GetEmulatedMemoryRange( ui32Region, ui64First, ui64Last ) && (ui64Address < ui64First || ui64Address > ui64Last) ) {
+										famMan->Delete( faAddress->Id() );
+										CSecureWString swsMsg = _DEC_WS_34E63F6A_The_address_is_outside_of_the_region__;
+										swsMsg += HexText( ui64First );
+										swsMsg.push_back( wchar_t( 0x2013 ) );
+										swsMsg += HexText( ui64Last );
+										swsMsg += _DEC_WS_D94980DB___;
+										lsw::CBase::MessageBoxError( Wnd(), swsMsg.c_str(), _DEC_WS_55A026BA_Invalid_Address.c_str() );
+										return LSW_H_HANDLED;
+									}
+									uint64_t ui64Mapped = 0;
+									if ( m_pmhMemHack->Process().AddressOf( ui32Region, ui64Address, ui64Mapped ) ) {
+										m_pmhMemHack->ReadProcessMemory_PreProcessed( ui64Mapped, vData, CUtilities::DataTypeSize( dtType ), sOffset );
+									}
+									else {
+										sOffset = 0;
+										m_pmhMemHack->Process().ReadEmulatedMemory( ui32Region, ui64Address, vData.size(), vData.data() );
+									}
+									if ( sOffset > vData.size() ) { sOffset = 0; }
+								}
+								else {
+									m_pmhMemHack->ReadProcessMemory_PreProcessed( ui64Address, vData, CUtilities::DataTypeSize( dtType ), sOffset );
+									if ( !m_pmhMemHack->Process().LocateAddress( ui64Address, ui32Region, ui64ItemAddress ) ) {
+										ui32Region = CFoundAddress::MX_NO_REGION;
+										ui64ItemAddress = ui64Address;
+									}
 								}
 								faAddress->SetRegion( ui32Region );
 								if ( !faAddress->InitWithAddressAndDataType( ui64ItemAddress, dtType, vData.data() + sOffset ) ) {
@@ -156,6 +186,64 @@ namespace mx {
 	CWidget::LSW_HANDLED CAddFoundAddressWindow::Close() {
 		::EndDialog( Wnd(), 0 );
 		return LSW_H_HANDLED;
+	}
+
+	/**
+	 * Fills the Region combo box: the current view (addresses as MHS X shows them), then every region of the emulated memory
+	 *	when Emulation View is on.
+	 **/
+	void CAddFoundAddressWindow::FillRegions() {
+		auto pwCombo = FindChild( Layout::MX_ADI_REGION_COMBO );
+		if ( !pwCombo || !pwCombo->IsComboBox() ) { return; }
+		auto pcbCombo = static_cast<CComboBox *>(pwCombo);
+		const bool bEmulated = m_pmhMemHack && m_pmhMemHack->Process().IsEmulated();
+		INT iIndex = pcbCombo->AddString( bEmulated ? _DEC_WS_F2CFC130_Current_View.c_str() : _DEC_WS_F06977BE_Process_Memory.c_str() );
+		pcbCombo->SetItemData( iIndex, LPARAM( -1 ) );
+		if ( bEmulated ) {
+			const CProcess & pProcess = m_pmhMemHack->Process();
+			const uint32_t ui32Total = std::min<uint32_t>( pProcess.TotalMemoryRegions(), 4096 );
+			for ( uint32_t I = 0; I < ui32Total; ++I ) {
+				CSecureWString swsName = pProcess.GetEmulatedMemoryRegionName( I );
+				if ( swsName.empty() ) {
+					swsName = _DEC_WS_9FB84021_Region_;
+					swsName += CSecureWString( std::to_wstring( I ).c_str() );
+				}
+				uint64_t ui64First = 0, ui64Last = 0;
+				if ( pProcess.GetEmulatedMemoryRange( I, ui64First, ui64Last ) ) {
+					swsName += _DEC_WS_E1E89EA7___;
+					swsName += HexText( ui64First );
+					swsName.push_back( wchar_t( 0x2013 ) );
+					swsName += HexText( ui64Last );
+					swsName.push_back( L')' );
+				}
+				iIndex = pcbCombo->AddString( swsName.c_str() );
+				pcbCombo->SetItemData( iIndex, LPARAM( I ) );
+			}
+		}
+		pcbCombo->SetCurSelByItemData( LPARAM( -1 ) );
+		pcbCombo->AutoSetMinListWidth();
+		pwCombo->SetEnabled( bEmulated );
+		auto pwLabel = FindChild( Layout::MX_ADI_REGION_LABEL );
+		if ( pwLabel ) { pwLabel->SetEnabled( bEmulated ); }
+	}
+
+	/**
+	 * Formats a value as hexadecimal with a 0x prefix.
+	 *
+	 * \param _ui64Value The value.
+	 * \return Returns the text.
+	 **/
+	CSecureWString CAddFoundAddressWindow::HexText( uint64_t _ui64Value ) {
+		CSecureWString swsRet;
+		swsRet.push_back( L'0' );
+		swsRet.push_back( L'x' );
+		int iShift = 60;
+		while ( iShift > 0 && ((_ui64Value >> iShift) & 0xF) == 0 ) { iShift -= 4; }
+		for ( ; iShift >= 0; iShift -= 4 ) {
+			const uint32_t ui32Digit = uint32_t( (_ui64Value >> iShift) & 0xF );
+			swsRet.push_back( wchar_t( ui32Digit < 10 ? L'0' + ui32Digit : L'A' + ui32Digit - 10 ) );
+		}
+		return swsRet;
 	}
 
 	// Updates the dialog after changing some parameters.

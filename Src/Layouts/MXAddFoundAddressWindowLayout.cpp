@@ -18,7 +18,7 @@ namespace mx {
 
 #define MX_GROUP_L											MX_LEFT_JUST
 #define MX_GROUP_T											MX_TOP_JUST
-#define MX_GROUP_H											(MX_GROUP_TOP + MX_DEF_COMBO_HEIGHT + (MX_TOP_JUST + MX_DEF_COMBO_HEIGHT) * 3 + MX_GROUP_BOTTOM + MX_TOP_JUST)
+#define MX_GROUP_H											(MX_GROUP_TOP + MX_DEF_COMBO_HEIGHT + (MX_TOP_JUST + MX_DEF_COMBO_HEIGHT) * 4 + MX_GROUP_BOTTOM + MX_TOP_JUST)
 
 #define MX_DLG_H											(MX_GROUP_T + MX_GROUP_H + 26)
 
@@ -123,12 +123,44 @@ namespace mx {
 		},
 		{
 			LSW_LT_LABEL,									// ltType
-			MX_ADI_TYPE_LABEL,								// wId
+			MX_ADI_REGION_LABEL,							// wId
 			WC_STATICW,										// lpwcClass
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			MX_INNER_L,										// iLeft
 			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 2 + ((MX_DEF_COMBO_HEIGHT - MX_DEF_STATIC_HEIGHT) >> 1),				// iTop
+			MX_MAIN_LABEL_W,								// dwWidth
+			MX_DEF_STATIC_HEIGHT,							// dwHeight
+			MX_STATICSTYLE,									// dwStyle
+			0,												// dwStyleEx
+			MX_MAKE_WCHAR( _T_62DAB95B_Region_ ),			// pwcText
+			_LEN_62DAB95B,									// sTextLen
+			MX_ADI_DIALOG,									// dwParentId
+		},
+		{
+			LSW_LT_COMBOBOX,								// ltType
+			MX_ADI_REGION_COMBO,							// wId
+			WC_COMBOBOXW,									// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			MX_COMBO_L,										// iLeft
+			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 2,																		// iTop
+			MX_MAIN_EDIT_W,									// dwWidth
+			MX_DEF_COMBO_HEIGHT,							// dwHeight
+			MX_COMBOSTYLE_LIST,								// dwStyle
+			0,												// dwStyleEx
+			nullptr,										// pwcText
+			0,												// sTextLen
+			MX_ADI_DIALOG,									// dwParentId
+		},
+		{
+			LSW_LT_LABEL,									// ltType
+			MX_ADI_TYPE_LABEL,								// wId
+			WC_STATICW,										// lpwcClass
+			TRUE,											// bEnabled
+			FALSE,											// bActive
+			MX_INNER_L,										// iLeft
+			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 3 + ((MX_DEF_COMBO_HEIGHT - MX_DEF_STATIC_HEIGHT) >> 1),				// iTop
 			MX_MAIN_LABEL_W,								// dwWidth
 			MX_DEF_STATIC_HEIGHT,							// dwHeight
 			MX_STATICSTYLE,									// dwStyle
@@ -144,7 +176,7 @@ namespace mx {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			MX_COMBO_L,										// iLeft
-			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 2,																		// iTop
+			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 3,																		// iTop
 			MX_MAIN_EDIT_W,									// dwWidth
 			MX_DEF_COMBO_HEIGHT,							// dwHeight
 			MX_COMBOSTYLE_LIST,								// dwStyle
@@ -162,7 +194,7 @@ namespace mx {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			MX_INNER_L,										// iLeft
-			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 3 + ((MX_DEF_COMBO_HEIGHT - MX_DEF_STATIC_HEIGHT) >> 1),				// iTop
+			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 4 + ((MX_DEF_COMBO_HEIGHT - MX_DEF_STATIC_HEIGHT) >> 1),				// iTop
 			MX_MAIN_LABEL_W,								// dwWidth
 			MX_DEF_STATIC_HEIGHT,							// dwHeight
 			MX_STATICSTYLE,									// dwStyle
@@ -178,7 +210,7 @@ namespace mx {
 			TRUE,											// bEnabled
 			FALSE,											// bActive
 			MX_COMBO_L,										// iLeft
-			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 3,																		// iTop
+			(MX_GROUP_T + MX_GROUP_TOP) + (MX_DEF_COMBO_HEIGHT + MX_TOP_JUST) * 4,																		// iTop
 			MX_MAIN_EDIT_W,									// dwWidth
 			MX_DEF_COMBO_HEIGHT,							// dwHeight
 			MX_COMBOSTYLE_LIST,								// dwStyle

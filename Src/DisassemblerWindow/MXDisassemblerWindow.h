@@ -144,6 +144,14 @@ namespace mx {
 		bool																OpenNativeProcess();
 
 		/**
+		 * Informs the window that MHS X began viewing emulated memory (Emulation View was turned on).  The emulated memory is
+		 *	disassembled unless a file is open, which is left alone (the status bar says how to switch).
+		 *
+		 * \return Returns true if the emulated memory is now being disassembled.
+		 **/
+		bool																EmulationStarted();
+
+		/**
 		 * Handles WM_INITDIALOG.
 		 *
 		 * \return Returns a LSW_HANDLED code.
