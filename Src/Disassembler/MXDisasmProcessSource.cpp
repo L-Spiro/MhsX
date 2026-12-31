@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <map>
+#include <string>
 
 
 namespace mx {
@@ -43,6 +44,16 @@ namespace mx {
 	 **/
 	size_t CDisasmProcessSource::Read( size_t _sSpace, uint64_t _ui64Address, uint8_t * _pui8Dst, size_t _sSize ) const {
 		if ( !_pui8Dst || !_sSize || _sSpace >= m_vSpaces.size() || !Attached() ) { return 0; }
+		if ( const MX_VIEW * pvView = View( _sSpace ) ) {
+			uint64_t ui64Start, ui64Window;
+			if ( !ViewWindow( _sSpace, ui64Start, ui64Window ) || _ui64Address < ui64Start || _ui64Address - ui64Start >= ui64Window ) { return 0; }
+			const uint64_t ui64Size = std::min<uint64_t>( _sSize, ui64Window - (_ui64Address - ui64Start) );
+			const uint64_t ui64Backing = uint64_t( pvView->ui32Bank ) * ui64Window + (_ui64Address - ui64Start);
+			try {
+				return size_t( m_ppProcess->ReadEmulatedMemory( pvView->ui32Backing, ui64Backing, ui64Size, _pui8Dst ) );
+			}
+			catch ( ... ) { return 0; }
+		}
 		const MX_SPACE & sSpace = m_vSpaces[_sSpace];
 		if ( !sSpace.Contains( _ui64Address ) ) { return 0; }
 		const uint64_t ui64Max = sSpace.Last() - _ui64Address + 1;
@@ -61,7 +72,7 @@ namespace mx {
 	 **/
 	uint8_t CDisasmProcessSource::PatchTarget( size_t _sSpace ) const {
 		try {
-			if ( _sSpace < m_vSpaces.size() && Attached() && m_ppProcess->CanWriteEmulatedMemory() ) { return MX_PT_MEMORY; }
+			if ( _sSpace < m_sBaseSpaces && Attached() && m_ppProcess->CanWriteEmulatedMemory() ) { return MX_PT_MEMORY; }
 		}
 		catch ( ... ) {}
 		return MX_PT_NONE;
@@ -99,55 +110,425 @@ namespace mx {
 				const bool bChanged = !m_vSpaces.empty();
 				m_vSpaces.clear();
 				m_vProcessors.clear();
+				m_vRegions.clear();
+				m_sBaseSpaces = 0;
+				for ( auto & mMap : m_mMaps ) { mMap.second.ClearSpans(); }
 				m_bHaveLayout = false;
+				m_bHaveGeneration = false;
 				return bChanged;
 			}
+			bool bChanged = false;
 			const uint64_t ui64Layout = m_ppProcess->EmulatorLayout();
-			if ( m_bHaveLayout && ui64Layout == m_ui64Layout ) { return false; }
-			m_ui64Layout = ui64Layout;
-			m_bHaveLayout = true;
-			const std::vector<CEmulatorSession::MX_REGION> vRegions = m_ppProcess->EmulatedRegions();
-			m_vProcessors = m_ppProcess->EmulatedProcessors();
-			m_vSpaces.clear();
-			for ( uint32_t I = 0; I < uint32_t( vRegions.size() ); ++I ) {
-				const CEmulatorSession::MX_REGION & rRegion = vRegions[I];
-				if ( !rRegion.Viewable() ) { continue; }
-				MX_SPACE sSpace;
-				sSpace.swsName = rRegion.swsName;
-				sSpace.ui64First = rRegion.ui64First;
-				sSpace.ui64Size = rRegion.Size();
-				sSpace.ui32Region = I;
-				sSpace.ui32Flags = MX_SF_LIVE | (rRegion.DescribedReadOnly() ? 0 : MX_SF_WRITABLE);
-				for ( const auto & pProc : m_vProcessors ) {
-					const uint32_t ui32Arch = ArchitectureOf( pProc );
-					if ( pProc.ui32Region == I && ui32Arch != MX_DA_UNKNOWN ) {
-						sSpace.ui32Architecture = ui32Arch;
-						if ( ui32Arch == MX_DA_ARM_A32 ) { sSpace.ui32Model = ModelOf( pProc ); }
-						sSpace.ui32Flags |= MX_SF_CODE | MX_SF_CPU_BUS;
-						if ( (ui32Arch == MX_DA_2A03 || ui32Arch == MX_DA_6502) && sSpace.ui64First == 0 && sSpace.ui64Size >= 0x10000 ) {
-							sSpace.ui64TrustFirst = 0x8000;
-							sSpace.ui64TrustEnd = 0x10000;
+			if ( !m_bHaveLayout || ui64Layout != m_ui64Layout ) {
+				m_ui64Layout = ui64Layout;
+				m_bHaveLayout = true;
+				m_bHaveGeneration = false;
+				m_vRegions = m_ppProcess->EmulatedRegions();
+				m_vProcessors = m_ppProcess->EmulatedProcessors();
+				m_vSpaces.clear();
+				for ( uint32_t I = 0; I < uint32_t( m_vRegions.size() ); ++I ) {
+					const CEmulatorSession::MX_REGION & rRegion = m_vRegions[I];
+					if ( !rRegion.Viewable() ) { continue; }
+					MX_SPACE sSpace;
+					sSpace.swsName = rRegion.swsName;
+					sSpace.ui64First = rRegion.ui64First;
+					sSpace.ui64Size = rRegion.Size();
+					sSpace.ui32Region = I;
+					sSpace.ui32Flags = MX_SF_LIVE | (rRegion.DescribedReadOnly() ? 0 : MX_SF_WRITABLE);
+					for ( const auto & pProc : m_vProcessors ) {
+						const uint32_t ui32Arch = ArchitectureOf( pProc );
+						if ( pProc.ui32Region == I && ui32Arch != MX_DA_UNKNOWN ) {
+							sSpace.ui32Architecture = ui32Arch;
+							if ( ui32Arch == MX_DA_ARM_A32 ) { sSpace.ui32Model = ModelOf( pProc ); }
+							sSpace.ui32Flags |= MX_SF_CODE | MX_SF_CPU_BUS;
+							if ( (ui32Arch == MX_DA_2A03 || ui32Arch == MX_DA_6502) && sSpace.ui64First == 0 && sSpace.ui64Size >= 0x10000 ) {
+								sSpace.ui64TrustFirst = 0x8000;
+								sSpace.ui64TrustEnd = 0x10000;
+							}
+							break;
 						}
+					}
+					m_vSpaces.push_back( sSpace );
+				}
+				m_sBaseSpaces = m_vSpaces.size();
+				std::vector<MX_VIEW> vViews;
+				vViews.swap( m_vViews );
+				for ( const auto & vView : vViews ) {
+					MX_SPACE sView;
+					if ( m_vViews.size() < MX_L_MAX_VIEWS && MakeViewSpace( vView, sView ) ) {
+						m_vViews.push_back( vView );
+						m_vSpaces.push_back( sView );
+					}
+				}
+				m_swsName = _DEC_WS_1ADE6B73_Emulated_Process;
+				for ( const auto & pProc : m_vProcessors ) {
+					if ( ArchitectureOf( pProc ) != MX_DA_UNKNOWN && !pProc.swsName.empty() ) {
+						m_swsName = pProc.swsName;
 						break;
 					}
 				}
-				m_vSpaces.push_back( sSpace );
+				++m_ui64MapRevision;
+				bChanged = true;
 			}
-			m_swsName = _DEC_WS_1ADE6B73_Emulated_Process;
-			for ( const auto & pProc : m_vProcessors ) {
-				if ( ArchitectureOf( pProc ) != MX_DA_UNKNOWN && !pProc.swsName.empty() ) {
-					m_swsName = pProc.swsName;
-					break;
-				}
-			}
-			return true;
+			UpdateMaps();
+			return bChanged;
 		}
 		catch ( ... ) {
 			m_vSpaces.clear();
 			m_vProcessors.clear();
+			m_vRegions.clear();
+			m_vViews.clear();
+			m_sBaseSpaces = 0;
 			m_bHaveLayout = false;
+			m_bHaveGeneration = false;
 			return true;
 		}
+	}
+
+	/**
+	 * Gets the number of banks that can be selected in a space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \return Returns the number of banks of a bank view (1 for other spaces).
+	 **/
+	uint32_t CDisasmProcessSource::Banks( size_t _sSpace ) const {
+		const MX_VIEW * pvView = View( _sSpace );
+		const CDisasmBankMap * pbmMap = pvView ? Map( pvView->ui32BusRegion ) : nullptr;
+		if ( !pbmMap || pvView->ui32Backing >= m_vRegions.size() ) { return 1; }
+		const CDisasmBankMap::MX_HISTORY * phHistory = pbmMap->History( pvView->ui32Backing );
+		const uint64_t ui64Size = m_vRegions[pvView->ui32Backing].Size();
+		if ( !phHistory || !phHistory->ui64Window || !ui64Size ) { return 1; }
+		const uint64_t ui64Banks = ui64Size / phHistory->ui64Window + ((ui64Size % phHistory->ui64Window) ? 1 : 0);
+		return uint32_t( std::clamp<uint64_t>( ui64Banks, 1, MX_L_MAX_BANKS ) );
+	}
+
+	/**
+	 * Gets the selected bank of a space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \return Returns the bank shown by a bank view (0 for other spaces).
+	 **/
+	uint32_t CDisasmProcessSource::Bank( size_t _sSpace ) const {
+		const MX_VIEW * pvView = View( _sSpace );
+		return pvView ? std::min( pvView->ui32Bank, Banks( _sSpace ) - 1 ) : 0;
+	}
+
+	/**
+	 * Selects the bank shown by a bank view.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui32Bank The bank.
+	 * \return Returns true if the bank was selected.
+	 **/
+	bool CDisasmProcessSource::SetBank( size_t _sSpace, uint32_t _ui32Bank ) {
+		if ( !View( _sSpace ) ) { return _ui32Bank == 0; }
+		if ( _ui32Bank >= Banks( _sSpace ) ) { return false; }
+		m_vViews[_sSpace-m_sBaseSpaces].ui32Bank = _ui32Bank;
+		return true;
+	}
+
+	/**
+	 * Gets the bank (mapping) seen at an address.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address.
+	 * \return Returns the bank, or MX_SV_NO_BANK if the address has no simple backing.
+	 **/
+	uint32_t CDisasmProcessSource::BankAt( size_t _sSpace, uint64_t _ui64Address ) const {
+		if ( const MX_VIEW * pvView = View( _sSpace ) ) {
+			uint64_t ui64Start, ui64Window;
+			if ( !ViewWindow( _sSpace, ui64Start, ui64Window ) || _ui64Address < ui64Start || _ui64Address - ui64Start >= ui64Window ) { return MX_SV_NO_BANK; }
+			return CDisasmBankMap::BankId( pvView->ui32Backing, uint64_t( Bank( _sSpace ) ) * ui64Window - ui64Start );
+		}
+		const CDisasmBankMap * pbmMap = _sSpace < m_sBaseSpaces ? Map( m_vSpaces[_sSpace].ui32Region ) : nullptr;
+		return pbmMap ? pbmMap->BankAt( _ui64Address ) : uint32_t( MX_SV_NO_BANK );
+	}
+
+	/**
+	 * Describes the bank seen at an address for the user (such as "PRG-ROM bank 05").
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Address The address.
+	 * \param _swsText Receives the text.
+	 * \return Returns false if the address has no simple backing.
+	 **/
+	bool CDisasmProcessSource::BankText( size_t _sSpace, uint64_t _ui64Address, CSecureWString &_swsText ) const {
+		_swsText.clear();
+		try {
+			uint32_t ui32Region = CDisasmBankMap::MX_V_NO_REGION;
+			uint64_t ui64Backing = 0, ui64Window = 0;
+			if ( const MX_VIEW * pvView = View( _sSpace ) ) {
+				uint64_t ui64Start;
+				if ( !ViewWindow( _sSpace, ui64Start, ui64Window ) || _ui64Address < ui64Start || _ui64Address - ui64Start >= ui64Window ) { return false; }
+				ui32Region = pvView->ui32Backing;
+				ui64Backing = uint64_t( Bank( _sSpace ) ) * ui64Window + (_ui64Address - ui64Start);
+			}
+			else {
+				const CDisasmBankMap * pbmMap = _sSpace < m_sBaseSpaces ? Map( m_vSpaces[_sSpace].ui32Region ) : nullptr;
+				if ( !pbmMap || !pbmMap->BackingOf( _ui64Address, ui32Region, ui64Backing ) ) { return false; }
+				const CDisasmBankMap::MX_HISTORY * phHistory = pbmMap->History( ui32Region );
+				if ( phHistory ) { ui64Window = phHistory->ui64Window; }
+			}
+			_swsText = RegionName( ui32Region );
+			if ( ui64Window ) {
+				_swsText += CSecureWString( _DEC_WS_29286450__bank_ );
+				AppendHex( _swsText, ui64Backing / ui64Window, 2 );
+			}
+			else {
+				_swsText += CSecureWString( _DEC_WS_4694500F__0x );
+				AppendHex( _swsText, ui64Backing, 4 );
+			}
+			return true;
+		}
+		catch ( ... ) {
+			_swsText.clear();
+			return false;
+		}
+	}
+
+	/**
+	 * Gets the segments of a space: what is mapped where (when the emulator describes its mappings), the window of a bank view,
+	 *	or the whole space.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _vSegments Receives the segments.
+	 **/
+	void CDisasmProcessSource::Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const {
+		_vSegments.clear();
+		try {
+			if ( View( _sSpace ) ) {
+				uint64_t ui64Start, ui64Window;
+				if ( !ViewWindow( _sSpace, ui64Start, ui64Window ) ) { return; }
+				MX_SEGMENT sSeg;
+				BankText( _sSpace, ui64Start, sSeg.swsName );
+				sSeg.ui64First = ui64Start;
+				sSeg.ui64Size = ui64Window;
+				sSeg.ui32Flags = MX_GF_READ | MX_GF_EXECUTE | MX_GF_CODE | MX_GF_SWITCHABLE;
+				sSeg.ui32Bank = Bank( _sSpace );
+				_vSegments.push_back( sSeg );
+				return;
+			}
+			const CDisasmBankMap * pbmMap = _sSpace < m_sBaseSpaces ? Map( m_vSpaces[_sSpace].ui32Region ) : nullptr;
+			if ( !pbmMap || pbmMap->Spans().empty() ) {
+				CDisasmSource::Segments( _sSpace, _vSegments );
+				return;
+			}
+			for ( const auto & sSpan : pbmMap->Spans() ) {
+				MX_SEGMENT sSeg;
+				sSeg.ui64First = sSpan.ui64First;
+				sSeg.ui64Size = sSpan.Size() == UINT64_MAX ? 0 : sSpan.Size();
+				if ( sSpan.Backed() ) { BankText( _sSpace, sSpan.ui64First, sSeg.swsName ); }
+				else if ( !sSpan.ui32Flags ) { sSeg.swsName = _DEC_WS_DECEA565_Unmapped; }
+				else if ( sSpan.ui32Flags & MHSX_EMF_IO ) { sSeg.swsName = _DEC_WS_B2A68129_I_O_registers; }
+				else if ( sSpan.ui32Flags & MHSX_EMF_ROM ) { sSeg.swsName = _DEC_WS_EFF54D2B_ROM; }
+				else if ( sSpan.ui32Flags & MHSX_EMF_RAM ) { sSeg.swsName = _DEC_WS_717660A5_RAM; }
+				else { sSeg.swsName = m_vSpaces[_sSpace].swsName; }
+				if ( sSpan.ui32Flags & MHSX_EMF_READ ) { sSeg.ui32Flags |= MX_GF_READ; }
+				if ( sSpan.ui32Flags & MHSX_EMF_WRITE ) { sSeg.ui32Flags |= MX_GF_WRITE; }
+				if ( sSpan.ui32Flags & MHSX_EMF_EXECUTE ) { sSeg.ui32Flags |= MX_GF_EXECUTE | MX_GF_CODE; }
+				else if ( sSpan.ui32Flags ) { sSeg.ui32Flags |= MX_GF_DATA; }
+				if ( sSpan.ui32Flags & MHSX_EMF_IO ) { sSeg.ui32Flags |= MX_GF_HARDWARE; }
+				sSeg.ui32Bank = pbmMap->BankAt( sSpan.ui64First );
+				_vSegments.push_back( sSeg );
+			}
+		}
+		catch ( ... ) { _vSegments.clear(); }
+	}
+
+	/**
+	 * Reads what is mapped into the code spaces if it may have changed, and makes a bank view for each storage region newly seen
+	 *	behind one.
+	 **/
+	void CDisasmProcessSource::UpdateMaps() {
+		if ( !Attached() ) { return; }
+		uint64_t ui64Generation = 0;
+		const bool bGeneration = m_ppProcess->EmulatedMapGeneration( ui64Generation );
+		if ( bGeneration && m_bHaveGeneration && ui64Generation == m_ui64Generation ) { return; }
+		bool bChanged = false;
+		std::vector<CDisasmBankMap::MX_SPAN> vSpans;
+		for ( size_t I = 0; I < m_sBaseSpaces; ++I ) {
+			const MX_SPACE & sSpace = m_vSpaces[I];
+			if ( !(sSpace.ui32Flags & MX_SF_CODE) ) { continue; }
+			if ( !QuerySpans( sSpace, vSpans ) ) {
+				auto aIt = m_mMaps.find( sSpace.ui32Region );
+				if ( aIt != m_mMaps.end() && aIt->second.ClearSpans() ) { bChanged = true; }
+				continue;
+			}
+			if ( m_mMaps[sSpace.ui32Region].SetSpans( vSpans ) ) { bChanged = true; }
+		}
+		m_ui64Generation = ui64Generation;
+		m_bHaveGeneration = bGeneration;
+		if ( bChanged ) { ++m_ui64MapRevision; }
+
+		for ( size_t I = 0; I < m_sBaseSpaces && m_vViews.size() < MX_L_MAX_VIEWS; ++I ) {
+			const MX_SPACE & sBus = m_vSpaces[I];
+			const CDisasmBankMap * pbmMap = Map( sBus.ui32Region );
+			if ( !pbmMap ) { continue; }
+			for ( const auto & hHistory : pbmMap->Histories() ) {
+				const uint32_t ui32Backing = hHistory.first;
+				if ( ui32Backing == sBus.ui32Region || ui32Backing >= m_vRegions.size() || !hHistory.second.ui64Window ) { continue; }
+				const CEmulatorSession::MX_REGION & rBacking = m_vRegions[ui32Backing];
+				if ( (rBacking.ui32Flags & MHSX_EMF_RAM) && !(rBacking.ui32Flags & MHSX_EMF_ROM) ) { continue; }
+				if ( rBacking.Size() <= hHistory.second.ui64Window ) { continue; }
+				bool bHave = false;
+				for ( const auto & vView : m_vViews ) {
+					if ( vView.ui32BusRegion == sBus.ui32Region && vView.ui32Backing == ui32Backing ) {
+						bHave = true;
+						break;
+					}
+				}
+				if ( bHave ) { continue; }
+				MX_VIEW vView;
+				vView.ui32BusRegion = sBus.ui32Region;
+				vView.ui32Backing = ui32Backing;
+				vView.ui64First = hHistory.second.ui64Lo & ~(hHistory.second.ui64Window - 1);
+				vView.ui64Last = hHistory.second.ui64Hi;
+				uint64_t ui64Backing = 0;
+				uint32_t ui32Region = CDisasmBankMap::MX_V_NO_REGION;
+				const uint64_t ui64Caret = vView.ui64First;
+				if ( pbmMap->BackingOf( ui64Caret, ui32Region, ui64Backing ) && ui32Region == ui32Backing ) {
+					vView.ui32Bank = uint32_t( std::min<uint64_t>( ui64Backing / hHistory.second.ui64Window, MX_L_MAX_BANKS - 1 ) );
+				}
+				MX_SPACE sView;
+				if ( !MakeViewSpace( vView, sView ) ) { continue; }
+				m_vViews.push_back( vView );
+				m_vSpaces.push_back( sView );
+				if ( m_vViews.size() >= MX_L_MAX_VIEWS ) { break; }
+			}
+		}
+	}
+
+	/**
+	 * Asks the emulator what is mapped into a space.
+	 *
+	 * \param _sSpace The space.
+	 * \param _vSpans Receives the spans, sorted by address.
+	 * \return Returns false if the emulator does not describe its mappings.
+	 **/
+	bool CDisasmProcessSource::QuerySpans( const MX_SPACE &_sSpace, std::vector<CDisasmBankMap::MX_SPAN> &_vSpans ) const {
+		_vSpans.clear();
+		if ( !_sSpace.ui64Size ) { return false; }
+		uint64_t ui64Address = _sSpace.ui64First;
+		const uint64_t ui64Last = _sSpace.Last();
+		while ( _vSpans.size() < CDisasmBankMap::MX_V_MAX_SPANS ) {
+			CEmulatorSession::MX_SPAN sEmu;
+			if ( !m_ppProcess->QueryEmulatedMemory( _sSpace.ui32Region, ui64Address, sEmu ) ) { return !_vSpans.empty(); }
+			CDisasmBankMap::MX_SPAN sSpan;
+			sSpan.ui64First = std::max( sEmu.ui64First, ui64Address );
+			sSpan.ui64Last = std::min( sEmu.ui64Last, ui64Last );
+			sSpan.ui32Flags = sEmu.ui32Flags;
+			if ( sEmu.ui32BackingRegion != MHSX_EMU_NO_REGION && sEmu.ui32Flags ) {
+				sSpan.ui32BackingRegion = sEmu.ui32BackingRegion;
+				sSpan.ui64BackingAddress = sEmu.ui64BackingAddress + (sSpan.ui64First - sEmu.ui64First);
+				if ( sSpan.ui32BackingRegion == _sSpace.ui32Region && sSpan.ui64BackingAddress == sSpan.ui64First ) { sSpan.ui32BackingRegion = CDisasmBankMap::MX_V_NO_REGION; }
+			}
+			_vSpans.push_back( sSpan );
+			if ( sSpan.ui64Last >= ui64Last ) { break; }
+			ui64Address = sSpan.ui64Last + 1;
+		}
+		return true;
+	}
+
+	/**
+	 * Makes the space of a bank view.
+	 *
+	 * \param _vView The view.
+	 * \param _sSpace Receives the space.
+	 * \return Returns false if the bus space or the backing region is gone.
+	 **/
+	bool CDisasmProcessSource::MakeViewSpace( const MX_VIEW &_vView, MX_SPACE &_sSpace ) const {
+		_sSpace = MX_SPACE();
+		if ( _vView.ui32Backing >= m_vRegions.size() || _vView.ui64Last < _vView.ui64First ) { return false; }
+		const MX_SPACE * psBus = nullptr;
+		for ( size_t I = 0; I < m_sBaseSpaces; ++I ) {
+			if ( m_vSpaces[I].ui32Region == _vView.ui32BusRegion && (m_vSpaces[I].ui32Flags & MX_SF_CODE) ) {
+				psBus = &m_vSpaces[I];
+				break;
+			}
+		}
+		if ( !psBus || !psBus->Contains( _vView.ui64First ) || !psBus->Contains( _vView.ui64Last ) ) { return false; }
+		_sSpace.swsName = RegionName( _vView.ui32Backing );
+		_sSpace.swsName += CSecureWString( _DEC_WS_0F823EE5___by_bank__in_ );
+		_sSpace.swsName += psBus->swsName;
+		_sSpace.swsName.push_back( L')' );
+		_sSpace.ui64First = _vView.ui64First;
+		_sSpace.ui64Size = _vView.ui64Last - _vView.ui64First + 1;
+		_sSpace.ui32Architecture = psBus->ui32Architecture;
+		_sSpace.ui32Model = psBus->ui32Model;
+		_sSpace.ui32Flags = MX_SF_CODE | MX_SF_BANKED | MX_SF_BANK_VIEW | (psBus->ui32Flags & MX_SF_CPU_BUS);
+		_sSpace.ui32Region = psBus->ui32Region;
+		_sSpace.ui64TrustFirst = _sSpace.ui64First;
+		_sSpace.ui64TrustEnd = _vView.ui64Last + 1;
+		return true;
+	}
+
+	/**
+	 * Gets the window of a bank view: the size of a bank and the addresses the selected bank is shown at.
+	 *
+	 * \param _sSpace The index of the space.
+	 * \param _ui64Start Receives the first address of the window.
+	 * \param _ui64Size Receives the size of a bank.
+	 * \return Returns false if the space is not a bank view or its bank size is not known.
+	 **/
+	bool CDisasmProcessSource::ViewWindow( size_t _sSpace, uint64_t &_ui64Start, uint64_t &_ui64Size ) const {
+		_ui64Start = _ui64Size = 0;
+		const MX_VIEW * pvView = View( _sSpace );
+		const CDisasmBankMap * pbmMap = pvView ? Map( pvView->ui32BusRegion ) : nullptr;
+		if ( !pbmMap ) { return false; }
+		const CDisasmBankMap::MX_HISTORY * phHistory = pbmMap->History( pvView->ui32Backing );
+		if ( !phHistory || !phHistory->ui64Window ) { return false; }
+		const uint64_t ui64Window = phHistory->ui64Window;
+		if ( pvView->ui64Last - pvView->ui64First < ui64Window - 1 ) { return false; }
+		uint64_t ui64Start = pvView->ui64First;
+		uint64_t ui64Seen = 0;
+		if ( pbmMap->LastSeenAt( pvView->ui32Backing, uint64_t( Bank( _sSpace ) ) * ui64Window, ui64Seen ) &&
+			ui64Seen >= pvView->ui64First && ui64Seen <= pvView->ui64Last && pvView->ui64Last - ui64Seen >= ui64Window - 1 ) { ui64Start = ui64Seen; }
+		_ui64Start = ui64Start;
+		_ui64Size = ui64Window;
+		return true;
+	}
+
+	/**
+	 * Gets the map of a space.
+	 *
+	 * \param _ui32Region The region of the space.
+	 * \return Returns the map of a code space made from a region, or nullptr.
+	 **/
+	const CDisasmBankMap * CDisasmProcessSource::Map( uint32_t _ui32Region ) const {
+		auto aIt = m_mMaps.find( _ui32Region );
+		return aIt == m_mMaps.end() ? nullptr : &aIt->second;
+	}
+
+	/**
+	 * Gets the name of a region.
+	 *
+	 * \param _ui32Region The region.
+	 * \return Returns the name, or a general name.
+	 **/
+	CSecureWString CDisasmProcessSource::RegionName( uint32_t _ui32Region ) const {
+		if ( _ui32Region < m_vRegions.size() && !m_vRegions[_ui32Region].swsName.empty() ) { return m_vRegions[_ui32Region].swsName; }
+		CSecureWString swsRet = _DEC_WS_9FB84021_Region_;
+		swsRet += CSecureWString( std::to_wstring( _ui32Region ).c_str() );
+		return swsRet;
+	}
+
+	/**
+	 * Appends a number in hexadecimal.
+	 *
+	 * \param _swsDst The text to append to.
+	 * \param _ui64Value The value.
+	 * \param _ui32Digits The fewest digits.
+	 **/
+	void CDisasmProcessSource::AppendHex( CSecureWString &_swsDst, uint64_t _ui64Value, uint32_t _ui32Digits ) {
+		wchar_t wcBuffer[16];
+		uint32_t ui32Len = 0;
+		do {
+			const uint32_t ui32Digit = uint32_t( _ui64Value & 0xF );
+			wcBuffer[ui32Len++] = wchar_t( ui32Digit < 10 ? L'0' + ui32Digit : L'A' + ui32Digit - 10 );
+			_ui64Value >>= 4;
+		} while ( _ui64Value && ui32Len < 16 );
+		for ( uint32_t I = ui32Len; I < _ui32Digits && I < 16; ++I ) { _swsDst.push_back( L'0' ); }
+		while ( ui32Len ) { _swsDst.push_back( wcBuffer[--ui32Len] ); }
 	}
 
 	/**
@@ -158,7 +539,7 @@ namespace mx {
 	 **/
 	size_t CDisasmProcessSource::ProcessorSpace( uint32_t _ui32Processor ) const {
 		if ( _ui32Processor >= m_vProcessors.size() ) { return SIZE_MAX; }
-		for ( size_t I = 0; I < m_vSpaces.size(); ++I ) {
+		for ( size_t I = 0; I < m_sBaseSpaces && I < m_vSpaces.size(); ++I ) {
 			if ( m_vSpaces[I].ui32Region == m_vProcessors[_ui32Processor].ui32Region ) { return I; }
 		}
 		return SIZE_MAX;

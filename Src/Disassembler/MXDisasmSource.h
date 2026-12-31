@@ -31,6 +31,7 @@ namespace mx {
 			MX_SF_LIVE														= (1U << 3),			/**< The bytes can change while viewed. */
 			MX_SF_WRITABLE													= (1U << 4),			/**< The bytes can be patched. */
 			MX_SF_GRAPHICS													= (1U << 5),			/**< The space holds graphics (tiles). */
+			MX_SF_BANK_VIEW													= (1U << 6),			/**< The space shows a bank of another space's backing storage at the addresses of that space (it shares that space's ui32Region, so data the user attaches is shared). */
 		};
 
 		/** What a processor is doing with the instruction it is executing (MX_INSTRUCTION::ui32Flags). */
@@ -221,6 +222,23 @@ namespace mx {
 		 * \return Returns the bank, or MX_SV_NO_BANK if the address is not banked.
 		 **/
 		virtual uint32_t													BankAt( size_t /*_sSpace*/, uint64_t /*_ui64Address*/ ) const { return MX_SV_NO_BANK; }
+
+		/**
+		 * Describes the bank seen at an address for the user (such as "PRG-ROM bank 05").
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address.
+		 * \param _swsText Receives the text.
+		 * \return Returns false if the source has no description (the bank number is shown instead).
+		 **/
+		virtual bool														BankText( size_t /*_sSpace*/, uint64_t /*_ui64Address*/, CSecureWString &/*_swsText*/ ) const { return false; }
+
+		/**
+		 * Gets a counter that changes whenever what is mapped into the spaces changes (bank switches seen in live memory).
+		 *
+		 * \return Returns an opaque value compared only for equality.
+		 **/
+		virtual uint64_t													MappingRevision() const { return 0; }
 
 		/**
 		 * Determines whether the program can switch the bank seen at an address (a mapper).

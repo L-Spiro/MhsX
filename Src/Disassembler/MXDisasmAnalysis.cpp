@@ -300,6 +300,26 @@ namespace mx {
 	}
 
 	/**
+	 * Determines whether two inputs would give the same analysis (every field is equal).
+	 *
+	 * \param _iA One input.
+	 * \param _iB The other input.
+	 * \return Returns true if the inputs are the same.
+	 **/
+	bool CDisasmAnalysis::SameInput( const MX_INPUT &_iA, const MX_INPUT &_iB ) {
+		if ( _iA.ui64Base != _iB.ui64Base || _iA.pHelper != _iB.pHelper || _iA.ui64TrustFirst != _iB.ui64TrustFirst || _iA.ui64TrustEnd != _iB.ui64TrustEnd ||
+			_iA.ui32Accept != _iB.ui32Accept || _iA.ui8PointerBytes != _iB.ui8PointerBytes || _iA.ui8Strings != _iB.ui8Strings || _iA.ui8MinString != _iB.ui8MinString ) { return false; }
+		if ( _iA.vEntries.size() != _iB.vEntries.size() ) { return false; }
+		for ( size_t I = 0; I < _iA.vEntries.size(); ++I ) {
+			const MX_ENTRY & eA = _iA.vEntries[I];
+			const MX_ENTRY & eB = _iB.vEntries[I];
+			if ( eA.ui64Address != eB.ui64Address || eA.ui64Vector != eB.ui64Vector || eA.ui8Kind != eB.ui8Kind || eA.ui32Mode != eB.ui32Mode ) { return false; }
+		}
+		return _iA.mOverrides == _iB.mOverrides && _iA.vPointers == _iB.vPointers && _iA.vNoReturn == _iB.vNoReturn && _iA.vExecuted == _iB.vExecuted &&
+			_iA.vData == _iB.vData && _iA.vNoFollow == _iB.vNoFollow && _iA.vReadable == _iB.vReadable && _iA.vBytes == _iB.vBytes;
+	}
+
+	/**
 	 * Replaces the bytes of the snapshot if none of the changes can change the analysis (no byte of an instruction and no
 	 *	trusted pointer changed, and the same bytes are readable).
 	 *

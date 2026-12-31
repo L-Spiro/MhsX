@@ -943,6 +943,9 @@
     <ClCompile Include="Src\Disassembler\MXDisasmPeImage.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Disassembler\MXDisasmBankMap.cpp">
+      <Filter>Source Files\Disassembler</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Disassembler\MXDisasmArch.cpp">
       <Filter>Source Files\Disassembler</Filter>
     </ClCompile>
@@ -1809,6 +1812,9 @@
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmPeImage.h">
+      <Filter>Header Files\Disassembler</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Disassembler\MXDisasmBankMap.h">
       <Filter>Header Files\Disassembler</Filter>
     </ClInclude>
     <ClInclude Include="Src\Disassembler\MXDisasmArch.h">

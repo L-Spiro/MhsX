@@ -549,6 +549,35 @@ namespace mx {
 	}
 
 	/**
+	 * Describes the span of an emulated region containing an address: what is mapped there and the storage behind it
+	 *	(QueryEmulatedMemory()).
+	 *
+	 * \param _ui32Region The region.
+	 * \param _ui64Address The address.
+	 * \param _sSpan Receives the span.
+	 * \return Returns true if the emulator described the span.
+	 **/
+	bool CEmulatedProcess::QueryEmulatedMemory( uint32_t _ui32Region, uint64_t _ui64Address, CEmulatorSession::MX_SPAN &_sSpan ) const {
+		_sSpan = CEmulatorSession::MX_SPAN();
+		std::shared_ptr<CEmulatorSession> spSession = Session();
+		if ( !spSession ) { return false; }
+		return spSession->QueryMemory( _ui32Region, _ui64Address, _sSpan );
+	}
+
+	/**
+	 * Gets the counter that changes whenever the emulator's mappings change (GetEmulatedMemoryMapGeneration()).
+	 *
+	 * \param _ui64Generation Receives the counter.
+	 * \return Returns true if the emulator supplied the counter.
+	 **/
+	bool CEmulatedProcess::EmulatedMapGeneration( uint64_t &_ui64Generation ) const {
+		_ui64Generation = 0;
+		std::shared_ptr<CEmulatorSession> spSession = Session();
+		if ( !spSession ) { return false; }
+		return spSession->MapGeneration( _ui64Generation );
+	}
+
+	/**
 	 * Sets the range of a region whose range the emulator does not supply.
 	 *
 	 * \param _ui32Region The region.

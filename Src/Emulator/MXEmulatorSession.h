@@ -84,6 +84,15 @@ namespace mx {
 			uint32_t													ui32Flags = 0;								/**< MHSX_EMU_INSTRUCTION_FLAGS values. */
 		};
 
+		/** A span of a region with uniform properties (see QueryMemory()). */
+		struct MX_SPAN {
+			uint64_t													ui64First = 0;								/**< The first address of the span. */
+			uint64_t													ui64Last = 0;								/**< The last address of the span (inclusive). */
+			uint32_t													ui32Flags = 0;								/**< MHSX_EMU_MEMORY_FLAGS values (0 for a known unmapped span). */
+			uint32_t													ui32BackingRegion = 0xFFFFFFFFU;			/**< The region holding the span's backing storage, or MHSX_EMU_NO_REGION. */
+			uint64_t													ui64BackingAddress = 0;						/**< The backing address of ui64First. */
+		};
+
 		/** A memory region. */
 		struct MX_REGION {
 			CSecureWString												swsName;									/**< The display name. */
@@ -222,6 +231,25 @@ namespace mx {
 		 * \return Returns true if the emulator exports QueryEmulatedInstruction() and described the instruction.
 		 **/
 		bool															QueryInstruction( uint32_t _ui32Processor, MX_INSTRUCTION &_iInstruction );
+
+		/**
+		 * Describes the span of a region containing an address (QueryEmulatedMemory()): what is mapped there and the storage behind
+		 *	it.
+		 *
+		 * \param _ui32Region The region.
+		 * \param _ui64Address The address.
+		 * \param _sSpan Receives the span.
+		 * \return Returns true if the emulator exports QueryEmulatedMemory() and described a span containing the address.
+		 **/
+		bool															QueryMemory( uint32_t _ui32Region, uint64_t _ui64Address, MX_SPAN &_sSpan );
+
+		/**
+		 * Gets the counter that changes whenever mappings change (GetEmulatedMemoryMapGeneration()).
+		 *
+		 * \param _ui64Generation Receives the counter.
+		 * \return Returns true if the emulator exports GetEmulatedMemoryMapGeneration() and the call succeeded.
+		 **/
+		bool															MapGeneration( uint64_t &_ui64Generation );
 
 		/**
 		 * Determines whether an export was found.

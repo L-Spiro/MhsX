@@ -429,6 +429,9 @@ namespace mx {
 		m_bHardware = false;
 		m_upArch.reset();
 		m_daAnalysis.Clear();
+		m_vLiveCache.clear();
+		m_ui64MapRevision = 0;
+		m_mBankFunctions.clear();
 		m_vLines.clear();
 		m_mSourceNames.clear();
 		m_mSourceAddresses.clear();
@@ -466,6 +469,7 @@ namespace mx {
 		}
 		m_sSpace = _sSpace;
 		m_sSpaceInfo = sSpace;
+		m_vLiveCache.clear();
 		m_upArch = CDisasmArch::Create( sSpace.ui32Architecture, sSpace.ui32Model );
 		if ( m_upArch ) {
 			try {
@@ -528,7 +532,8 @@ namespace mx {
 				size_t sSpace = SIZE_MAX;
 				CDisasmSource::MX_SPACE sCandidate;
 				for ( size_t I = 0; I < m_upSource->Spaces(); ++I ) {
-					if ( m_upSource->Space( I, sCandidate ) && sCandidate.ui32Region == m_sSpaceInfo.ui32Region && sCandidate.ui64First == m_sSpaceInfo.ui64First ) {
+					if ( m_upSource->Space( I, sCandidate ) && sCandidate.ui32Region == m_sSpaceInfo.ui32Region && sCandidate.ui64First == m_sSpaceInfo.ui64First &&
+						(sCandidate.ui32Flags & CDisasmSource::MX_SF_BANK_VIEW) == (m_sSpaceInfo.ui32Flags & CDisasmSource::MX_SF_BANK_VIEW) ) {
 						sSpace = I;
 						break;
 					}
@@ -539,6 +544,11 @@ namespace mx {
 			}
 			std::vector<uint8_t> vBytes, vReadable;
 			Snapshot( vBytes, vReadable );
+			const uint64_t ui64MapRevision = m_upSource->MappingRevision();
+			if ( ui64MapRevision != m_ui64MapRevision ) {
+				Analyze( std::move( vBytes ), std::move( vReadable ) );
+				return MX_R_ANALYSIS;
+			}
 			if ( m_daAnalysis.SameBytes( vBytes, vReadable ) ) { return MX_R_NONE; }
 			if ( m_daAnalysis.PatchBytes( vBytes, vReadable ) ) {
 				BuildLines();
@@ -1945,6 +1955,7 @@ namespace mx {
 	 **/
 	void CDisasmDocument::Analyze( std::vector<uint8_t> &&_vBytes, std::vector<uint8_t> &&_vReadable ) {
 		m_bAnalysisStale = false;
+		m_ui64MapRevision = m_upSource ? m_upSource->MappingRevision() : 0;
 		try {
 			CDisasmAnalysis::MX_INPUT iInput;
 			iInput.ui64Base = m_sSpaceInfo.ui64First;
@@ -2022,6 +2033,31 @@ namespace mx {
 			m_vBankers.clear();
 			uint64_t ui64State = 0;
 			m_bMapper = m_bCode && m_upSource && m_upArch && m_upArch->Lifter() && m_upSource->MapperState( m_sSpace, 0, ui64State );
+			const bool bCache = m_bCode && !m_bMapper && m_upSource && m_upSource->Live() && iInput.vBytes.size() <= MX_DL_LIVE_CACHE_BYTES;
+			if ( bCache ) {
+				for ( size_t I = 0; I < m_vLiveCache.size(); ++I ) {
+					if ( !CDisasmAnalysis::SameInput( m_vLiveCache[I].iInput, iInput ) ) { continue; }
+					m_daAnalysis = m_vLiveCache[I].daAnalysis;
+					if ( I ) { std::rotate( m_vLiveCache.begin(), m_vLiveCache.begin() + I, m_vLiveCache.begin() + I + 1 ); }
+					RememberBankFunctions();
+					NameStrings();
+					BuildLines();
+					return;
+				}
+			}
+			CDisasmAnalysis::MX_INPUT iKey;
+			if ( bCache ) { iKey = iInput; }
+			if ( m_bCode ) {
+				for ( const auto & bFunc : m_mBankFunctions ) {
+					if ( bFunc.first.ui32Space != m_sSpaceInfo.ui32Region || !m_sSpaceInfo.Contains( bFunc.first.ui64Address ) ) { continue; }
+					if ( KeyOf( bFunc.first.ui64Address ).ui32Bank != bFunc.first.ui32Bank ) { continue; }
+					CDisasmAnalysis::MX_ENTRY eEntry;
+					eEntry.ui64Address = bFunc.first.ui64Address;
+					eEntry.ui8Kind = CDisasmAnalysis::MX_EK_OTHER;
+					eEntry.ui32Mode = bFunc.second;
+					iInput.vEntries.push_back( eEntry );
+				}
+			}
 			if ( m_upArch ) {
 				const bool bEager = m_bCode && m_upArch->Lifter() && iInput.vBytes.size() <= 0x100000;
 				CDisasmAnalysis::MX_INPUT iCopy;
@@ -2053,15 +2089,44 @@ namespace mx {
 				}
 			}
 			else { m_daAnalysis.Clear(); }
+			RememberBankFunctions();
+			if ( bCache ) {
+				try {
+					MX_LIVE_ANALYSIS laEntry;
+					laEntry.iInput = std::move( iKey );
+					laEntry.daAnalysis = m_daAnalysis;
+					if ( m_vLiveCache.size() >= MX_DL_LIVE_CACHE ) { m_vLiveCache.pop_back(); }
+					m_vLiveCache.insert( m_vLiveCache.begin(), std::move( laEntry ) );
+				}
+				catch ( ... ) { m_vLiveCache.clear(); }
+			}
 			NameStrings();
 		}
 		catch ( ... ) {
 			m_daAnalysis.Clear();
+			m_vLiveCache.clear();
 			m_vFarRefs.clear();
 			m_mStringNames.clear();
 			m_mStringAddresses.clear();
 		}
 		BuildLines();
+	}
+
+	/**
+	 * Remembers, by bank, the functions the analysis found in banked live memory, so they are entry points whenever their bank is seen
+	 *	again (mapped in, or in a bank view).
+	 **/
+	void CDisasmDocument::RememberBankFunctions() {
+		if ( !m_upSource || !m_upSource->Live() || !m_bCode ) { return; }
+		try {
+			for ( const auto & fFunc : m_daAnalysis.Functions() ) {
+				const MX_KEY kKey = KeyOf( fFunc.ui64Start );
+				if ( kKey.ui32Bank == CDisasmSource::MX_SV_NO_BANK ) { continue; }
+				if ( m_mBankFunctions.size() >= MX_DL_BANK_FUNCTIONS && !m_mBankFunctions.count( kKey ) ) { break; }
+				m_mBankFunctions[kKey] = m_daAnalysis.ModeAt( fFunc.ui64Start );
+			}
+		}
+		catch ( ... ) {}
 	}
 
 	/**

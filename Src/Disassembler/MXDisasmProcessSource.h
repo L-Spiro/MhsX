@@ -3,10 +3,12 @@
 #include "../Emulator/MXEmulatorSession.h"
 #include "../MXMhsX.h"
 #include "../Strings/MXSecureWString.h"
+#include "MXDisasmBankMap.h"
 #include "MXDisasmNativeSource.h"
 #include "MXDisasmSource.h"
 
 #include <cstdint>
+#include <map>
 #include <vector>
 
 
@@ -20,10 +22,35 @@ namespace mx {
 	 *
 	 * Each viewable region is a space.  The regions guest processors fetch from hold code for their instruction sets.  The process is
 	 *	not owned and must outlive the source.
+	 *
+	 * When the emulator describes its mappings (QueryEmulatedMemory()), each address of a code space that has a simple backing (such as
+	 *	the PRG-ROM bank a NES mapper switched in) reports the mapping as its bank, so what the user attaches to banked code follows the
+	 *	code.  Each storage region seen behind a code space, if it holds more than one window's worth of banks, also becomes a space of
+	 *	its own (a bank view): it shows any one bank, whether mapped in or not, at the addresses it was last seen at.
 	 **/
 	class CDisasmProcessSource : public CDisasmSource {
 	public :
 		CDisasmProcessSource( CProcess * _ppProcess );
+
+
+		// == Enumerations.
+		/** Limits. */
+		enum MX_LIMITS : uint32_t {
+			MX_L_MAX_VIEWS													= 16,					/**< The most bank views. */
+			MX_L_MAX_BANKS													= 0x10000,				/**< The most banks of a bank view. */
+		};
+
+
+		// == Types.
+		/** A bank view: one bank of a storage region shown at the addresses of the code space it is mapped into. */
+		struct MX_VIEW {
+			uint32_t														ui32BusRegion = 0;										/**< The region of the code space. */
+			uint32_t														ui32Backing = 0;										/**< The storage region. */
+			uint64_t														ui64First = 0;											/**< The first address the storage was seen at. */
+			uint64_t														ui64Last = 0;											/**< The last address the storage was seen at. */
+			uint32_t														ui32Bank = 0;											/**< The bank shown. */
+		};
+
 
 
 		// == Functions.
@@ -93,6 +120,66 @@ namespace mx {
 		 * \return Returns true if the spaces changed.
 		 **/
 		virtual bool														Refresh() override;
+
+		/**
+		 * Gets the number of banks that can be selected in a space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns the number of banks of a bank view (1 for other spaces).
+		 **/
+		virtual uint32_t													Banks( size_t _sSpace ) const override;
+
+		/**
+		 * Gets the selected bank of a space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns the bank shown by a bank view (0 for other spaces).
+		 **/
+		virtual uint32_t													Bank( size_t _sSpace ) const override;
+
+		/**
+		 * Selects the bank shown by a bank view.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui32Bank The bank.
+		 * \return Returns true if the bank was selected.
+		 **/
+		virtual bool														SetBank( size_t _sSpace, uint32_t _ui32Bank ) override;
+
+		/**
+		 * Gets the bank (mapping) seen at an address.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address.
+		 * \return Returns the bank, or MX_SV_NO_BANK if the address has no simple backing.
+		 **/
+		virtual uint32_t													BankAt( size_t _sSpace, uint64_t _ui64Address ) const override;
+
+		/**
+		 * Describes the bank seen at an address for the user (such as "PRG-ROM bank 05").
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Address The address.
+		 * \param _swsText Receives the text.
+		 * \return Returns false if the address has no simple backing.
+		 **/
+		virtual bool														BankText( size_t _sSpace, uint64_t _ui64Address, CSecureWString &_swsText ) const override;
+
+		/**
+		 * Gets a counter that changes whenever what is mapped into the code spaces changes.
+		 *
+		 * \return Returns an opaque value compared only for equality.
+		 **/
+		virtual uint64_t													MappingRevision() const override { return m_ui64MapRevision; }
+
+		/**
+		 * Gets the segments of a space: what is mapped where (when the emulator describes its mappings), the window of a bank view,
+		 *	or the whole space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _vSegments Receives the segments.
+		 **/
+		virtual void														Segments( size_t _sSpace, std::vector<MX_SEGMENT> &_vSegments ) const override;
 
 		/**
 		 * Gets the number of processors whose registers can be read.
@@ -166,6 +253,89 @@ namespace mx {
 		bool																m_bHaveLayout = false;
 		/** The display name. */
 		CSecureWString														m_swsName;
+		/** The regions the spaces were made from. */
+		std::vector<CEmulatorSession::MX_REGION>							m_vRegions;
+		/** What is mapped into each code space, by the region of the space. */
+		std::map<uint32_t, CDisasmBankMap>									m_mMaps;
+		/** The bank views, in the order of their spaces (after the m_sBaseSpaces spaces made from regions). */
+		std::vector<MX_VIEW>												m_vViews;
+		/** The number of spaces made from regions (the bank views follow). */
+		size_t																m_sBaseSpaces = 0;
+		/** The counter returned by MappingRevision(). */
+		uint64_t															m_ui64MapRevision = 1;
+		/** The emulator's map generation when the mappings were last read. */
+		uint64_t															m_ui64Generation = 0;
+		/** True if m_ui64Generation is valid. */
+		bool																m_bHaveGeneration = false;
+
+
+		// == Functions.
+		/**
+		 * Reads what is mapped into the code spaces if it may have changed, and makes a bank view for each storage region newly seen
+		 *	behind one.
+		 **/
+		void																UpdateMaps();
+
+		/**
+		 * Asks the emulator what is mapped into a space.
+		 *
+		 * \param _sSpace The space.
+		 * \param _vSpans Receives the spans, sorted by address.
+		 * \return Returns false if the emulator does not describe its mappings.
+		 **/
+		bool																QuerySpans( const MX_SPACE &_sSpace, std::vector<CDisasmBankMap::MX_SPAN> &_vSpans ) const;
+
+		/**
+		 * Makes the space of a bank view.
+		 *
+		 * \param _vView The view.
+		 * \param _sSpace Receives the space.
+		 * \return Returns false if the bus space or the backing region is gone.
+		 **/
+		bool																MakeViewSpace( const MX_VIEW &_vView, MX_SPACE &_sSpace ) const;
+
+		/**
+		 * Gets the bank view of a space.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \return Returns the view, or nullptr if the space is not a bank view.
+		 **/
+		const MX_VIEW *														View( size_t _sSpace ) const { return (_sSpace >= m_sBaseSpaces && _sSpace - m_sBaseSpaces < m_vViews.size()) ? &m_vViews[_sSpace-m_sBaseSpaces] : nullptr; }
+
+		/**
+		 * Gets the window of a bank view: the size of a bank and the addresses the selected bank is shown at.
+		 *
+		 * \param _sSpace The index of the space.
+		 * \param _ui64Start Receives the first address of the window.
+		 * \param _ui64Size Receives the size of a bank.
+		 * \return Returns false if the space is not a bank view or its bank size is not known.
+		 **/
+		bool																ViewWindow( size_t _sSpace, uint64_t &_ui64Start, uint64_t &_ui64Size ) const;
+
+		/**
+		 * Gets the map of a space.
+		 *
+		 * \param _ui32Region The region of the space.
+		 * \return Returns the map of a code space made from a region, or nullptr.
+		 **/
+		const CDisasmBankMap *												Map( uint32_t _ui32Region ) const;
+
+		/**
+		 * Gets the name of a region.
+		 *
+		 * \param _ui32Region The region.
+		 * \return Returns the name, or a general name.
+		 **/
+		CSecureWString														RegionName( uint32_t _ui32Region ) const;
+
+		/**
+		 * Appends a number in hexadecimal.
+		 *
+		 * \param _swsDst The text to append to.
+		 * \param _ui64Value The value.
+		 * \param _ui32Digits The fewest digits.
+		 **/
+		static void															AppendHex( CSecureWString &_swsDst, uint64_t _ui64Value, uint32_t _ui32Digits );
 	};
 
 

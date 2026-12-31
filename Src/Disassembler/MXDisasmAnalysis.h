@@ -489,6 +489,15 @@ namespace mx {
 		uint64_t															UnreadableRun( uint64_t _ui64Address ) const;
 
 		/**
+		 * Determines whether two inputs would give the same analysis (every field is equal).
+		 *
+		 * \param _iA One input.
+		 * \param _iB The other input.
+		 * \return Returns true if the inputs are the same.
+		 **/
+		static bool															SameInput( const MX_INPUT &_iA, const MX_INPUT &_iB );
+
+		/**
 		 * Determines whether the snapshot equals another snapshot.
 		 *
 		 * \param _vBytes The bytes of the other snapshot.

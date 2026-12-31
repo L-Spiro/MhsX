@@ -11781,3 +11781,7 @@
 "Current View"
 "Region "
 "Emulation View is on.  Choose File ▸ Disassemble Process (Ctrl+Shift+P) to disassemble the emulated memory instead of this file."
+" bank "
+" 0x"
+"I/O registers"
+" (by bank, in "

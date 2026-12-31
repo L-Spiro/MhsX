@@ -1704,7 +1704,9 @@ namespace mx {
 					swsParts[MX_SB_OFFSET] += wsOff;
 				}
 				const uint32_t ui32Bank = pdsSource->BankAt( m_ddDoc.SpaceIndex(), ui64Caret );
-				if ( ui32Bank != CDisasmSource::MX_SV_NO_BANK ) {
+				CSecureWString swsBankText;
+				if ( pdsSource->BankText( m_ddDoc.SpaceIndex(), ui64Caret, swsBankText ) ) { swsParts[MX_SB_BANK] = swsBankText; }
+				else if ( ui32Bank != CDisasmSource::MX_SV_NO_BANK ) {
 					swsParts[MX_SB_BANK] = _DEC_WS_98A518DC_Bank_;
 					std::wstring wsBank;
 					CDisasmDocument::AppendHex( wsBank, ui32Bank, 2 );
@@ -1736,7 +1738,7 @@ namespace mx {
 		const LSW_RECT rClient = ClientRect( this );
 		const INT iRight = INT( rClient.Width() ) - INT( psbStatus->ClientRect( this ).Height() );
 		const INT iCycles = CPeControl::Scale( 100 );
-		const INT iBank = CPeControl::Scale( 80 );
+		const INT iBank = CPeControl::Scale( (m_ddDoc.Source() && m_ddDoc.Source()->MappingRevision()) ? 170 : 80 );
 		const INT iOffset = CPeControl::Scale( 150 );
 		const INT iAddress = CPeControl::Scale( 130 );
 		const CStatusBar::LSW_STATUS_PART spParts[] = {
@@ -1793,6 +1795,7 @@ namespace mx {
 	 * Describes the source in the Workspace pane and the title bar.
 	 **/
 	void CDisassemblerWindow::DescribeSource() {
+		UpdateStatusParts();
 		try {
 			m_swsSourceTitle.clear();
 			m_swsSourceDetails.clear();

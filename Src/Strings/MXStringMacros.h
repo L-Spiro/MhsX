@@ -106060,3 +106060,39 @@
 #define _DEC_S_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ mx::CStringDecoder::DecodeToString( _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33 )
 #define _DEC_WS_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_ mx::CStringDecoder::DecodeToWString( _T_62F07D33_Emulation_View_is_on___Choose_File_____Disassemble_Process__Ctrl_Shift_P__to_disassemble_the_emulated_memory_instead_of_this_file_, _LEN_62F07D33 )
 
+//  bank 
+
+#define _T_29286450__bank_ "\xA8\x30\x31\x09\xFD\xE9"
+#define _LEN_29286450 6
+#define _T_LEN_29286450__bank_ _T_29286450__bank_, _LEN_29286450
+#define _DEC_29286450__bank_( STR ) mx::CStringDecoder::Decode( _T_29286450__bank_, _LEN_29286450, STR )
+#define _DEC_S_29286450__bank_ mx::CStringDecoder::DecodeToString( _T_29286450__bank_, _LEN_29286450 )
+#define _DEC_WS_29286450__bank_ mx::CStringDecoder::DecodeToWString( _T_29286450__bank_, _LEN_29286450 )
+
+//  0x
+
+#define _T_4694500F__0x "\xA8\xFE\x48"
+#define _LEN_4694500F 3
+#define _T_LEN_4694500F__0x _T_4694500F__0x, _LEN_4694500F
+#define _DEC_4694500F__0x( STR ) mx::CStringDecoder::Decode( _T_4694500F__0x, _LEN_4694500F, STR )
+#define _DEC_S_4694500F__0x mx::CStringDecoder::DecodeToString( _T_4694500F__0x, _LEN_4694500F )
+#define _DEC_WS_4694500F__0x mx::CStringDecoder::DecodeToWString( _T_4694500F__0x, _LEN_4694500F )
+
+// I/O registers
+
+#define _T_B2A68129_I_O_registers "\xD1\xFD\x1F\xBB\x04\x2E\xF5\x30\x43\x3C\x2E\x40\x05"
+#define _LEN_B2A68129 13
+#define _T_LEN_B2A68129_I_O_registers _T_B2A68129_I_O_registers, _LEN_B2A68129
+#define _DEC_B2A68129_I_O_registers( STR ) mx::CStringDecoder::Decode( _T_B2A68129_I_O_registers, _LEN_B2A68129, STR )
+#define _DEC_S_B2A68129_I_O_registers mx::CStringDecoder::DecodeToString( _T_B2A68129_I_O_registers, _LEN_B2A68129 )
+#define _DEC_WS_B2A68129_I_O_registers mx::CStringDecoder::DecodeToWString( _T_B2A68129_I_O_registers, _LEN_B2A68129 )
+
+//  (by bank, in 
+
+#define _T_0F823EE5___by_bank__in_ "\xA8\xF6\x32\x14\xB2\x2B\xEF\x35\x3B\xF4\xE9\x37\x00\xBB"
+#define _LEN_0F823EE5 14
+#define _T_LEN_0F823EE5___by_bank__in_ _T_0F823EE5___by_bank__in_, _LEN_0F823EE5
+#define _DEC_0F823EE5___by_bank__in_( STR ) mx::CStringDecoder::Decode( _T_0F823EE5___by_bank__in_, _LEN_0F823EE5, STR )
+#define _DEC_S_0F823EE5___by_bank__in_ mx::CStringDecoder::DecodeToString( _T_0F823EE5___by_bank__in_, _LEN_0F823EE5 )
+#define _DEC_WS_0F823EE5___by_bank__in_ mx::CStringDecoder::DecodeToWString( _T_0F823EE5___by_bank__in_, _LEN_0F823EE5 )
+

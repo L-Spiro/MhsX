@@ -330,6 +330,57 @@ namespace mx {
 	}
 
 	/**
+	 * Describes the span of a region containing an address (QueryEmulatedMemory()): what is mapped there and the storage behind
+	 *	it.
+	 *
+	 * \param _ui32Region The region.
+	 * \param _ui64Address The address.
+	 * \param _sSpan Receives the span.
+	 * \return Returns true if the emulator exports QueryEmulatedMemory() and described a span containing the address.
+	 **/
+	bool CEmulatorSession::QueryMemory( uint32_t _ui32Region, uint64_t _ui64Address, MX_SPAN &_sSpan ) {
+		_sSpan = MX_SPAN();
+		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
+		if ( !m_ui64Exports[MX_E_QUERY_MEMORY] ) { return false; }
+		MHSX_EMU_MEMORY_SPAN emsSpan = {};
+		emsSpan.ui32StructSize = sizeof( emsSpan );
+		emsSpan.ui32BackingRegion = MHSX_EMU_NO_REGION;
+		const uint64_t ui64Span = m_rcCall.Transfer();
+		if ( !m_rcCall.Write( ui64Span, &emsSpan, sizeof( emsSpan ) ) ) { return false; }
+		const CRemoteCall::MX_ARG aArgs[] = {
+			{ CRemoteCall::MX_AT_U32, _ui32Region },
+			{ CRemoteCall::MX_AT_U64, _ui64Address },
+			{ CRemoteCall::MX_AT_PTR, ui64Span },
+		};
+		uint64_t ui64Ret = 0;
+		if ( !CallExport( MX_E_QUERY_MEMORY, aArgs, std::size( aArgs ), ui64Ret ) || !uint32_t( ui64Ret ) ) { return false; }
+		if ( !m_rcCall.Read( ui64Span, &emsSpan, sizeof( emsSpan ) ) ) { return false; }
+		if ( emsSpan.ui64FirstAddress > _ui64Address || emsSpan.ui64LastAddress < _ui64Address ) { return false; }
+		_sSpan.ui64First = emsSpan.ui64FirstAddress;
+		_sSpan.ui64Last = emsSpan.ui64LastAddress;
+		_sSpan.ui32Flags = emsSpan.ui32Flags;
+		_sSpan.ui32BackingRegion = emsSpan.ui32BackingRegion;
+		_sSpan.ui64BackingAddress = emsSpan.ui64BackingAddress;
+		return true;
+	}
+
+	/**
+	 * Gets the counter that changes whenever mappings change (GetEmulatedMemoryMapGeneration()).
+	 *
+	 * \param _ui64Generation Receives the counter.
+	 * \return Returns true if the emulator exports GetEmulatedMemoryMapGeneration() and the call succeeded.
+	 **/
+	bool CEmulatorSession::MapGeneration( uint64_t &_ui64Generation ) {
+		_ui64Generation = 0;
+		std::lock_guard<std::recursive_mutex> lgLock( m_rmLock );
+		if ( !m_ui64Exports[MX_E_MAP_GENERATION] ) { return false; }
+		uint64_t ui64Ret = 0;
+		if ( !CallExport( MX_E_MAP_GENERATION, nullptr, 0, ui64Ret ) ) { return false; }
+		_ui64Generation = ui64Ret;
+		return true;
+	}
+
+	/**
 	 * Reads emulated memory.  Reads as much of the contiguous prefix as the emulator supplies, in chunks.
 	 *
 	 * \param _ui32Region The region.

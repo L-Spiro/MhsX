@@ -109,6 +109,9 @@ namespace mx {
 			MX_DL_COMMENT_CHARS												= 60,					/**< The most characters of a string shown in a comment. */
 			MX_DL_NAME_CHARS												= 24,					/**< The most characters of a string used in its name. */
 			MX_DL_PATCH_REANALYZE											= 0x200000,				/**< The largest space analyzed again after each change of its bytes (larger ones decode only the changed instructions when they can). */
+			MX_DL_LIVE_CACHE												= 8,					/**< The most analyses of live memory kept for reuse (one per mapping seen recently). */
+			MX_DL_LIVE_CACHE_BYTES											= 0x40000,				/**< The largest live space whose analyses are kept for reuse. */
+			MX_DL_BANK_FUNCTIONS											= 0x10000,				/**< The most functions remembered in banks of live memory. */
 		};
 
 
@@ -202,6 +205,12 @@ namespace mx {
 		struct MX_OPERAND_FORMAT {
 			CSecureWString													swsEnum;												/**< The enumeration (MX_OK_ENUM). */
 			uint8_t															ui8Kind = MX_OK_DEFAULT;								/**< MX_OPERAND_KINDS. */
+		};
+
+		/** An analysis of live memory kept for reuse when the same bytes (the same mapping) come back. */
+		struct MX_LIVE_ANALYSIS {
+			CDisasmAnalysis::MX_INPUT										iInput;													/**< What was analyzed. */
+			CDisasmAnalysis													daAnalysis;												/**< The analysis. */
 		};
 
 		/** A call or jump that reaches code in another bank (found by tracking the mapper). */
@@ -1112,6 +1121,12 @@ namespace mx {
 		MX_DIS_FORMAT_OPTIONS												m_dfoOptions;
 		/** The analysis. */
 		CDisasmAnalysis														m_daAnalysis;
+		/** Analyses of live memory kept for reuse, the most recently used first. */
+		std::vector<MX_LIVE_ANALYSIS>										m_vLiveCache;
+		/** The source's MappingRevision() when the space was last analyzed. */
+		uint64_t															m_ui64MapRevision = 0;
+		/** Functions found in banks of live memory (by bank), with the MX_DIS_MODE of each, so they are known again whenever the bank is seen. */
+		std::map<MX_KEY, uint32_t>											m_mBankFunctions;
 		/** The lines. */
 		std::vector<MX_LINE>												m_vLines;
 		/** The revision of the lines. */
@@ -1372,6 +1387,12 @@ namespace mx {
 		 * \return Returns the state.
 		 **/
 		CDisasmDataFlow::MX_BANK											EntryBank( uint64_t _ui64Entry ) const;
+
+		/**
+		 * Remembers, by bank, the functions the analysis found in banked live memory, so they are entry points whenever their bank is
+		 *	seen again (mapped in, or in a bank view).
+		 **/
+		void																RememberBankFunctions();
 
 		/**
 		 * Finds the functions that write to the mapper (or call functions that do).
