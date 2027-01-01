@@ -1,5 +1,6 @@
 ﻿#include "MXMhsMainWindow.h"
 
+#include "../Disassembler/MXDisasmProcessSource.h"
 #include "../HexEditor/MXCopyPasteManager.h"
 #include "../Layouts/MXAddFoundAddressWindowLayout.h"
 #include "../Layouts/MXConverterLayout.h"
@@ -24,6 +25,7 @@
 #include "../Layouts/MXStandardSubsearchLayout.h"
 #include "../Layouts/MXStringTheoryLayout.h"
 #include "../Layouts/MXUiIds.h"
+#include "../MainWindow/MXEmulationDisasmDialog.h"
 //#include "../Search/MXNewDataTypeSearchWindow.h"
 #include "../System/MXSystem.h"
 #include "../Utilities/MXUtilities.h"
@@ -685,11 +687,7 @@ namespace mx {
 			return false;
 		}
 		UpdateEmulationView( true );
-		if ( bToEmulated ) {
-			const bool bCreated = m_pdwDisassemblerWindow == nullptr;
-			ShowDisassembler();
-			if ( !bCreated && m_pdwDisassemblerWindow && m_pdwDisassemblerWindow->Wnd() ) { m_pdwDisassemblerWindow->EmulationStarted(); }
-		}
+		if ( bToEmulated ) { ShowEmulatedMemory(); }
 		CStatusBar * psbStatus = StatusBar();
 		if ( psbStatus ) {
 			const CSecureWString swsText = bToEmulated ? _DEC_WS_E29D8939_Emulation_View__searches_and_views_now_use_the_emulated_memory_ :
@@ -947,6 +945,98 @@ namespace mx {
 			m_pdhmwDeusHexMachinaWindow = static_cast<CDeusHexMachinaWindow *>(CDeusHexMachinaLayout::CreateDeusHexMachinaWindow( nullptr, m_pmhMemHack ));
 			m_pdhmwDeusHexMachinaWindow->SetWidgetParent( this );
 		}
+	}
+
+	/**
+	 * Shows the emulated memory after Emulation View was turned on: Deus Hex Machina always, and the Disassembler when the
+	 *	emulator's processors are recognized.  The Disassembler appears by itself on 8- and 16-bit systems; on larger systems the
+	 *	user is asked first, since disassembling them can take a few seconds.  A Disassembler showing a file is left alone.
+	 **/
+	void CMhsMainWindow::ShowEmulatedMemory() {
+		if ( !m_pmhMemHack || !m_pmhMemHack->Process().IsEmulated() ) { return; }
+		try {
+			ShowDeusHexMachina();
+			if ( m_pdhmwDeusHexMachinaWindow && m_pdhmwDeusHexMachinaWindow->Wnd() ) {
+				m_pdhmwDeusHexMachinaWindow->ShowCurProcess();
+				if ( ::IsIconic( m_pdhmwDeusHexMachinaWindow->Wnd() ) ) { ::ShowWindow( m_pdhmwDeusHexMachinaWindow->Wnd(), SW_RESTORE ); }
+				::SetForegroundWindow( m_pdhmwDeusHexMachinaWindow->Wnd() );
+			}
+
+			bool bQuick = false;
+			uint64_t ui64Code = 0;
+			const CEmulatedProcess & epProcess = m_pmhMemHack->Process();
+			const std::vector<CEmulatorSession::MX_PROCESSOR> vProcessors = epProcess.EmulatedProcessors();
+			if ( !CDisasmProcessSource::Recognized( vProcessors, epProcess.EmulatedRegions(), bQuick, ui64Code ) ) { return; }
+			if ( m_pdwDisassemblerWindow && m_pdwDisassemblerWindow->Wnd() && m_pdwDisassemblerWindow->ShowsFile() ) {
+				m_pdwDisassemblerWindow->EmulationStarted();
+				return;
+			}
+			if ( !bQuick ) {
+				CSecureWString swsSignature, swsNames;
+				for ( const auto & pProc : vProcessors ) {
+					if ( !swsSignature.empty() ) { swsSignature.push_back( L';' ); }
+					swsSignature += pProc.swsType;
+					swsSignature.push_back( L':' );
+					swsSignature += pProc.swsName;
+					if ( CDisasmProcessSource::ArchitectureOf( pProc ) == MX_DA_UNKNOWN ) { continue; }
+					if ( !swsNames.empty() ) {
+						swsNames.push_back( L',' );
+						swsNames.push_back( L' ' );
+					}
+					swsNames += pProc.swsName.empty() ? pProc.swsType : pProc.swsName;
+				}
+				MX_OPTIONS oOptions = m_pmhMemHack->Options();
+				int iOpen = -1;
+				if ( oOptions.ui32EmuDisasm == MX_ED_OPEN ) { iOpen = 1; }
+				else if ( oOptions.ui32EmuDisasm == MX_ED_DONT_OPEN ) { iOpen = 0; }
+				else {
+					for ( const auto & swsEntry : oOptions.vEmuDisasmSystems ) {
+						if ( swsEntry.size() >= 1 && swsEntry.compare( 1, CSecureWString::npos, swsSignature ) == 0 ) {
+							iOpen = swsEntry[0] == L'1' ? 1 : 0;
+							break;
+						}
+					}
+				}
+				if ( iOpen < 0 ) {
+					CEmulationDisasmDialog::MX_DATA dData;
+					dData.swsMessage = _DEC_WS_CB8E5539_The_emulated_system__;
+					dData.swsMessage += swsNames;
+					dData.swsMessage += _DEC_WS_3CF5EA39___runs_code_from_;
+					if ( ui64Code >= (1ULL << 20) ) {
+						dData.swsMessage += CSecureWString( std::to_wstring( (ui64Code + (1ULL << 19)) >> 20 ).c_str() );
+						dData.swsMessage += _DEC_WS_D5D99EE3__MiB;
+					}
+					else {
+						dData.swsMessage += CSecureWString( std::to_wstring( (ui64Code + 512) >> 10 ).c_str() );
+						dData.swsMessage += _DEC_WS_D154E251__KiB;
+					}
+					dData.swsMessage += _DEC_WS_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_;
+					const bool bOpen = CEmulationDisasmDialog::Show( this, dData );
+					if ( dData.bRememberAll ) {
+						oOptions.ui32EmuDisasm = bOpen ? MX_ED_OPEN : MX_ED_DONT_OPEN;
+						m_pmhMemHack->SetOptions( oOptions );
+					}
+					else if ( dData.bRememberSystem ) {
+						for ( size_t I = oOptions.vEmuDisasmSystems.size(); I--; ) {
+							if ( oOptions.vEmuDisasmSystems[I].size() >= 1 && oOptions.vEmuDisasmSystems[I].compare( 1, CSecureWString::npos, swsSignature ) == 0 ) {
+								oOptions.vEmuDisasmSystems.erase( oOptions.vEmuDisasmSystems.begin() + I );
+							}
+						}
+						CSecureWString swsEntry( 1, bOpen ? L'1' : L'0' );
+						swsEntry += swsSignature;
+						oOptions.vEmuDisasmSystems.push_back( swsEntry );
+						while ( oOptions.vEmuDisasmSystems.size() > 256 ) { oOptions.vEmuDisasmSystems.erase( oOptions.vEmuDisasmSystems.begin() ); }
+						m_pmhMemHack->SetOptions( oOptions );
+					}
+					iOpen = bOpen ? 1 : 0;
+				}
+				if ( !iOpen ) { return; }
+			}
+			const bool bCreated = m_pdwDisassemblerWindow == nullptr;
+			ShowDisassembler();
+			if ( !bCreated && m_pdwDisassemblerWindow && m_pdwDisassemblerWindow->Wnd() ) { m_pdwDisassemblerWindow->EmulationStarted(); }
+		}
+		catch ( ... ) {}
 	}
 
 	/**

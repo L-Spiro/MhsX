@@ -466,6 +466,9 @@
     <ClCompile Include="Src\MainWindow\MXMhsMainWindow.cpp">
       <Filter>Source Files\MainWindow</Filter>
     </ClCompile>
+    <ClCompile Include="Src\MainWindow\MXEmulationDisasmDialog.cpp">
+      <Filter>Source Files\MainWindow</Filter>
+    </ClCompile>
     <ClCompile Include="Src\OpenProcess\MXOpenProcessWindow.cpp">
       <Filter>Source Files\OpenProcess</Filter>
     </ClCompile>
@@ -1009,6 +1012,9 @@
     <ClCompile Include="Src\Layouts\MXDisasmJumpLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Layouts\MXEmulationDisasmLayout.cpp">
+      <Filter>Source Files\Layouts</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Layouts\MXDisasmSearchLayout.cpp">
       <Filter>Source Files\Layouts</Filter>
     </ClCompile>
@@ -1419,6 +1425,9 @@
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\MainWindow\MXMhsMainWindow.h">
+      <Filter>Header Files\MainWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\MainWindow\MXEmulationDisasmDialog.h">
       <Filter>Header Files\MainWindow</Filter>
     </ClInclude>
     <ClInclude Include="Src\OpenProcess\MXOpenProcessWindow.h">
@@ -1875,6 +1884,9 @@
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisasmJumpLayout.h">
+      <Filter>Header Files\Layouts</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Layouts\MXEmulationDisasmLayout.h">
       <Filter>Header Files\Layouts</Filter>
     </ClInclude>
     <ClInclude Include="Src\Layouts\MXDisasmSearchLayout.h">

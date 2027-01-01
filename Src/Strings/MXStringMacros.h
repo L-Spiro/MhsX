@@ -106096,3 +106096,111 @@
 #define _DEC_S_0F823EE5___by_bank__in_ mx::CStringDecoder::DecodeToString( _T_0F823EE5___by_bank__in_, _LEN_0F823EE5 )
 #define _DEC_WS_0F823EE5___by_bank__in_ mx::CStringDecoder::DecodeToWString( _T_0F823EE5___by_bank__in_, _LEN_0F823EE5 )
 
+// The emulated processors run code from 
+
+#define _T_49D67DDC_The_emulated_processors_run_code_from_ "\xDC\x36\x35\xBB\xF7\x36\x03\x33\x31\x3C\x2E\x32\xB2\x0B\x39\xF7\x31\x35\x0E\x05\x38\x00\x3A\xF0\x3A\x3E\x3C\xB2\xFE\x36\xEC\x33\xF0\x01\x04\x38\xFB\xE7"
+#define _LEN_49D67DDC 38
+#define _T_LEN_49D67DDC_The_emulated_processors_run_code_from_ _T_49D67DDC_The_emulated_processors_run_code_from_, _LEN_49D67DDC
+#define _DEC_49D67DDC_The_emulated_processors_run_code_from_( STR ) mx::CStringDecoder::Decode( _T_49D67DDC_The_emulated_processors_run_code_from_, _LEN_49D67DDC, STR )
+#define _DEC_S_49D67DDC_The_emulated_processors_run_code_from_ mx::CStringDecoder::DecodeToString( _T_49D67DDC_The_emulated_processors_run_code_from_, _LEN_49D67DDC )
+#define _DEC_WS_49D67DDC_The_emulated_processors_run_code_from_ mx::CStringDecoder::DecodeToWString( _T_49D67DDC_The_emulated_processors_run_code_from_, _LEN_49D67DDC )
+
+//  of memory, so disassembling it can take a few seconds.
+
+#define _T_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_ "\xA8\x3D\x36\xBB\xFF\x2E\xFB\x36\x42\x41\xF5\xEE\x05\x0A\xE7\xEC\x37\x43\xFC\x05\x3C\xF3\x34\x32\x34\x32\x3C\xF9\xBB\x30\xFC\xEE\x33\xFC\x00\xE9\x02\x28\x3B\x2D\xE9\x2F\xB2\x01\x2C\xFF\xEE\x43\x00\xF5\x38\xFC\x2B\x43\xF6"
+#define _LEN_14683B81 55
+#define _T_LEN_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_ _T_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_, _LEN_14683B81
+#define _DEC_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_( STR ) mx::CStringDecoder::Decode( _T_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_, _LEN_14683B81, STR )
+#define _DEC_S_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_ mx::CStringDecoder::DecodeToString( _T_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_, _LEN_14683B81 )
+#define _DEC_WS_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_ mx::CStringDecoder::DecodeToWString( _T_14683B81__of_memory__so_disassembling_it_can_take_a_few_seconds_, _LEN_14683B81 )
+
+// Open The Codefather now?
+
+#define _T_536513C9_Open_The_Codefather_now_ "\xD7\x3E\x35\x09\xB2\x1D\xF6\x2C\xF0\x0B\x38\x32\xF7\x01\x28\xFC\x36\x35\x0D\xB2\x37\xFD\x3E\x0F"
+#define _LEN_536513C9 24
+#define _T_LEN_536513C9_Open_The_Codefather_now_ _T_536513C9_Open_The_Codefather_now_, _LEN_536513C9
+#define _DEC_536513C9_Open_The_Codefather_now_( STR ) mx::CStringDecoder::Decode( _T_536513C9_Open_The_Codefather_now_, _LEN_536513C9, STR )
+#define _DEC_S_536513C9_Open_The_Codefather_now_ mx::CStringDecoder::DecodeToString( _T_536513C9_Open_The_Codefather_now_, _LEN_536513C9 )
+#define _DEC_WS_536513C9_Open_The_Codefather_now_ mx::CStringDecoder::DecodeToWString( _T_536513C9_Open_The_Codefather_now_, _LEN_536513C9 )
+
+// Don’t ask again for this &system.
+
+#define _T_D10DCBC3_Don___t_ask_again_for_this__system_ "\xCC\x3D\x3E\x7D\x12\x62\x02\xE7\x31\x3B\x34\xEE\xF3\x02\x28\xF1\x3C\xF0\x01\x01\x3B\xAE\x3B\x38\x31\x3C\xEE\xB8\x0E\x40\xFB\x42\x35\x08\xC0"
+#define _LEN_D10DCBC3 35
+#define _T_LEN_D10DCBC3_Don___t_ask_again_for_this__system_ _T_D10DCBC3_Don___t_ask_again_for_this__system_, _LEN_D10DCBC3
+#define _DEC_D10DCBC3_Don___t_ask_again_for_this__system_( STR ) mx::CStringDecoder::Decode( _T_D10DCBC3_Don___t_ask_again_for_this__system_, _LEN_D10DCBC3, STR )
+#define _DEC_S_D10DCBC3_Don___t_ask_again_for_this__system_ mx::CStringDecoder::DecodeToString( _T_D10DCBC3_Don___t_ask_again_for_this__system_, _LEN_D10DCBC3 )
+#define _DEC_WS_D10DCBC3_Don___t_ask_again_for_this__system_ mx::CStringDecoder::DecodeToWString( _T_D10DCBC3_Don___t_ask_again_for_this__system_, _LEN_D10DCBC3 )
+
+// Don’t &ask again.
+
+#define _T_08FDB3BC_Don___t__ask_again_ "\xCC\x3D\x3E\x7D\x12\x62\x02\xE7\xF6\x29\x3C\x39\xB2\xFC\x2E\xE9\x37\x3E\xC9"
+#define _LEN_08FDB3BC 19
+#define _T_LEN_08FDB3BC_Don___t__ask_again_ _T_08FDB3BC_Don___t__ask_again_, _LEN_08FDB3BC
+#define _DEC_08FDB3BC_Don___t__ask_again_( STR ) mx::CStringDecoder::Decode( _T_08FDB3BC_Don___t__ask_again_, _LEN_08FDB3BC, STR )
+#define _DEC_S_08FDB3BC_Don___t__ask_again_ mx::CStringDecoder::DecodeToString( _T_08FDB3BC_Don___t__ask_again_, _LEN_08FDB3BC )
+#define _DEC_WS_08FDB3BC_Don___t__ask_again_ mx::CStringDecoder::DecodeToWString( _T_08FDB3BC_Don___t__ask_again_, _LEN_08FDB3BC )
+
+// &Open The Codefather
+
+#define _T_191D3079__Open_The_Codefather "\xAE\x1D\x40\x00\x00\xE9\xE2\x2F\x35\xE8\x0C\x3D\xF6\x00\x2D\xE9\x42\x38\x00\x04"
+#define _LEN_191D3079 20
+#define _T_LEN_191D3079__Open_The_Codefather _T_191D3079__Open_The_Codefather, _LEN_191D3079
+#define _DEC_191D3079__Open_The_Codefather( STR ) mx::CStringDecoder::Decode( _T_191D3079__Open_The_Codefather, _LEN_191D3079, STR )
+#define _DEC_S_191D3079__Open_The_Codefather mx::CStringDecoder::DecodeToString( _T_191D3079__Open_The_Codefather, _LEN_191D3079 )
+#define _DEC_WS_191D3079__Open_The_Codefather mx::CStringDecoder::DecodeToWString( _T_191D3079__Open_The_Codefather, _LEN_191D3079 )
+
+// &Not Now
+
+#define _T_4DCDDD1F__Not_Now "\xAE\x1C\x3F\x0F\xB2\x17\xFD\x3E"
+#define _LEN_4DCDDD1F 8
+#define _T_LEN_4DCDDD1F__Not_Now _T_4DCDDD1F__Not_Now, _LEN_4DCDDD1F
+#define _DEC_4DCDDD1F__Not_Now( STR ) mx::CStringDecoder::Decode( _T_4DCDDD1F__Not_Now, _LEN_4DCDDD1F, STR )
+#define _DEC_S_4DCDDD1F__Not_Now mx::CStringDecoder::DecodeToString( _T_4DCDDD1F__Not_Now, _LEN_4DCDDD1F )
+#define _DEC_WS_4DCDDD1F__Not_Now mx::CStringDecoder::DecodeToWString( _T_4DCDDD1F__Not_Now, _LEN_4DCDDD1F )
+
+// EmuDisasm
+
+#define _T_80D7DCF3_EmuDisasm "\xCD\x3B\x45\xDF\xFB\x3C\xEF\x3A\x3D"
+#define _LEN_80D7DCF3 9
+#define _T_LEN_80D7DCF3_EmuDisasm _T_80D7DCF3_EmuDisasm, _LEN_80D7DCF3
+#define _DEC_80D7DCF3_EmuDisasm( STR ) mx::CStringDecoder::Decode( _T_80D7DCF3_EmuDisasm, _LEN_80D7DCF3, STR )
+#define _DEC_S_80D7DCF3_EmuDisasm mx::CStringDecoder::DecodeToString( _T_80D7DCF3_EmuDisasm, _LEN_80D7DCF3 )
+#define _DEC_WS_80D7DCF3_EmuDisasm mx::CStringDecoder::DecodeToWString( _T_80D7DCF3_EmuDisasm, _LEN_80D7DCF3 )
+
+// EmuDisasmSystems
+
+#define _T_48F6084C_EmuDisasmSystems "\xCD\x3B\x45\xDF\xFB\x3C\xEF\x3A\x3D\x1B\x42\x41\x06\x00\x34\xFB"
+#define _LEN_48F6084C 16
+#define _T_LEN_48F6084C_EmuDisasmSystems _T_48F6084C_EmuDisasmSystems, _LEN_48F6084C
+#define _DEC_48F6084C_EmuDisasmSystems( STR ) mx::CStringDecoder::Decode( _T_48F6084C_EmuDisasmSystems, _LEN_48F6084C, STR )
+#define _DEC_S_48F6084C_EmuDisasmSystems mx::CStringDecoder::DecodeToString( _T_48F6084C_EmuDisasmSystems, _LEN_48F6084C )
+#define _DEC_WS_48F6084C_EmuDisasmSystems mx::CStringDecoder::DecodeToWString( _T_48F6084C_EmuDisasmSystems, _LEN_48F6084C )
+
+// The emulated system (
+
+#define _T_CB8E5539_The_emulated_system__ "\xDC\x36\x35\xBB\xF7\x36\x03\x33\x31\x3C\x2E\x32\xB2\x0E\x40\xFB\x42\x35\x08\xB2\xF1"
+#define _LEN_CB8E5539 21
+#define _T_LEN_CB8E5539_The_emulated_system__ _T_CB8E5539_The_emulated_system__, _LEN_CB8E5539
+#define _DEC_CB8E5539_The_emulated_system__( STR ) mx::CStringDecoder::Decode( _T_CB8E5539_The_emulated_system__, _LEN_CB8E5539, STR )
+#define _DEC_S_CB8E5539_The_emulated_system__ mx::CStringDecoder::DecodeToString( _T_CB8E5539_The_emulated_system__, _LEN_CB8E5539 )
+#define _DEC_WS_CB8E5539_The_emulated_system__ mx::CStringDecoder::DecodeToWString( _T_CB8E5539_The_emulated_system__, _LEN_CB8E5539 )
+
+// ) runs code from 
+
+#define _T_3CF5EA39___runs_code_from_ "\xB1\xEE\x42\x10\x00\x3C\xAE\x2A\x3F\x2C\x2E\xEE\xF8\x0D\x36\xF5\xEE"
+#define _LEN_3CF5EA39 17
+#define _T_LEN_3CF5EA39___runs_code_from_ _T_3CF5EA39___runs_code_from_, _LEN_3CF5EA39
+#define _DEC_3CF5EA39___runs_code_from_( STR ) mx::CStringDecoder::Decode( _T_3CF5EA39___runs_code_from_, _LEN_3CF5EA39, STR )
+#define _DEC_S_3CF5EA39___runs_code_from_ mx::CStringDecoder::DecodeToString( _T_3CF5EA39___runs_code_from_, _LEN_3CF5EA39 )
+#define _DEC_WS_3CF5EA39___runs_code_from_ mx::CStringDecoder::DecodeToWString( _T_3CF5EA39___runs_code_from_, _LEN_3CF5EA39 )
+
+//  of memory, so The Codefather can take a few seconds to disassemble it.
+
+#define _T_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_ "\xA8\x3D\x36\xBB\xFF\x2E\xFB\x36\x42\x41\xF5\xEE\x05\x0A\xE7\xDC\x36\x35\xBB\xD5\x38\xF2\x2C\x36\x29\x3D\x36\xF7\x0D\xE7\xEB\x2F\x3E\xBB\x06\x2A\xF9\x2C\xF0\x29\xE9\x34\xF7\x12\xE7\xFB\x33\x33\x0A\x00\x2D\x01\xE7\x44\x37\xE9\x32\xFB\x0E\x28\xFB\x41\x35\x08\xF4\x35\xF3\xE7\x39\x3C\xF7"
+#define _LEN_994A0A39 71
+#define _T_LEN_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_ _T_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_, _LEN_994A0A39
+#define _DEC_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_( STR ) mx::CStringDecoder::Decode( _T_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_, _LEN_994A0A39, STR )
+#define _DEC_S_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_ mx::CStringDecoder::DecodeToString( _T_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_, _LEN_994A0A39 )
+#define _DEC_WS_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_ mx::CStringDecoder::DecodeToWString( _T_994A0A39__of_memory__so_The_Codefather_can_take_a_few_seconds_to_disassemble_it_, _LEN_994A0A39 )
+

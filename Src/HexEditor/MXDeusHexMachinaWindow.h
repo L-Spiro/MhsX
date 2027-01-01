@@ -436,6 +436,14 @@ namespace mx {
 		// Handles opening the current process (opens the Open Process dialog if necessary) (returns true if a process was actually opened).
 		bool										OpenCurProcess( uint64_t _ui64StartAddress = UINT64_MAX );
 
+		/**
+		 * Shows MHS X's process: selects the first tab that shows it, or opens a tab for it if there is none.  Never asks to open a
+		 *	process.
+		 *
+		 * \return Returns true if a tab shows the process.
+		 **/
+		bool										ShowCurProcess();
+
 		// Closes the active tab.
 		void										CloseTab();
 

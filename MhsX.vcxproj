@@ -333,6 +333,7 @@
     <ClCompile Include="Src\Layouts\MXDisasmEnumLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXDisasmAssembleLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXDisasmJumpLayout.cpp" />
+    <ClCompile Include="Src\Layouts\MXEmulationDisasmLayout.cpp" />
     <ClCompile Include="Src\Layouts\MXDisasmSearchLayout.cpp" />
     <ClCompile Include="Src\Disassembler\MXDisassemblerBase.cpp" />
     <ClCompile Include="Src\Disassembler x86_x64\MXDisassemGen.cpp" />
@@ -429,6 +430,7 @@
     <ClCompile Include="Src\Layouts\MXTemplateLayout.cpp" />
     <ClCompile Include="Src\main.cpp" />
     <ClCompile Include="Src\MainWindow\MXMhsMainWindow.cpp" />
+    <ClCompile Include="Src\MainWindow\MXEmulationDisasmDialog.cpp" />
     <ClCompile Include="Src\MemHack\MXMemHack.cpp" />
     <ClCompile Include="Src\MemHack\MXEmulatedProcess.cpp" />
     <ClCompile Include="Src\MemHack\MXProcess.cpp" />
@@ -657,6 +659,7 @@
     <ClInclude Include="Src\Layouts\MXDisasmEnumLayout.h" />
     <ClInclude Include="Src\Layouts\MXDisasmAssembleLayout.h" />
     <ClInclude Include="Src\Layouts\MXDisasmJumpLayout.h" />
+    <ClInclude Include="Src\Layouts\MXEmulationDisasmLayout.h" />
     <ClInclude Include="Src\Layouts\MXDisasmSearchLayout.h" />
     <ClInclude Include="Src\Disassembler\MXDisassemblerBase.h" />
     <ClInclude Include="Src\Disassembler x86_x64\MXDisassem.h" />
@@ -767,6 +770,7 @@
     <ClInclude Include="Src\Layouts\MXTemplateLayout.h" />
     <ClInclude Include="Src\Layouts\MXUiIds.h" />
     <ClInclude Include="Src\MainWindow\MXMhsMainWindow.h" />
+    <ClInclude Include="Src\MainWindow\MXEmulationDisasmDialog.h" />
     <ClInclude Include="Src\MemHack\MXMemHack.h" />
     <ClInclude Include="Src\MemHack\MXEmulatedProcess.h" />
     <ClInclude Include="Src\MemHack\MXProcess.h" />

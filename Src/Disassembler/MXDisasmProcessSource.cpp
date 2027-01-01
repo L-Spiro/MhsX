@@ -639,6 +639,40 @@ namespace mx {
 	}
 
 
+	/**
+	 * Determines whether the disassembler recognizes any of an emulator's processors, and whether disassembling what they run is
+	 *	quick: every recognized processor is an 8- or 16-bit CPU (up to the 68000) fetching from a region of at most
+	 *	MX_L_QUICK_SIZE bytes.
+	 *
+	 * \param _vProcessors The processors.
+	 * \param _vRegions The regions.
+	 * \param _bQuick Receives true if disassembling is quick.
+	 * \param _ui64CodeSize Receives the total size of the regions the recognized processors fetch from.
+	 * \return Returns true if at least one processor is recognized and fetches from a region that can be viewed.
+	 **/
+	bool CDisasmProcessSource::Recognized( const std::vector<CEmulatorSession::MX_PROCESSOR> &_vProcessors, const std::vector<CEmulatorSession::MX_REGION> &_vRegions,
+		bool &_bQuick, uint64_t &_ui64CodeSize ) {
+		_bQuick = true;
+		_ui64CodeSize = 0;
+		bool bAny = false;
+		std::vector<uint32_t> vCounted;
+		for ( const auto & pProc : _vProcessors ) {
+			const uint32_t ui32Arch = ArchitectureOf( pProc );
+			if ( ui32Arch == MX_DA_UNKNOWN || pProc.ui32Region >= _vRegions.size() || !_vRegions[pProc.ui32Region].Viewable() ) { continue; }
+			bAny = true;
+			const bool bSmallCpu = (ui32Arch >= MX_DA_8080 && ui32Arch < MX_DA_68000) || ui32Arch == MX_DA_68000 || ui32Arch == MX_DA_X86_16 || ui32Arch == MX_DA_V30;
+			const uint64_t ui64Size = _vRegions[pProc.ui32Region].Size();
+			if ( !bSmallCpu || ui64Size > MX_L_QUICK_SIZE ) { _bQuick = false; }
+			if ( std::find( vCounted.begin(), vCounted.end(), pProc.ui32Region ) == vCounted.end() ) {
+				vCounted.push_back( pProc.ui32Region );
+				_ui64CodeSize = (UINT64_MAX - _ui64CodeSize < ui64Size) ? UINT64_MAX : _ui64CodeSize + ui64Size;
+			}
+		}
+		if ( !bAny ) { _bQuick = false; }
+		return bAny;
+	}
+
+
 	// == CDisasmMhsProcessAccess.
 	/**
 	 * Determines whether the process can still be read.

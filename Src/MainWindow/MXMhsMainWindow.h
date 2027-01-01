@@ -281,6 +281,13 @@ namespace mx {
 		 **/
 		bool								DisassembleFile( const std::wstring &_wsPath, uint64_t _ui64Offset, bool _bFunction );
 
+		/**
+		 * Shows the emulated memory after Emulation View was turned on: Deus Hex Machina always, and the Disassembler when the
+		 *	emulator's processors are recognized.  The Disassembler appears by itself on 8- and 16-bit systems; on larger systems the
+		 *	user is asked first, since disassembling them can take a few seconds.  A Disassembler showing a file is left alone.
+		 **/
+		void								ShowEmulatedMemory();
+
 		// Shows a new search.
 		uint32_t							ShowNewDataTypeSearch();
 

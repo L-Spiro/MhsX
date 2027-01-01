@@ -3624,6 +3624,30 @@ namespace mx {
 		return false;
 	}
 
+	/**
+	 * Shows MHS X's process: selects the first tab that shows it, or opens a tab for it if there is none.  Never asks to open a
+	 *	process.
+	 *
+	 * \return Returns true if a tab shows the process.
+	 **/
+	bool CDeusHexMachinaWindow::ShowCurProcess() {
+		if ( !m_pmhMemHack || !m_pmhMemHack->Process().ProcIsOpened() ) { return false; }
+		try {
+			for ( size_t I = 0; I < m_vTabs.size(); ++I ) {
+				if ( TabProcess( I ) != &m_pmhMemHack->Process() ) { continue; }
+				auto ptTab = Tab();
+				if ( ptTab && size_t( ptTab->GetCurSel() ) != I ) {
+					ptTab->SetCurSel( int( I ) );
+					TabSelChanged( ptTab, int( I ), nullptr );
+				}
+				SyncTabEmulation( I, true );
+				return true;
+			}
+			return OpenCurProcess();
+		}
+		catch ( ... ) { return false; }
+	}
+
 	// Closes the active tab.
 	void CDeusHexMachinaWindow::CloseTab() {
 		const size_t sIdx = CurrentTab();

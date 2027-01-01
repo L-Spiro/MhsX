@@ -38,6 +38,7 @@ namespace mx {
 		enum MX_LIMITS : uint32_t {
 			MX_L_MAX_VIEWS													= 16,					/**< The most bank views. */
 			MX_L_MAX_BANKS													= 0x10000,				/**< The most banks of a bank view. */
+			MX_L_QUICK_SIZE													= 0x1000000,			/**< The largest code region disassembled without asking first (16 MiB). */
 		};
 
 
@@ -237,6 +238,20 @@ namespace mx {
 		 * \return Returns a CDisasmArm::MX_MODELS value, or UINT32_MAX if the processor is not an ARM.
 		 **/
 		static uint32_t														ModelOf( const CEmulatorSession::MX_PROCESSOR &_pProcessor );
+
+		/**
+		 * Determines whether the disassembler recognizes any of an emulator's processors, and whether disassembling what they run is
+		 *	quick: every recognized processor is an 8- or 16-bit CPU (up to the 68000) fetching from a region of at most
+		 *	MX_L_QUICK_SIZE bytes.
+		 *
+		 * \param _vProcessors The processors.
+		 * \param _vRegions The regions.
+		 * \param _bQuick Receives true if disassembling is quick.
+		 * \param _ui64CodeSize Receives the total size of the regions the recognized processors fetch from.
+		 * \return Returns true if at least one processor is recognized and fetches from a region that can be viewed.
+		 **/
+		static bool															Recognized( const std::vector<CEmulatorSession::MX_PROCESSOR> &_vProcessors, const std::vector<CEmulatorSession::MX_REGION> &_vRegions,
+			bool &_bQuick, uint64_t &_ui64CodeSize );
 
 
 	protected :

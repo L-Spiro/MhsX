@@ -22,6 +22,13 @@ namespace mx {
 		MX_OP_TITLE_BAR_ALL				= (MX_OP_TITLE_BAR_PROC_NAME | MX_OP_TITLE_BAR_PROC_ID | MX_OP_TITLE_BAR_X86_FLAG | MX_OP_TITLE_BAR_RANDOM),
 	};
 
+	/** What to do about the Disassembler when Emulation View starts on a large system (MX_OPTIONS::ui32EmuDisasm). */
+	enum MX_EMULATION_DISASSEMBLY : uint32_t {
+		MX_ED_ASK						= 0,							/**< Ask. */
+		MX_ED_OPEN						= 1,							/**< Open it without asking. */
+		MX_ED_DONT_OPEN					= 2,							/**< Do not open it, and do not ask. */
+	};
+
 	struct MX_OPTIONS {
 		class CMemHack *				pmhMemHackObj;
 
@@ -104,6 +111,11 @@ namespace mx {
 		std::vector<CSecureWString>		vMoveAddrTargetHistory;
 		std::vector<CSecureWString>		vMoveAddrByHistory;
 		std::vector<COLORREF>			vEditColorHistory;
+
+		/** What to do about the Disassembler when Emulation View starts on a large system, for every system (MX_EMULATION_DISASSEMBLY). */
+		uint32_t						ui32EmuDisasm					= MX_ED_ASK;
+		/** Answers remembered for single systems: L'1' (open) or L'0' (do not open) followed by the signature of the system's processors. */
+		std::vector<CSecureWString>		vEmuDisasmSystems;
 
 		std::vector<CSecureWString>		vProcessHistory;
 

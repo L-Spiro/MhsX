@@ -387,7 +387,7 @@ namespace mx {
 		if ( _peJson == nullptr && nullptr == _psBinary ) { return false; }
 		try {
 			// 2: Added MX_OPTIONS::bAutoReattach to the open-process settings.
-			uint32_t ui32Version = 2;
+			uint32_t ui32Version = 5;
 			if ( _peJson ) {
 				MX_JSON_NUMBER( _DEC_S_70A1EA5F_Version, ui32Version, _peJson );
 
@@ -1269,6 +1269,17 @@ namespace mx {
 					}
 				}
 			}
+
+			MX_JSON_NUMBER( _DEC_S_80D7DCF3_EmuDisasm, _oOptions.ui32EmuDisasm, _peJson );
+			_peJson->vObjectMembers.push_back( std::make_unique<lson::CJson::LSON_ELEMENT>() );
+			lson::CJson::CreateArrayElement( _DEC_S_48F6084C_EmuDisasmSystems, (*_peJson->vObjectMembers[_peJson->vObjectMembers.size()-1]) );
+			{
+				lson::CJson::LSON_ELEMENT * peArray = _peJson->vObjectMembers[_peJson->vObjectMembers.size()-1].get();
+				for ( size_t I = 0; I < _oOptions.vEmuDisasmSystems.size(); ++I ) {
+					peArray->vObjectMembers.push_back( std::make_unique<lson::CJson::LSON_ELEMENT>() );
+					lson::CJson::CreateStringElement( std::to_string( I ), ee::CExpEval::ToJsonString( ee::CExpEval::ToUtf8( _oOptions.vEmuDisasmSystems[I] ) ), (*peArray->vObjectMembers[peArray->vObjectMembers.size()-1]) );
+				}
+			}
 		}
 		else {
 			if ( !_psBinary->WriteUi32( _oOptions.vEditDescriptionHistory.size() ) ) { return false; }
@@ -1326,6 +1337,12 @@ namespace mx {
 			if ( !_psBinary->WriteUi8( _oOptions.vEditColorHistory.size() ) ) { return false; }
 			for ( size_t I = 0; I < _oOptions.vEditColorHistory.size(); ++I ) {
 				if ( !_psBinary->WriteUi32( _oOptions.vEditColorHistory[I] ) ) { return false; }
+			}
+
+			if ( !_psBinary->WriteUi32( _oOptions.ui32EmuDisasm ) ) { return false; }
+			if ( !_psBinary->WriteUi32( uint32_t( _oOptions.vEmuDisasmSystems.size() ) ) ) { return false; }
+			for ( size_t I = 0; I < _oOptions.vEmuDisasmSystems.size(); ++I ) {
+				if ( !_psBinary->WriteStringU16( _oOptions.vEmuDisasmSystems[I] ) ) { return false; }
 			}
 		}
 		return true;
@@ -1477,6 +1494,20 @@ namespace mx {
 						}
 					}
 				}
+
+				MX_JSON_GET_NUMBER( _DEC_S_80D7DCF3_EmuDisasm, _oOptions.ui32EmuDisasm, uint32_t, pjvVal, _pjJson );
+				if ( _oOptions.ui32EmuDisasm > MX_ED_DONT_OPEN ) { _oOptions.ui32EmuDisasm = MX_ED_ASK; }
+				pjvVal = _pjcContainer->GetMemberByName( (*_pjJson), _DEC_S_48F6084C_EmuDisasmSystems );
+				if ( pjvVal && pjvVal->vtType == lson::CJsonContainer::LSON_VT_ARRAY ) {
+					for ( size_t I = 0; I < pjvVal->vArray.size() && I < 4096; ++I ) {
+						const lson::CJsonContainer::LSON_JSON_VALUE & jvArrayVal = _pjcContainer->GetValue( pjvVal->vArray[I] );
+						if ( jvArrayVal.vtType == lson::CJsonContainer::LSON_VT_STRING ) {
+							CSecureString ssTmp;
+							CUtilities::ResolveAllEscapes( _pjcContainer->GetString( jvArrayVal.u.stString ), ssTmp, true );
+							_oOptions.vEmuDisasmSystems.push_back( ee::CExpEval::ToUtf16( ssTmp ) );
+						}
+					}
+				}
 			}
 			else {
 				uint32_t ui32Tmp;
@@ -1560,6 +1591,16 @@ namespace mx {
 					for ( size_t I = 0; I < ui8Tmp; ++I ) {
 						if ( !_psBinary->ReadUi32( ui32Tmp ) ) { return false; }
 						_oOptions.vEditColorHistory.push_back( ui32Tmp );
+					}
+				}
+				if ( _ui32Version >= 5 ) {
+					if ( !_psBinary->ReadUi32( ui32Tmp ) ) { return false; }
+					_oOptions.ui32EmuDisasm = ui32Tmp <= MX_ED_DONT_OPEN ? ui32Tmp : uint32_t( MX_ED_ASK );
+					if ( !_psBinary->ReadUi32( ui32Tmp ) ) { return false; }
+					for ( size_t I = 0; I < ui32Tmp && I < 4096; ++I ) {
+						CSecureWString wsTmp;
+						if ( !_psBinary->ReadStringU16( wsTmp ) ) { return false; }
+						_oOptions.vEmuDisasmSystems.push_back( wsTmp );
 					}
 				}
 			}

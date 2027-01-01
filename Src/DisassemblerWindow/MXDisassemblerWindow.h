@@ -152,6 +152,13 @@ namespace mx {
 		bool																EmulationStarted();
 
 		/**
+		 * Determines whether the window shows a file (which EmulationStarted() leaves alone).
+		 *
+		 * \return Returns true if a file is open.
+		 **/
+		bool																ShowsFile() const { return m_ddDoc.Source() != nullptr && !m_wsFilePath.empty(); }
+
+		/**
 		 * Handles WM_INITDIALOG.
 		 *
 		 * \return Returns a LSW_HANDLED code.

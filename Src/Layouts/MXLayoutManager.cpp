@@ -33,6 +33,7 @@
 #include "../HexEditor/MXFindStringsDialog.h"
 #include "../Search/MXSearchBackupWaitWindow.h"
 #include "../Layouts/MXLayoutMacros.h"
+#include "../MainWindow/MXEmulationDisasmDialog.h"
 #include "../MainWindow/MXMhsMainWindow.h"
 #include "../NumberInputWindow/MXNumberInputDialog.h"
 #include "../OpenProcess/MXOpenProcessWindow.h"
@@ -221,6 +222,9 @@ namespace mx {
 			}
 			case MX_DISASSEMBLER_JUMP : {
 				return new CDisasmJumpDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
+			}
+			case MX_EMULATION_DISASM : {
+				return new CEmulationDisasmDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
 			}
 			case MX_DISASSEMBLER_ASSEMBLE : {
 				return new CDisasmAssembleDialog( _wlLayout, _pwParent, _bCreateWidget, _hMenu, _ui64Data );
